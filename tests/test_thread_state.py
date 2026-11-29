@@ -224,7 +224,8 @@ def test_suggestions_do_not_offer_the_opposite_of_what_the_learner_said() -> Non
     )
     chips = _chips(mission)
     assert "Oui, je viens à ta fête !" not in chips, chips
-    assert "Quelle est l'heure ?" in chips  # a question still fits
+    # The chips answer Zoé's last line, a statement; the opening set answered her letter.
+    assert chips == ["D'accord, ...", "Merci, ..."], chips
 
 
 def test_suggestions_do_not_repeat_what_the_learner_already_said() -> None:
@@ -236,7 +237,7 @@ def test_suggestions_do_not_repeat_what_the_learner_already_said() -> None:
     )
     chips = _chips(mission)
     assert "Je n'ai pas la page du menu." not in chips, chips
-    assert "Oui, je viens à ta fête !" in chips  # nothing contradicts it
+    assert "Oui, ..." in chips, chips  # «Tu viens samedi ?» is answered yes or no; nothing contradicts a yes
 
 
 def test_the_opening_suggestions_are_untouched_before_the_first_reply() -> None:

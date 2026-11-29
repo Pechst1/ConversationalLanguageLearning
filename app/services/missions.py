@@ -63,7 +63,10 @@ from app.services.letter_voice import (
     above_band_tenses,
     band_style_line,
     contradicted_things,
+    duty_lines,
     register_word,
+    role_flips,
+    role_hint,
     tense_way_out,
     voice_problems,
 )
@@ -432,6 +435,8 @@ REAL_WORLD_MISSION_DOMAINS: tuple[dict[str, Any], ...] = (
         "twist": "Quelqu'un peut venir le matin, pas après midi.",
         "ambient_cues": ["un appartement froid", "on dit « vous »", "un rendez-vous"],
         "quick_replies": ["Bonjour Monsieur, le radiateur...", "Est-ce que quelqu'un peut venir...", "Je suis là le matin..."],
+        # #1065: the landlord arranges the repair and proposes its time, never his tenant.
+        "duties": {"repair": "writer"},
         # WP-125B proposal: letter 2 names the earlier exchange, without guessing its content.
         "follow_ups": [
             {
@@ -460,6 +465,8 @@ REAL_WORLD_MISSION_DOMAINS: tuple[dict[str, Any], ...] = (
         "twist": "Elle n'est pas contente, mais il y a un petit sourire sous son mot.",
         "ambient_cues": ["des murs fins", "le même escalier", "rester amis"],
         "quick_replies": ["Bonsoir Madame, je suis désolé...", "Ce soir, je vais faire moins de bruit...", "Merci pour votre mot..."],
+        # #969: she was kept awake; the promise of a quieter evening is the learner's.
+        "duties": {"quiet": "learner"},
         # WP-125B proposal: letter 2 names the earlier exchange, without guessing its content.
         "follow_ups": [
             {
@@ -613,6 +620,8 @@ REAL_WORLD_MISSION_DOMAINS: tuple[dict[str, Any], ...] = (
         "twist": "Pour eux, c'est « un petit problème ». C'est le troisième jour.",
         "ambient_cues": ["internet sur le téléphone", "le troisième jour", "poli mais clair"],
         "quick_replies": ["Bonjour, je n'ai pas internet depuis...", "Ça fait trois jours...", "Qu'est-ce que vous pouvez faire pour moi ?"],
+        # The service sends the technician; the learner is never asked to find one.
+        "duties": {"repair": "writer"},
         # WP-125B proposal: letter 2 names the earlier exchange, without guessing its content.
         "follow_ups": [
             {
@@ -6964,6 +6973,25 @@ def personal_correspondent(mission: Any) -> bool:
     return bool(found and found.relation and found.relation.kind in PERSONAL_RELATIONS)
 
 
+def letter_duties(mission: Any) -> dict[str, str]:
+    """#969 / #1065 (root cause #145): who owes what in this letter, ``{duty: "learner" | "writer"}``.
+
+    Read from the authored letter of the letter's domain on every reply, so a letter stored
+    before the record existed is held to it too. A writer the domain did not author (a person
+    of the story writing over a domain) inherits nothing."""
+
+    payload = getattr(mission, "prompt_payload", None) or {}
+    messenger = payload.get("messenger") or {}
+    if isinstance(messenger.get("duties"), dict):
+        return {str(duty): str(owner) for duty, owner in messenger["duties"].items()}
+    domain = (payload.get("variety") or {}).get("domain")
+    contact = str(messenger.get("contact_name") or "").strip()
+    for letter in REAL_WORLD_MISSION_DOMAINS:
+        if domain and letter.get("domain") == domain and letter.get("duties") and letter.get("contact_name") == contact:
+            return dict(letter["duties"])
+    return {}
+
+
 def live_register(db: Session | None, user: Any, mission: Any) -> str | None:
     """How the letter's correspondent addresses the learner *today*, when they are in the
     cast: «tu» or «vous» from the one resolver the scene reads (#147 / #350).
@@ -7376,6 +7404,8 @@ class MissionConversationService:
             if expected
             else messenger.get("target_register") or (mission.prompt_payload or {}).get("target_register")
         )
+        # #969 / #1065: who owes what. The writer is told, and the reply is held to it.
+        duties = letter_duties(mission)
         # #145: what was asked, what they said to it, what stands. The letter is its opening.
         record = scene_record.enabled()
         exchanges = thread_exchanges(mission, user_text) if record else []
@@ -7395,6 +7425,7 @@ class MissionConversationService:
                 "branch_state": preliminary_branch,
                 **({"ledger": scene_ledger.for_writer(ledger), **who_they_are(self.db, user, mission)} if record else {}),
                 **({"how_you_feel_about_them": feeling} if feeling else {}),
+                **({"who_owes_what": duty_lines(duties)} if duties else {}),
             },
             ensure_ascii=False,
         )
@@ -7501,6 +7532,9 @@ class MissionConversationService:
                 refused_tenses = above_band_tenses(result.content, level)
                 if not problems and record:
                     problems = self._logistics_problems(result.content, mission=mission, user_text=user_text)
+                if not problems and (flips := role_flips(result.content, duties)):
+                    logger.info("Courrier reply swaps the roles", duties=duties)
+                    problems = [role_hint(flips, duties)]
                 # #145: compared with the thread's record. A veto, never an edit: a reply that
                 # asks an answered question again or quotes words they never wrote is asked
                 # for once more, and if the second says it too the authored line is served.
@@ -8650,9 +8684,11 @@ def _prompt_payload_for_thread(mission: RealWorldMission, prompt_payload: dict[s
     """#557 (root cause #145): the suggested replies follow the thread, not the letter's opening.
 
     The chips are written with the letter, before the learner has said anything. Once
-    they have, a chip that asserts the opposite of what they said («Oui, je viens à ta
-    fête !» after «Non, je ne peux pas venir») or repeats it is not offered. The stored
-    letter is untouched: the filter runs on every read, so a new turn is a new set."""
+    they have, the chips answer the correspondent's last line (its question, or its
+    goodbye), and none asserts the opposite of what they said («Oui, je viens à ta fête !»
+    after «Non, je ne peux pas venir»). Filtering the opening set was not enough: it kept
+    «Bonjour Monsieur, le radiateur…» under every reply. The stored letter is untouched:
+    the chips are read on every read, so a new turn is a new set."""
 
     messenger = prompt_payload.get("messenger")
     chips = messenger.get("quick_replies") if isinstance(messenger, dict) else None
@@ -8660,7 +8696,9 @@ def _prompt_payload_for_thread(mission: RealWorldMission, prompt_payload: dict[s
     learner = [str(t.text) for t in turns if t.role == "user" and t.text]
     if not chips or not learner:
         return prompt_payload
-    fitting = learner_facts.chips_for_thread([str(c) for c in chips], learner)
+    replies = [str(t.text) for t in turns if t.role != "user" and t.text]
+    last_line = replies[-1] if replies else thread_opening(mission)
+    fitting = learner_facts.chips_after([str(c) for c in chips], learner, last_line)
     return {**prompt_payload, "messenger": {**messenger, "quick_replies": fitting}}
 
 
