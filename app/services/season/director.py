@@ -507,6 +507,8 @@ def beat_hook(gap: Gap, beat: DayBeat, *, met: Any = None) -> dict[str, Any] | N
         return None
     title = " ".join(premise.title_fr.split())
     people = _people_in(premise.text)
+    # #1136: the hook's speaker is somebody the beat's own scene has (its title or text).
+    cast = set(people) | set(_people_in(title))
     # «Romy enquête»: a person and what they do.
     first, _, rest = title.partition(" ")
     subject = next(
@@ -518,13 +520,13 @@ def beat_hook(gap: Gap, beat: DayBeat, *, met: Any = None) -> dict[str, Any] | N
 
         who, _native = _who(subject, met)
         pronoun = cast_registry.pronoun_for(subject) or ""
-        return compose_beat_hook(title, who_fr=who, subject_rest=rest, pronoun=pronoun)
+        return compose_beat_hook(title, who_fr=who, subject_rest=rest, pronoun=pronoun, cast=cast)
     # The first person of the premise the learner can be told about: by name once met,
     # else by their role; nobody without either.
     for lead in people:
         who, native = _who(lead, met)
         if who:
-            return compose_beat_hook(title, who_fr=who, who_native=native)
+            return compose_beat_hook(title, who_fr=who, who_native=native, cast=cast)
     return None
 
 
