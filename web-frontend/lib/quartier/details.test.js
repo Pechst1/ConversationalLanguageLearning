@@ -551,3 +551,51 @@ test('the Christmas note for M. Marchand, propped against his desk lamp with the
   const want = B.signs.reduce((n, s) => n + (s.width * (s.density ?? 150) + 4) * (s.height * (s.density ?? 150) + 4), 0);
   assert.ok(want < 2048 * 2048 * 0.6, `the office's lettering and the card fit the sign atlas (${(want / (2048 * 2048)).toFixed(2)})`);
 });
+
+test("Odile's card in Lila's open suitcase, on the bare floor of the flat: laid once a page left it at Marin and Lila's", () => {
+  const spec = details.find(({ spec }) => spec.id === 'carte_valise_lila').spec;
+  assert.equal(spec.in, 'chez_marin_lila');
+  assert.deepEqual(spec.mark, { name_fr: "la carte d'Odile dans la valise de Lila", location_id: 'marin_lila_flat' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "La carte d'Odile dans la valise de Lila", location_id: 'marin_lila_flat' }]), ['carte_valise_lila']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "la carte d'Odile dans la valise de Lila", location_id: 'le_mistral' }]), []);
+  assert.equal(spec.things.length, 1);
+  const bag = spec.things[0];
+  assert.equal(bag.kind, 'opensuitcase');
+  // the card in its lid: Odile's name in Lila's hand, the café's name printed over it
+  assert.deepEqual(bag.text, ['Odile', 'Le Mistral']);
+  // on the séjour's floor, off its walls
+  const room = ROOMS.chez_marin_lila;
+  const sejour = room.floors.find((f) => f.key === 'sejour');
+  const [[sx0, sz0], , [sx1, sz1]] = sejour.shape;
+  assert.ok(Math.abs(bag.at[1] - sejour.y) < 0.01, "on the séjour's floor");
+  const reach = Math.hypot(bag.size[0] + 0.06, bag.size[1] + 0.12) / 2;
+  assert.ok(bag.at[0] - reach > sx0 + 0.2 && bag.at[0] + reach < sx1 - 0.2 && bag.at[2] - reach > sz0 + 0.2 && bag.at[2] + reach < sz1 - 0.2, 'inside the séjour, off its walls');
+  // clear of the room's furniture, of the banner another page leaves drying on two chairs, and
+  // of every mark (the walk keeps to what the room blocks)
+  const B = press();
+  buildRoom(B, room);
+  const before = B.blocks.length;
+  const D = press();
+  buildDetail(D, spec);
+  const box = (poly) => poly.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [Infinity, Infinity, -Infinity, -Infinity]);
+  const [bx0, bz0, bx1, bz1] = box(D.blocks[0]);
+  const apart = ([x0, z0, x1, z1]) => x1 <= bx0 || x0 >= bx1 || z1 <= bz0 || z0 >= bz1;
+  B.blocks.slice(0, before).forEach((poly) => assert.ok(apart(box(poly)), `the suitcase lies in a thing of the room at ${box(poly).map((v) => v.toFixed(2))}`));
+  const E = press();
+  buildDetail(E, details.find(({ spec: d }) => d.id === 'banderole_lila_seche').spec);
+  E.blocks.forEach((poly) => assert.ok(apart(box(poly)), 'clear of the drying banner and its chairs'));
+  for (const t of details.find(({ spec: d }) => d.id === 'banderole_lila_seche').spec.things) {
+    assert.ok(Math.hypot(t.at[0] - bag.at[0], t.at[2] - bag.at[2]) > reach + 0.5, `clear of the banner's ${t.kind}`);
+  }
+  Object.entries(room.marks).forEach(([name, [mx, , mz]]) => assert.ok(!(mx > bx0 - 0.3 && mx < bx1 + 0.3 && mz > bz0 - 0.3 && mz < bz1 + 0.3), `the mark ${name} is by the suitcase`));
+  // its lid's lining (and the card) to the room's door, so a learner coming in sees it
+  const [px, , pz] = room.marks.porte;
+  const to = [px - bag.at[0], pz - bag.at[2]];
+  const facing = [Math.sin(bag.rot), Math.cos(bag.rot)];
+  assert.ok((facing[0] * to[0] + facing[1] * to[1]) / Math.hypot(...to) > 0.85, 'the open lid faces the door');
+  // the flat's lettering and the card all print
+  buildDetail(B, spec);
+  const want = B.signs.reduce((n, s) => n + (s.width * (s.density ?? 150) + 4) * (s.height * (s.density ?? 150) + 4), 0);
+  assert.ok(want < 2048 * 2048 * 0.6, `the flat's lettering and the card fit the sign atlas (${(want / (2048 * 2048)).toFixed(2)})`);
+});

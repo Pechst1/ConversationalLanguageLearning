@@ -351,7 +351,11 @@ the steps above with these differences.
      `notecard` (a small Christmas card, holly at its top, stood up and leaned 0.6 rad back against
      a lamp's stem: `text` its lines in a quick ballpoint hand, no signature; `at` its foot, 9 by
      14 cm) and `paperbag` (a baker's brown paper bag on its square bottom, the top folded over
-     twice; `at` its foot, `size` [w, h], its depth 0.6 of its width);
+     twice; `at` its foot, `size` [w, h], its depth 0.6 of its width), `opensuitcase` (a soft
+     suitcase open on the floor, its lid up past upright, clothes folded in the tray and the ochre
+     scarf over its front, a band across the lid's lining; with `text`, a folded café card tucked
+     under that band, `text[0]` the name in a painter's hand, `text[1]` the café printed over it;
+     `at` the tray's centre, the lining facing (sin rot, cos rot); `size` [w, d]);
      a room's cards share one sign atlas (2048 px square): keep what they ask under about 0.6 of
      it, or the last ones print blank; in a
      street, `intercom` (a plate on the wall by a door, `text` its names from the top floor down,
@@ -452,7 +456,10 @@ One a run, in this order:
   its back with Odile's name to them (`tableau_omelette`; the shelves are `SHELVES` in
   `mistral.ts`), and the learner's Christmas card for M. Marchand propped against the stem of
   his desk lamp, out from under its shade, a baker's paper bag beside it on the blotter
-  (`mot_noel_marchand`, in `gerance_marchand`).
+  (`mot_noel_marchand`, in `gerance_marchand`), and Lila's open suitcase on the séjour's floor
+  at Marin and Lila's, between the fridge and the table and clear of the drying banner, a folded
+  café card «LE MISTRAL · Odile» under the band in its lid, facing the door
+  (`carte_valise_lila`, in `chez_marin_lila`).
 - **The plan's ladder** (`docs/story/season-1/09-entre-les-episodes.md` and the episodes): the
   learner's usual cup on the zinc after «La même chose ?» (done), M. Marchand's reply «J'y serai.
   M.» propped against the till once he was invited (`s1.marchand_invited`, `carte_marchand`,

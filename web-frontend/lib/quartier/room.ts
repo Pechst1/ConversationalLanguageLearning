@@ -220,7 +220,8 @@ export type ThingKind =
   | 'replycard'
   | 'oilsketch'
   | 'notecard'
-  | 'paperbag';
+  | 'paperbag'
+  | 'opensuitcase';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -2309,6 +2310,67 @@ function thing(B: Build, t: RoomThing, i: number) {
       B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 1500, draw: omeletteArt(), indoor: (z ?? 'room') === 'room' });
       return;
     }
+    case 'opensuitcase': {
+      // a soft suitcase lying open on the floor, its lid up and leaned back past upright on its
+      // hinge, a few clothes folded in the tray (the ochre scarf on top, its end hanging over the front), an elastic band across
+      // the lid's lining; with `text`, a folded café card tucked flat under that band, `text[0]`
+      // the name in a painter's hand, `text[1]` the café's name printed small over it (`at` the
+      // tray's centre on the floor, the lid's lining facing (sin rot, cos rot); `size` [w, d])
+      const [w, d] = t.size ?? [0.62, 0.42];
+      const tray = 0.2;
+      const shellT = 0.06;
+      const open = (105 * Math.PI) / 180;
+      const tone = toneOf(t.tone, mix(INKS.green, INKS.ink, 0.35));
+      const shell = zoned(tone, z, { wet: 0.2 });
+      const edge = zoned(mix(tone, INKS.ink, 0.35), z);
+      const lining = zoned(mix(INKS.card, INKS.cobalt, 0.12), z);
+      const band = zoned(mix(INKS.ink, INKS.cobalt, 0.25), z);
+      const clothes = [mix(INKS.paper, INKS.ink, 0.3), mix(INKS.cobalt, INKS.ink, 0.35), mix(INKS.card, INKS.paper, 0.2)].map((c) => zoned(c, z));
+      const scarf = zoned(mix(INKS.ochre, INKS.sunflower, 0.25), z);
+      const wall = 0.015;
+      const lid = new Matrix4().makeTranslation(0, tray, -d / 2).multiply(new Matrix4().makeRotationX(-open));
+      D.at(x, y, zz, rot, () => {
+        // the tray: its floor and four walls, the zip's dark line round its rim
+        D.box(0, 0.01, 0, w, 0.02, d, shell, { ny: false });
+        for (const s of [-1, 1]) {
+          D.box(s * (w / 2 - wall / 2), tray / 2, 0, wall, tray, d, shell);
+          D.box(0, tray / 2, s * (d / 2 - wall / 2), w - 2 * wall, tray, wall, shell);
+        }
+        for (const s of [-1, 1]) {
+          D.box(s * (w / 2), tray - 0.004, 0, 0.022, 0.008, d + 0.004, edge);
+          D.box(0, tray - 0.004, s * (d / 2), w + 0.004, 0.008, 0.022, edge);
+        }
+        D.box(0, 0.025, 0, w - 2 * wall - 0.002, 0.01, d - 2 * wall - 0.002, lining, { ny: false });
+        // the clothes, folded in three piles, the ochre scarf laid over them
+        D.box(-w * 0.24, 0.07, 0.01, w * 0.42, 0.08, d * 0.78, clothes[0]);
+        D.box(w * 0.2, 0.06, -0.02, w * 0.46, 0.06, d * 0.7, clothes[1]);
+        D.box(w * 0.22, 0.105, -0.01, w * 0.36, 0.03, d * 0.5, clothes[2]);
+        D.box(-w * 0.05, 0.122, 0.0, w * 0.2, 0.014, d * 0.9, scarf);
+        // its end slipped over the front wall and hanging down outside
+        D.box(-w * 0.05, tray + 0.006, d / 2 - 0.01, w * 0.2, 0.012, 0.05, scarf);
+        D.box(-w * 0.05, tray - 0.07, d / 2 + 0.012, w * 0.2, 0.15, 0.01, scarf);
+        // the lid, up on its hinge at the back: its shell, the lining, the band across it
+        D.push(lid);
+        D.box(0, shellT / 2, d / 2, w, shellT, d, shell);
+        for (const s of [-1, 1]) {
+          D.box(s * (w / 2), 0.004, d / 2, 0.022, 0.008, d + 0.004, edge);
+          D.box(0, 0.004, d / 2 + s * (d / 2), w + 0.004, 0.008, 0.022, edge);
+        }
+        D.box(0, -0.005, d / 2, w - 2 * wall, 0.002, d - 2 * wall, lining, { ny: false });
+        D.box(0, -0.009, d * 0.55, w - 2 * wall, 0.004, d * 0.12, band, { ny: false });
+        D.pop();
+      });
+      if (t.text?.length) {
+        // the card tucked under the band, its lower edge out of sight
+        const [cw, ch] = [0.13, 0.09];
+        const M = new Matrix4().makeTranslation(x, y, zz).multiply(new Matrix4().makeRotationY(rot)).multiply(lid);
+        const center = new Vector3(0.06, -0.0075, d * 0.61 + ch / 2 - 0.012).applyMatrix4(M);
+        const n = new Vector3(0, -1, 0).transformDirection(M);
+        B.signs.push({ key, center, normal: n, width: cw, height: ch, density: 2800, draw: cafeCardArt(t.text), indoor: (z ?? 'room') === 'room' });
+      }
+      B.blocks.push(centred(x, zz, rot, w + 0.06, d + 0.12));
+      return;
+    }
     case 'notecard': {
       // a small Christmas card stood up and leaned well back against what is behind it (a desk
       // lamp's stem), a sprig of holly at its top, `text` its lines in a quick ballpoint hand, no
@@ -3970,6 +4032,47 @@ function omeletteArt() {
     ctx.strokeStyle = css(mix(INKS.card, INKS.ochre, 0.18));
     ctx.lineWidth = Math.max(1, h * 0.03);
     ctx.strokeRect(0, 0, w, h);
+  };
+}
+
+function cafeCardArt(lines: string[]) {
+  // a small café card folded in half and lying flat, the front half up: the café's name printed
+  // small in red across its top, under it a name written large in a painter's ochre hand with a
+  // stroke under it; the fold along its top edge, a shade darker
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, INKS.ochre, 0.08));
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = css(mix(INKS.card, INKS.ink, 0.18));
+    ctx.fillRect(0, 0, w, h * 0.05);
+    const [name = '', print = ''] = lines;
+    if (print) {
+      ctx.fillStyle = css(mix(INKS.vermilion, INKS.ink, 0.1));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(h * 0.13)}px Georgia, serif`;
+      ctx.fillText(print.toUpperCase(), w / 2, h * 0.19, w * 0.8);
+      ctx.fillRect(w * 0.3, h * 0.28, w * 0.4, Math.max(1, h * 0.015));
+    }
+    const ink = css(mix(mix(INKS.ochre, INKS.vermilion, 0.2), INKS.ink, 0.42));
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    let s = Math.round(h * 0.42);
+    ctx.font = SERIF(s, 600);
+    while (s > 6 && ctx.measureText(name).width > w * 0.82) ctx.font = SERIF(--s, 600);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.72);
+    ctx.rotate(-0.04);
+    ctx.fillText(name, 0, 0);
+    const nw = ctx.measureText(name).width;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1, h * 0.03);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-nw * 0.45, h * 0.09);
+    ctx.quadraticCurveTo(0, h * 0.13, nw * 0.5, h * 0.06);
+    ctx.stroke();
+    ctx.restore();
   };
 }
 

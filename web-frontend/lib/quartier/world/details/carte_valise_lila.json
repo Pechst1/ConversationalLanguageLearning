@@ -1,0 +1,20 @@
+{
+  "id": "carte_valise_lila",
+  "version": 1,
+  "kind": "detail",
+  "in": "chez_marin_lila",
+  "title": { "fr": "La carte d'Odile dans la valise de Lila", "en": "Odile's card in Lila's suitcase", "de": "Odiles Karte in Lilas Koffer" },
+  "moment": "a page of the learner's own story left «la carte d'Odile dans la valise de Lila» in Marin and Lila's flat: a folded café card with Odile's name, tucked flat inside the lid of Lila's open suitcase on the bare floor; gap 6 «La caisse est partie»: the crate gone, Lila has a suitcase and a date",
+  "mark": { "name_fr": "la carte d'Odile dans la valise de Lila", "location_id": "marin_lila_flat" },
+  "things": [
+    { "kind": "opensuitcase", "at": [-28.85, 11.2, 9.3], "rot": -1.75, "size": [0.62, 0.42], "text": ["Odile", "Le Mistral"] }
+  ],
+  "provenance": {
+    "canon": "docs/story/season-1/09-entre-les-episodes.md",
+    "scenes": [
+      "the story order «la carte d'Odile dans la valise de Lila» at marin_lila_flat (1 life): «A folded café card with Odile's name, tucked flat inside the lid of Lila's open suitcase on the bare floor.»",
+      "gap 6 «La caisse est partie» (gaps.json, 09-entre-les-episodes.md): Lila's crate has left for Berlin by freight; her room is bare except for a suitcase, a mattress and a cactus; she has a suitcase and a date, 8 January at 9:55",
+      "Lila's small cards with Odile's name in her hand, under the Polaroids at the party (carte_nom_odile); Lila's ochre scarf (10-lieux-et-images.md, «Lila's ochre»)"
+    ]
+  }
+}
