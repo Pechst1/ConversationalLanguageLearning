@@ -284,13 +284,15 @@ export interface PlacementEnvelope {
 /* ---- WP-30 «Le journal de bord» (GET/POST /journal/*) ---------------------
    The learner writes the recap from memory. The envelope's one load-bearing
    omission: while `status` is 'offered' the entry carries `cue` — who, where,
-   how long ago — and NO scene text. `reveal` only ever arrives once the entry
+   which scene, how long ago — and NO scene text (the title is a name, #1138). `reveal` only ever arrives once the entry
    has been written, which is why it is a separate object rather than fields on
    the cue. Do not merge the two. */
 
 export interface JournalCue {
   character_name?: string | null;
   location_name?: string | null;
+  /** The scene's name, the one its reveal is headed with (#1138). Never its text. */
+  title_fr?: string | null;
   scene_date?: string | null;
   days_ago?: number | null;
 }

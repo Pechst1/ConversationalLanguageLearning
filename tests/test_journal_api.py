@@ -233,10 +233,12 @@ def test_the_scene_text_is_not_in_the_response_until_the_learner_has_written(
     body = before.text
     assert before.status_code == 200
     assert before.json()["status"] == "offered"
-    for secret in (SETUP_FR, CHARACTER_LINE_FR, TITLE_FR):
+    for secret in (SETUP_FR, CHARACTER_LINE_FR):
         assert secret not in body, f"the offer leaked scene text: {secret!r}"
-    # The cue that *is* there is only who / where / when.
+    # The cue that *is* there is only who / where / which scene / when (#1138: the title
+    # is the scene's name, the one its reveal is headed with).
     cue = before.json()["entry"]["cue"]
+    assert cue["title_fr"] == TITLE_FR
     assert cue["character_name"] == "Romy"
     assert cue["location_name"] == "Le Mistral"
     assert cue["days_ago"] == 1
@@ -266,8 +268,9 @@ def test_the_prompt_model_has_no_field_that_could_hold_scene_text(journal_client
     from app.api.v1.endpoints.journal import JournalCueView, JournalRevealView
 
     cue_fields = set(JournalCueView.model_fields)
-    assert cue_fields == {"character_name", "location_name", "scene_date", "days_ago"}
-    assert not (cue_fields & set(JournalRevealView.model_fields))
+    assert cue_fields == {"character_name", "location_name", "title_fr", "scene_date", "days_ago"}
+    # The one field they share is the scene's name (#1138): one title on the card and the reveal.
+    assert cue_fields & set(JournalRevealView.model_fields) == {"title_fr"}
 
     source = Path("app/api/v1/endpoints/journal.py").read_text(encoding="utf-8")
     # The reveal is attached on the written branch only, and once.

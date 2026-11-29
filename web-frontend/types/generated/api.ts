@@ -10087,8 +10087,11 @@ export interface components {
          * JournalCueView
          * @description What the learner sees *before* writing.
          *
-         *     There is no ``setup_fr``, no ``character_line_fr`` and no ``title_fr`` here,
-         *     and there must never be: free recall with the scene on screen is copying.
+         *     There is no ``setup_fr`` and no ``character_line_fr`` here, and there must never
+         *     be: free recall with the scene on screen is copying. ``title_fr`` is the scene's
+         *     name (#1138), the one «The scene as it was» is headed with, so the card and the
+         *     reveal call one scene one thing; its words are given and recall nothing
+         *     (``journal.given_by_cue``).
          */
         JournalCueView: {
             /** Character Name */
@@ -10099,6 +10102,8 @@ export interface components {
             location_name?: string | null;
             /** Scene Date */
             scene_date?: string | null;
+            /** Title Fr */
+            title_fr?: string | null;
         };
         /** JournalEntryView */
         JournalEntryView: {

@@ -34,6 +34,7 @@ from app.services.journal import (
     MIN_ENTRY_WORDS,
     RECALL_OFFSET_DAYS,
     JournalService,
+    entry_cue,
     reveal_view,
 )
 
@@ -43,12 +44,16 @@ router = APIRouter(prefix="/journal", tags=["journal"])
 class JournalCueView(BaseModel):
     """What the learner sees *before* writing.
 
-    There is no ``setup_fr``, no ``character_line_fr`` and no ``title_fr`` here,
-    and there must never be: free recall with the scene on screen is copying.
+    There is no ``setup_fr`` and no ``character_line_fr`` here, and there must never
+    be: free recall with the scene on screen is copying. ``title_fr`` is the scene's
+    name (#1138), the one «The scene as it was» is headed with, so the card and the
+    reveal call one scene one thing; its words are given and recall nothing
+    (``journal.given_by_cue``).
     """
 
     character_name: str | None = None
     location_name: str | None = None
+    title_fr: str | None = None
     scene_date: str | None = None
     days_ago: int | None = None
 
@@ -160,7 +165,7 @@ def _cue_view(entry: JournalEntry, today: date) -> JournalCueView:
     the row: a value stored at offer time said «Yesterday» for as long as the
     entry stayed open (#444).
     """
-    cue = dict(entry.cue or {})
+    cue = entry_cue(entry)
     if entry.scene_date is not None:
         cue["days_ago"] = (today - entry.scene_date).days
     return JournalCueView(**cue)

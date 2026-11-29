@@ -153,3 +153,30 @@ def test_details_come_from_different_turns():
     scene = [fact for fact in scene_facts_for(journey, story_context={}) if fact.kind == "scene"]
     turns = {fact.key.rsplit(":", 1)[0] for fact in scene}
     assert len(scene) == 2 and len(turns) == 2, [(fact.key, fact.text_fr) for fact in scene]
+
+
+def test_a_line_that_holds_up_a_word_is_no_detail():
+    """Live walk 28 Nov (after #1114): the card said «Lila Bonnet te regarde. « Il manque
+    quelque chose : Tiens, « café », tu t'en souviens. »», and «What you remember» held the
+    retell to that line. It is the character holding up one of the learner's words, not
+    something that happened: as a detail it is a quotation inside a quotation, about
+    vocabulary, and no retell of the scene could remember it."""
+
+    journey = _journey(cue_character="Lila Bonnet")
+    earlier = journey.steps[1].private_task["turns"][0]
+    callback = [
+        {"speaker_id": "lila", "speaker_name": "Lila Bonnet", "text_fr": "Tiens, « café », tu t'en souviens."},
+    ]
+    journey.steps[1].private_task["turns"] = [
+        earlier,
+        {"learner": "Oui.", "character": callback[0]["text_fr"], "lines": callback, "correction": None},
+    ]
+    facts = scene_facts_for(journey, story_context={})
+    scene = [fact for fact in facts if fact.kind == "scene"]
+    assert scene, facts
+    for fact in scene:
+        assert "«" not in fact.text_fr, f"a word callback held as a detail: {fact.text_fr}"
+    recall = score_content_recall("Hier, j'ai bu un café avec Lila.", [fact.as_dict() for fact in facts])
+    line = character_reaction(character_name="Lila Bonnet", recall=recall)
+    assert line is not None
+    assert line.count("«") == 1, f"a quotation inside the character's quotation: {line}"

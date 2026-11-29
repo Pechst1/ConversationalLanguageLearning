@@ -36,18 +36,36 @@ _EXIT_STUB = re.compile(
 #: authored ending is marked on the turn (``authored_ending``), not recognised by its words.
 _EXIT_REPLY = re.compile(r"\bon m['’]appelle\b", re.IGNORECASE)
 
+#: A word held up in quotes («Tiens, « café », tu t'en souviens.»): one to three words,
+#: lower case, so a name («Augustin « Gus » de Roncourt») or a quoted sentence is not one.
+_HELD_UP_WORD = re.compile(r"[«“\"]\s*([a-zà-ÿœæ][^«»“”\".!?]{0,40}?)\s*[»”\"]")
+
 
 def is_stock_exit_reply(text: Any) -> bool:
     """Whether a stored reply is the stock «Attends, on m'appelle», not something the scene said."""
     return bool(_EXIT_REPLY.search(str(text or "")))
 
 
+def holds_up_a_word(text: Any) -> bool:
+    """Whether a line holds up a word of French rather than telling the story (#1081).
+
+    A character who brings back one of the learner's words says it in quotes: «Tiens,
+    « café », tu t'en souviens.». The line is about vocabulary; nothing happened in it.
+    The Journal held a retell to it and quoted it inside its own quotation («Il manque
+    quelque chose : Tiens, « café », tu t'en souviens.»), which read as lines glued."""
+
+    return any(
+        len(match.group(1).split()) <= 3 for match in _HELD_UP_WORD.finditer(" ".join(str(text or "").split()))
+    )
+
+
 def is_closing_filler(text: Any) -> bool:
-    """Whether a recap line is a closing caption or an exit stub, not an event."""
+    """Whether a recap line is a closing caption, an exit stub or a word held up
+    (:func:`holds_up_a_word`), not an event."""
     line = " ".join(str(text or "").split())
     if not line:
         return False
-    return bool(_TO_BE_CONTINUED.search(line) or _EXIT_STUB.match(line))
+    return bool(_TO_BE_CONTINUED.search(line) or _EXIT_STUB.match(line) or holds_up_a_word(line))
 
 
 def scene_fact(*candidates: Any, fallback: Any = "") -> str:
@@ -83,4 +101,4 @@ def what_happened(turn: Any, fallback: Any = "") -> str:
     return scene_fact(turn.callback_fr, turn.resolution_fr, fallback=fallback)
 
 
-__all__ = ["is_closing_filler", "is_stock_exit_reply", "scene_fact", "what_happened"]
+__all__ = ["holds_up_a_word", "is_closing_filler", "is_stock_exit_reply", "scene_fact", "what_happened"]

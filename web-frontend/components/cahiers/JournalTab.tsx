@@ -61,16 +61,18 @@ const FRENCH_JOURNAL: JournalCopy = cahierCopy('fr').journal;
 
 /* ---------- pure helpers, exported so they can be pinned ---------- */
 
-/** How the story label reads above the headline. Never any authored scene text.
+/** How the story label reads above the headline. Never the scene's setup or lines.
  *
  *  WP-45 puts it in the artboard's order — «Hier · Le Mistral · avec Augustin»:
- *  when, where, who. The place is a bare name rather than «à …» because it is a
- *  label, not a sentence. */
+ *  when, which scene, who. #1138: the middle is the scene's name, the title «The scene
+ *  as it was» is headed with (`cue.title_fr`); the place only when the scene has none.
+ *  «Hier · L'appartement de Marin et Lila» over a reveal headed «Lila et la valise vide»
+ *  read as two names for one scene. */
 export function cueLine(entry: JournalEntryView | null | undefined, t: JournalCopy = FRENCH_JOURNAL): string {
   if (!entry) return '';
   const sentName = entry.cue?.character_name?.trim();
   const who = sentName && (castDisplayName(null, sentName) ?? sentName);
-  const where = entry.cue?.location_name?.trim();
+  const where = entry.cue?.title_fr?.trim() || entry.cue?.location_name?.trim();
   const days = entry.cue?.days_ago;
   const when = days == null ? null : days <= 1 ? t.yesterday : fill(t.days_ago, { n: days });
   return [when, where || null, who ? fill(t.with, { name: who }) : null].filter(Boolean).join(' · ');

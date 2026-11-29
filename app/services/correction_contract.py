@@ -933,6 +933,12 @@ _DRE_FIRST_PERSON = {
     "perd": "perds", "répond": "réponds", "prend": "prends", "apprend": "apprends",
     "comprend": "comprends", "surprend": "surprends", "défend": "défends", "étend": "étends",
     "dépend": "dépends", "confond": "confonds", "mord": "mords",
+    # #1138: the -t of «il dit» on «je»/«tu» is the same slip, and a retell is full of it
+    # («Je dit non a Lila»). Only forms that are never right after «je» or «tu».
+    "dit": "dis", "fait": "fais", "lit": "lis", "écrit": "écris", "met": "mets",
+    "part": "pars", "sort": "sors", "dort": "dors", "sait": "sais", "voit": "vois",
+    "croit": "crois", "boit": "bois", "doit": "dois", "vient": "viens", "tient": "tiens",
+    "finit": "finis", "choisit": "choisis", "connaît": "connais", "conduit": "conduis",
 }
 _ACCENTS = {
     "apres": "après", "deja": "déjà", "tres": "très", "ecole": "école", "cafe": "café", "ete": "été",

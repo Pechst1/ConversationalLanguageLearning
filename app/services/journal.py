@@ -51,7 +51,7 @@ from uuid import UUID
 from loguru import logger
 from sqlalchemy.orm import Session
 
-from app.db.models.daily_journey import DailyJourney
+from app.db.models.daily_journey import DailyJourney, DailyJourneyStep
 from app.db.models.grammar import GrammarConcept
 from app.db.models.journal import JournalEntry
 from app.db.models.progress import UserVocabularyProgress
@@ -402,23 +402,26 @@ def scene_facts_for(
     How the evening ended is the hook's field, so it counts only when the scene left no
     record of its own (a day from before the record). The situation the scene set up is
     the last resort.
+
+    #1138: the card names the scene by its title, so a detail made only of the title's
+    words («La valise est vide» under «Lila et la valise vide») is no detail: the card
+    said it. The title's words stay in a detail's cues, so it is held to as many words as
+    before, and never count as remembered (:func:`given_by_cue`).
     """
     scenario = dict(journey.scenario_snapshot or {})
     recap = dict(journey.recap_snapshot or {})
-    given = set(
-        content_cues(
-            " ".join(
-                str(scenario.get(key) or "")
-                for key in ("character_name", "location_name")
-            )
-        )
-    )
+    names = set(content_cues(" ".join(str(scenario.get(key) or "") for key in _CUE_NAMES)))
+    titled = set(content_cues(scene_title(journey), given=names))
+
+    def cues_of(text: str) -> tuple[str, ...]:
+        cues = tuple(content_cues(text, given=names))
+        return cues if set(cues) - titled else ()
 
     facts: list[SceneFact] = []
 
     for key, kind, line, speaker in _said_in_scene(journey) if scene_record.enabled() else []:
         text_fr = french_only(line)
-        cues = tuple(content_cues(text_fr, given=given))
+        cues = cues_of(text_fr)
         if cues and all(fact.text_fr != text_fr for fact in facts):
             facts.append(SceneFact(key=key, kind=kind, text_fr=text_fr, cues=cues, speaker_name=speaker))
 
@@ -430,7 +433,7 @@ def scene_facts_for(
                 key="outcome",
                 kind="outcome",
                 text_fr=callback,
-                cues=tuple(content_cues(callback, given=given)),
+                cues=cues_of(callback),
             )
         )
 
@@ -446,7 +449,7 @@ def scene_facts_for(
         source = str(raw.get("episode_id") or raw.get("source_episode_id") or "")
         if episode_id and source and source != episode_id:
             continue
-        cues = tuple(content_cues(summary, given=given))
+        cues = cues_of(summary)
         if not cues:
             continue
         facts.append(
@@ -468,7 +471,7 @@ def scene_facts_for(
             if StepKind(step.kind) is StepKind.SCENE:
                 premise = french_only((step.public_prompt or {}).get("setup_fr"))
                 break
-        cues = tuple(content_cues(premise, given=given))
+        cues = cues_of(premise)
         # #1081: a page planned before #1074 has its title for a setup; a heading is no event.
         if cues and _fold_line(premise) != _fold_line(scenario.get("title_fr")):
             facts.append(SceneFact(key="setup", kind="setup", text_fr=premise, cues=cues))
@@ -476,21 +479,58 @@ def scene_facts_for(
     return facts
 
 
+def scene_title(journey: DailyJourney) -> str | None:
+    """The scene's one name in the Journal: the card's label and the reveal's heading (#1138).
+
+    The card called «Lila et la valise vide» by its place («L'appartement de Marin et
+    Lila»), where a scene's name reads, and the reveal by its title: two names for one
+    scene, from two builders reading two fields. Both read this."""
+
+    return french_only((journey.scenario_snapshot or {}).get("title_fr")) or None
+
+
+#: The names the card shows the learner before they write (who, where): never a cue.
+_CUE_NAMES = ("character_name", "location_name")
+
+
+def given_by_cue(cue: dict[str, Any] | None) -> set[str]:
+    """The words the card gave away: its names (who, where) and the scene's title
+    (#1138). A retell that copies them recalls nothing (:func:`score_content_recall`)."""
+
+    cue = cue if isinstance(cue, dict) else {}
+    return set(content_cues(" ".join(str(cue.get(key) or "") for key in (*_CUE_NAMES, "title_fr"))))
+
+
 def scene_cue(journey: DailyJourney, *, today: date) -> dict[str, Any]:
     """What the learner is shown *before* writing. No authored scene text.
 
-    Deliberately three keys wide: who, where, and how long ago. The title, the
-    setup and the character's opening line are all scene text, and a free-recall
-    prompt that shows them is a copying exercise.
+    Who, where, which scene and how long ago. The setup and the character's lines are
+    the scene's text, and a free-recall prompt that shows them is a copying exercise.
+    The title is the scene's name (#1138), the one the reveal is headed with: it is on
+    the card so the learner knows which evening is meant, and its words are given
+    (:func:`given_by_cue`), so copying it remembers nothing.
     """
     scenario = dict(journey.scenario_snapshot or {})
     scene_day = journey.local_date
     return {
         "character_name": scenario.get("character_name") or None,
         "location_name": scenario.get("location_name") or None,
+        "title_fr": scene_title(journey),
         "scene_date": scene_day.isoformat() if scene_day else None,
         "days_ago": (today - scene_day).days if scene_day else None,
     }
+
+
+def entry_cue(entry: JournalEntry) -> dict[str, Any]:
+    """An entry's stored cue as the card shows it. An entry offered before #1138 stored
+    no title; it takes the title its stored reveal is headed with, so its card and its
+    reveal name the scene the same way too."""
+
+    cue = dict(entry.cue or {}) if isinstance(entry.cue, dict) else {}
+    if not cue.get("title_fr"):
+        reveal = entry.scene_reveal if isinstance(entry.scene_reveal, dict) else {}
+        cue["title_fr"] = french_only(reveal.get("title_fr")) or None
+    return cue
 
 
 def scene_reveal(journey: DailyJourney) -> dict[str, Any]:
@@ -524,7 +564,7 @@ def scene_reveal(journey: DailyJourney) -> dict[str, Any]:
                     lines.append({"speaker_name": spoken["speaker_name"] or character, "text_fr": text})
     return reveal_view(
         {
-            "title_fr": french_only(scenario.get("title_fr")) or None,
+            "title_fr": scene_title(journey),
             "setup_fr": setup_fr or None,
             "character_line_fr": character_line_fr or None,
             "character_line_speaker": (opener.get("speaker_name") or character) if character_line_fr else None,
@@ -721,6 +761,7 @@ def score_content_recall(
     (#918). Without ``scene`` nothing is called invented.
     """
     support = list(scene or []) + [str(raw.get("text_fr") or "") for raw in facts or []]
+    told = set(given or ())
     invented = invented_clauses(text, support, given=given) if scene else []
     kept = text or ""
     for clause in invented:
@@ -734,8 +775,9 @@ def score_content_recall(
         if not cues or not french_only(raw.get("text_fr")):
             continue
         needed = 2 if len(cues) > CUE_THRESHOLD_WIDTH else 1
+        # #1138: a word the card showed (the scene's title) proves no memory.
         hits = [
-            cue for cue in cues if any(cue_matches(cue, token) for token in written)
+            cue for cue in cues if cue not in told and any(cue_matches(cue, token) for token in written)
         ]
         entry = {
             "key": raw.get("key"),
@@ -1218,12 +1260,10 @@ class JournalService:
 
         journey = self.db.get(DailyJourney, entry.journey_id) if entry.journey_id else None
         reveal = entry.scene_reveal if isinstance(entry.scene_reveal, dict) else {}
-        cue = entry.cue if isinstance(entry.cue, dict) else {}
         scene = scene_lines(journey) if journey is not None else None
         if scene is not None:
             scene += [str(value) for value in reveal.values() if value]
-        names = " ".join(str(cue.get(key) or "") for key in ("character_name", "location_name"))
-        return {"scene": scene, "given": set(content_cues(names))}
+        return {"scene": scene, "given": given_by_cue(entry_cue(entry))}
 
     def _react(self, entry: JournalEntry) -> None:
         """The character's line, from the stored recall and whether a model checked it."""
@@ -1404,15 +1444,40 @@ class JournalService:
         ``unavailable`` rather than on a fabricated pass. First choice is what
         the recalled scene itself taught, because that is what the recap is most
         likely to exercise.
+
+        #1138: a scene with no grammar step («Lila et la valise vide») is still retold in
+        written French, and «Je dit non a Lila» came back «not checked yet: this scene has
+        no grammar point». The concept only anchors the check, so the next choice is the
+        grammar the learner practised last, on any day. ``None`` only for a learner who
+        never met a grammar point.
         """
         journey = (
             self.db.get(DailyJourney, entry.journey_id) if entry.journey_id else None
         )
-        for step in sorted(journey.steps or [], key=lambda item: item.ordinal) if journey else []:
-            if str(step.target_kind or "") != "grammar" or not step.target_id:
-                continue
+        steps = sorted(journey.steps or [], key=lambda item: item.ordinal) if journey else []
+        concept = self._first_concept(
+            step.target_id for step in steps if str(step.target_kind or "") == "grammar"
+        )
+        if concept is not None:
+            return concept
+        practised = (
+            self.db.query(DailyJourneyStep.target_id)
+            .join(DailyJourney, DailyJourney.id == DailyJourneyStep.journey_id)
+            .filter(
+                DailyJourney.user_id == user.id,
+                DailyJourneyStep.target_kind == "grammar",
+                DailyJourneyStep.target_id.isnot(None),
+            )
+            .order_by(DailyJourney.local_date.desc(), DailyJourneyStep.ordinal.asc())
+            .limit(20)
+            .all()
+        )
+        return self._first_concept(row.target_id for row in practised)
+
+    def _first_concept(self, target_ids: Any) -> GrammarConcept | None:
+        for target_id in target_ids:
             try:
-                concept = self.db.get(GrammarConcept, int(step.target_id))
+                concept = self.db.get(GrammarConcept, int(target_id)) if target_id else None
             except (TypeError, ValueError):
                 concept = None
             if concept is not None:

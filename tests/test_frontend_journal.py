@@ -82,7 +82,9 @@ def test_the_reveal_is_rendered_only_under_the_written_branch(tab: str):
     assert "reveal.character_line_fr" in printer
     # And the cue line has no access to the scene at all.
     cue_fn = tab.split("export function cueLine")[1].split("}\n")[0]
-    assert "setup" not in cue_fn and "title" not in cue_fn
+    assert "setup" not in cue_fn and "reveal" not in cue_fn
+    # #1138: the scene's name comes from the cue, the same title the reveal is headed with.
+    assert "entry.cue?.title_fr" in cue_fn
 
 
 def test_the_component_never_fetches_the_scene_from_a_second_endpoint(tab: str):
