@@ -28,6 +28,10 @@ are the model's or the rule's own ``hint`` when it has one, else its note; every
 one goes through :func:`scrub_hint`, which drops each clause naming a word the
 learner has not written and the correction has. The prompt asks the model for a
 hint without the answer; the scrub is what guarantees it.
+
+#1109: the learner's own line, quoted back («You wrote “ils ont écouté à”»), never
+names the answer, while the key inside it said on its own («this item needs “ils ont
+écouté”») does.
 """
 from __future__ import annotations
 
@@ -361,23 +365,69 @@ def leak_terms(correction: dict[str, Any], learner: Any, context: Any = "") -> t
         for token in (fix_tokens | line_tokens) - learner_tokens
         if _is_leak_token(token)
     }
-    phrases = [phrase for phrase in phrases if _fold(phrase).strip() and _fold(phrase).strip() not in _fold(learner_text)]
-    return phrases, tokens
+    # #1109: a key that is the learner's line minus a word they added («ils ont écouté»
+    # for «ils ont écouté à») is in their line and still the whole answer. A whole key
+    # stays a phrase unless it IS the learner's line; a narrow fix the learner's line
+    # already holds says nothing. Where the line is quoted back, :func:`_leaks` reads
+    # it as the learner's (``own``), not as the key.
+    keys = {_fold(key).strip(" .!?") for key in (corrected, *(str(item.get("corrected_target") or "") for item in errata))}
+    line = _fold(learner_text).strip(" .!?")
+
+    def kept(phrase: str) -> bool:
+        folded = _fold(phrase).strip()
+        if not folded:
+            return False
+        if folded.strip(" .!?") in keys:
+            return folded.strip(" .!?") != line
+        return folded not in _fold(learner_text)
+
+    return [phrase for phrase in phrases if kept(phrase)], tokens
 
 
-def _leaks(clause: str, phrases: list[str], tokens: set[str]) -> bool:
+_LETTER = "0-9a-zà-öø-ÿœ"
+
+
+def _inside(start: int, end: int, spans: list[tuple[int, int]]) -> bool:
+    return any(left <= start and end <= right for left, right in spans)
+
+
+def _leaks(clause: str, phrases: list[str], tokens: set[str], own: tuple[str, ...] | list[str] = ()) -> bool:
+    """Whether ``clause`` names the answer: one of its ``tokens`` or ``phrases``.
+
+    #1109: ``own`` are the learner's own lines. A phrase found inside one of them, quoted
+    back («You wrote “ils ont écouté à”»), is the learner's text, not the answer."""
+
     folded = _fold(clause)
-    if _tokens(folded) & tokens:
-        return True
+    mine: list[tuple[int, int]] = []
+    for line in {_fold(line).strip(" .!?") for line in own}:
+        if line:
+            mine.extend(match.span() for match in re.finditer(re.escape(line), folded))
+    for match in _WORD.finditer(folded):
+        if match.group() in tokens and not _inside(match.start(), match.end(), mine):
+            return True
     for phrase in phrases:
         needle = _fold(phrase).strip(" .!?")
-        if needle and re.search(rf"(?<![0-9a-zà-öø-ÿœ]){re.escape(needle)}(?![0-9a-zà-öø-ÿœ])", folded):
-            return True
+        if not needle:
+            continue
+        for match in re.finditer(rf"(?<![{_LETTER}]){re.escape(needle)}(?![{_LETTER}])", folded):
+            if not _inside(match.start(), match.end(), mine):
+                return True
     return False
 
 
-def scrub_hint(text: Any, phrases: list[str], tokens: set[str]) -> str:
-    """``text`` without every clause that names the answer. May return ``""``."""
+def _echo(text: Any, own: tuple[Any, ...] | list[Any]) -> bool:
+    """#1119: ``text`` is only the learner's own words given back («Gus a payé quarante neuf
+    euros …» as the reason for «Gus a payé quarante neuf euros …»). That explains
+    nothing, so it is no reason for the miss, whatever filter it survived."""
+
+    said = _fold(text).strip(" .!?…\"'«»“”„")
+    return bool(said) and said in {_fold(line).strip(" .!?…\"'«»“”„") for line in own if str(line or "").strip()}
+
+
+def scrub_hint(text: Any, phrases: list[str], tokens: set[str], own: tuple[str, ...] | list[str] = ()) -> str:
+    """``text`` without every clause that names the answer. May return ``""``.
+
+    ``own`` are the learner's own lines (:func:`_leaks`): quoted back, they are theirs."""
 
     raw = str(text or "").strip()
     if not raw:
@@ -388,7 +438,7 @@ def scrub_hint(text: Any, phrases: list[str], tokens: set[str]) -> str:
     for index in range(0, len(pieces), 2):
         clause = pieces[index]
         separator = pieces[index + 1] if index + 1 < len(pieces) else ""
-        if not clause.strip() or _leaks(clause, phrases, tokens):
+        if not clause.strip() or _leaks(clause, phrases, tokens, own):
             dropped = dropped or bool(clause.strip())
             continue
         clause = clause.strip()
@@ -531,9 +581,10 @@ def learner_view(
         mark = marks_for(line, [erratum]) if line and not task else []
         hint = ""
         for source in (erratum.get("hint"), erratum.get("why_wrong"), erratum.get("repair_hint")):
-            hint = scrub_hint(source, phrases, tokens)
-            if hint:
+            hint = scrub_hint(source, phrases, tokens, (learner, line))
+            if hint and not _echo(hint, (learner, line, erratum.get("learner_text"))):
                 break
+            hint = ""
         if not hint and task and str(erratum.get("display_label") or "").strip() and not _leaks(
             str(erratum.get("display_label")), phrases, tokens
         ):
@@ -552,7 +603,7 @@ def learner_view(
             {
                 "item_id": erratum.get("item_id") or "",
                 "display_label": label,
-                "learner_text": "" if _leaks(str(erratum.get("learner_text") or ""), phrases, set()) else str(erratum.get("learner_text") or ""),
+                "learner_text": "" if _leaks(str(erratum.get("learner_text") or ""), phrases, set(), own=(learner, line)) else str(erratum.get("learner_text") or ""),
                 "corrected_target": "",
                 "why_wrong": hint,
                 "repair_hint": "",

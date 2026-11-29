@@ -23,8 +23,8 @@ import { CastActor } from '@/components/cast/vivant/CastActor';
 import { goalSegments, type DrillGoal } from '@/components/atelier-v2/journey/drill-frame';
 import { frenchSpacing } from '@/lib/french-typography';
 import {
+  followUpChanges,
   followUpOutcome,
-  followUpSlips,
   type ForgeFollowUp as FollowUpSpec,
   type FollowUpOutcome,
 } from '@/lib/forge-followup';
@@ -147,8 +147,10 @@ export function ForgeFollowUp({
     onDraft({ ...draft, outcome: 'revealed', skipped: true });
   };
   const options = followUp.options;
-  // A try that missed marks the word that differs; a skip has no try to mark.
-  const slips = settled && !draft.skipped ? followUpSlips(followUpAnswer(followUp, draft), followUp) : [];
+  // A try that missed marks the word that differs; a right try or a skip names the
+  // item's own edit (#1137: «en → à», never the tiles glued together).
+  const changes = followUpChanges(followUpAnswer(followUp, draft), followUp, draft.outcome, draft.skipped);
+  const part = changes.kind === 'slip' ? 'slip' : 'edit';
 
   return (
     <section className="ep-follow" data-outcome={draft.outcome ?? 'open'} aria-label={t.follow_title}>
@@ -230,15 +232,15 @@ export function ForgeFollowUp({
 
       {settled && (
         <div className="ep-follow__answer" role="status" aria-live="polite">
-          {slips.length > 0 && (
-            <p className="ep-follow__slips" lang="fr">
+          {changes.slips.length > 0 && (
+            <p className={`ep-follow__${part}s`} lang="fr">
               <span className="av2-sr">{t.follow_differs} </span>
-              {slips.map((slip, index) => (
-                <span className="ep-follow__slip" key={`${slip.learner}-${index}`}>
+              {changes.slips.map((slip, index) => (
+                <span className={`ep-follow__${part}`} key={`${slip.learner}-${index}`}>
                   {index > 0 && ', '}
-                  <mark className="ep-follow__slip-from">{frenchSpacing(slip.learner)}</mark>
+                  <mark className={`ep-follow__${part}-from`}>{frenchSpacing(slip.learner)}</mark>
                   {' → '}
-                  <strong className="ep-follow__slip-to">{frenchSpacing(slip.target)}</strong>
+                  <strong className={`ep-follow__${part}-to`}>{frenchSpacing(slip.target)}</strong>
                 </span>
               ))}
             </p>
