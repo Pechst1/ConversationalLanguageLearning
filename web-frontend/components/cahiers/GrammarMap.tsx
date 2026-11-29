@@ -20,7 +20,7 @@ import { Action, CastPortrait, Surface } from '@/components/atelier-v2/ui';
 import { RuleCard } from '@/components/atelier-v2/rule/RuleCard';
 import { castDisplayName } from '@/lib/cast-faces';
 import { forgeCopy } from '@/lib/forge-copy';
-import type { RuleShape } from '@/lib/forge-progress';
+import { levelText, type RuleShape } from '@/lib/forge-progress';
 import {
   eclairHref,
   eclairPairs,
@@ -31,6 +31,7 @@ import {
   mapBands,
   mapCounts,
   mapFill,
+  mapLifeStage,
   mapRuleShape,
   mapStageOf,
   MAP_STAGES,
@@ -74,6 +75,21 @@ function stageLine(copy: MomentumCopy, rule: GrammarMapRule): string {
   const stage = mapStageOf(rule);
   return [
     copy.stages[stage],
+    rule.due && stage !== 'ghost' ? copy.map_due : null,
+    rule.tested_out ? copy.map_tested_out : null,
+  ].filter(Boolean).join(' · ');
+}
+
+/**
+ * #1122: the open sheet names the rule's standing as La Forge and its end sheet
+ * do («Level 6 of 6 · practising», `levelText`), then the review and the test.
+ * A rule not met yet has no level: it keeps its stage word.
+ */
+function sheetStandingLine(copy: MomentumCopy, rule: GrammarMapRule, language: ControlLanguage): string {
+  const stage = mapStageOf(rule);
+  const life = mapLifeStage(stage);
+  return [
+    life ? levelText(forgeCopy(language), rule.rung, life) : copy.stages[stage],
     rule.due && stage !== 'ghost' ? copy.map_due : null,
     rule.tested_out ? copy.map_tested_out : null,
   ].filter(Boolean).join(' · ');
@@ -128,7 +144,7 @@ function MapRuleSheet({
         <MapShape shape={shape} fill={mapFill(stage)} size={32} />
         <div className="gm-sheet__text">
           <p className="gm-sheet__title" id={headingId} lang={title.lang}>{title.text}</p>
-          <p className="gm-sheet__stage">{stageLine(copy, rule)}</p>
+          <p className="gm-sheet__stage">{sheetStandingLine(copy, rule, language)}</p>
         </div>
         <button type="button" className="gm-sheet__close" onClick={onClose} aria-label={copy.map_close}>×</button>
       </div>

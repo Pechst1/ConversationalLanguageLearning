@@ -545,6 +545,9 @@ def test_the_epreuve_is_offered_for_a_ready_rule_every_few_days(db_session: Sess
         {"introduced_at": NOW - timedelta(hours=1)},  # met today: its first day
         {"held_at": NOW - timedelta(days=1)},  # held already
         {"tested_out_at": NOW - timedelta(days=9)},  # tested out already
+        # #1122: at the top level («Level 6 of 6») already; «Pass, and the rule is
+        # yours» under a full bar reads as two levels for one rule.
+        {"forge_rung": int(Rung.FREE_USE)},
     ],
 )
 def test_the_epreuve_is_not_offered_for_a_rule_that_is_not_ready(db_session: Session, fields):
@@ -554,6 +557,32 @@ def test_the_epreuve_is_not_offered_for_a_rule_that_is_not_ready(db_session: Ses
     concept = _concept(db_session, "FR_A2_NEG_001")
     _ready_rule(db_session, user, concept, **fields)
     assert offer_test_out(db_session, user=user, concept_ids=[concept.id], now=NOW) is None
+
+
+def test_the_forge_names_each_rules_stage_beside_its_level(db_session: Session):
+    """#1122: the forge header prints the rule's stage from the same server word the
+    Cahier and the end sheet print (``concept_life.concept_stage``), so «Level 6»
+    is never shown without «practising» or «held» beside it."""
+
+    user, concept, session, forge = _forge_seance(db_session, rung=int(Rung.FREE_USE))
+    progress = (
+        db_session.query(UserGrammarProgress)
+        .filter(UserGrammarProgress.user_id == user.id, UserGrammarProgress.concept_id == concept.id)
+        .one_or_none()
+    ) or UserGrammarProgress(user_id=user.id, concept_id=concept.id)
+    progress.introduced_at = NOW - timedelta(days=5)
+    progress.reps = 4
+    progress.held_at = None
+    db_session.add(progress)
+    db_session.commit()
+
+    rule = forge.view(user=user, session=session)["rules"][0]
+    assert rule.get("stage") == "practising", rule
+
+    progress.held_at = NOW - timedelta(days=1)
+    db_session.add(progress)
+    db_session.commit()
+    assert forge.view(user=user, session=session)["rules"][0].get("stage") == "held"
 
 
 def test_a_recent_epreuve_paces_the_next_offer(db_session: Session):

@@ -104,7 +104,17 @@ export function mapStageOf(rule: Pick<GrammarMapRule, 'stage'> | null | undefine
   return MAP_STAGES.includes(stage) ? stage : 'ghost';
 }
 
-const FILL: Record<MapStage, MapFill> = { ghost: 'ghost', introduced: 'tint', proficient: 'half', held: 'ink' };
+/**
+ * #1122: a map stage as the rule's life stage (`concept_life`): every rule met
+ * and not held is «practising» (WP-130 A), held is held, a ghost has none. The
+ * sheet names it beside the level, as La Forge and its end sheet do.
+ */
+export function mapLifeStage(stage: MapStage): 'practising' | 'held' | null {
+  if (stage === 'held') return 'held';
+  return stage === 'introduced' || stage === 'proficient' ? 'practising' : null;
+}
+
+const FILL: Record<MapStage, MapFill> ={ ghost: 'ghost', introduced: 'tint', proficient: 'half', held: 'ink' };
 
 export function mapFill(stage: MapStage): MapFill {
   return FILL[stage] ?? 'ghost';

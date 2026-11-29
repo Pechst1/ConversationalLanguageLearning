@@ -205,7 +205,8 @@ test('the surface is «La Forge» / «Forge today\'s rule» in the three tables'
   assert.equal(FORGE_COPY.fr.surface_action, 'Forger la règle du jour');
   for (const language of ['en', 'de', 'fr']) assert.equal(FORGE_COPY[language].surface_name, 'La Forge');
   // Announced for the outline, never printed on every screen.
-  assert.match(SESSION, /<h1 className="av2-sr">\{forge \? `\$\{fc\.surface_name\} · \$\{fc\.surface_action\}` : t\.screen_name\}<\/h1>/);
+  // #1141: the séance's own mode names it; a test-out names the test (see below).
+  assert.match(SESSION, /<h1 className="av2-sr">\{forge \? forgeScreenTitle\(fc, forge, activeConceptTitle\) : t\.screen_name\}<\/h1>/);
 });
 
 // ---------------------------------------------------------------------------
@@ -304,7 +305,8 @@ test('the recap rows carry the level reached, what changed, proof and the next r
   const fc = forgeCopy('en');
   const rows = P.recapRuleRows(RECAP, CONCEPTS, (c) => c.title_fr, fc, 'en', NOW);
   assert.equal(rows.length, 3);
-  assert.deepEqual(rows.map((r) => r.level), ['Level 4', 'Level 6', 'Level 2']);
+  // #1122: the level on its scale, beside the stage the Cahier prints.
+  assert.deepEqual(rows.map((r) => r.level), ['Level 4 of 6 · practising', 'Level 6 of 6 · held', 'Level 2 of 6 · practising']);
   assert.equal(rows[0].shape, undefined, 'no shape');
   assert.equal(rows[0].change, 'introduced → practising');
   assert.equal(rows[0].proof.length, 2);
@@ -320,7 +322,7 @@ test('the recap rows carry the level reached, what changed, proof and the next r
     assert.doesNotMatch([stages.new, stages.introduced, stages.practising].join(' | '), /held|tenue|acquis|maîtris|mastered|proficient|gefestigt|sicher/i, language);
   }
   assert.equal(forgeCopy('fr').stages.practising, 'en route');
-  assert.equal(de[0].level, 'Stufe 4');
+  assert.equal(de[0].level, 'Stufe 4 von 6 · in Übung');
   const fr = P.recapRuleRows(RECAP, CONCEPTS, (c) => c.title_fr, forgeCopy('fr'), 'fr', NOW);
   assert.equal(fr[1].change, 'Tenue dès aujourd’hui');
 });
@@ -339,7 +341,7 @@ test('the recap renders one card per rule with its level, and no tally', () => {
   assert.doesNotMatch(html, /forge-stair/);
   assert.match(html, /Today’s rules, forged\./);
   assert.match(html, /introduced → practising/);
-  assert.match(html, /<span>Level 4<\/span>/);
+  assert.match(html, /<span>Level 4 of 6 · practising<\/span>/);
   assert.match(html, /<span lang="fr">Une petite table blanche\.<\/span>/);
   assert.doesNotMatch(html, /Un troisième/);
   assert.doesNotMatch(html, /ep-tally/);
@@ -453,4 +455,73 @@ test('a bank cue renders in the learner\'s language when the payload offers it',
   assert.match(PAGE, /localizedCue\(item, 'prompt', cueLanguage\)/);
   assert.match(PAGE, /localizedCue\(item, 'instruction', cueLanguage\)/);
   assert.match(PAGE, /localizedCue\(produce, 'prompt', cueLanguage\)/);
+});
+
+// ---------------------------------------------------------------------------
+// #1122 · one standing per rule on every screen, and no test at the top
+// ---------------------------------------------------------------------------
+
+test('#1122: the Forge header, the end sheet and the Cahier map print one standing for a rule; no test is offered at the top', () => {
+  const GM = require('@/components/cahiers/GrammarMap.tsx');
+  const { testOutOffer } = require('@/lib/forge-drills.ts');
+  // The walk's learner: «On = we» at the top level, met and practised, not held.
+  const standing = {
+    en: 'Level 6 of 6 · practising',
+    de: 'Stufe 6 von 6 · in Übung',
+    fr: 'Niveau 6 sur 6 · en route',
+  };
+  const recap = {
+    forge: {
+      rules: [{ concept_id: 42, role: 'due', rung: 5, rung_name: 'free_use', stage_before: 'practising', stage: 'practising', next_due: null, proof: [] }],
+      test_out_offer: { concept_id: 42, rung: 5, short: true, items: 3 },
+    },
+  };
+  const map = {
+    catalog: 'v2',
+    bands: [{ band: 'A1.1', rules: [{ concept_id: 42, title_fr: 'On = nous', category: 'Pronouns', stage: 'proficient', rung: 5, due: true }] }],
+    features: { grammar_map: true },
+  };
+  for (const language of ['en', 'de', 'fr']) {
+    const fc = forgeCopy(language);
+    // La Forge: the séance payload's rule (`forge.rules[]`: rung and stage).
+    const head = text(renderToStaticMarkup(h(Ep.EpShell, { language },
+      h(Forge.ForgeHead, { copy: fc, title: 'On = nous', rung: 5, stage: 'practising', ruleLabel: 'Rule' }))));
+    assert.ok(head.includes(standing[language]), `${language} forge header reads «${head}»`);
+    // The end sheet: the recap's rule.
+    const rows = P.recapRuleRows(recap, [{ id: 42, name: 'On = we', title_fr: 'On = nous' }], (c) => c.title_fr, fc, language, NOW);
+    const sheet = text(renderToStaticMarkup(h(Ep.EpShell, { language },
+      h(Forge.ForgeRecapRules, { copy: fc, rows, proofRight: 'right', proofFixed: 'fixed' }))));
+    assert.ok(sheet.includes(standing[language]), `${language} end sheet reads «${sheet}»`);
+    // Le Cahier: the grammar map's sheet for the same rule.
+    const cahier = text(renderToStaticMarkup(h(GM.GrammarMapView, { payload: map, language, selectedId: 42, onSelect: () => undefined })));
+    assert.ok(cahier.includes(standing[language]), `${language} Cahier reads «${cahier}»`);
+  }
+  // «Ready for the test? … Pass, and the rule is yours» under a full bar: two levels for one rule.
+  assert.equal(testOutOffer(recap), null, 'no «Ready for the test?» for a rule at the top level');
+  assert.equal(testOutOffer({ forge: { ...recap.forge, rules: [{ ...recap.forge.rules[0], rung: 3 }] } })?.conceptId, 42,
+    'a rule below the top keeps its offer');
+});
+
+// ---------------------------------------------------------------------------
+// #1141 · a test-out names the test, not «Forge today's rule»
+// ---------------------------------------------------------------------------
+
+test('#1141: a test-out séance is headed by the test and its rule; only a forge séance says «Forge today\'s rule»', () => {
+  const match = SESSION.match(/<h1 className="av2-sr">\{([^\n]*)\}<\/h1>/);
+  assert.ok(match, 'the séance names itself for the outline');
+  // The page's own expression, evaluated with the séance's state.
+  const title = (vars) => new Function('scope', `with (scope) { return (${match[1]}); }`)({
+    ...require('@/lib/forge-copy.ts'),
+    t: { screen_name: 'L’Atelier' },
+    ...vars,
+  });
+  for (const language of ['en', 'de', 'fr']) {
+    const fc = forgeCopy(language);
+    // The walk's day 2: today's rule is être; the end sheet offered the test on avoir, a review.
+    const testOut = title({ fc, forge: { mode: 'test_out', rules: [{ concept_id: 7, role: 'today' }] }, forgeTestOut: true, activeConceptTitle: 'Passé composé with avoir' });
+    assert.ok(!testOut.includes(fc.surface_action), `${language}: the test is headed «${testOut}»`);
+    assert.ok(testOut.includes(fc.test_out_eyebrow) && testOut.includes('Passé composé with avoir'), `${language}: «${testOut}» names the test and its rule`);
+    const day = title({ fc, forge: { mode: 'seance', rules: [{ concept_id: 8, role: 'today' }] }, forgeTestOut: false, activeConceptTitle: 'Passé composé with être' });
+    assert.equal(day, `La Forge · ${fc.surface_action}`);
+  }
 });

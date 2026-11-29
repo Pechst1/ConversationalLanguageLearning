@@ -17,7 +17,7 @@
  */
 
 import { fillForge, type ForgeCopy } from './forge-copy';
-import { clampRung } from './forge-progress';
+import { clampRung, FORGE_STEPS } from './forge-progress';
 import { pick, plainText, type RuleCardData } from './rule-card';
 
 export { levelText } from './forge-progress';
@@ -327,10 +327,19 @@ export function forgeCheer(correction: Record<string, any> | null | undefined, c
 export type TestOutOffer = { conceptId: number; items: number };
 
 /** The rule the recap offers to test out (`recap.forge.test_out_offer`), or null. */
-export function testOutOffer(recap: { forge?: { test_out_offer?: unknown } | null } | null | undefined): TestOutOffer | null {
+export function testOutOffer(
+  recap: { forge?: { test_out_offer?: unknown; rules?: unknown } | null } | null | undefined,
+): TestOutOffer | null {
   const offer = recap?.forge?.test_out_offer as { concept_id?: unknown; items?: unknown } | null | undefined;
   const conceptId = Number(offer?.concept_id);
   if (!offer || !Number.isFinite(conceptId) || conceptId <= 0) return null;
+  // #1122: «Pass, and the rule is yours» is never offered beside a rule the same
+  // sheet shows at the top level («Level 6 of 6») or held. The server no longer
+  // offers one (`forge.test_out_candidate`); a recap stored before that is read
+  // the same way.
+  const rules = Array.isArray(recap?.forge?.rules) ? recap!.forge!.rules as Array<Record<string, unknown>> : [];
+  const rule = rules.find((item) => Number(item?.concept_id) === conceptId);
+  if (rule && (clampRung(rule.rung) >= FORGE_STEPS - 1 || rule.stage === 'held')) return null;
   const items = Math.floor(Number(offer.items));
   return { conceptId, items: Number.isFinite(items) && items > 0 ? items : 3 };
 }
