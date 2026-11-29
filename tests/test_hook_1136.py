@@ -24,19 +24,19 @@ def _beat(gap, premise):
     return next(row for row in gap.days if row.premise == premise)
 
 
-def test_the_walk_s_beat_hook_is_never_filed():
+def test_walk_beat():
     gap = load_season("s1").gaps["g6"]
     hook = beat_hook(gap, _beat(gap, "regle_numero_un"))
     text = (hook or {}).get("text_fr") or ""
     assert not LABEL.search(text), f"tomorrow's hook names a rule label as its topic: {text!r}"
 
 
-def test_a_numbered_rule_title_is_not_a_topic():
+def test_rule_title():
     assert compose_beat_hook("Règle n°1", who_fr="Gus") is None, "«règle n°1» is a label, not a topic"
     assert compose_beat_hook("Règle n°12", who_fr="Gus", who_native={"de": "Gus", "en": "Gus"}) is None
 
 
-def test_a_title_that_is_not_a_thing_is_not_said_after_te_parle_de():
+def test_not_a_thing():
     """The same flaw elsewhere in the season: a title that is a clause, a place, a
     pronoun or a span of time read «Demain, Lila te parle de la caisse est partie.»"""
 
@@ -49,7 +49,7 @@ def test_a_title_that_is_not_a_thing_is_not_said_after_te_parle_de():
     assert compose_beat_hook("L'obstacle", who_fr="Margaux")["text_fr"] == "Demain, Margaux te parle de l'obstacle."
 
 
-def test_every_beat_hook_of_the_season_is_a_line_about_a_thing():
+def test_season_beats():
     season = load_season("s1")
     for gap_id, gap in season.gaps.items():
         for beat in gap.days:
@@ -62,7 +62,7 @@ def test_every_beat_hook_of_the_season_is_a_line_about_a_thing():
             )
 
 
-def test_the_guard_catches_the_exact_walk_line():
+def test_guard_walk_line():
     from app.services.story_teaser import hook_problem
 
     today = ["margaux_barman", "lila_bonnet"]
@@ -80,14 +80,14 @@ def test_the_guard_catches_the_exact_walk_line():
     assert hook_problem("Demain, Margaux te demande : « La même chose ? »", cast=today) is None
 
 
-def test_compose_refuses_a_speaker_outside_the_cast():
+def test_compose_cast():
     assert compose_beat_hook("Les verres", who_fr="Gus", cast=["margaux_barman"]) is None
     assert compose_beat_hook("Les verres", who_fr="Margaux", cast=["margaux_barman"])["text_fr"] == (
         "Demain, Margaux te parle des verres."
     )
 
 
-def test_the_settled_day_never_files_a_label_hook(monkeypatch):
+def test_settle_label(monkeypatch):
     """The settle's own path: tomorrow's beat (g1 day 3) titled like the walk's
     («Règle n°1»). The day's hook comes from today's scene instead, and is still filed."""
 
