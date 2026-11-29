@@ -362,15 +362,17 @@ def _spoken(text: Any) -> str:
 def answer_starters(line: Any) -> list[str]:
     """The starts of an answer to ``line``: to its last question, else to its goodbye."""
 
-    sentences = [sentence.strip() for sentence in _SENTENCE.findall(_spoken(line)) if sentence.strip()]
-    questions = [sentence for sentence in sentences if sentence.endswith("?")]
+    from app.services.sentence_line import sentences as split  # the one splitter (#896)
+
+    said = [_spoken(sentence) for sentence in split(line) if sentence.strip()]
+    questions = [sentence for sentence in said if sentence.endswith("?")]
     if questions:
         question = re.sub(r"^(?:et|alors|donc|mais)\b[ ,]*", "", questions[-1])
         return list(next((starters for pattern, starters in _QUESTION_STARTERS if pattern.search(question)), _YES_NO_STARTERS))
     goodbye = _GOODBYES.search(_spoken(line))
     if goodbye:
         return [f"Merci, {goodbye.group(1)} !"]
-    return list(_STATEMENT_STARTERS) if sentences else []
+    return list(_STATEMENT_STARTERS) if said else []
 
 
 def chips_after(chips: list[str], learner_turns: list[Any], last_line: Any) -> list[str]:
