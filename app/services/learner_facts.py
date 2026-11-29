@@ -316,6 +316,85 @@ def chips_for_thread(chips: list[str], learner_turns: list[Any]) -> list[str]:
     return kept
 
 
+# ---------------------------------------------------------------------------
+# #557 (root cause #145), second half: the chips answer the last message. The filter
+# above only takes chips away, so the letter's opening set («Bonjour Monsieur, le
+# radiateur…», «Qu'est-ce qu'il faut ?») stayed on every turn whatever the correspondent
+# asked: nothing the thread said was an input to them. The opening chips are for the
+# opening; once the learner has written, the chips are the starts of an answer to the
+# correspondent's last line, read from its question (or its goodbye), and still held to
+# what the learner has said.
+# ---------------------------------------------------------------------------
+
+#: The kind of question, read in order (the first that matches), and the answers' starts.
+_QUESTION_STARTERS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = tuple(
+    (re.compile(pattern), starters)
+    for pattern, starters in (
+        (r"\bdepuis (?:quand|combien)\b", ("Depuis...", "Ça fait... jours.")),
+        (
+            r"\bquand\b|\bquel jour\b|\bquelle heure\b|\bquel moment\b|\bquelle date\b|\bquel soir\b",
+            ("Demain, à...", "Le matin, vers...", "Je suis libre..."),
+        ),
+        (r"\bd'où\b", ("Je viens de...", "C'est à...")),
+        (r"\boù\b", ("C'est rue...", "À côté de...", "Chez...")),
+        (r"\bpourquoi\b", ("Parce que...", "C'est pour...")),
+        (r"\bcombien\b", ("Il y a...", "Environ...")),
+        (r"\bcomment\b", ("Il faut...", "C'est...")),
+        (r"^qui\b|\b(?:à|avec|pour|c'est) qui\b", ("C'est...", "Je pense que c'est...")),
+        (r"\bpréf[éè]r|\w \bou\b \w", ("Je préfère...", "Plutôt...")),
+        (r"\b(?:quel|quelle|quels|quelles|lequel|laquelle)\b", ("C'est...", "Je ne sais pas...")),
+        (r"^que\b|^qu'|\bqu'est-ce qu|\bquoi\b", ("Je voudrais...", "Je pense que...")),
+    )
+)
+_YES_NO_STARTERS = ("Oui, ...", "Non, ...", "Peut-être...")
+_STATEMENT_STARTERS = ("D'accord, ...", "Merci, ...")
+#: A goodbye in the last line is answered with the same goodbye.
+_GOODBYES = re.compile(
+    r"\b(bonne (?:journée|soirée|nuit|semaine|fin de journée)|à bientôt|à demain|à plus tard|au revoir"
+    r"|à (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))\b"
+)
+
+
+def _spoken(text: Any) -> str:
+    return " ".join(str(text or "").casefold().replace("’", "'").split())
+
+
+def answer_starters(line: Any) -> list[str]:
+    """The starts of an answer to ``line``: to its last question, else to its goodbye."""
+
+    sentences = [sentence.strip() for sentence in _SENTENCE.findall(_spoken(line)) if sentence.strip()]
+    questions = [sentence for sentence in sentences if sentence.endswith("?")]
+    if questions:
+        question = re.sub(r"^(?:et|alors|donc|mais)\b[ ,]*", "", questions[-1])
+        return list(next((starters for pattern, starters in _QUESTION_STARTERS if pattern.search(question)), _YES_NO_STARTERS))
+    goodbye = _GOODBYES.search(_spoken(line))
+    if goodbye:
+        return [f"Merci, {goodbye.group(1)} !"]
+    return list(_STATEMENT_STARTERS) if sentences else []
+
+
+def chips_after(chips: list[str], learner_turns: list[Any], last_line: Any) -> list[str]:
+    """#557: the suggested replies under the correspondent's ``last_line``.
+
+    Before the learner has written, the letter's own chips. After, the starts of an answer
+    to the last line, none saying the opposite of what the learner has said. The opening
+    chips were written for the letter («Bonjour Monsieur, le radiateur…»): a reply has
+    answered it, so they go.
+    """
+
+    if not learner_turns:
+        return list(chips)
+    decided: dict[str, bool] = {}
+    for turn in learner_turns:
+        decided.update(stance_of(turn))
+    starters = answer_starters(last_line)
+    kept: list[str] = []
+    for chip in starters:
+        if chip not in kept and not _goes_against(decided, stance_of(chip)):
+            kept.append(chip)
+    return kept[:3]
+
+
 def _lexicon_verb(key: str, lexicon: Any) -> bool:
     def verb(lemma: str | None) -> bool:
         return bool(lemma) and (lexicon.lemmas.get(lemma) or {}).get("pos") == "verb"

@@ -307,3 +307,91 @@ def register_word(value: object) -> str | None:
     if text.startswith("vous"):
         return "vous"
     return None
+
+
+# ---------------------------------------------------------------------------
+# #969, #1065 (root cause #145): who owes what. A letter is about something one side
+# owes the other: the neighbour was kept awake, so the promise of a quieter evening is
+# the learner's; the landlord owns the flat, so the repair and its day are his. Nothing
+# in the thread said so, and each reply re-derived the roles from the last message: Mme
+# Vidal, echoing the learner, promised «Je vais aussi faire un effort pour être plus
+# silencieuse», and M. Marchand asked his tenant «Quand pouvez-vous faire réparer le
+# radiateur ?». The authored letter now names whose each duty is (``duties``), the writer
+# is told, and the reply is held to it: the writer never promises the learner's duty and
+# never hands their own to the learner. Only the forms that cannot be read another way:
+# «Vous allez faire moins de bruit ?» and «Pouvez-vous être là quand le technicien vient ?»
+# are the writer keeping their role.
+# ---------------------------------------------------------------------------
+
+#: What each duty is, as a French act.
+_DUTY_ACTS = {
+    "quiet": (
+        r"(?:\b(?:réduire|limiter|baisser|diminuer)\b[^.!?]*\bbruit"
+        r"|\bbruit\b[^.!?]*\b(?:limité|réduit|baissé|moins\s+fort)"
+        r"|\bmoins\s+de\s+bruit\b|\bplus\s+(?:silencieu\w*|calmes?|discr[eè]t\w*)"
+        r"|\bfaire\s+attention\s+au\s+bruit\b)"
+    ),
+    "repair": (
+        r"(?:\bfaire\s+(?:réparer|venir)\b|\brépar(?:er|ez)\b"
+        r"|\b(?:appeler|contacter|trouver)\s+(?:un|le)\s+(?:réparateur|technicien|plombier|chauffagiste)\b"
+        r"|\b(?:le|un)\s+(?:réparateur|technicien|plombier|chauffagiste)\b[^.!?]*\b(?:pourrait|peut|pourra)\s+venir\b)"
+    ),
+}
+#: The same duty in plain words, for the writer.
+_DUTY_WORDS = {
+    "quiet": "The promise of a quieter evening",
+    "repair": "Arranging the repair and proposing its day and time",
+}
+#: «je vais», «je ferai», «j'essaierai»…: the writer taking something on.
+_TAKES_ON = (
+    r"\b(?:je\s+(?:vais|ferai|ferais|veux|peux|promets|m['’]engage|essaierai|essaie|essaye|fais)"
+    r"|j['’](?:essaierai|essaie|essaye|essayerai))\b"
+)
+#: «pouvez-vous», «vous pouvez», «peux-tu»…: the writer asking the learner to do it.
+_ASKS_THEM = (
+    r"\b(?:(?:pouvez|pourriez|voulez|devez|allez|pensez|croyez)-vous|vous\s+(?:pouvez|pourriez|voulez|devez|allez)"
+    r"|(?:peux|pourrais|veux|dois|vas|penses|crois)-tu|tu\s+(?:peux|pourrais|veux|dois|vas))\b"
+)
+#: Between «je vais» and the act, nobody else is the one doing it («je peux vous demander de…»).
+_NOBODY_ELSE = r"(?:(?!\b(?:vous|tu|te)\b|\bt['’])[^.!?])*?"
+_ROLE_SENTENCES = re.compile(r"[^.!?…]+[.!?…]*")
+
+
+def role_flips(text: str | None, duties: dict[str, str] | None) -> list[str]:
+    """The sentences of a writer's reply that take the learner's duty or hand over their own.
+
+    ``duties`` maps a duty («quiet», «repair») to whose it is: ``"learner"`` or ``"writer"``.
+    No duty, no check.
+    """
+
+    found: list[str] = []
+    for sentence in _ROLE_SENTENCES.findall(str(text or "")):
+        for duty, owner in (duties or {}).items():
+            act = _DUTY_ACTS.get(duty)
+            if not act or owner not in {"learner", "writer"}:
+                continue
+            pattern = (_TAKES_ON + _NOBODY_ELSE if owner == "learner" else _ASKS_THEM + r"[^.!?]*?") + act
+            if re.search(pattern, sentence, re.IGNORECASE) and sentence.strip() not in found:
+                found.append(sentence.strip())
+    return found
+
+
+def duty_lines(duties: dict[str, str] | None) -> list[str]:
+    """For the writer's context: whose each duty is, in plain words."""
+
+    lines = []
+    for duty, owner in (duties or {}).items():
+        words = _DUTY_WORDS.get(duty)
+        if words and owner == "learner":
+            lines.append(f"{words} ({duty}) is theirs to make, never yours: it is owed to you.")
+        elif words and owner == "writer":
+            lines.append(f"{words} ({duty}) is yours: never ask them to do it or to arrange it.")
+    return lines
+
+
+def role_hint(flips: list[str], duties: dict[str, str] | None) -> str:
+    """The rewrite hint for a reply that swapped the roles."""
+
+    quoted = " ".join(f"«{line}»" for line in flips)
+    owed = " ".join(line.replace("theirs", "the learner's") for line in duty_lines(duties))
+    return f"You swapped the roles in {quoted}. Keep yours: {owed}"
