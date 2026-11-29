@@ -700,8 +700,11 @@ def tomorrow_beat(live: dict | None, *, date_iso: str | None, seed: str) -> dict
     brief will carry it (``director.beats_for``): ``{gap, day, beat, line_fr}``, where
     ``line_fr`` is the hook composed from it (``director.beat_hook``), with ``text_native``
     when the season's data has the line in the learner's languages. None when the
-    next day is not a planned gap day (a tentpole, a gap without a day plan, the end),
-    or when the line would name something the gap must not.
+    next day is not a planned gap day (a tentpole, a gap without a day plan, the end).
+    ``line_fr`` is ``""`` when no line can be said for the beat (its title is a label,
+    «Règle n°1», #1136; or the line names something the gap must not): tomorrow is
+    still a planned day, so a tentpole keeps its own line and the learner's plan is
+    filed, and the hook comes from today's scene.
 
     The season's day plan is deterministic, so the settle knows tomorrow's beat; a hook
     composed from it is one tomorrow's page can take up (real play of 17 Nov: hooks
@@ -728,8 +731,8 @@ def tomorrow_beat(live: dict | None, *, date_iso: str | None, seed: str) -> dict
         met_state = {"living_story": dict(live or {})}
         hook = beat_hook(gap, beat, met=lambda cast_id: cast_registry.has_met(met_state, cast_id)) or {}
         line = str(hook.get("text_fr") or "")
-        if not line or pattern_hits(must_not_rows(season, gap.id, flags), [line]):
-            return None
+        if line and pattern_hits(must_not_rows(season, gap.id, flags), [line]):
+            line, hook = "", {}
         return {
             "gap": gap.id,
             "day": pos.day_in_segment,
