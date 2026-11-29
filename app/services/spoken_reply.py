@@ -321,12 +321,47 @@ def _turn_it_goes_against(said: list[str], line: str) -> int | None:
     return None
 
 
+def _closing_fix(turns: list[tuple[str, Any]], correction: Any) -> Any:
+    """The fix the closing card shows, or ``None``: the correction handed in (the closing
+    reply's, the one on the screen), else the one kept with the closing turn (the audio
+    door asks without it). It is always the *last* reply's, so a line from any other reply
+    would sit above a fix that is not about it (#1135)."""
+
+    if not turns:
+        return None
+    said, stored = turns[-1]
+    fix = correction if correction is not None else stored
+    corrected = str(getattr(fix, "corrected_fr", "") or "").strip()
+    if fix is None or (corrected and _plain(corrected) == _plain(said)):
+        # A «correction» that gives the reply back as it was fixed nothing.
+        return None
+    return fix
+
+
+def _plain(text: str) -> str:
+    return " ".join(text.split()).rstrip(" .!?…").casefold()
+
+
 def _own_line(turns: list[tuple[str, Any]], correction: Any, *, first: int) -> str | None:
     """What the learner said on the turn that counts, as a correct sentence; failing that,
-    on their latest turn that gives one. It never goes against what they said since."""
+    on their latest turn that gives one. It never goes against what they said since: a
+    reason they gave before it and did not repeat is theirs, not a fact it goes against.
+
+    When the closing reply was corrected, only that reply may be the line (#1135): the card
+    shows its fix under the line, and both must be about the same reply."""
 
     said = [text for text, _ in turns]
     order = [first, *[index for index in reversed(range(len(turns))) if index != first]]
+    fix = _closing_fix(turns, correction)
+    if fix is not None:
+        # #1135: the card's «One thing to fix» is the closing reply's. A line taken from
+        # another reply sat above a fix it was not about (29 Nov: «…mon chat Gaston à
+        # Berlin» over «a Berlin → à Berlin» from the next reply). The line is the reply
+        # the fix corrects, made right, or there is none: a fix with no corrected line
+        # leaves only the words it marked wrong (#445).
+        if not str(getattr(fix, "corrected_fr", "") or "").strip():
+            return None
+        order = [len(turns) - 1]
     for index in order:
         if not 0 <= index < len(turns):
             continue
@@ -334,7 +369,7 @@ def _own_line(turns: list[tuple[str, Any]], correction: Any, *, first: int) -> s
         # The correction handed in is the last turn's; the one the learner was shown is kept
         # with the turn, so the recap and its audio door read the same sentence.
         own = _own_sentence(text, (correction if index == len(turns) - 1 else None) or stored)
-        if own and latest_clash(said, own) is None:
+        if own and latest_clash(said[index:], own) is None:
             return own
     return None
 
@@ -375,6 +410,10 @@ def _main_repeat_line_for(step: DailyJourneyStep, correction: Any = None) -> str
         if line and clash is None:
             return line
         if line:
+            # #1135: a corrected closing reply is the only one the line may come from;
+            # the card shows its fix under the line.
+            if _closing_fix(turns, correction) is not None:
+                clash = len(turns) - 1
             said, stored = turns[clash]
             # The recap and its audio door both ask: the correction the learner was
             # shown is kept with the turn, so both read the same sentence. The
