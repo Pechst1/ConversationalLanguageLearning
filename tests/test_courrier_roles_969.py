@@ -146,30 +146,39 @@ def test_a_landlord_who_proposes_the_time_costs_no_retry(monkeypatch) -> None:
         assert len(llm.systems) == 1
 
 
-def test_the_guard_reads_only_what_cannot_be_read_another_way() -> None:
-    from app.services.letter_voice import role_flips
+def test_the_guard_reads_only_what_cannot_be_read_another_way(monkeypatch) -> None:
+    """A role swap is asked for again; a line where the writer keeps their role is served
+    on the first draft, never paying for a rewrite."""
 
-    learner_owes_quiet, writer_repairs = {"quiet": "learner"}, {"repair": "writer"}
-    for flip in VIDAL_FLIPS:
-        assert role_flips(flip, learner_owes_quiet), flip
-    for fine in (
-        VIDAL_KEEPS_HER_ROLE,
-        "Vous allez faire moins de bruit ce soir ?",
-        "Je peux vous demander de faire moins de bruit après dix heures ?",
-        "Je suis contente que vous fassiez moins de bruit.",
-        "Je vais enfin dormir dans le calme.",
-    ):
-        assert not role_flips(fine, learner_owes_quiet), fine
-    for flip in (*MARCHAND_FLIPS, "Vous pouvez appeler un plombier ?", "Est-ce que vous pouvez faire venir le technicien ?"):
-        assert role_flips(flip, writer_repairs), flip
-    for fine in (
-        "Pouvez-vous être là quand le technicien vient ?",
-        "Est-ce que le technicien peut venir mardi ?",
-        "Je vais m'assurer que le réparateur soit là.",
-    ):
-        assert not role_flips(fine, writer_repairs), fine
-    # No record, no duty: a letter without one is never checked.
-    assert not role_flips(MARCHAND_FLIPS[0], {})
+    swaps = {
+        "neighbours": (VIDAL_LEARNER, VIDAL_KEEPS_HER_ROLE, VIDAL_FLIPS),
+        "housing": (
+            MARCHAND_LEARNER,
+            MARCHAND_KEEPS_HIS_ROLE,
+            (*MARCHAND_FLIPS, "Vous pouvez appeler un plombier ?", "Est-ce que vous pouvez faire venir le technicien ?"),
+        ),
+    }
+    for domain, (learner, kept, flips) in swaps.items():
+        for flip in flips:
+            answer, llm = _reply(monkeypatch, domain, learner, [flip, kept])
+            assert answer == kept, f"{domain}: the role swap {flip!r} was served"
+    keeps = {
+        "neighbours": (
+            "Vous allez faire moins de bruit ce soir ?",
+            "Je peux vous demander de faire moins de bruit après dix heures ?",
+            "Je suis contente : vous faites moins de bruit.",
+            "Je vais enfin dormir dans le calme.",
+        ),
+        "housing": (
+            "Pouvez-vous être là quand le technicien vient ?",
+            "Est-ce que le technicien peut venir mardi ?",
+            "Je vais m'assurer que le réparateur soit là.",
+        ),
+    }
+    for domain, lines in keeps.items():
+        for line in lines:
+            answer, llm = _reply(monkeypatch, domain, swaps[domain][0], [line])
+            assert answer == line and len(llm.systems) == 1, f"{domain}: {line!r} keeps the role"
 
 
 def test_a_story_writer_on_a_domain_letter_inherits_no_duty(monkeypatch) -> None:

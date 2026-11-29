@@ -25,6 +25,7 @@ import re
 from functools import lru_cache
 
 from app.services.pragmatics import address_markers
+from app.services.sentence_line import sentences
 
 _ADVERBS = r"(?:\s+(?:déjà|pas|jamais|encore|enfin|bien|toujours|vraiment))*"
 
@@ -326,15 +327,15 @@ def register_word(value: object) -> str | None:
 #: What each duty is, as a French act.
 _DUTY_ACTS = {
     "quiet": (
-        r"(?:\b(?:réduire|limiter|baisser|diminuer)\b[^.!?]*\bbruit"
-        r"|\bbruit\b[^.!?]*\b(?:limité|réduit|baissé|moins\s+fort)"
+        r"(?:\b(?:réduire|limiter|baisser|diminuer)\b.*\bbruit"
+        r"|\bbruit\b.*\b(?:limité|réduit|baissé|moins\s+fort)"
         r"|\bmoins\s+de\s+bruit\b|\bplus\s+(?:silencieu\w*|calmes?|discr[eè]t\w*)"
         r"|\bfaire\s+attention\s+au\s+bruit\b)"
     ),
     "repair": (
         r"(?:\bfaire\s+(?:réparer|venir)\b|\brépar(?:er|ez)\b"
         r"|\b(?:appeler|contacter|trouver)\s+(?:un|le)\s+(?:réparateur|technicien|plombier|chauffagiste)\b"
-        r"|\b(?:le|un)\s+(?:réparateur|technicien|plombier|chauffagiste)\b[^.!?]*\b(?:pourrait|peut|pourra)\s+venir\b)"
+        r"|\b(?:le|un)\s+(?:réparateur|technicien|plombier|chauffagiste)\b.*\b(?:pourrait|peut|pourra)\s+venir\b)"
     ),
 }
 #: The same duty in plain words, for the writer.
@@ -353,8 +354,7 @@ _ASKS_THEM = (
     r"|(?:peux|pourrais|veux|dois|vas|penses|crois)-tu|tu\s+(?:peux|pourrais|veux|dois|vas))\b"
 )
 #: Between «je vais» and the act, nobody else is the one doing it («je peux vous demander de…»).
-_NOBODY_ELSE = r"(?:(?!\b(?:vous|tu|te)\b|\bt['’])[^.!?])*?"
-_ROLE_SENTENCES = re.compile(r"[^.!?…]+[.!?…]*")
+_NOBODY_ELSE = r"(?:(?!\b(?:vous|tu|te)\b|\bt['’]).)*?"
 
 
 def role_flips(text: str | None, duties: dict[str, str] | None) -> list[str]:
@@ -365,12 +365,12 @@ def role_flips(text: str | None, duties: dict[str, str] | None) -> list[str]:
     """
 
     found: list[str] = []
-    for sentence in _ROLE_SENTENCES.findall(str(text or "")):
+    for sentence in sentences(text):
         for duty, owner in (duties or {}).items():
             act = _DUTY_ACTS.get(duty)
             if not act or owner not in {"learner", "writer"}:
                 continue
-            pattern = (_TAKES_ON + _NOBODY_ELSE if owner == "learner" else _ASKS_THEM + r"[^.!?]*?") + act
+            pattern = (_TAKES_ON + _NOBODY_ELSE if owner == "learner" else _ASKS_THEM + r".*?") + act
             if re.search(pattern, sentence, re.IGNORECASE) and sentence.strip() not in found:
                 found.append(sentence.strip())
     return found
