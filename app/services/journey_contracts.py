@@ -924,6 +924,13 @@ RECALL_GOALS: dict[str, dict[str, str]] = {
         "de": "Schreib richtig, was du gesagt hast.",
         "fr": "Écris correctement ce que tu as dit.",
     },
+    # #1140: a slip made in a La Forge item's own line. The line is the drill's, the
+    # slip the learner's: it is never «what you said».
+    "repair_practice": {
+        "en": "A practice line, with your slip in it. Write it correctly.",
+        "de": "Ein Übungssatz mit deinem Fehler. Schreib ihn richtig.",
+        "fr": "Une phrase d'entraînement, avec ton erreur. Écris-la correctement.",
+    },
     # #278: the rule a slip broke, named beside the sentence it sat in.
     "repair_rule": {
         "en": "Rule: {rule}",
