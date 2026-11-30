@@ -221,7 +221,8 @@ export type ThingKind =
   | 'oilsketch'
   | 'notecard'
   | 'paperbag'
-  | 'opensuitcase';
+  | 'opensuitcase'
+  | 'glass';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -2308,6 +2309,43 @@ function thing(B: Build, t: RoomThing, i: number) {
       const n = new Vector3(Math.sin(rot) * Math.cos(lean), Math.sin(lean), Math.cos(rot) * Math.cos(lean));
       const center = new Vector3(x, y, zz).addScaledVector(up, h / 2).addScaledVector(n, 0.0015);
       B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 1500, draw: omeletteArt(), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'glass': {
+      // a plain old tumbler, empty, standing on a counter: its thick base, the glass a little
+      // narrower at the foot, and a thin chip out of its rim on the side toward the room, where
+      // the broken edge catches the light (`at` its foot, the chip toward (sin rot, cos rot))
+      const r = 0.036;
+      const h = 0.1;
+      const gap = 0.3;
+      const dip = 0.011;
+      const clear = { color: TONES.glass, id: 61 } as Paint;
+      const rim = zoned(mix(INKS.card, INKS.cobalt, 0.1), z, { wet: 1 });
+      const base = zoned(mix(mix(INKS.card, INKS.green, 0.15), INKS.cobalt, 0.08), z, { wet: 1 });
+      const chip = zoned(0xffffff, z, { wet: 1 });
+      B.glass.at(x, y, zz, rot, () => {
+        B.glass.lathe(0, 0, 0, [[r * 0.82, 0], [r * 0.86, 0.012], [r, h], [0, h]], 16, clear, {}, 61);
+      });
+      D.at(x, y, zz, rot, () => {
+        // the heavy base, greenish where the glass is thick
+        D.lathe(0, 0, 0, [[r * 0.82, 0], [r * 0.84, 0.012], [0, 0.013]], 16, base, { flat: true });
+        // the rim: a thin bright ring, broken by the chip toward the room
+        const seg = 24;
+        for (let k = 0; k < seg; k++) {
+          const a0 = (k / seg) * Math.PI * 2;
+          const a1 = ((k + 1) / seg) * Math.PI * 2;
+          const mid = (a0 + a1) / 2;
+          if (Math.abs(Math.atan2(Math.sin(mid), Math.cos(mid))) < gap) continue;
+          D.bar(new Vector3(Math.sin(a0) * r, h, Math.cos(a0) * r), new Vector3(Math.sin(a1) * r, h, Math.cos(a1) * r), 0.0016, rim);
+        }
+        // the chip: a small notch out of the rim, its broken faces bright, a crack running down
+        const L = new Vector3(Math.sin(-gap) * r, h, Math.cos(-gap) * r);
+        const R = new Vector3(Math.sin(gap) * r, h, Math.cos(gap) * r);
+        const V = new Vector3(0, h - dip, r);
+        D.bar(L, V, 0.0018, chip);
+        D.bar(V, R, 0.0018, chip);
+        D.bar(V, new Vector3(0.003, h - dip - 0.016, r + 0.0005), 0.0007, chip);
+      });
       return;
     }
     case 'opensuitcase': {

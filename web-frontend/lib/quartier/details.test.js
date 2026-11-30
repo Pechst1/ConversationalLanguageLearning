@@ -16,7 +16,7 @@ require(path.join(WEB_ROOT, 'node_modules/sucrase/register/ts'));
 
 const { CardPress, LacePress, Press, seeded } = require('./geo.ts');
 const { buildDetail, detailThings, flagValue, foldName, setBy } = require('./details.ts');
-const { BACK_TABLES, MARKS, ROOM, SHELVES, TILL, ZINC } = require('./mistral.ts');
+const { BACK_TABLES, MARKS, ROOM, SHELVES, STOOLS, TILL, ZINC } = require('./mistral.ts');
 const { buildRoom, polaroidWall } = require('./room.ts');
 const { WORLD, mapPlaces } = require('./world.ts');
 
@@ -598,4 +598,33 @@ test("Odile's card in Lila's open suitcase, on the bare floor of the flat: laid 
   buildDetail(B, spec);
   const want = B.signs.reduce((n, s) => n + (s.width * (s.density ?? 150) + 4) * (s.height * (s.density ?? 150) + 4), 0);
   assert.ok(want < 2048 * 2048 * 0.6, `the flat's lettering and the card fit the sign atlas (${(want / (2048 * 2048)).toFixed(2)})`);
+});
+
+test("Odile's glass, a plain old tumbler with a chip at its rim, on the zinc in front of your stool: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'verre_odile').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: "le verre d'Odile", location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "Le verre d'Odile", location_id: 'le_mistral' }]), ['verre_odile']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "le verre d'Odile", location_id: 'odile_flat' }]), []);
+  assert.equal(spec.things.length, 1);
+  const glass = spec.things[0];
+  assert.equal(glass.kind, 'glass');
+  // standing on the zinc's top, within it (the top runs back 0.8 m from the front)
+  assert.ok(Math.abs(glass.at[1] - ZINC.top) < 0.005, 'on the zinc');
+  assert.ok(glass.at[0] < ZINC.front - 0.1 && glass.at[0] > ZINC.front - 0.7, 'within the zinc top, off its edge');
+  // in front of your stool: the stool nearer where Gus leans on the zinc beside you
+  const yours = [...STOOLS].sort((a, b) => Math.abs(a.z - MARKS.zincBeside.z) - Math.abs(b.z - MARKS.zincBeside.z))[0];
+  assert.ok(Math.abs(glass.at[2] - yours.z) < 0.1, 'in front of your stool');
+  // the chip toward the room, where you sit
+  assert.ok(Math.abs(glass.rot - Math.PI / 2) < 0.01, 'its chip toward you');
+  // clear of what other pages leave on the zinc: the usual cup on its saucer, Odile's card and
+  // the lease letter, M. Marchand's reply at the till; and of the key's place
+  for (const id of ['tasse_habituelle', 'carte_odile', 'carte_marchand']) {
+    for (const t of details.find(({ spec: d }) => d.id === id).spec.things) {
+      assert.ok(Math.hypot(t.at[0] - glass.at[0], t.at[2] - glass.at[2]) > 0.25, `clear of ${id}'s ${t.kind}`);
+    }
+  }
+  assert.ok(Math.hypot(MARKS.zincTop.x - glass.at[0], MARKS.zincTop.z - glass.at[2]) > 0.5, "clear of the key's place");
+  assert.ok(Math.abs(glass.at[2] - TILL.z) > 1, 'far from the till');
 });

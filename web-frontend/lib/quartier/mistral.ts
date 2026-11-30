@@ -112,7 +112,7 @@ export const CHAIR = {
 };
 
 /** The two ordinary stools along the zinc. */
-const STOOLS = [new Vector3(-34.25, ROOM.floor, -15.0), new Vector3(-34.25, ROOM.floor, -12.2)];
+export const STOOLS = [new Vector3(-34.25, ROOM.floor, -15.0), new Vector3(-34.25, ROOM.floor, -12.2)];
 
 /**
  * Where people sit (the cast in the round, `cast3d/figure.ts`): the booth's three places, on its

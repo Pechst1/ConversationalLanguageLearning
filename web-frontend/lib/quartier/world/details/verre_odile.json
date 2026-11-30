@@ -1,0 +1,20 @@
+{
+  "id": "verre_odile",
+  "version": 1,
+  "kind": "detail",
+  "in": "quai_de_valmy",
+  "title": { "fr": "Le verre d'Odile", "en": "Odile's glass", "de": "Odiles Glas" },
+  "moment": "a page of the learner's own story left «le verre d'Odile» at Le Mistral: a plain old glass with a thin chip at the rim, standing on the zinc in front of the learner's stool",
+  "mark": { "name_fr": "le verre d'Odile", "location_id": "le_mistral" },
+  "things": [
+    { "kind": "glass", "at": [-35.05, 1.26, -12.2], "rot": 1.5708 }
+  ],
+  "provenance": {
+    "canon": "docs/story/season-1/10-lieux-et-images.md",
+    "scenes": [
+      "the story order «le verre d'Odile» at le_mistral (1 life): «A plain old glass with a thin chip at the rim, standing on the zinc in front of the learner's stool.»",
+      "Le Mistral: the worn zinc, Odile's small round-topped stool at its far end, two ordinary stools along it (mistral.ts `STOOLS`); Gus leans on the zinc beside you (MARKS.zincBeside), so your stool is the one nearer the door",
+      "T1 A: Margaux slides the declined cup along the zinc to Odile's empty stool and nobody touches it (t1.json): Odile's things at the zinc are kept, not used"
+    ]
+  }
+}
