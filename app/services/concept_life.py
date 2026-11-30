@@ -176,11 +176,20 @@ def note_concept_evidence(
 
 
 def concept_stage(progress: Any | None) -> str:
-    """``new`` · ``introduced`` (met, not yet practised) · ``practising`` · ``held``."""
+    """``new`` · ``introduced`` (met, not yet practised) · ``practising`` · ``held``.
+
+    The one stage a rule has, on every screen that names it (#1122): La Forge's
+    header and its end sheet, the Cahier's register and its map, the Relevé and
+    the level. *Held* is the recorded «Tenue» (``held_at``): exactly the units
+    the level counts (:func:`held_concept_ids`). ``note_concept_evidence``
+    records it the moment the conditions are met, so a row whose conditions
+    hold without the record (an older row) is not called held on one screen
+    and «en route» on the next.
+    """
 
     if progress is None:
         return STAGE_NEW
-    if is_held(progress):
+    if getattr(progress, "held_at", None) is not None:
         return STAGE_HELD
     if int(getattr(progress, "reps", 0) or 0) > 0:
         return STAGE_PRACTISING
@@ -222,23 +231,15 @@ VISIBLE_STAGES: tuple[str, ...] = (STAGE_INTRODUCED, STAGE_PRACTISING, STAGE_HEL
 
 
 def progress_stage(progress: Any | None) -> str:
-    """The stage every progress surface shows (WP-130 A).
+    """The stage every progress surface shows (WP-130 A): :func:`concept_stage`.
 
-    Like :func:`concept_stage`, except that *held* is the recorded «Tenue»
-    (``held_at``): exactly the units the level counts
-    (:func:`held_concept_ids`), so the notebook can never call a unit held that
-    the level does not count, nor the other way round.
+    #1122: this used to be a second reading beside :func:`concept_stage` (which
+    called a row held from its conditions), so La Forge's end sheet could say
+    «held» where the notebook said «en route». It is the same function now; the
+    name stays for the notebook's callers.
     """
 
-    if progress is None:
-        return STAGE_NEW
-    if getattr(progress, "held_at", None) is not None:
-        return STAGE_HELD
-    if int(getattr(progress, "reps", 0) or 0) > 0:
-        return STAGE_PRACTISING
-    if getattr(progress, "introduced_at", None) is not None:
-        return STAGE_INTRODUCED
-    return STAGE_NEW
+    return concept_stage(progress)
 
 
 def stage_counts(progresses: Any) -> dict[str, int]:

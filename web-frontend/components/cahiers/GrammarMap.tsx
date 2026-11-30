@@ -20,7 +20,7 @@ import { Action, CastPortrait, Surface } from '@/components/atelier-v2/ui';
 import { RuleCard } from '@/components/atelier-v2/rule/RuleCard';
 import { castDisplayName } from '@/lib/cast-faces';
 import { forgeCopy } from '@/lib/forge-copy';
-import type { RuleShape } from '@/lib/forge-progress';
+import { levelText, type RuleShape } from '@/lib/forge-progress';
 import {
   eclairHref,
   eclairPairs,
@@ -70,10 +70,17 @@ export function MapShape({ shape, fill, size = 24 }: { shape: RuleShape; fill: M
   );
 }
 
-function stageLine(copy: MomentumCopy, rule: GrammarMapRule): string {
+/**
+ * #1122: a rule's tile and its open sheet name its standing as La Forge and its end
+ * sheet do («Level 6 of 6 · practising», `levelText`), then the review and the test.
+ * The standing is the server's own word for the rule (`life_stage`, the
+ * `concept_life.concept_stage` La Forge and its end sheet are sent), never read
+ * off the map's fill. A rule not met yet has no level: it keeps its stage word.
+ */
+function standingLine(copy: MomentumCopy, rule: GrammarMapRule, language: ControlLanguage): string {
   const stage = mapStageOf(rule);
   return [
-    copy.stages[stage],
+    stage !== 'ghost' ? levelText(forgeCopy(language), rule.rung, rule.life_stage) : copy.stages[stage],
     rule.due && stage !== 'ghost' ? copy.map_due : null,
     rule.tested_out ? copy.map_tested_out : null,
   ].filter(Boolean).join(' · ');
@@ -128,7 +135,7 @@ function MapRuleSheet({
         <MapShape shape={shape} fill={mapFill(stage)} size={32} />
         <div className="gm-sheet__text">
           <p className="gm-sheet__title" id={headingId} lang={title.lang}>{title.text}</p>
-          <p className="gm-sheet__stage">{stageLine(copy, rule)}</p>
+          <p className="gm-sheet__stage">{standingLine(copy, rule, language)}</p>
         </div>
         <button type="button" className="gm-sheet__close" onClick={onClose} aria-label={copy.map_close}>×</button>
       </div>
@@ -198,7 +205,7 @@ export function GrammarMapView({
                     data-stage={stage}
                     data-due={rule.due && stage !== 'ghost' ? 'true' : undefined}
                     aria-pressed={on}
-                    aria-label={fillMomentum(copy.map_rule_aria, { title: ruleTitle(rule, language).text, stage: stageLine(copy, rule) })}
+                    aria-label={fillMomentum(copy.map_rule_aria, { title: ruleTitle(rule, language).text, stage: standingLine(copy, rule, language) })}
                     onClick={() => onSelect(on ? null : rule.concept_id)}
                   >
                     <MapShape shape={mapRuleShape(rule)} fill={mapFill(stage)} />

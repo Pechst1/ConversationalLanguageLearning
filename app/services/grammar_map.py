@@ -10,6 +10,11 @@ WP-L7's coverage does), each with one of four stages:
   the learner builds the rule themselves;
 * ``held`` — WP-L4's «Tenue» (or a passed test-out).
 
+That stage is the map's *fill* (how much of the shape is inked). What the rule's
+standing is called — the word La Forge's header, its end sheet and the Cahier's
+register print — is ``life_stage``, ``concept_life.concept_stage`` itself (#1122):
+the map never derives a second reading of it from the fill.
+
 Also returned: rung, next review, whether a review is due, the tested-out
 stamp, the rule card (the map's sheet shows it), the Éclair pairs and the
 feature switches.
@@ -43,12 +48,14 @@ PROFICIENT_RUNG = int(Rung.PRODUCE)
 def map_stage(progress: UserGrammarProgress | None) -> str:
     """One rule's stage on the map."""
 
-    from app.services.concept_life import is_held
+    from app.services.concept_life import STAGE_HELD as LIFE_HELD
+    from app.services.concept_life import concept_stage
     from app.services.forge import initial_rung
 
     if progress is None:
         return STAGE_GHOST
-    if is_held(progress):
+    # #1122: inked exactly when every other screen calls the rule held.
+    if concept_stage(progress) == LIFE_HELD:
         return STAGE_HELD
     met = (
         progress.introduced_at is not None
@@ -215,6 +222,7 @@ def card_with_partner_titles(
 
 def grammar_map(db: Session, user: User, *, now: datetime | None = None) -> dict[str, Any]:
     from app.services.atelier import fr_localizations_by_concept_id
+    from app.services.concept_life import concept_stage
     from app.services.eclair import eclair_enabled, eclair_pairs
     from app.services.forge import forge_features, initial_rung
     from app.services.forge_coaches import card_for_learner, story_state_of
@@ -263,6 +271,9 @@ def grammar_map(db: Session, user: User, *, now: datetime | None = None) -> dict
                     "category": concept.category,
                     "subskill": concept.subskill,
                     "stage": stage,
+                    # #1122: the rule's standing, the one word La Forge, its end sheet
+                    # and the Cahier's register print (new · introduced · practising · held).
+                    "life_stage": concept_stage(row),
                     "rung": rung,
                     "rung_name": core.rung_name(rung),
                     "next_due": next_due.isoformat() if next_due else None,

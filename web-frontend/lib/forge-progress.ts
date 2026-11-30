@@ -65,9 +65,23 @@ export function levelSegments(rung: unknown): boolean[] {
   return Array.from({ length: FORGE_STEPS }, (_, index) => index <= at);
 }
 
-/** «Niveau 3»: a rung (0–5) as the learner's level on the rule (1–6). */
-export function levelText(copy: ForgeCopy, rung: unknown): string {
-  return fillForge(copy.level, { n: clampRung(rung) + 1 });
+/** The life stages a rule's standing names beside its level (not «new»: a rule never met has no standing). */
+const STANDING_STAGES = new Set(['introduced', 'practising', 'held']);
+
+/**
+ * «Niveau 3»: a rung (0–5) as the learner's level on the rule (1–6).
+ *
+ * #1122: with the rule's life stage (the server's `concept_life.concept_stage`,
+ * the word the Cahier prints), the level is named on its scale beside it:
+ * «Level 6 of 6 · practising». The forge header, the end sheet and the Cahier
+ * map all print this one string, so a full bar never stands alone next to a
+ * stage that says the rule is not held yet.
+ */
+export function levelText(copy: ForgeCopy, rung: unknown, stage?: string | null): string {
+  const n = clampRung(rung) + 1;
+  const key = String(stage || '');
+  if (!STANDING_STAGES.has(key)) return fillForge(copy.level, { n });
+  return fillForge(copy.level_standing, { n, total: FORGE_STEPS, stage: forgeStageLabel(copy, key) });
 }
 
 /**
@@ -225,7 +239,7 @@ export function recapRuleRows(
         title: concept ? titleOf(concept) : '',
         titleLang: concept ? titleLangOf(concept) : 'fr',
         rung: clampRung(rule.rung),
-        level: levelText(copy, rule.rung),
+        level: levelText(copy, rule.rung, rule.stage),
         change: change.text,
         changed: change.changed,
         due: dueText(copy, rule.next_due, language, now),

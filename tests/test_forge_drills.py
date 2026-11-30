@@ -545,6 +545,9 @@ def test_the_epreuve_is_offered_for_a_ready_rule_every_few_days(db_session: Sess
         {"introduced_at": NOW - timedelta(hours=1)},  # met today: its first day
         {"held_at": NOW - timedelta(days=1)},  # held already
         {"tested_out_at": NOW - timedelta(days=9)},  # tested out already
+        # #1122: at the top level («Level 6 of 6») already; «Pass, and the rule is
+        # yours» under a full bar reads as two levels for one rule.
+        {"forge_rung": int(Rung.FREE_USE)},
     ],
 )
 def test_the_epreuve_is_not_offered_for_a_rule_that_is_not_ready(db_session: Session, fields):

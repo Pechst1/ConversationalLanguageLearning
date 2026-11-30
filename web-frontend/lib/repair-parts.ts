@@ -215,6 +215,11 @@ export function missCorrections<T extends MissIssue>(issues: T[]): Array<{ issue
  *             above a red «Not yet» read as two verdicts on one screen (live walks
  *             30 and 31 Oct). A one-word fix has no repair step, so nothing was
  *             mended and its «Not yet» stands; a label compare has none either.
+ *             A note on the task (`needsNewAnswer`) does not hold it back: the note
+ *             has no field on screen, so nothing the learner does there can answer it,
+ *             and «Line fixed» over «Not yet» and «Skip this exercise» was the 30 Nov
+ *             walk's dead end. The answer stays a miss and comes back; the note stays.
+ *             With no line to repair, a task note still asks for a new answer.
  *
  * The repair fields on screen are the line fixed in place (`inPlace`, on the first
  * correction) and a retype for every other correction that is a line.
@@ -235,8 +240,9 @@ export function repairState({
   const accepted = (index: number) => repairs?.[String(index)]?.status === 'ok';
   // #779: a line is fixed once, whichever of the corrections naming it carried the field.
   const lineFixed = (line: string) => issues.some((issue, index) => accepted(index) && fold(lineOf(issue)) === fold(line));
-  const complete = !needsNewAnswer && (isLabelCompare || issues.every((issue) => !isRepairableLine(lineOf(issue)) || lineFixed(lineOf(issue))));
-  if (isLabelCompare) return { complete, mended: false };
+  const linesFixed = issues.every((issue) => !isRepairableLine(lineOf(issue)) || lineFixed(lineOf(issue)));
+  if (isLabelCompare) return { complete: !needsNewAnswer, mended: false };
   const fields = missCorrections(issues).filter(({ index, repair }) => (inPlace && index === 0) || repair);
-  return { complete, mended: complete && fields.length > 0 && fields.every(({ index }) => accepted(index)) };
+  const mended = linesFixed && fields.length > 0 && fields.every(({ index }) => accepted(index));
+  return { complete: mended || (!needsNewAnswer && linesFixed), mended };
 }

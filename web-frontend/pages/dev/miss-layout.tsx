@@ -18,7 +18,8 @@ import { ForgeStyles } from '@/components/epreuve/Forge';
 import { ForgeDrillStyles } from '@/components/epreuve/ForgeDrills';
 import { emitCameo, CAMEO_CAST } from '@/lib/cameo';
 import { gapIsFixed, repairParts } from '@/lib/repair-parts';
-import { ExerciseFeedbackMoment } from '../atelier';
+import { epreuveCopy } from '@/components/epreuve/epreuve-copy';
+import { ExerciseFeedbackMoment, feedbackFromFreeformCorrection } from '../atelier';
 
 export async function getStaticProps() {
   if (process.env.NODE_ENV === 'production') {
@@ -91,11 +92,88 @@ const REPEATED_FEEDBACK = {
   issues: [REPEATED_ERRATUM, { ...REPEATED_ERRATUM }],
 };
 
+// #381 (live walk 30 Nov): a «Je voudrais…» item after a typed reply, three words marked and
+// a note on the task. The chance comes first (the solution withheld, the marked words in
+// gaps); «Compare» then reveals the correction with the repair accepted, as the server does.
+const TASK_LINE = 'Oui, je veux un cafe, sil vous plait.';
+const TASK_FIXED = "Oui, je veux un café, s'il vous plaît.";
+const TASK_NOTE = 'The task asks you to order politely: «Je voudrais…».';
+const TASK_ERRATA = [
+  { learner_text: 'cafe', corrected_target: 'café', hint: '«café» takes an accent.', why_wrong: '«café» takes an accent.', task_error_type: 'spelling' },
+  { learner_text: 'sil', corrected_target: "s'il", hint: '«si» elides before «il».', why_wrong: '«si» elides before «il».', task_error_type: 'spelling' },
+  { learner_text: 'plait', corrected_target: 'plaît', hint: '«plaît» keeps its circumflex.', why_wrong: '«plaît» keeps its circumflex.', task_error_type: 'spelling' },
+  { learner_text: TASK_LINE, corrected_target: '', hint: TASK_NOTE, why_wrong: TASK_NOTE, task_error_type: 'task_compliance' },
+];
+const markOf = (word: string) => ({ start: TASK_LINE.indexOf(word), end: TASK_LINE.indexOf(word) + word.length });
+const TASK_WITHHELD = {
+  verdict: 'incorrect',
+  assessment_status: 'checked',
+  corrected_answer: '',
+  solution: { state: 'withheld' },
+  marked_line: TASK_LINE,
+  marks: [markOf('cafe'), markOf('sil'), markOf('plait')],
+  errata: TASK_ERRATA.map(({ hint, task_error_type }) => ({ hint, task_error_type })),
+};
+
 export default function MissLayoutFixture() {
   const { query, isReady } = useRouter();
   if (!isReady) return null;
   if (query.case === '779') return <RepeatedErratumFixture />;
+  if (query.case === '381-task') return <TaskNoteRepairFixture />;
   return query.case === '381' ? <RepairedLineFixture /> : <MissFixture />;
+}
+
+function TaskNoteRepairFixture() {
+  const t = epreuveCopy('en');
+  const [drafts, setDrafts] = React.useState<Record<string, string>>({});
+  const [correction, setCorrection] = React.useState<Record<string, any>>(TASK_WITHHELD);
+  return (
+    <>
+      <Head>
+        <title>Repair under a task note</title>
+      </Head>
+      <EpShell className="atelier-do-mode" language="en">
+        <LEpreuveStyles />
+        <ForgeStyles />
+        <ForgeDrillStyles />
+        <section className="ep-sheet">
+          <div className="ep-frame">
+            <div className="ep-exercise ep-output ep-output-produce" data-fixture="miss">
+              <EpPrompt cue="Je voudrais… Order something at the café.">{TASK_LINE}</EpPrompt>
+              <textarea className="av2-field" readOnly value={TASK_LINE} aria-label="Your line" rows={2} />
+            </div>
+          </div>
+          <ExerciseFeedbackMoment
+            feedback={feedbackFromFreeformCorrection(correction, '', TASK_LINE, t)}
+            submitted
+            rule="Je voudrais : le conditionnel de politesse"
+            correction={correction}
+            repairDrafts={drafts}
+            onSetRepairDraft={(key, value) => setDrafts((prev) => ({ ...prev, [key]: value }))}
+            onSubmitRepair={(index) => {
+              const typed = (drafts[`fixture:381-task:${index}`] || '').trim();
+              setCorrection({
+                verdict: 'incorrect',
+                assessment_status: 'checked',
+                corrected_answer: TASK_FIXED,
+                errata: TASK_ERRATA,
+                micro_repairs: { [String(index)]: { target: TASK_FIXED, typed, status: gapIsFixed(typed, TASK_FIXED) ? 'ok' : 'no', erratum_index: index } },
+                solution: { state: 'shown', revealed_by: 'repair' },
+              });
+            }}
+            repairSubmitting={{}}
+            feedbackKey="fixture:381-task"
+            onNext={() => undefined}
+            nextLabel={t.continue}
+            onTryAgain={() => undefined}
+            onReport={() => undefined}
+            production
+          />
+          <output data-fixture="draft" hidden>{Object.values(drafts)[0] ?? ''}</output>
+        </section>
+      </EpShell>
+    </>
+  );
 }
 
 function RepeatedErratumFixture() {

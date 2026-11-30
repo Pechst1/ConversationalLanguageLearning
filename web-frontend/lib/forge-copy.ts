@@ -38,6 +38,12 @@ export type ForgeCopy = {
   sheet_test_out: string;
   /** The rule's level (a rung, 1–6), its screen-reader name and what it means. */
   level: string;
+  /**
+   * #1122: the rule's standing on every screen — its level named on its scale
+   * and its life stage («Level 6 of 6 · practising»), so the forge's level and
+   * the Cahier's stage are never two readings of one rule.
+   */
+  level_standing: string;
   level_label: string;
   level_explain: string;
   /** The legend for a rule where a miss does take a level away (the server says so, `forge.level_rule`). */
@@ -113,6 +119,7 @@ const EN: ForgeCopy = {
   contrast_tag: 'Contrast · a rule you know',
   sheet_test_out: 'Know it already? Take the test',
   level: 'Level {n}',
+  level_standing: 'Level {n} of {total} · {stage}',
   level_label: 'Your level on this rule: {n} of 6. Tap to see how it works.',
   level_explain: 'Your level on this rule, from 1 to 6. Right: up one. Wrong: your level stays, and the rule comes back soon.',
   level_explain_down: 'Your level on this rule, from 1 to 6. Right: up one. Wrong: down one, and the rule comes back soon.',
@@ -191,6 +198,7 @@ const DE: ForgeCopy = {
   contrast_tag: 'Gegenüberstellung · eine Regel, die du kennst',
   sheet_test_out: 'Kannst du sie schon? Direkt prüfen',
   level: 'Stufe {n}',
+  level_standing: 'Stufe {n} von {total} · {stage}',
   level_label: 'Deine Stufe bei dieser Regel: {n} von 6. Tippen für die Erklärung.',
   level_explain: 'Deine Stufe bei dieser Regel, von 1 bis 6. Richtig: eine hoch. Falsch: die Stufe bleibt, und die Regel kommt bald wieder.',
   level_explain_down: 'Deine Stufe bei dieser Regel, von 1 bis 6. Richtig: eine hoch. Falsch: eine runter, und die Regel kommt bald wieder.',
@@ -269,6 +277,7 @@ const FR: ForgeCopy = {
   contrast_tag: 'Contraste · une règle que tu connais',
   sheet_test_out: 'Tu la connais déjà ? Passe l’épreuve',
   level: 'Niveau {n}',
+  level_standing: 'Niveau {n} sur {total} · {stage}',
   level_label: 'Ton niveau sur cette règle : {n} sur 6. Touche pour l’explication.',
   level_explain: 'Ton niveau sur cette règle, de 1 à 6. Juste : un de plus. Faux : le niveau reste, et la règle revient bientôt.',
   level_explain_down: 'Ton niveau sur cette règle, de 1 à 6. Juste : un de plus. Faux : un de moins, et la règle revient bientôt.',
@@ -341,7 +350,24 @@ export function forgeCopy(language: ControlLanguage | string | null | undefined)
   return key === 'de' ? DE : key === 'fr' ? FR : EN;
 }
 
-/** «{n}» style placeholders. */
+/**
+ * The séance's name for the document outline. «Forge today's rule» belongs to
+ * the forge séance; a test-out says what it is and which rule it tests
+ * («La Forge · Test out · Passé composé avec avoir»), whatever the way in
+ * (#1141: the day's end sheet offers a review rule's test, and the route used
+ * to lend it the day's header). The séance's own mode decides, never the URL.
+ */
+export function forgeScreenTitle(
+  copy: ForgeCopy,
+  forge: { mode?: string | null } | null | undefined,
+  ruleTitle?: string | null,
+): string {
+  if (forge?.mode === 'test_out') {
+    return [copy.surface_name, copy.test_out_eyebrow, String(ruleTitle || '').trim()].filter(Boolean).join(' · ');
+  }
+  return `${copy.surface_name} · ${copy.surface_action}`;
+}
+
 /**
  * #169: the line over an item of another rule inside «Forge today's rule» —
  * which kind of rule it is and why it is there. Today's rule needs none.
@@ -352,6 +378,7 @@ export function forgeRoleTag(copy: ForgeCopy, role: string | null | undefined): 
   return null;
 }
 
+/** «{n}» style placeholders. */
 export function fillForge(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_match, name: string) => String(values[name] ?? ''));
 }

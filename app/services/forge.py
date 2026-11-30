@@ -1777,6 +1777,9 @@ class ForgeService:
             # topped out since this item was stored shortens it).
             upcoming = {**upcoming, "length": state.shown_length}
         combo, best_combo = core.combo_runs(state.history)
+        # #1122: each rule's life stage, the word the Cahier and the end sheet print,
+        # so the header names it beside the level («Level 6 of 6 · practising»).
+        stages = self._stages_of(user, [track.concept_id for track in state.tracks])
         return {
             "mode": state.mode,
             "length": state.shown_length,
@@ -1799,6 +1802,7 @@ class ForgeService:
                     "role": track.role,
                     "rung": track.rung,
                     "shown_rung": state.level_read(track.concept_id),
+                    "stage": stages.get(str(track.concept_id)),
                     "rung_name": core.rung_name(track.rung),
                     "served": track.served,
                     "topped": track.topped,
@@ -2166,6 +2170,8 @@ class ForgeService:
 TEST_OUT_OFFER_EVENT = "forge_test_out_offered"
 TEST_OUT_OFFER_GAP_DAYS = 3
 TEST_OUT_OFFER_MIN_RUNG = int(Rung.TRANSFORM)
+#: #1122: the offer stops below the top level; a rule on free use is not offered a test.
+TEST_OUT_OFFER_MAX_RUNG = int(Rung.FREE_USE)
 
 
 def offer_test_out(
@@ -2249,6 +2255,12 @@ def test_out_candidate(
         rung = core.clamp_rung(progress.forge_rung or 0)
         introduced = _aware(progress.introduced_at)
         if rung < TEST_OUT_OFFER_MIN_RUNG or introduced is None or introduced >= start_of_day:
+            continue
+        # #1122: a rule at the top level («Level 6 of 6») has climbed the whole
+        # staircase; «Pass, and the rule is yours» under a full bar reads as two
+        # levels for one rule. What it still needs to be held (free use, a spaced
+        # review) comes from practice, not from a test.
+        if rung >= TEST_OUT_OFFER_MAX_RUNG:
             continue
         candidates.append((rung, float(progress.stability or 0.0), concept_id))
     if not candidates:
