@@ -1,6 +1,7 @@
 """Unified learner error memory and scheduling service."""
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
@@ -20,12 +21,13 @@ from app.db.models.grammar import GrammarConcept
 from app.db.models.session import ConversationMessage, LearningSession
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services import slip_concept
 from app.services.answer_acceptance import is_real_correction
 from app.services.chrome_language import user_mother_tongue
 from app.services.grammar_feedback import infer_grammar_profile, profile_search_terms
 from app.services.learner_copy import learner_text
 from app.services.progress import ProgressService
-from app.services.repair_context import context_sentence
+from app.services.repair_context import context_sentence, sentence_holding
 
 
 def _normalize(value: Any) -> str:
@@ -184,6 +186,17 @@ def _severity_to_int(value: Any) -> int:
     return 2
 
 
+def _lent_form(concept: GrammarConcept) -> slip_concept.LentForm:
+    """#973: the lent rule's own form, from its catalogue entry (detectors and traps)."""
+
+    from app.services.grammar_units import contrast_pairs, regex_patterns, unit_detectors
+
+    return slip_concept.LentForm(
+        patterns=tuple(regex_patterns(unit_detectors(concept))),
+        traps=tuple((pair["wrong"], pair["right"]) for pair in contrast_pairs(concept)),
+    )
+
+
 class ErrorMemoryService:
     """Persist, deduplicate, schedule, and retrieve learner mistakes across modes."""
 
@@ -202,6 +215,8 @@ class ErrorMemoryService:
         "graphic_novel": "Le roman-photo",
         "vocabulary": "Le lexique",
         "daily_journey": "La séance du jour",
+        # «Papier · Le pourquoi»: a slip Romy marked on the learner's opinion at the counter.
+        "revue": "Le Papier",
     }
 
     REVIEW_MODE_COPY: dict[str, dict[str, str]] = {
@@ -378,6 +393,8 @@ class ErrorMemoryService:
             message_id=message_id,
             concept_id=concept_id,
             source_payload=source_payload,
+            # #1098: the learner's message is the text the detected span sat in.
+            submission_text=getattr(message, "content", None),
         )
 
     def record_erratum(
@@ -392,9 +409,21 @@ class ErrorMemoryService:
         message_id: UUID | None = None,
         source_payload: dict[str, Any] | None = None,
         merge_same_attempt: bool = False,
+        submission_text: str | None = None,
     ) -> dict[str, Any] | None:
+        """Save one erratum (or count it again on the row it repeats).
+
+        #1098: ``submission_text`` is what the learner wrote (a letter, a journal entry,
+        an answer). A slip saved without the sentence it sat in (``context_fr``) gets
+        that sentence of it here, once for every writer: a fragment alone («c est»,
+        «a 10») is no line to repair, so the planner would never pose it."""
+
         if erratum.get("task_error_type") == "task_compliance" and not erratum.get("recurring"):
             return None
+        if submission_text and not erratum.get("context_fr"):
+            context = sentence_holding(submission_text, erratum.get("learner_text"))
+            if context:
+                erratum = {**erratum, "context_fr": context}
         if erratum.get("remember") is False:
             # Issue #104: shown now, never drilled later (a right sentence sorted
             # «À corriger» has no French to repair).
@@ -406,14 +435,25 @@ class ErrorMemoryService:
             # another («Vous êtes … ?» → «Êtes-vous … ?»), is never saved as an error.
             return None
 
-        concept_id = concept_id or erratum.get("concept_id")
-        if not erratum.get("item_id"):
+        named = erratum.get("concept_id")
+        if erratum.get("item_id"):
+            # A keyed item (``item_id``) belongs to the unit it was drilled under.
+            concept_id = concept_id or named
+        elif named or self._error_category_for_erratum(erratum) == "vocabulary":
             # #119: a free-text correction that elides an article is the article rule's,
-            # whichever rule the entrance guessed. A keyed item (``item_id``) belongs to
-            # the unit it was drilled under.
+            # whichever rule the entrance or the corrector named.
             concept_id = self.elision_concept_id(
                 erratum.get("learner_text"), erratum.get("corrected_target"), context=erratum.get("context_fr")
-            ) or concept_id
+            ) or concept_id or named
+        else:
+            # #973: ``concept_id`` is the rule the surface lends (the letter's, the
+            # step's, the séance's). The change decides whether the slip is that rule's.
+            concept_id = self.concept_for_slip(
+                erratum.get("learner_text"),
+                erratum.get("corrected_target"),
+                lent_concept_id=concept_id,
+                context=erratum.get("context_fr"),
+            )
         task_type = str(erratum.get("task_error_type") or "grammar_target")
         display_label = str(
             erratum.get("display_label")
@@ -427,12 +467,24 @@ class ErrorMemoryService:
         review_mode = self._review_mode_for(category=category, task_type=task_type, source_type=source_type)
         severity = _severity_to_int(erratum.get("severity"))
         linked_word = self._link_vocabulary_if_needed(user=user, category=category, erratum=erratum)
+        # #1027: what the slip changed. A spelling slip with no rule and no word has only
+        # that to be: keyed by its label, every accent fix of a letter was one row
+        # («cafe», ×10). A slip whose pattern names a rule («plural_s») recurs as it.
+        change = (
+            slip_concept.change_identity(erratum.get("learner_text"), erratum.get("corrected_target"))
+            if linked_word is None and task_type not in {"task_compliance", "length_compliance"}
+            else None
+        )
+        keyed_by_change = change is not None and slip_concept.spelling_only(
+            erratum.get("learner_text"), erratum.get("corrected_target")
+        )
         memory_key = self._memory_key(
             category=category,
             task_type=task_type,
             display_label=display_label,
             concept_id=concept_id,
             linked_word_id=linked_word.id if linked_word else None,
+            change=change if keyed_by_change else None,
         )
 
         if source_attempt_id:
@@ -468,25 +520,20 @@ class ErrorMemoryService:
             .filter(UserError.user_id == user.id, UserError.memory_key == memory_key)
             .first()
         )
-        if existing is None and concept_id:
-            # WP-L1: journey errata used to be keyed without a concept. The same
-            # mistake, now recognised as a concept's, reopens that row (and
-            # adopts the concept, keeping its key) instead of starting a second
-            # one beside it.
-            legacy_key = self._memory_key(
+        if existing is None:
+            earlier = self._earlier_row(
+                user=user,
                 category=category,
                 task_type=task_type,
                 display_label=display_label,
-                concept_id=None,
+                concept_id=concept_id,
                 linked_word_id=linked_word.id if linked_word else None,
+                change=change,
+                keyed_by_change=keyed_by_change,
+                memory_key=memory_key,
             )
-            existing = (
-                self.db.query(UserError)
-                .filter(UserError.user_id == user.id, UserError.memory_key == legacy_key)
-                .first()
-            )
-            if existing is not None:
-                memory_key = legacy_key
+            if earlier is not None:
+                existing, memory_key = earlier
         now = datetime.now(UTC)
         next_review = self._next_review(now=now, severity=severity, repeated=bool(existing), source_type=source_type)
         metadata = self._metadata_for(erratum, severity=severity, source_payload=source_payload)
@@ -851,10 +898,75 @@ class ErrorMemoryService:
         display_label: str,
         concept_id: int | None,
         linked_word_id: int | None,
+        change: str | None = None,
     ) -> str:
+        """The row a slip recurs on.
+
+        A slip with a rule recurs as that rule; a slip with a word, as that word. A slip
+        with neither (#1027) recurs only as its own change (``change``, from
+        :func:`slip_concept.change_identity`): «cafe → café» and «Apres → Après» are two
+        slips, not two occurrences of «Spelling».
+        """
+
         word_part = f":word-{linked_word_id}" if linked_word_id else ""
         concept_part = f"concept-{concept_id}" if concept_id else "concept-none"
-        return f"{_slug(category)}:{concept_part}:{_slug(task_type)}:{_slug(display_label)}{word_part}"[:180]
+        key = f"{_slug(category)}:{concept_part}:{_slug(task_type)}:{_slug(display_label)}{word_part}"
+        if concept_id or linked_word_id or not change:
+            return key[:180]
+        change_part = ":change-" + hashlib.sha256(change.encode("utf-8")).hexdigest()[:12]
+        return key[: 180 - len(change_part)] + change_part
+
+    def _earlier_row(
+        self,
+        *,
+        user: User,
+        category: str,
+        task_type: str,
+        display_label: str,
+        concept_id: int | None,
+        linked_word_id: int | None,
+        change: str | None,
+        keyed_by_change: bool,
+        memory_key: str,
+    ) -> tuple[UserError, str] | None:
+        """A row this slip was saved on under an earlier key, and that key.
+
+        - WP-L1: the same mistake saved with no rule, now recognised as a rule's, reopens
+          that row (it adopts the rule and keeps its key);
+        - #1027: a rule-less row keyed by its label alone (any row saved before spelling
+          slips were keyed by their change, or a pattern's row) is reopened only by the
+          change it holds. Matched by label alone, the letter's merged «cafe» row took
+          «a le → au»'s rule.
+        """
+
+        def key_for(by_change: bool) -> str:
+            return self._memory_key(
+                category=category, task_type=task_type, display_label=display_label,
+                concept_id=None, linked_word_id=linked_word_id, change=change if by_change else None,
+            )
+
+        # (key, whether the key holds only a label, so the row's own change must match)
+        candidates: list[tuple[str, bool]] = []
+        if concept_id:
+            candidates.append((key_for(keyed_by_change), change is not None and not keyed_by_change))
+        if keyed_by_change:
+            candidates.append((key_for(False), True))
+        seen = {memory_key}
+        for key, labelled_only in candidates:
+            if key in seen:
+                continue
+            seen.add(key)
+            row = (
+                self.db.query(UserError)
+                .filter(UserError.user_id == user.id, UserError.memory_key == key)
+                .first()
+            )
+            if row is None:
+                continue
+            if labelled_only and slip_concept.change_identity(row.original_text, row.correction) != change:
+                continue
+            return row, key
+        return None
 
     def _review_mode_for(self, *, category: str, task_type: str, source_type: str) -> str:
         marker = f"{category} {task_type}".lower()
@@ -994,21 +1106,86 @@ class ErrorMemoryService:
         )
         return concept.id if concept is not None else None
 
+    def concept_for_slip(
+        self,
+        learner_text: object,
+        corrected_text: object,
+        *,
+        lent_concept_id: int | None = None,
+        context: object = None,
+        note: str | None = None,
+        infer: bool = False,
+    ) -> int | None:
+        """#973: the rule a slip is filed under, decided from what the correction changed.
+
+        The one place that decides it; every record path asks it (``record_erratum``
+        for a rule a surface lends, the scene's inference, the Courrier's normaliser).
+
+        - an elided article is «Le, la, l', les» (#119);
+        - a swap among determiners is the unit of the determiner the correction wrote:
+          «sa → son» the possessives, «le → la» the definite article (#974);
+        - «à»/«de» melted into its article, or split from it, is the contractions
+          unit: «a le → au», «de les → des» (#1027);
+        - a participle or an auxiliary is the passé composé of its auxiliary;
+        - an accent, an apostrophe, a space or a capital is no rule (#697), unless the
+          lent rule's own detector or ✗/✓ traps recognise the changed word as its form
+          («le bar où» for the relative où, «nous commençons» for the -er verbs that
+          change spelling, «qu'il fût» for the imperfect subjunctive);
+        - anything else keeps ``lent_concept_id``; with ``infer`` and nothing lent, the
+          note's family words decide (WP-L1).
+        """
+
+        elision = self.elision_concept_id(learner_text, corrected_text, context=context)
+        if elision is not None:
+            return elision
+        lent_unit = None
+        lent_form = None
+        if lent_concept_id:
+            lent = self.db.get(GrammarConcept, lent_concept_id)
+            lent_unit = str(lent.external_id) if lent is not None and lent.external_id else None
+            if lent_unit is not None:
+                lent_form = _lent_form(lent)
+        unit = slip_concept.unit_for_change(
+            learner_text, corrected_text, lent_unit=lent_unit, lent_form=lent_form, context=context
+        )
+        if unit == slip_concept.NO_RULE:
+            return None
+        if unit is not None:
+            if unit == lent_unit:
+                return lent_concept_id
+            concept = self.db.query(GrammarConcept).filter(GrammarConcept.external_id == unit).first()
+            if concept is not None:
+                return concept.id
+        if lent_concept_id:
+            return lent_concept_id
+        if infer:
+            return self._infer_from_family_words(learner_text, corrected_text, note)
+        return None
+
     def infer_concept_id_for_correction(
-        self, *, learner_text: str | None, corrected_text: str | None, note: str | None = None
+        self,
+        *,
+        learner_text: str | None,
+        corrected_text: str | None,
+        note: str | None = None,
+        lent_concept_id: int | None = None,
+        context: str | None = None,
     ) -> int | None:
         """The grammar concept a free-text correction is about, or ``None``.
 
         WP-L1: journey corrections carry no error code, only the learner's span,
-        the corrected span and a short note. They go through the same inference
-        as ``record_detected_error``; the note supplies the family words, and a
-        change that only touches determiners names that family itself (the
-        note may be in German, or say nothing about grammar at all).
+        the corrected span and a short note. The change decides first
+        (:meth:`concept_for_slip`); the rule the step lends, then the note's family
+        words, decide only what the change does not.
         """
 
-        elision = self.elision_concept_id(learner_text, corrected_text)
-        if elision is not None:
-            return elision
+        return self.concept_for_slip(
+            learner_text, corrected_text, lent_concept_id=lent_concept_id, context=context, note=note, infer=True
+        )
+
+    def _infer_from_family_words(self, learner_text: object, corrected_text: object, note: str | None) -> int | None:
+        """The note's family words (and a determiner-only change, as «determiner») name a family."""
+
         marker = str(note or "")
         before = _normalize_review_answer(learner_text).split()
         after = _normalize_review_answer(corrected_text).split()

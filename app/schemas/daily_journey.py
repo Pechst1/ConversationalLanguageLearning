@@ -449,7 +449,7 @@ class RecallPrompt(JourneyModel):
     # This serializer drops audio_url on silent formats, leaving all other defaults.
     model_config = ConfigDict(
         json_schema_extra=lambda schema: _drop_required(
-            schema, "audio_url", "met", "retry", "slip_fr", "speaker"
+            schema, "audio_url", "met", "retry", "role", "slip_fr", "speaker"
         ),
     )
     #: WP-66 brought three Séance formats into the daily loop. Additive: the
@@ -520,6 +520,12 @@ class RecallPrompt(JourneyModel):
     #: without it, it keeps the rule's coach or the day's character. Omitted on an
     #: item that is not cut from a character's line, and on «Qui a dit ça ?».
     speaker: RecallSpeaker | None = None
+    #: #469/#975 (additive): what the drill is for in the day, as the planner dealt it
+    #: (``journey_planner.recall_role``): the learner's own ``mistake``, the ``day_rule``
+    #: taught today, or another rule to ``review``. The device names the drill by it
+    #: (sticker and header), never by the target's kind. Omitted on a word drill and on
+    #: steps planned before it.
+    role: Literal["mistake", "day_rule", "review"] | None = None
 
     @model_serializer(mode="wrap")
     def _omit_absent_audio(self, handler: Any):
@@ -539,6 +545,8 @@ class RecallPrompt(JourneyModel):
             data.pop("retry", None)
         if isinstance(data, dict) and data.get("speaker") is None:
             data.pop("speaker", None)
+        if isinstance(data, dict) and data.get("role") is None:
+            data.pop("role", None)
         return data
 
 
@@ -786,6 +794,11 @@ class RuleCardPayload(_RuleCardModel):
     contrast_with: list[RuleCardLink] | None = None
     #: The headline is a line of today's scene, not the catalogue's example.
     from_scene: bool | None = None
+    #: #1049: the example states its speaker's age, job or family, so before that speaker
+    #: is met the card names nobody rather than a stand-in of whom it is false.
+    keeps_speaker: bool | None = None
+    #: The met gate withheld the speaker: no face on the card, not even the coach's.
+    unvoiced: bool | None = None
 
 
 class RulePrompt(JourneyModel):
@@ -863,10 +876,13 @@ class DeskPrompt(JourneyModel):
     * ``radio`` — the Radio bulletin of ``dossier_id`` (``GET /revue/radio/{id}``),
       listen first, then the dictée, then «C'est entendu»;
     * ``correcteur`` — ``CorrecteurDesk`` on a new draft of ``dossier_id``
-      (``POST /revue/correcteur/{id}``).
+      (``POST /revue/correcteur/{id}``);
+    * ``papier`` (``REVUE_PLANNED_STEP_ENABLED``) — the Papier itself, on the Papier
+      day only, after its ending: the player opens the week's Papier there
+      (``RvJourneyPapier``); ``seconds`` is what the plan priced it at.
     """
 
-    desk: Literal["relecture", "radio", "correcteur"]
+    desk: Literal["relecture", "radio", "correcteur", "papier"]
     title_fr: str
     dossier_id: str | None = None
     relecture: RelectureOffer | None = None

@@ -34,6 +34,8 @@ from app.services.journal import (
     MIN_ENTRY_WORDS,
     RECALL_OFFSET_DAYS,
     JournalService,
+    entry_cue,
+    reveal_view,
 )
 
 router = APIRouter(prefix="/journal", tags=["journal"])
@@ -42,12 +44,16 @@ router = APIRouter(prefix="/journal", tags=["journal"])
 class JournalCueView(BaseModel):
     """What the learner sees *before* writing.
 
-    There is no ``setup_fr``, no ``character_line_fr`` and no ``title_fr`` here,
-    and there must never be: free recall with the scene on screen is copying.
+    There is no ``setup_fr`` and no ``character_line_fr`` here, and there must never
+    be: free recall with the scene on screen is copying. ``title_fr`` is the scene's
+    name (#1138), the one «The scene as it was» is headed with, so the card and the
+    reveal call one scene one thing; its words are given and recall nothing
+    (``journal.given_by_cue``).
     """
 
     character_name: str | None = None
     location_name: str | None = None
+    title_fr: str | None = None
     scene_date: str | None = None
     days_ago: int | None = None
 
@@ -58,6 +64,10 @@ class JournalRevealView(BaseModel):
     title_fr: str | None = None
     setup_fr: str | None = None
     character_line_fr: str | None = None
+    #: Who says the opening line (#1081).
+    character_line_speaker: str | None = None
+    #: What the scene said after it, in order, once each: ``{"speaker_name", "text_fr"}`` (#1081).
+    lines: list[dict] = Field(default_factory=list)
     callback_fr: str | None = None
 
 
@@ -113,8 +123,9 @@ class JournalFollowupView(BaseModel):
     #: until answered.
     facts_total: int | None = None
     facts_matched: int | None = None
-    #: The rules' fixes for the answer (#775): ``None`` before it is answered, or for an
-    #: answer saved before the check existed. ``checked_by`` is ``rules``: a basic check.
+    #: The fixes for the answer (#775): ``None`` before it is answered, or for an answer
+    #: saved before the check existed. ``checked_by`` is ``model`` when the retell's check
+    #: read it (#1151), ``rules`` when only the basic check ran.
     corrections: list[dict] | None = None
     checked_by: str | None = None
 
@@ -155,7 +166,7 @@ def _cue_view(entry: JournalEntry, today: date) -> JournalCueView:
     the row: a value stored at offer time said «Yesterday» for as long as the
     entry stayed open (#444).
     """
-    cue = dict(entry.cue or {})
+    cue = entry_cue(entry)
     if entry.scene_date is not None:
         cue["days_ago"] = (today - entry.scene_date).days
     return JournalCueView(**cue)
@@ -192,7 +203,7 @@ def _entry_view(entry: JournalEntry, today: date) -> JournalEntryView:
         ),
         content_recall=dict(entry.content_recall or {}) or None if written else None,
         reaction_fr=entry.reaction_fr if written else None,
-        reveal=JournalRevealView(**dict(entry.scene_reveal or {})) if written else None,
+        reveal=JournalRevealView(**reveal_view(entry.scene_reveal)) if written else None,
         vocabulary_credit=dict(entry.vocabulary_credit or {}) or None if written else None,
         errata_recorded=len(entry.errata_ids or []) if written else 0,
     )

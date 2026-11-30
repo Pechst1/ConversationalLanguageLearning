@@ -173,6 +173,8 @@ export interface AtelierErratum {
   corrected_target?: string | null;
   why_wrong?: string | null;
   repair_hint?: string | null;
+  /** The rule in plain words, without the answer form (app/services/solution_gate.py). */
+  hint?: string | null;
   next_review_date?: string | null;
   last_review_date?: string | null;
   occurrences?: number;
@@ -282,21 +284,32 @@ export interface PlacementEnvelope {
 /* ---- WP-30 «Le journal de bord» (GET/POST /journal/*) ---------------------
    The learner writes the recap from memory. The envelope's one load-bearing
    omission: while `status` is 'offered' the entry carries `cue` — who, where,
-   how long ago — and NO scene text. `reveal` only ever arrives once the entry
+   which scene, how long ago — and NO scene text (the title is a name, #1138). `reveal` only ever arrives once the entry
    has been written, which is why it is a separate object rather than fields on
    the cue. Do not merge the two. */
 
 export interface JournalCue {
   character_name?: string | null;
   location_name?: string | null;
+  /** The scene's name, the one its reveal is headed with (#1138). Never its text. */
+  title_fr?: string | null;
   scene_date?: string | null;
   days_ago?: number | null;
+}
+
+export interface JournalRevealLine {
+  speaker_name?: string | null;
+  text_fr: string;
 }
 
 export interface JournalReveal {
   title_fr?: string | null;
   setup_fr?: string | null;
   character_line_fr?: string | null;
+  /** #1081: who says the opening line. */
+  character_line_speaker?: string | null;
+  /** #1081: what the scene said after it, in order, each line once with its own speaker. */
+  lines?: JournalRevealLine[] | null;
   callback_fr?: string | null;
 }
 
@@ -337,8 +350,9 @@ export interface JournalContentRecall {
   /** 'scored' | 'no_facts' — a scene with nothing stored scores null, not zero. */
   status: string;
   score: number | null;
-  matched: Array<{ key?: string; kind?: string; text_fr?: string; cues_hit?: string[] }>;
-  missed: Array<{ key?: string; kind?: string; text_fr?: string; cues_hit?: string[] }>;
+  /** `speaker_name`: who said a line of the scene (#1081). */
+  matched: Array<{ key?: string; kind?: string; text_fr?: string; cues_hit?: string[]; speaker_name?: string | null }>;
+  missed: Array<{ key?: string; kind?: string; text_fr?: string; cues_hit?: string[]; speaker_name?: string | null }>;
   facts_total: number;
 }
 
@@ -371,9 +385,9 @@ export interface JournalFollowup {
   /** How much of the scene the answer named; set once answered (#337). */
   facts_total?: number | null;
   facts_matched?: number | null;
-  /** The rules' fixes for the answer (#775); null before it is answered. */
+  /** Every fix for the answer (#775, #1151); null before it is answered. */
   corrections?: Array<{ learner_text?: string | null; corrected_target?: string | null; why_wrong?: string | null }> | null;
-  /** 'rules': only the basic check ran on the answer. */
+  /** 'model': the retell's check read it (#1151); 'rules': only the basic check ran. */
   checked_by?: string | null;
 }
 
@@ -1257,6 +1271,8 @@ export interface AtelierForgeView {
     served: number;
     /** #333: the level to show, without the steps still waiting on a reading. */
     shown_rung?: number | null;
+    /** #1122: the rule's life stage (`concept_life.concept_stage`), the Cahier's own word. */
+    stage?: 'new' | 'introduced' | 'practising' | 'held' | null;
     topped: boolean;
     /** WP-S5: the rule's coach. */
     coach?: ForgeCoach | null;
@@ -1633,6 +1649,9 @@ export interface RealWorldMission {
   target_errata_ids: string[];
   target_vocabulary_ids: number[];
   target_vocabulary?: MissionTargetVocabulary[];
+  /** #928: the target words the learner's messages used, as the corrector recorded them
+   *  (any accent, any real inflection). The ribbon's «used» reads only this. */
+  used_target_word_ids?: number[];
   source_snapshot: Record<string, any>;
   objectives: Array<Record<string, any>>;
   prompt_payload: Record<string, any>;
@@ -2074,6 +2093,12 @@ function normalizeApiBaseUrl(value: string) {
   return `${trimmed}/api/v1`;
 }
 
+/** How long the browser waits for a Journal write or «Check again» (#1062). The server
+ *  fits every call of its check, the retry included, inside `journal.CHECK_BUDGET_SECONDS`;
+ *  `tests/test_journal_slips_1062.py` pins this wait above that budget with margin, so a
+ *  slow check ends on its result, never on «The entry could not be sent». */
+export const JOURNAL_CHECK_TIMEOUT_MS = 90_000;
+
 class ApiService {
   private api: AxiosInstance;
 
@@ -2294,6 +2319,8 @@ class ApiService {
     speaker_id?: string | null;
     panel_id?: string | null;
     line_key?: string | null;
+    /** Kept inside a Papier: a Papier word, tied to this session. */
+    revue_session_id?: string | null;
   }): Promise<{ word_id: number; word: string; gloss: string; example_fr: string; already_kept: boolean }> {
     return this.post('/vocabulary/keep', payload, { suppressGlobalError: true } as SilentRequestConfig);
   }
@@ -3562,23 +3589,28 @@ class ApiService {
     return this.atelierPost<JournalEnvelope>(
       `/journal/${encodeURIComponent(entryId)}/write`,
       { text },
+      { timeout: JOURNAL_CHECK_TIMEOUT_MS },
     );
   }
 
   /** Runs the French check again on the stored paragraph. A no-op server-side
    *  once the entry is checked, so a double tap buys one call. */
   async retryJournalCorrection(entryId: string): Promise<JournalEnvelope> {
-    return this.atelierPost<JournalEnvelope>(`/journal/${encodeURIComponent(entryId)}/retry`);
+    return this.atelierPost<JournalEnvelope>(`/journal/${encodeURIComponent(entryId)}/retry`, undefined, {
+      timeout: JOURNAL_CHECK_TIMEOUT_MS,
+    });
   }
 
   async skipJournalEntry(entryId: string): Promise<JournalEnvelope> {
     return this.atelierPost<JournalEnvelope>(`/journal/${encodeURIComponent(entryId)}/skip`);
   }
 
+  /** The week-later answer is read by the retell's check (#1151), so it waits as long. */
   async answerJournalFollowup(entryId: string, text: string): Promise<JournalEnvelope> {
     return this.atelierPost<JournalEnvelope>(
       `/journal/${encodeURIComponent(entryId)}/followup`,
       { text },
+      { timeout: JOURNAL_CHECK_TIMEOUT_MS },
     );
   }
   /* ---- WP-31 rehearsal --------------------------------------------------

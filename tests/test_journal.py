@@ -322,7 +322,8 @@ def test_the_cue_carries_who_and_where_and_no_authored_scene_text(db_session):
     rendered = json.dumps(cue, ensure_ascii=False)
     assert "Romy vous attend" not in rendered
     assert "rapportez" not in rendered
-    assert "Un café au Mistral" not in rendered
+    # #1138: the title is the scene's name, the one its reveal is headed with; never its text.
+    assert cue["title_fr"] == "Un café au Mistral" == scene_reveal(journey)["title_fr"]
 
 
 def test_the_offered_row_holds_no_scene_text_outside_the_sealed_reveal(db_session):

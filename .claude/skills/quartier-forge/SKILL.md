@@ -331,7 +331,33 @@ the steps above with these differences.
      recorded letter opened flat on a counter, its envelope with the green-and-white slip
      sticking out under it: `text` [letterhead, greeting, the body's lines…, signature], the
      sheet's head toward local -z) and `carte` (a plain blue bank card, chip and name, no bank:
-     `text[0]` the name);
+     `text[0]` the name); `pinned` (a small card pinned to a wall by a red drawing pin, a name
+     written large in a painter's ochre hand with a stroke under it: `text[0]` the words, `size`
+     [width, height], `at` the wall's face at its centre, facing local +z), `drawing` (a child's
+     crayon drawing pinned up, landscape: the teacher waving from a train, `text` [the words
+     across the top, the date in the corner], `size` [width, height]) and `snapshot` (an instant
+     photo of Odile laughing at the zinc, pinned through its top border, 8.8 by 10.7 cm; with
+     `text`, another photo of her, by day before the window and turned the other way, `text[0]`
+     its caption on the foot in a hand), `polaroidwall` (Odile's wall for the party: rows of
+     Polaroids each with Lila's small card under it, a gap three photos wide from the row over
+     the centre down to the bottom, and with `text` the burnt Polaroid alone in it, `text[0]` its
+     caption; `size` [width, height], a photo every 0.2 by 0.24 m: `polaroidWall()` gives the
+     layout), `replycard` (a correspondence card stood on its edge and leaned back against
+     something, a till's front: `text` its lines in a neat ink hand, the last the signature; `at`
+     its foot on the counter; the till's place is `TILL` in `mistral.ts`), `oilsketch` (a small
+     canvas on its stretcher, no frame, stood on a shelf and leaned back against the bottles, face
+     to the room: Lila's quick oil of the burnt omelette in its black pan and the smoke going up;
+     no `text`; `at` its foot, `size` [w, h], 40 by 32 cm; the shelves are `SHELVES` in `mistral.ts`),
+     `notecard` (a small Christmas card, holly at its top, stood up and leaned 0.6 rad back against
+     a lamp's stem: `text` its lines in a quick ballpoint hand, no signature; `at` its foot, 9 by
+     14 cm) and `paperbag` (a baker's brown paper bag on its square bottom, the top folded over
+     twice; `at` its foot, `size` [w, h], its depth 0.6 of its width), `opensuitcase` (a soft
+     suitcase open on the floor, its lid up past upright, clothes folded in the tray and the ochre
+     scarf over its front, a band across the lid's lining; with `text`, a folded café card tucked
+     under that band, `text[0]` the name in a painter's hand, `text[1]` the café printed over it;
+     `at` the tray's centre, the lining facing (sin rot, cos rot); `size` [w, d]), `glass` (a
+     plain old tumbler, empty, its thick base greenish, a chip out of its rim with a crack under
+     it; `at` its foot, the chip toward (sin rot, cos rot));
      a room's cards share one sign atlas (2048 px square): keep what they ask under about 0.6 of
      it, or the last ones print blank; in a
      street, `intercom` (a plate on the wall by a door, `text` its names from the top floor down,
@@ -421,9 +447,27 @@ One a run, in this order:
   Romy's blue tuque beside a closed blue folder on the left back table (`tuque_romy`; the
   table's place and Marin's bowl are `BACK_TABLES` in `mistral.ts`), and Odile's blue bank card
   beside Margaux's lease letter on the zinc (`carte_odile`; the zinc's edges and height are
-  `ZINC` in `mistral.ts`).
+  `ZINC` in `mistral.ts`), and a card with Odile's name in Lila's hand pinned on the wall above
+  the booth by Gus's corner, under the old poster (`carte_nom_odile`), and the pupils' drawing
+  «Maîtresse à Berlin», dated 8 janvier, beside a Polaroid of Odile pinned just above that card
+  (`dessin_maitresse`), and the learner's navy coat on a hook in the corner by the zinc's
+  north end, under a daytime Polaroid of Odile captioned «Odile, au Mistral» (`manteau_mistral`),
+  and Odile's wall: some sixty Polaroids between the two posters above the booth, the burnt one
+  alone in the gap over the sconce (`mur_odile`), and Lila's small oil of the burnt omelette,
+  smoke and all, stood on the lower shelf and leaned back against the bottles behind the zinc,
+  its back with Odile's name to them (`tableau_omelette`; the shelves are `SHELVES` in
+  `mistral.ts`), and the learner's Christmas card for M. Marchand propped against the stem of
+  his desk lamp, out from under its shade, a baker's paper bag beside it on the blotter
+  (`mot_noel_marchand`, in `gerance_marchand`), and Lila's open suitcase on the séjour's floor
+  at Marin and Lila's, between the fridge and the table and clear of the drying banner, a folded
+  café card «LE MISTRAL · Odile» under the band in its lid, facing the door
+  (`carte_valise_lila`, in `chez_marin_lila`), and Odile's glass, a plain old tumbler with a
+  chip at its rim, on the zinc in front of your stool, the one by where Gus leans beside you
+  (`verre_odile`; the stools are `STOOLS` in `mistral.ts`).
 - **The plan's ladder** (`docs/story/season-1/09-entre-les-episodes.md` and the episodes): the
-  learner's usual cup on the zinc after «La même chose ?» (done), then the next line of the
+  learner's usual cup on the zinc after «La même chose ?» (done), M. Marchand's reply «J'y serai.
+  M.» propped against the till once he was invited (`s1.marchand_invited`, `carte_marchand`,
+  done), then the next line of the
   ladder that leaves a thing in Le Mistral (the party's garlands…). It waits on the season flag
   the moment sets. What T1 already stages (the key, Odile's café crème) is not a detail.
 

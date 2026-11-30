@@ -144,8 +144,15 @@ test('#381 · the band says the line is mended only once every repair on screen 
   assert.deepEqual(state(two, { 0: { status: 'ok' }, 1: { status: 'ok' } }), { complete: true, mended: true });
   // A one-word fix has no repair step: «Continue» is there, the «Not yet» stands.
   assert.deepEqual(state([{ learner_text: 'taches', corrected_target: 'tâches' }], {}), { complete: true, mended: false });
-  // A line to write anew, or a label compare, is never «mended».
-  assert.deepEqual(state([line, { task_error_type: 'task_compliance', corrected_target: '' }], { 0: { status: 'ok' } }, { inPlace: true, needsNewAnswer: true }), { complete: false, mended: false });
+  // #381 (live walk 30 Nov): a line fixed under a note on the task is mended: the note has
+  // no field to answer it, so it cannot hold «Not yet» and «Skip» under «Line fixed».
+  const task = { task_error_type: 'task_compliance', corrected_target: '' };
+  assert.deepEqual(state([line, task], { 0: { status: 'ok' } }, { inPlace: true, needsNewAnswer: true }), { complete: true, mended: true });
+  assert.deepEqual(state([line, task], { 0: { status: 'no' } }, { inPlace: true, needsNewAnswer: true }), { complete: false, mended: false });
+  assert.deepEqual(state([line, task], {}, { inPlace: true, needsNewAnswer: true }), { complete: false, mended: false });
+  // A task note with no line to repair is a line to write anew: never «mended».
+  assert.deepEqual(state([task], {}, { needsNewAnswer: true }), { complete: false, mended: false });
+  // A label compare is never «mended».
   assert.deepEqual(state([line], { 0: { status: 'ok' } }, { isLabelCompare: true }), { complete: true, mended: false });
   // The field in place counts even on a line too short to need a retype.
   assert.deepEqual(state([{ learner_text: 'Merci beaucop', corrected_target: 'Merci beaucoup' }], { 0: { status: 'ok' } }, { inPlace: true }), { complete: true, mended: true });

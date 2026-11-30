@@ -51,6 +51,7 @@ import api, {
   type JournalEntryView,
   type JournalEnvelope,
   type JournalFollowup,
+  type JournalReveal,
 } from '@/services/api';
 
 import { cahierCopy, fill, useCahierCopy, type CahierCopy } from './cahier-copy';
@@ -60,19 +61,28 @@ const FRENCH_JOURNAL: JournalCopy = cahierCopy('fr').journal;
 
 /* ---------- pure helpers, exported so they can be pinned ---------- */
 
-/** How the story label reads above the headline. Never any authored scene text.
+/** How the story label reads above the headline. Never the scene's setup or lines.
  *
  *  WP-45 puts it in the artboard's order — «Hier · Le Mistral · avec Augustin»:
- *  when, where, who. The place is a bare name rather than «à …» because it is a
- *  label, not a sentence. */
+ *  when, which scene, who. #1138: the middle is the scene's name, the title «The scene
+ *  as it was» is headed with (the cue's title); the place only when the scene has none.
+ *  «Hier · L'appartement de Marin et Lila» over a reveal headed «Lila et la valise vide»
+ *  read as two names for one scene. */
 export function cueLine(entry: JournalEntryView | null | undefined, t: JournalCopy = FRENCH_JOURNAL): string {
   if (!entry) return '';
   const sentName = entry.cue?.character_name?.trim();
   const who = sentName && (castDisplayName(null, sentName) ?? sentName);
-  const where = entry.cue?.location_name?.trim();
+  const where = entry.cue?.title_fr?.trim() || entry.cue?.location_name?.trim();
   const days = entry.cue?.days_ago;
   const when = days == null ? null : days <= 1 ? t.yesterday : fill(t.days_ago, { n: days });
   return [when, where || null, who ? fill(t.with, { name: who }) : null].filter(Boolean).join(' · ');
+}
+
+/** The writing field's label: when the scene was, counted the way `cueLine` counts it.
+ *  «Yesterday, in French» under a «2 days ago» label was the 19 Nov walk (#918). */
+export function entryFieldLabel(entry: JournalEntryView | null | undefined, t: JournalCopy = FRENCH_JOURNAL): string {
+  const days = entry?.cue?.days_ago;
+  return days == null || days <= 1 ? t.field_label : fill(t.field_label_days_ago, { n: days });
 }
 
 /** What the field says before the learner writes. It names no one and begins no
@@ -121,22 +131,24 @@ export function followupResultLine(
 export function FollowupResult({ followup, t = FRENCH_JOURNAL }: { followup: JournalFollowup; t?: JournalCopy }) {
   const line = followupResultLine(followup, t);
   if (!line) return null;
-  // #775: the answer is French the learner wrote; its first fix is shown like the entry's.
-  const first = (followup.corrections || []).find((item) => item?.learner_text && item?.corrected_target);
+  // #775: the answer is French the learner wrote, and its fixes are shown like the entry's.
+  // #1151: every one of them: «derniere → dernière» alone hid «regle» and «numero».
+  const fixes = (followup.corrections || []).filter((item) => item?.learner_text && item?.corrected_target);
   return (
     <Surface as="section" tone="paper" shape="card" className="jn-card">
       <p className="av2-label">{t.followup_kicker}</p>
       <p className="jn-verdict" role="status" aria-live="polite">
         {line}
       </p>
-      {first && (
+      {fixes.map((fix, index) => (
         <Correction
+          key={`${fix.learner_text}-${index}`}
           label={t.french_label}
-          spanFr={String(first.learner_text || '')}
-          correctedFr={String(first.corrected_target || '')}
-          noteNative={first.why_wrong || undefined}
+          spanFr={String(fix.learner_text || '')}
+          correctedFr={String(fix.corrected_target || '')}
+          noteNative={fix.why_wrong || undefined}
         />
-      )}
+      ))}
       {followup.checked_by === 'rules' && (
         <p className="jn-verdict" data-check="basic">
           {t.correction_basic}
@@ -525,7 +537,7 @@ export default function JournalTab() {
             </p>
             <div className="jn-entry-field">
               {textAnswerField({
-                label: t.field_label,
+                label: entryFieldLabel(entry, t),
                 value: draft,
                 placeholder: entryPlaceholder(),
                 rows: 6,
@@ -607,38 +619,71 @@ export default function JournalTab() {
               <ul className="jn-list jn-list--facts">
                 {(entry.content_recall?.missed || []).map((fact, index) => (
                   <li key={`${fact.key || index}`} lang="fr">
-                    {fact.text_fr}
+                    {saidBy(fact.speaker_name, fact.text_fr)}
                   </li>
                 ))}
               </ul>
             )}
           </Surface>
 
-          {entry.reveal && (
-            <Surface as="section" tone="outline" shape="card" className="jn-card">
-              <p className="av2-label">{t.reveal_label}</p>
-              {entry.reveal.title_fr && <h2 className="jn-title">{entry.reveal.title_fr}</h2>}
-              {entry.reveal.setup_fr && (
-                <p className="jn-scene" lang="fr">
-                  {entry.reveal.setup_fr}
-                </p>
-              )}
-              {entry.reveal.character_line_fr && (
-                <p className="jn-scene jn-scene--line" lang="fr">
-                  « {entry.reveal.character_line_fr} »
-                </p>
-              )}
-              {entry.reveal.callback_fr && (
-                <p className="jn-scene" lang="fr">
-                  {entry.reveal.callback_fr}
-                </p>
-              )}
-            </Surface>
-          )}
+          {entry.reveal && <SceneReveal reveal={entry.reveal} t={t} />}
         </>
       )}
       <JournalStyles />
     </div>
+  );
+}
+
+/** A line of the scene as the Journal quotes it: «Camille : « … »» when someone said it (#1081). */
+export function saidBy(speaker: string | null | undefined, text: string | null | undefined): string {
+  const line = String(text || '').trim();
+  const who = String(speaker || '').trim();
+  return who && line ? `${who} : « ${line} »` : line;
+}
+
+/** «The scene as it was» (#1081): the title as its heading only, then the setup and each
+ *  line the scene said, once, under its own speaker. The server sends every line once
+ *  (`journal.reveal_view`); a line the card already printed is not printed again. */
+export function SceneReveal({ reveal, t = FRENCH_JOURNAL }: { reveal: JournalReveal; t?: JournalCopy }) {
+  const printed = new Set<string>();
+  const once = (text: string | null | undefined): string | null => {
+    const key = String(text || '').trim().toLowerCase().replace(/[«»"“”.!?…,;:\s]+/g, ' ').trim();
+    if (!key || printed.has(key)) return null;
+    printed.add(key);
+    return String(text).trim();
+  };
+  const title = once(reveal.title_fr);
+  const setup = once(reveal.setup_fr);
+  const opening = once(reveal.character_line_fr);
+  const lines = (reveal.lines || [])
+    .map((line) => ({ speaker: line.speaker_name, text: once(line.text_fr) }))
+    .filter((line): line is { speaker: string | null | undefined; text: string } => Boolean(line.text));
+  const callback = once(reveal.callback_fr);
+  return (
+    <Surface as="section" tone="outline" shape="card" className="jn-card">
+      <p className="av2-label">{t.reveal_label}</p>
+      {title && <h2 className="jn-title">{title}</h2>}
+      {setup && (
+        <p className="jn-scene" lang="fr">
+          {setup}
+        </p>
+      )}
+      {opening && (
+        <p className="jn-scene jn-scene--line" lang="fr">
+          {reveal.character_line_speaker ? saidBy(reveal.character_line_speaker, opening) : `« ${opening} »`}
+        </p>
+      )}
+      {lines.map((line, index) => (
+        <p key={`${index}-${line.text}`} className="jn-scene jn-scene--line" lang="fr" data-speaker={line.speaker || undefined}>
+          {line.speaker ? saidBy(line.speaker, line.text) : `« ${line.text} »`}
+        </p>
+      ))}
+      {callback && (
+        <p className="jn-scene" lang="fr">
+          {callback}
+        </p>
+      )}
+    </Surface>
   );
 }
 

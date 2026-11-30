@@ -471,9 +471,14 @@ def authored_draft(today: Today, page: dict[str, Any], turns: list[dict[str, Any
         for line in ((first or {}).get("panel") or {}).get("lines") or []
         if line.get("kind") == "speech" and line.get("who") == (first or {}).get("to")
     ] or [line for line in ((first or {}).get("panel") or {}).get("lines") or [] if line.get("text_fr")]
-    opening_fr = " ".join(str(line.get("text_fr")) for line in opening).strip() or page["title_fr"]
+    # #1064: the opening line is words the addressee says (``character_id`` says it: the
+    # chat's first bubble, the grader's «character line», ``scene_items.scene_lines``).
+    # A question asked in silence (Toi's balloon, T6 / T7 day B) has none, so the page
+    # has no opening line. It used to take the page title, and «Dix heures», the panel
+    # header, became something Margaux said, in the chat and on the rule card.
+    opening_fr = " ".join(str(line.get("text_fr")) for line in opening).strip()
     opening_native = " ".join(str(line.get("text_native") or "") for line in opening).strip()
-    example = turn_example(first) or opening_fr
+    example = turn_example(first) or opening_fr or page["title_fr"]
     captions = [
         line for panel in scene for line in panel.get("lines") or [] if line.get("kind") == "caption"
     ]
@@ -695,8 +700,11 @@ def tomorrow_beat(live: dict | None, *, date_iso: str | None, seed: str) -> dict
     brief will carry it (``director.beats_for``): ``{gap, day, beat, line_fr}``, where
     ``line_fr`` is the hook composed from it (``director.beat_hook``), with ``text_native``
     when the season's data has the line in the learner's languages. None when the
-    next day is not a planned gap day (a tentpole, a gap without a day plan, the end),
-    or when the line would name something the gap must not.
+    next day is not a planned gap day (a tentpole, a gap without a day plan, the end).
+    ``line_fr`` is ``""`` when no line can be said for the beat (its title is a label,
+    «Règle n°1», #1136; or the line names something the gap must not): tomorrow is
+    still a planned day, so a tentpole keeps its own line and the learner's plan is
+    filed, and the hook comes from today's scene.
 
     The season's day plan is deterministic, so the settle knows tomorrow's beat; a hook
     composed from it is one tomorrow's page can take up (real play of 17 Nov: hooks
@@ -723,8 +731,8 @@ def tomorrow_beat(live: dict | None, *, date_iso: str | None, seed: str) -> dict
         met_state = {"living_story": dict(live or {})}
         hook = beat_hook(gap, beat, met=lambda cast_id: cast_registry.has_met(met_state, cast_id)) or {}
         line = str(hook.get("text_fr") or "")
-        if not line or pattern_hits(must_not_rows(season, gap.id, flags), [line]):
-            return None
+        if line and pattern_hits(must_not_rows(season, gap.id, flags), [line]):
+            line, hook = "", {}
         return {
             "gap": gap.id,
             "day": pos.day_in_segment,

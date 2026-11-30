@@ -24,7 +24,10 @@ agrees with itself). It is used where the parts meet:
 * ``register_problems`` / ``situation_problems`` when a generated set is
   validated (``AtelierExerciseGenerator._payload_validation_errors``);
 * ``reaction_problems`` on the character's reaction
-  (``MissionConversationService.respond_for_atelier``).
+  (``MissionConversationService.respond_for_atelier``);
+* ``possessive_problems`` (#968) on every bank sentence against its English
+  (``item_semantics.sentence_violations``) and on the model answer a free card serves
+  (``free_card_contract.model_answer``).
 """
 from __future__ import annotations
 
@@ -129,6 +132,46 @@ def address_problems(prompt: object, address: object = None) -> list[Problem]:
 
 
 # --------------------------------------------------------------------------- #
+# A friend's own line: «tu» to one person (#920)
+# --------------------------------------------------------------------------- #
+
+#: The learner's own friend, sibling or cousin named as the one who speaks.
+_TU_SPEAKER = r"(?:ami|amie|copain|copine|frère|sœur|cousin|cousine)"
+#: «ton amie te demande : « Vous êtes … ? »»: the speaker, a few words (no sentence end
+#: between them), then their quoted line.
+_FRIEND_SAYS = re.compile(
+    rf"\b(?:ton|ta)\s+{_TU_SPEAKER}\b(?:\s+[\w'-]+){{0,5}}?\s*,?\s*:?\s*[«\"“]([^»\"”]*)[»\"”]",
+    re.IGNORECASE,
+)
+_VOUS_SAID = re.compile(r"\b(?:vous|votre|vos)\b|-vous\b", re.IGNORECASE)
+#: A «vous» to more than one person: «ton frère et toi», «tous les deux», «vous deux».
+_PLURAL_YOU = re.compile(
+    r"\b(?:tous|toutes)\s+les\s+(?:deux|trois|quatre)\b|\bvous\s+(?:deux|trois|tous|toutes)\b"
+    r"|\bet\s+toi\b|\btoi\s+et\b|\bvous\s+autres\b",
+    re.IGNORECASE,
+)
+
+
+def friend_register_problems(prompt: object) -> list[Problem]:
+    """ROOT CAUSE #147 (#920): a friend or a sibling says «tu» to the learner alone.
+
+    :func:`address_problems` reads only the app's own words and leaves every quoted line
+    to its speaker; :func:`register_problems` needs a badge, and a model-written set has
+    none yet. So «Au téléphone, ton amie te demande : « Vous êtes déjà au cinéma ? »»
+    passed both. When the prompt names the speaker as the learner's own friend and
+    their quoted line says «vous» to one person, the line is wrong; a «vous» to several
+    («ton frère et toi», «tous les deux») is right and stays.
+    """
+
+    text = french_of(prompt)
+    for match in _FRIEND_SAYS.finditer(text):
+        line = match.group(1)
+        if _VOUS_SAID.search(line) and not _PLURAL_YOU.search(line):
+            return [Problem("friend_vous", f"a friend says vous to the learner alone: {text}")]
+    return []
+
+
+# --------------------------------------------------------------------------- #
 # Roles: who asks whom
 # --------------------------------------------------------------------------- #
 
@@ -214,6 +257,7 @@ _ADVICE = {
     "doubled_ask": "gives the ask twice",
     "register": "addresses the learner in another register than the speaker's badge",
     "address": "says vous to the learner, but the app says tu (only a character's own line, inside « », may say vous)",
+    "friend_vous": "has the learner's friend or sibling say vous to the learner alone (a friend says tu)",
 }
 
 
@@ -226,7 +270,12 @@ def advice(problem: Problem) -> str:
 def situation_problems(prompt: object) -> list[Problem]:
     """Everything a situation prompt can get wrong on its own (no badge needed)."""
 
-    return [*role_problems(prompt), *price_basis_problems(prompt), *label_problems(prompt)]
+    return [
+        *role_problems(prompt),
+        *price_basis_problems(prompt),
+        *label_problems(prompt),
+        *friend_register_problems(prompt),
+    ]
 
 
 def scenario_problems(prompt: object) -> list[Problem]:
@@ -243,6 +292,59 @@ def item_problems(prompt: object, *, register: object = None) -> list[Problem]:
     """A prompt against the speaker it is put under (``register``: the badge's)."""
 
     return [*register_problems(prompt, register), *situation_problems(prompt)]
+
+
+# --------------------------------------------------------------------------- #
+# A possessive: the French says whose it is as the English does (#968)
+# --------------------------------------------------------------------------- #
+
+#: English possessive determiners -> the persons they name («your» is tu or vous).
+_EN_POSSESSIVE = {
+    "my": frozenset({"1s"}), "your": frozenset({"2"}), "his": frozenset({"3s"}), "her": frozenset({"3s"}),
+    "its": frozenset({"3s"}), "our": frozenset({"1p"}), "their": frozenset({"3p"}),
+}
+_EN_POSSESSIVE_RE = re.compile(r"\b(my|your|his|her|its|our|their)\b", re.IGNORECASE)
+#: French possessive determiners -> the person they name.
+_FR_POSSESSIVE = {
+    "mon": "1s", "ma": "1s", "mes": "1s", "ton": "2", "ta": "2", "tes": "2",
+    "votre": "2", "vos": "2", "son": "3s", "sa": "3s", "ses": "3s",
+    "notre": "1p", "nos": "1p", "leur": "3p", "leurs": "3p",
+}
+#: «leur» after a subject or a clitic is the pronoun «(to) them», not «their».
+_FR_POSSESSIVE_RE = re.compile(
+    r"(?<![\w'])(?<!je )(?<!tu )(?<!il )(?<!elle )(?<!on )(?<!nous )(?<!vous )(?<!ils )(?<!elles )"
+    r"(?<!ne )(?<!n')(?<!me )(?<!te )(?<!se )(?<!le )(?<!la )(?<!les )"
+    r"(mon|ma|mes|ton|ta|tes|votre|vos|son|sa|ses|notre|nos|leurs|leur)(?![\w'])",
+    re.IGNORECASE,
+)
+
+
+def possessive_problems(english: object, french: object) -> list[Problem]:
+    """ROOT CAUSE #250 (#968): does ``french`` say whose it is as ``english`` does?
+
+    «We look for our notebooks.» was shown «On cherche ses carnets.» as its possible
+    answer: «ses» names him or her, the card asks for «our». When the French has as
+    many possessives as the English, they name the same owners, whatever else the
+    sentence gets right. A French that says it another way («my parents had said they
+    were coming» / «mes parents avaient annoncé leur visite»), or an English «her» that
+    is an object («I give her my book» / «Je lui donne mon livre»), has a different
+    count and is not read.
+    """
+
+    owners = [_EN_POSSESSIVE[word.lower()] for word in _EN_POSSESSIVE_RE.findall(_plain(english))]
+    text = _plain(french)
+    said = [match.group(1) for match in _FR_POSSESSIVE_RE.finditer(text)]
+    if not owners or len(said) != len(owners):
+        return []
+    left = list(owners)
+    for word in said:
+        person = _FR_POSSESSIVE[word.lower()]
+        match = next((index for index, persons in enumerate(left) if person in persons), None)
+        if match is None:
+            named = ", ".join(sorted({person for persons in owners for person in persons}))
+            return [Problem("possessive_person", f"«{word}» where the English names {named}: {text}")]
+        left.pop(match)
+    return []
 
 
 # --------------------------------------------------------------------------- #
@@ -414,8 +516,10 @@ __all__ = [
     "advice",
     "cast_names",
     "french_of",
+    "friend_register_problems",
     "item_problems",
     "label_problems",
+    "possessive_problems",
     "price_basis_problems",
     "prompt_register",
     "reaction_problems",

@@ -13,7 +13,8 @@
 //     and typing «au» alone there is what the instruction says.
 // Then (#381) the live walk's line «Je voudrais un tomate, sil te plait.»: typed as the walker
 // typed it, only the gap still wrong is red; with the right repair typed and accepted, the band
-// under «Line fixed» takes the success state and «Not yet» is gone.
+// under «Line fixed» takes the success state and «Not yet» is gone; and (30 Nov) the same with a
+// note on the task under the line: «Line fixed» and «Continue», no «Skip this exercise».
 // The same predicates run in the 7-day walk (e2e/lib/miss-layout.mjs). Exit 1 on a failure.
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
@@ -123,6 +124,37 @@ async function repairedLine(page) {
 }
 
 /**
+ * #381 (live walk 30 Nov): the «Je voudrais…» item with a note on the task. Fix the three marked
+ * words, «Compare», and the screen ends on «Line fixed» and «Continue»: no red «Not yet», no
+ * «Skip this exercise», and the fixed line reads as a line, not «Fix the marked words» over gaps.
+ */
+async function repairUnderTaskNote(page) {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`http://localhost:${port}/dev/miss-layout?case=381-task`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.waitForSelector('.ep-parts__gap', { timeout: 120000 });
+  const gaps = page.locator('.ep-parts__gap');
+  check('381-task the line has a gap for each marked word', (await gaps.count()) === 3, `${await gaps.count()} gaps`);
+  await gaps.nth(0).fill('café');
+  await gaps.nth(1).fill("s'il");
+  await gaps.nth(2).fill('plaît');
+  // A line fixed in place is checked from the band's one button (design review, 19 Nov).
+  await page.locator('.ep-feedback[data-in-place="true"] .ep-foot .ep-bar[data-icon="check"]').first().click();
+  await page.waitForSelector('.ep-repair[data-status="ok"]', { timeout: 10000 });
+  await sleep(500);
+  await page.screenshot({ path: path.join(outDir, 'repair-381-task-fixed.png') });
+  const snap = await page.evaluate(SNAPSHOT_FN, SNAPSHOT_ARGS);
+  const said = snap.epFeedback.map((feedback) => feedback.text).join(' ').replace(/\s+/g, ' ');
+  check('381-task «Line fixed» is on screen', /Line fixed/.test(said), said.slice(0, 300));
+  check('381-task «Not yet» is gone once the line is fixed', !/Not yet/i.test(said), said.slice(0, 300));
+  check('381-task no «Skip this exercise»', !/Skip this exercise/.test(said), said.slice(0, 300));
+  check('381-task «Continue» is the way on', (await page.locator('.ep-feedback .ep-foot button', { hasText: 'Continue' }).count()) === 1, said.slice(0, 300));
+  check('381-task no «Fix the marked words» over the fixed line', !/Fix the marked words/.test(said) && (await gaps.count()) === 0, said.slice(0, 300));
+  check('381-task the fixed line reads whole', said.includes("Oui, je veux un café, s'il vous plaît."), said.slice(0, 300));
+  const banner = missLayoutChecks(snap.layout).find((entry) => entry.name === 'repaired-line-has-no-failure-banner');
+  check('381-task repaired-line-has-no-failure-banner', Boolean(banner) && banner.ok, banner ? banner.detail : JSON.stringify(snap.layout.repairs));
+}
+
+/**
  * #779: the main walk's word-bank miss whose erratum came back twice. One card, one field,
  * and its «Compare» above the sheet once the page says its miss scroll is settled.
  */
@@ -170,6 +202,7 @@ try {
   await sleep(1500);
   await measure(page, '375x1100', { cameoComes: true });
   await repairedLine(page);
+  await repairUnderTaskNote(page);
   await repeatedErratum(page);
 } catch (error) {
   console.log(`FAIL the page did not come up: ${error.message}`);

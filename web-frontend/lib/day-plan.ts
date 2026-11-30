@@ -19,9 +19,10 @@
  * step's exit path.
  */
 
+import { dayMarkState, type DayMarkState } from '@/components/atelier-v2/journey/day-mark';
 import { WORK_STEPS, type DayWorkKind } from '@/lib/day-order';
-import { daySessionCopy, sessionStep } from '@/lib/day-session';
-import type { ControlLanguage, DaySession, DaySessionStepKind } from '@/types/daily-journey';
+import { daySessionCopy, sessionMarkState, sessionStep, withScenePlayed } from '@/lib/day-session';
+import type { ControlLanguage, DaySession, DaySessionStepKind, JourneySnapshot } from '@/types/daily-journey';
 
 /** The day's order lives in `day-order.ts` (one place, checked against the server's). */
 export { WORK_STEPS, type DayWorkKind };
@@ -74,6 +75,39 @@ export function dayState(plan: DaySession | null | undefined): {
     return step ? step.state !== 'done' : false;
   });
   return { done: open.length === 0, open, next: plan.next_kind };
+}
+
+/**
+ * Where a screen of the plan's step `kind` stands in the day: that step's number
+ * and the plan's count of steps — the rows Home lists (Szene, Grammatik, Wörter,
+ * Fertig) and the shapes of its mark. Every screen of the scene is the plan's
+ * scene step, whatever the scene holds (a page, drills, a rule card, a drill
+ * asked once more, an ending read full-screen), so its header can neither grow,
+ * skip nor read «N of N» while La Forge and the words are still ahead. `null`
+ * without a plan, or when the plan has no such step: the caller keeps its own count.
+ */
+export function dayStepOf(
+  plan: DaySession | null | undefined,
+  kind: DaySessionStepKind,
+): { position: number; total: number } | null {
+  const steps = plan?.steps ?? [];
+  const index = steps.findIndex((step) => step.kind === kind);
+  return index < 0 ? null : { position: index + 1, total: steps.length };
+}
+
+/**
+ * The logo's four shapes for the day, in Home's head and the session's alike: the
+ * plan's four steps (a scene played counts as its step, `withScenePlayed`). Only
+ * without a plan (an older server) does the journey's own mark stand in — the one
+ * whose ink square («Tag geschafft») fills at the scene's ending.
+ */
+export function dayMarkOf(
+  plan: DaySession | null | undefined,
+  journey: JourneySnapshot | null | undefined,
+  language: ControlLanguage,
+): DayMarkState {
+  if (!plan) return dayMarkState(journey ?? null, language);
+  return sessionMarkState(withScenePlayed(plan, journey) ?? plan, language);
 }
 
 /**
@@ -142,26 +176,21 @@ export function ruleCheckIsFromDay(query: { testout?: unknown; from?: unknown } 
 /**
  * #175 — the rule check («Épreuve de la règle») started from the day's grammar
  * step ends here, not on a screen of its own. Passed: the rule is proven, so the
- * grammar step is done and the plan's next step follows. Not passed: La Forge
- * takes over, i.e. the day's own grammar step (the plan's address) stays open
- * and its button says so. `null` without a plan: the caller keeps its own exit.
+ * grammar step is done and the plan's next step follows. Not passed: the check
+ * leaves the grammar step as it found it, so the plan's own state decides — a
+ * grammar step still open stays the next one (La Forge takes over now); one the
+ * day already finished (the optional check on its end sheet) hands on to the
+ * words, then «Fertig» (#997: a failed extra check reopened a second séance on a
+ * forged rule while Home said «Grammatik — erledigt»). Both go through
+ * `afterExit`, so no exit picks a step without reading its state. `null` without
+ * a plan: the caller keeps its own exit.
  */
 export function handOnAfterRuleCheck(
   plan: DaySession | null | undefined,
   passed: boolean,
   language: ControlLanguage,
 ): DayHandOn | null {
-  if (!plan) return null;
-  if (passed) return afterExit(plan, 'grammar', 'finished', language)?.next ?? null;
-  const grammar = sessionStep(plan, 'grammar');
-  if (!grammar || !grammar.href) return null;
-  const copy = daySessionCopy(language);
-  return {
-    kind: 'grammar',
-    label: copy.next_grammar,
-    meta: grammar.minutes > 0 ? copy.minutes(grammar.minutes) : '',
-    href: grammar.href,
-  };
+  return afterExit(plan, 'grammar', passed ? 'finished' : 'back', language)?.next ?? null;
 }
 
 /**

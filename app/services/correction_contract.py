@@ -201,11 +201,62 @@ _CITED_EQUIVALENTS: dict[str, frozenset[str]] = {
 }
 
 
+#: Object pronouns that stand between a subject pronoun and its verb: «je ne le vends
+#: pas», «tu me prends», «j'y vais», «ils nous ont vus» (#1110).
+_OBJECT_PRONOUNS = frozenset(
+    {"me", "m", "te", "t", "se", "s", "lui", "leur", "le", "la", "l", "les", "y", "en", "nous", "vous"}
+)
+#: Pronouns that are only ever a subject: after «et» they start a clause («… et je
+#: vends»), never join a plural subject the way «Marie et elle» does.
+_SUBJECT_ONLY = frozenset({"je", "j", "tu"})
+
+
+def _subject_before_objects(tokens: list[Tok], text: str, index: int) -> int | None:
+    """Where the subject pronoun stands when object pronouns come between it and
+    ``tokens[index]`` («Je **ne le** vend pas», «Tu **me** prend»), or ``None`` when no
+    object pronoun stands there, or what stands in front of them is no subject pronoun.
+
+    #1110: the rules that read a verb's person read it through :func:`_subject_at`, so
+    «ne» and an object pronoun hide the subject from none of them."""
+
+    i = index - 1
+    objects = 0
+    while i >= 0 and _same_clause(text, tokens[i], tokens[i + 1]):
+        low = tokens[i].low
+        if objects and (low in _SUBJECT_PRONOUNS or low == "j"):
+            return i
+        if low in _OBJECT_PRONOUNS:
+            objects += 1
+        elif low not in _BETWEEN:
+            return None
+        i -= 1
+    return None
+
+
 def _subject_person(tokens: list[Tok], text: str, index: int) -> str | None:
     """Who the subject right before ``tokens[index]`` is, or ``None`` when the
-    sentence does not say. Only a subject read with confidence may prove a form
-    right or wrong."""
+    sentence does not say (:func:`_subject_at`)."""
 
+    found = _subject_at(tokens, text, index)
+    return found[1] if found else None
+
+
+def _subject_at(tokens: list[Tok], text: str, index: int) -> tuple[str, str] | None:
+    """The subject pronoun of the verb at ``tokens[index]`` and its person, or ``None``
+    when the sentence does not say. Only a subject read with confidence may prove a
+    form right or wrong."""
+
+    at = _subject_before_objects(tokens, text, index)
+    if at is not None:
+        word = tokens[at].low
+        before = tokens[at - 1] if at > 0 and _same_clause(text, tokens[at - 1], tokens[at]) else None
+        if (
+            word not in _SUBJECT_ONLY
+            and before is not None
+            and (before.low in {"et", "ni", "ou"} or before.low in _PREPOSITIONS)
+        ):
+            return None  # «Marie et elle les ont vus»
+        return word, ("1sg" if word == "j" else _SUBJECT_PRONOUNS[word])
     i = index - 1
     while i >= 0 and tokens[i].low in _BETWEEN and _same_clause(text, tokens[i], tokens[i + 1]):
         i -= 1
@@ -219,13 +270,17 @@ def _subject_person(tokens: list[Tok], text: str, index: int) -> str | None:
         # nothing else can be: at the start of the clause, or after a conjunction.
         if before is not None and before.low not in _CONJUNCTIONS:
             return None
-        return "1pl" if word == "nous" else "2pl"
+        return word, ("1pl" if word == "nous" else "2pl")
     person = _SUBJECT_PRONOUNS.get(word)
     if person is None:
         return None
-    if before is not None and (before.low in {"et", "ni", "ou"} or before.low in _PREPOSITIONS):
+    if (
+        word not in _SUBJECT_ONLY
+        and before is not None
+        and (before.low in {"et", "ni", "ou"} or before.low in _PREPOSITIONS)
+    ):
         return None  # «Marie et elle sont», «pour elle est…»
-    return person
+    return word, person
 
 
 def _markers_present(person: str, words: set[str]) -> bool:
@@ -878,6 +933,12 @@ _DRE_FIRST_PERSON = {
     "perd": "perds", "répond": "réponds", "prend": "prends", "apprend": "apprends",
     "comprend": "comprends", "surprend": "surprends", "défend": "défends", "étend": "étends",
     "dépend": "dépends", "confond": "confonds", "mord": "mords",
+    # #1138: the -t of «il dit» on «je»/«tu» is the same slip, and a retell is full of it
+    # («Je dit non a Lila»). Only forms that are never right after «je» or «tu».
+    "dit": "dis", "fait": "fais", "lit": "lis", "écrit": "écris", "met": "mets",
+    "part": "pars", "sort": "sors", "dort": "dors", "sait": "sais", "voit": "vois",
+    "croit": "crois", "boit": "bois", "doit": "dois", "vient": "viens", "tient": "tiens",
+    "finit": "finis", "choisit": "choisis", "connaît": "connais", "conduit": "conduis",
 }
 _ACCENTS = {
     "apres": "après", "deja": "déjà", "tres": "très", "ecole": "école", "cafe": "café", "ete": "été",
@@ -887,6 +948,10 @@ _ACCENTS = {
     "cheminee": "cheminée",
     "etudiant": "étudiant", "etudiante": "étudiante", "arrivee": "arrivée", "journee": "journée",
     "soiree": "soirée", "idee": "idée", "annee": "année", "equipe": "équipe", "eglise": "église",
+    # #1062: the story's own words the core lexicon is too short to hold (M. Marchand's office)
+    "gerance": "gérance", "gerant": "gérant", "gerante": "gérante",
+    # #1151: «la regle numero un», Gus's rule; the lexicon held «numéro» but not «règle»
+    "regle": "règle", "regles": "règles",
 }
 #: Night-shift review of #259: a noun that is right with either gender, so its
 #: determiner is never «corrected». Homographs whose meaning sets the gender («le
@@ -969,6 +1034,21 @@ def _noun_gender(word: str) -> str | None:
         return None
     gender = entry.get("gender")
     return gender if gender in {"m", "f"} else None
+
+
+def _phrase_gender(det: str, noun: str) -> str | None:
+    """The gender ``det`` + ``noun`` has once written.
+
+    :data:`_TWO_GENDER_NOUNS` says which determiner a noun takes is not the rules' to
+    correct («le notaire» and «la notaire» are both right). Once the determiner is
+    there it is what sets the gender (#996: «à le notaire» was left as it was, since
+    «notaire» was read as a noun of no known gender). Any other noun keeps the
+    lexicon's gender; a determiner that shows none («l'», «les») leaves it ``None``.
+    """
+
+    if noun in _TWO_GENDER_NOUNS:
+        return _DET_GENDER.get(det)
+    return _noun_gender(noun)
 
 
 @lru_cache(maxsize=1)
@@ -1120,6 +1200,14 @@ _RULE_TEXT: dict[str, dict[str, dict[str, str]]] = {
             "en": "This is written « {right} ».",
             "de": "Das schreibt man « {right} ».",
             "fr": "Cela s’écrit « {right} ».",
+        },
+    },
+    "FR_ELIDED_ARTICLE": {
+        "label": {"en": "Elision", "de": "Elision", "fr": "Élision"},
+        "note": {
+            "en": "« {word} » stands for « {det} le »; in front of a vowel or a silent h « le » drops its vowel: « {right} ».",
+            "de": "« {word} » steht für « {det} le »; vor einem Vokal oder stummen h verliert « le » seinen Vokal: « {right} ».",
+            "fr": "« {word} » vaut « {det} le » ; devant une voyelle ou un h muet, « le » s’élide : « {right} ».",
         },
     },
     "FR_CONTRACTION": {
@@ -1319,6 +1407,11 @@ _RULE_HINT: dict[str, dict[str, str]] = {
         "de": "Prüf, wie man dieses Wort schreibt.",
         "fr": "Vérifie l’orthographe de ce mot.",
     },
+    "FR_ELIDED_ARTICLE": {
+        "en": "« {word} » is « {det} le », and the next word starts with a vowel: what happens to « le »?",
+        "de": "« {word} » ist « {det} le », und das nächste Wort beginnt mit einem Vokal: Was passiert mit « le »?",
+        "fr": "« {word} », c’est « {det} le », et le mot suivant commence par une voyelle : que devient « le » ?",
+    },
     "FR_CONTRACTION": {
         "en": "« {wrong} » contracts into one word: which?",
         "de": "« {wrong} » verschmilzt zu einem Wort: zu welchem?",
@@ -1412,6 +1505,7 @@ def _edit(rule_id: str, text: str, start: int, end: int, replacement: str, **fie
         "FR_ELISION": "orthography",
         "FR_SPELLING": "orthography",
         "FR_CONTRACTION": "articles",
+        "FR_ELIDED_ARTICLE": "articles",
         "FR_GENDER_DET": "gender_agreement",
         "FR_CET": "gender_agreement",
         "FR_MON_VOWEL": "gender_agreement",
@@ -1616,7 +1710,8 @@ _ELIDE_ONLY_BEFORE: dict[str, frozenset[str]] = {
     "jusque": frozenset({"à", "au", "aux", "ici", "où", "alors", "en"}),
     "lorsque": _SUBJECTS_AND_ARTICLES,
     "puisque": _SUBJECTS_AND_ARTICLES,
-    "que": _SUBJECTS_AND_ARTICLES | {"y", "est-ce", "au", "aux", "à"},
+    # #919: «ce que est Solvel» is «ce qu'est Solvel», as «ce est» is «c'est».
+    "que": _SUBJECTS_AND_ARTICLES | {"y", "est-ce", "au", "aux", "à", "est", "était", "étaient"},
 }
 #: «ne» elides only in a real negation: its partner follows in the clause («je ne aime
 #: pas»). Without one the «ne» is a word quoted, not used («ne est possible»).
@@ -1706,6 +1801,9 @@ def _elision(source: str, tokens: list[Tok], i: int) -> tuple[int, str] | None:
     apostrophe = "’" if "’" in source else "'"
     return nxt.end, _case(source[tok.start : tok.end], elided) + apostrophe + written
 
+
+#: «au» is «à le», «du» is «de le» (#919).
+_CONTRACTED_ARTICLES = {"au": "à", "du": "de"}
 
 _PLURAL_DETS = frozenset(
     # «leurs» is left out: «leurs voiture» is as often «leur voiture» (one car each)
@@ -2630,7 +2728,7 @@ def _phrase_edits(source: str, tokens: list[Tok], add) -> None:
             and _space(source, tok, nxt)
             and _space(source, nxt, after)
             and source[after.start : after.end] == after.low
-            and after.low not in _TWO_GENDER_NOUNS
+            and after.low not in _TWO_GENDER_NOUNS  # «une petit chose»: «le Petit Chose»
             and _noun_gender(after.low) == "f"
             and not (nxt.low == "grand" and after.low in _AFTER_THE_OLD_GRAND)
         ):
@@ -2721,8 +2819,8 @@ def _phrase_edits(source: str, tokens: list[Tok], add) -> None:
                 gender = _noun_gender(lemma) if lemma and lemma not in _TWO_GENDER_NOUNS else None
                 if tok.low == "tout" and gender in {"m", "f"}:
                     want = "tous" if gender == "m" else "toutes"
-            elif after.low not in _TWO_GENDER_NOUNS:
-                gender = _noun_gender(after.low)
+            else:
+                gender = _phrase_gender(nxt.low, after.low)
                 article_fits = (gender == "f" and nxt.low in {"la", "l", "une"}) or (
                     gender == "m" and nxt.low in {"le", "l", "un"}
                 )
@@ -2753,12 +2851,39 @@ def deterministic_edits(
     (#318: «la appartement» became «le appartement», which the pass itself would flag
     as a missing elision). A replacement the rules flag again is completed by them
     («d'ecole» -> «d'école»), or dropped when it does not settle.
+
+    Then the whole line is read again (#996): each edit settles alone, so two fixes can
+    together make what neither makes on its own. «a le cafe» took «a» -> «à» and
+    «cafe» -> «café», and only the line with both holds «à le café», which contracts.
+    An edit the second reading finds is folded into the fixes it touches («a le» ->
+    «au»), so the line printed is one a further pass leaves as it is.
     """
 
     source = "" if text is None else str(text)
     if not source.strip():
         return []
     cast = known_people() if people is None else {k.casefold(): v for k, v in people.items()}
+    settled = _settled_edits(source, cast)
+    for _ in range(_LINE_READINGS):
+        if not settled:
+            break
+        line = apply_edits(source, settled)
+        further = _settled_edits(line, cast)
+        if not further:
+            break
+        settled = _fold_into_source(source, settled, further)
+    return _found_by_their_words(source, settled)
+
+
+#: How many times the line with every fix in it is read again (#996). One is what the
+#: walks needed; the second is a margin, and a line that still moves after it keeps
+#: the fixes of the last reading.
+_LINE_READINGS = 2
+
+
+def _settled_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
+    """One reading of ``source``: every raw edit, settled, in reading order, none overlapping."""
+
     settled: list[Edit] = []
     for edit in _raw_edits(source, cast):
         final = _settle(source, edit, cast)
@@ -2768,7 +2893,75 @@ def deterministic_edits(
             continue
         settled.append(final)
     settled.sort(key=lambda e: e.start)
-    return _found_by_their_words(source, settled)
+    return settled
+
+
+def _spans_touch(a: tuple[int, int], b: tuple[int, int]) -> bool:
+    if a[0] == a[1]:
+        return b[0] <= a[0] <= b[1]
+    if b[0] == b[1]:
+        return a[0] <= b[0] <= a[1]
+    return a[0] < b[1] and b[0] < a[1]
+
+
+def _fold_into_source(source: str, first: list[Edit], further: list[Edit]) -> list[Edit]:
+    """``first`` (edits on ``source``) with ``further`` (edits on the line ``first``
+    makes) folded in, as edits on ``source``.
+
+    A further edit in words no fix touched is moved back to the learner's offsets. One
+    that touches a fix («à le» over the «à» of «a» -> «à») becomes one edit over both,
+    from the learner's words to the twice-fixed ones, with the further edit's rule and
+    note: «a le» -> «au», «« à le » contracts to « au »». A fold that gives back the
+    learner's own words is dropped with the fixes in it.
+    """
+
+    # Where each fix sits in the fixed line, and how far it moves what follows it.
+    regions: list[tuple[int, int, Edit]] = []
+    shift = 0
+    for edit in sorted(first, key=lambda e: e.start):
+        start = edit.start + shift
+        regions.append((start, start + len(edit.replacement), edit))
+        shift += len(edit.replacement) - (edit.end - edit.start)
+
+    def to_source(pos: int, *, past_deletions: bool) -> int:
+        # ``pos`` is outside every fix or on its edge: undo the moves of the fixes before
+        # it. A deletion right at ``pos`` is before it only for the end of a fold.
+        return pos - sum(
+            len(e.replacement) - (e.end - e.start)
+            for start, end, e in regions
+            if end <= pos and (start < pos or past_deletions)
+        )
+
+    # Group the further edits with the fixes they touch, transitively.
+    items: list[tuple[int, int, str, Edit]] = [(s, e, "first", edit) for s, e, edit in regions]
+    items += [(edit.start, edit.end, "further", edit) for edit in further]
+    items.sort(key=lambda item: (item[0], item[1]))
+    groups: list[list[tuple[int, int, str, Edit]]] = []
+    for item in items:
+        if groups and any(_spans_touch((item[0], item[1]), (other[0], other[1])) for other in groups[-1]):
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+
+    line = apply_edits(source, first)
+    out: list[Edit] = []
+    for group in groups:
+        moves = [edit for _s, _e, kind, edit in group if kind == "further"]
+        if not moves:
+            out.extend(edit for _s, _e, _kind, edit in group)
+            continue
+        low = min(item[0] for item in group)
+        high = max(item[1] for item in group)
+        piece = line[low:high]
+        for edit in sorted(moves, key=lambda e: e.start, reverse=True):
+            piece = piece[: edit.start - low] + edit.replacement + piece[edit.end - low :]
+        start, end = to_source(low, past_deletions=False), to_source(high, past_deletions=True)
+        span = source[start:end]
+        if _norm(span) == _norm(piece) or is_variant_edit(span, piece):
+            continue
+        out.append(replace(moves[0], span=span, replacement=piece, start=start, end=end))
+    out.sort(key=lambda e: e.start)
+    return out
 
 
 def _found_by_their_words(source: str, edits: list[Edit]) -> list[Edit]:
@@ -2796,6 +2989,15 @@ def _found_by_their_words(source: str, edits: list[Edit]) -> list[Edit]:
                 start = -1
                 break
         if start < 0:
+            # #1062: the free word it needed is the fix in front of it («m a donne la cle»
+            # after «avec la cle»): the two are listed as one fix, which their words find.
+            if named:
+                last = named[-1]
+                span = source[last.start : edit.end]
+                found = span_pattern(span).search(source)
+                if found is not None and found.start() == last.start:
+                    right = last.replacement + source[last.end : edit.start] + edit.replacement
+                    named[-1] = replace(last, span=span, replacement=right, end=edit.end)
             continue
         if (start, end) != (edit.start, edit.end):
             right = source[start : edit.start] + edit.replacement + source[edit.end : end]
@@ -3091,10 +3293,15 @@ def _raw_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
                 continue
 
         # --- first person -dre verbs: «je vend» -> «je vends» ------------------------
-        if tok.low in _DRE_FIRST_PERSON and prev is not None and joined_prev and prev.low in {"je", "j", "tu"}:
+        # #1110: the subject is read the way the person rules read it (``_subject_at``),
+        # so «Je ne vend pas», «Je le vend», «Tu ne prend pas» are fixed like «Je vend».
+        subject = None
+        if tok.low in _DRE_FIRST_PERSON and prev is not None and joined_prev:
+            subject = ("j", "1sg") if prev.low == "j" else _subject_at(tokens, source, i)
+        if subject is not None and subject[1] in {"1sg", "2sg"}:
             fixed = _DRE_FIRST_PERSON[tok.low]
             add(_edit("FR_VERB_DRE_S", source, tok.start, tok.end, _case(source[tok.start:tok.end], fixed),
-                      subject="j’" if prev.low == "j" else prev.low, right=fixed))
+                      subject="j’" if subject[0] == "j" else subject[0], right=fixed))
             continue
 
         glued_before = prev is not None and source[prev.end : tok.start] in {"'", "’"}
@@ -3111,6 +3318,29 @@ def _raw_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
                 add(_edit("FR_ELISION", source, tok.start, end, glued, right=glued,
                           word=source[tok.start:tok.end].casefold()))
                 continue
+
+        # --- «au usine» -> «à l'usine», «du eau» -> «de l'eau» (#919) -----------------
+        # «au» and «du» are «à le» and «de le»; in front of a vowel «le» elides and there
+        # is nothing left to contract. Only a lexicon noun, written in lower case and not
+        # a verb form, follows («il a du aller» is «dû», «au Opéra» is a name).
+        if (
+            tok.low in _CONTRACTED_ARTICLES
+            and joined_next
+            and nxt is not None
+            and not glued_before
+            and _same_clause(source, tok, nxt)
+            and source[nxt.start : nxt.end] == nxt.low
+            and _vowel_sound(nxt.low)
+            and _is_noun(nxt.low)
+            and not _could_be_verb(nxt.low)
+            and not (prev is not None and prev.low in _FORM_PERSONS and _FORM_LEMMA.get(prev.low) == "avoir")
+        ):
+            det = _CONTRACTED_ARTICLES[tok.low]
+            apostrophe = "’" if "’" in source else "'"
+            right = f"{_case(source[tok.start:tok.end], det)} l{apostrophe}{source[nxt.start:nxt.end]}"
+            add(_edit("FR_ELIDED_ARTICLE", source, tok.start, nxt.end, right, right=right, det=det,
+                      word=tok.low))
+            continue
 
         # --- determiner / noun gender --------------------------------------------------
         if joined_next and nxt is not None and tok.low in (_MASC_DET.keys() | _FEM_DET.keys()):
@@ -3169,8 +3399,7 @@ def _raw_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
                     and _joined(source, nxt, after)
                     and not _is_verb(after.low)  # «de le vendre»: «le» is a pronoun
                     and not _vowel_sound(after.low)  # «à le hôtel» is «à l'hôtel», elided
-                    and after.low not in _TWO_GENDER_NOUNS
-                    and _noun_gender(after.low) == "m"
+                    and _phrase_gender("le", after.low) == "m"  # «à le notaire»: «le» sets it (#996)
                 )
                 right = "du" if tok.low == "de" else "au"
             else:
@@ -3296,6 +3525,8 @@ def _raw_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
     _tense_edits(source, tokens, cast, add)
     _known_slip_edit(source, add)
     _avoir_state_edits(source, tokens, add)
+    _avoir_participle_edits(source, tokens, add)
+    _glued_object_edits(source, tokens, add)
     found.sort(key=lambda e: e.start)
     return found
 
@@ -3384,6 +3615,103 @@ def _avoir_state_edits(source: str, tokens: list[Tok], add) -> None:
             continue
         written = source[tok.start : tok.end]
         add(_edit("FR_AVOIR_STATE_NOUN", source, tok.start, tok.end, _case(written, right), right=right))
+
+
+#: Nouns avoir takes with no article («avoir envie, hâte, affaire, marre»), and words that
+#: follow avoir as they are («il a contre lui»): the «-er» verb they look like is not meant.
+_AVOIR_BARE_WORDS = frozenset(
+    {"envie", "hâte", "hate", "affaire", "marre", "peine", "honte", "confiance", "tendance", "coutume",
+     "horreur", "classe", "contre", "juste", "presque", "même", "meme", "personne", "chose", "quelque",
+     "autre", "rendez", "cause", "cote", "table"}
+)
+#: What may stand between avoir and its participle: «n'a pas regarde», «a déjà mange».
+_BEFORE_PARTICIPLE = frozenset(
+    {"pas", "plus", "jamais", "rien", "déjà", "deja", "bien", "beaucoup", "trop", "toujours", "souvent",
+     "encore", "aussi", "vraiment", "enfin", "tout"}
+)
+#: The subjects that make a bare «a» the verb avoir and not «à» typed without its accent.
+_A_SUBJECTS = frozenset({"il", "elle", "on", "qui", "ça", "cela", "m", "t", "l", "lui"})
+
+
+@lru_cache(maxsize=1)
+def _er_verbs_by_fold() -> Mapping[str, str]:  # pragma: no cover - thin cache
+    """Unaccented «-er» infinitive -> the infinitive («rever» -> «rêver»), when only one."""
+    found: dict[str, set[str]] = {}
+    for word, entry in _lexicon().lemmas.items():
+        if entry.get("pos") == "verb" and word.endswith("er"):
+            found.setdefault(_strip_marks(word), set()).add(word)
+    return {bare: next(iter(words)) for bare, words in found.items() if len(words) == 1}
+
+
+def _avoir_participle_edits(source: str, tokens: list[Tok], add) -> None:
+    """«Nous avons visite la gérance» -> «visité» (#1062): after avoir, an «-er» verb
+    written like its present is its participle with the accent missing.
+
+    Closed on every side: the word follows a form of avoir in its clause (only a negation
+    or an adverb between), it is written in lower case, it is no function word and no noun
+    avoir takes bare («j'ai envie», «il a hâte»), and its «-er» verb is in the lexicon. A
+    bare «a» counts only after a subject («il a», «Marchand a»): «c'est a cause» is «à».
+    «il y a classe» and «l'as» are left as written."""
+
+    for i, tok in enumerate(tokens):
+        written = source[tok.start : tok.end]
+        low = tok.low
+        if written != low or len(low) < 4 or not low.endswith("e") or low[-2] in "éèêe":
+            continue
+        if low in _AVOIR_BARE_WORDS or _pos(low) in {"function", "adverb", "number"}:
+            continue
+        infinitive = _er_verbs_by_fold().get(_strip_marks(low[:-1] + "er"))
+        if infinitive is None:
+            continue
+        j = i - 1
+        while j >= 0 and i - j <= 3 and tokens[j].low in _BEFORE_PARTICIPLE:
+            j -= 1
+        if j < 1 or tokens[j].low not in _AVOIR_FORMS:
+            continue
+        aux, before = tokens[j], tokens[j - 1]
+        if any(
+            not _joined(source, a, b) or not _same_clause(source, a, b)
+            for a, b in zip(tokens[j - 1 : i], tokens[j : i + 1], strict=True)
+        ):
+            continue
+        if before.low == "y" or before.low in _DETERMINERS:
+            continue
+        if aux.low == "a":
+            subject = tokens[j - 2] if before.low in {"n", "ne"} and j >= 2 else before
+            # a name («Marchand a signe»), never a capitalised function word or adverb
+            named = source[subject.start : subject.end][:1].isupper() and _pos(subject.low) not in {
+                "function", "adverb", "number"
+            }
+            if subject.low not in _A_SUBJECTS and not named:
+                continue
+        right = infinitive[:-2] + "é"
+        add(_edit("FR_ACCENT", source, tok.start, tok.end, right, right=right))
+
+
+#: «ma» and «ta» typed for «m'a» and «t'a», the apostrophe dropped and the letters run together.
+_GLUED_OBJECT_A = {"ma": "m", "ta": "t"}
+#: The subjects in front of «il ma dit»: a possessive never follows them directly.
+_GLUED_OBJECT_SUBJECTS = frozenset({"il", "elle", "on", "qui", "ça", "cela"})
+
+
+def _glued_object_edits(source: str, tokens: list[Tok], add) -> None:
+    """«ne ma rien dit» -> «ne m'a rien dit», «il ma dit» -> «il m'a dit» (#1062).
+
+    Only where the possessive cannot stand: between «ne» and the word that closes the
+    negation, or between a subject pronoun and a participle. «C'est ma maison», «il ne
+    pense pas à ma mère» are left as written."""
+
+    for i in range(1, len(tokens) - 1):
+        tok, prev, nxt = tokens[i], tokens[i - 1], tokens[i + 1]
+        clitic = _GLUED_OBJECT_A.get(tok.low)
+        if clitic is None or not (_space(source, prev, tok) and _space(source, tok, nxt)):
+            continue
+        negated = prev.low == "ne" and nxt.low in _NEGATION_WORDS | _CLOSES_A_NEGATION
+        told = prev.low in _GLUED_OBJECT_SUBJECTS and _participle(nxt.low)
+        if not (negated or told):
+            continue
+        right = _case(source[tok.start : tok.end], clitic) + _apostrophe(source) + "a"
+        add(_edit("FR_SPELLING", source, tok.start, tok.end, right, right=right))
 
 
 def _first_sentence_end(text: str, tokens: list[Tok]) -> int:
@@ -3504,6 +3832,44 @@ def deterministic_errata(
     text: object, *, language: str | None = None, people: Mapping[str, str] | None = None
 ) -> list[dict[str, Any]]:
     return [to_erratum(edit, language=language) for edit in deterministic_edits(text, people=people)]
+
+
+def rules_fix_at(
+    text: object,
+    start: int,
+    end: int,
+    replacement: object,
+    *,
+    edits: Iterable[Edit] | None = None,
+) -> str | None:
+    """The rules' own form of ``text[start:end]`` -> ``replacement`` when the check itself
+    makes that fix at that place, else ``None`` (#925).
+
+    A listed fix names its words, not its place. The same fix listed twice is the slip
+    written twice («je n ai pas … je n ai rien») only where its words stand again *and*
+    are wrong there; «a» -> «à» listed twice in «Je vais a Paris et il a faim» is one fix
+    noted twice (#93), and the «a» of «il a faim» is right. The check is the judge of the
+    place: its edits touching it, made in the words around it, must give what the listed
+    fix gives (case and apostrophes aside). A rule that widened its quote so it is found
+    only there («nuit. Je n ai» -> «nuit. Je n'ai») still makes the same fix. ``edits``
+    are :func:`deterministic_edits` of ``text``, when the caller has them already.
+    """
+
+    line = "" if text is None else str(text)
+    if not (0 <= start < end <= len(line)):
+        return None
+    found = deterministic_edits(line) if edits is None else list(edits)
+    touching = [edit for edit in found if edit.start < end and start < edit.end]
+    if not touching:
+        return None
+    low = min(start, *(edit.start for edit in touching))
+    high = max(end, *(edit.end for edit in touching))
+    shifted = [replace(edit, start=edit.start - low, end=edit.end - low) for edit in touching]
+    by_rules = apply_edits(line[low:high], shifted)
+    by_row = line[low:start] + str(replacement or "") + line[end:high]
+    if _norm(by_rules).casefold() != _norm(by_row).casefold():
+        return None
+    return by_rules[start - low : len(by_rules) - (high - end)]
 
 
 #: #119: the unit that teaches «l'» and «d'» in front of a vowel («Le, la, l', les»).
@@ -4392,6 +4758,7 @@ __all__ = [
     "known_people",
     "merge_deterministic_errata",
     "repair_text",
+    "rules_fix_at",
     "note_for_form",
     "note_from_form",
     "note_matches_form",

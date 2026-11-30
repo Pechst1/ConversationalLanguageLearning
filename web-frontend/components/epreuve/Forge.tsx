@@ -88,6 +88,7 @@ export function ForgeHead({
   title,
   titleLang = 'fr',
   rung,
+  stage = null,
   eyebrow,
   tag = null,
   ruleLabel,
@@ -101,6 +102,8 @@ export function ForgeHead({
   /** The language `title` is in (#561: the learner's chrome language, French when only the French title exists). */
   titleLang?: string;
   rung: number;
+  /** #1122: the rule's life stage (`forge.rules[].stage`), named beside the level as the Cahier names it. */
+  stage?: string | null;
   /** What a right and a wrong answer do to the level (`forge.level_rule`): the legend states it. */
   levelRule?: LevelRule;
   /** #169: an item of another rule names itself and why («Review · due today»). */
@@ -141,7 +144,7 @@ export function ForgeHead({
               onClick={() => setExplain(!explain)}
             >
               <ForgeLevel rung={at} />
-              <span className="forge-head__level-n">{levelText(copy, at)}</span>
+              <span className="forge-head__level-n">{levelText(copy, at, stage)}</span>
             </button>
           )}
         </div>

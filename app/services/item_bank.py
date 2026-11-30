@@ -687,8 +687,21 @@ _POSSESSIVES = {
 }
 
 
+def _owner_person(entry: dict[str, Any]) -> int:
+    """#968: the person ``entry`` *stands for*, where the French says whom something is
+    or who is meant (a possessive, a stressed pronoun, the English object). «on»
+    conjugates like «il» (``p`` 2: «on cherche»), but the lexicon's «on» means «we»
+    (``en_p`` 1p): «On cherche nos carnets», «chez nous», «with us». Read off the verb
+    person, the bank wrote «On cherche ses carnets» for «We look for our notebooks»."""
+
+    person = _person(entry)
+    if person == 2 and "on" in (entry.get("tags") or ()):
+        return 3
+    return person
+
+
 def _poss(noun: dict[str, Any], owner: dict[str, Any], plural: bool = False) -> str:
-    masc, fem, many = _POSSESSIVES[_person(owner)]
+    masc, fem, many = _POSSESSIVES[_owner_person(owner)]
     if plural:
         return f"{many} {_noun_plural(noun)}"
     if _gender(noun) == "f" and not starts_with_vowel(noun["fr"]):
@@ -697,7 +710,7 @@ def _poss(noun: dict[str, Any], owner: dict[str, Any], plural: bool = False) -> 
 
 
 def _poss_x(noun: dict[str, Any], owner: dict[str, Any], plural: bool = False) -> list[str]:
-    masc, fem, many = _POSSESSIVES[_person(owner)]
+    masc, fem, many = _POSSESSIVES[_owner_person(owner)]
     word = noun["fr"]
     if plural:
         return [f"{fem if _gender(noun) == 'f' else masc} {_noun_plural(noun)}", f"{many} {word}" if many != "leurs" else f"leur {_noun_plural(noun)}"]
@@ -741,7 +754,7 @@ def _en_poss(owner: dict[str, Any]) -> str:
 def _en_obj(entry: dict[str, Any]) -> str:
     if entry.get("en_obj"):
         return entry["en_obj"]
-    person = _person(entry)
+    person = _owner_person(entry)
     if person == 2:
         return "her" if _gender(entry) == "f" else "him"
     return {0: "me", 1: "you", 3: "us", 4: "you", 5: "them"}[person]
@@ -751,7 +764,7 @@ _TONIC = {0: "moi", 1: "toi", 3: "nous", 4: "vous"}
 
 
 def _tonic(entry: dict[str, Any]) -> str:
-    person = _person(entry)
+    person = _owner_person(entry)
     if person in _TONIC:
         return _TONIC[person]
     if person == 2:
@@ -1254,6 +1267,11 @@ class Filters(GermanFilters):
             return "elles" if _gender(entry) == "f" else "ils"
         return "elle" if _gender(entry) == "f" else "il"
 
+    def ilelle_cap(self, entry: dict[str, Any]) -> str:
+        """«Il» / «Elle» opening a second sentence («Gus demande l'âge de Lila. Elle a …»)."""
+
+        return capitalize_first(self.ilelle(entry))
+
     def after(self, entry: dict[str, Any], word: str) -> str:
         """``word`` + the slot's French with elision: «qu'il», «que je», «s'il»."""
 
@@ -1442,7 +1460,7 @@ class Filters(GermanFilters):
         return f"the whole {word}" if "count" in tags and "mass" not in tags else f"all the {word}"
 
     def tonic_x(self, entry: dict[str, Any]) -> list[str]:
-        person = _person(entry)
+        person = _owner_person(entry)
         if person == 0:
             return ["je", "me"]
         if person == 1:
@@ -1558,6 +1576,36 @@ _FILTER_ALIASES = {"def": "def_", "en": "en_"}
 #: matter for the agreement of a participle or adjective, «you» and «they» for the
 #: person itself.
 _UNDERSPECIFIED_SUBJECTS = frozenset({"I", "we", "you", "they"})
+
+#: #1029: the learner's ``address_preference`` → the gender their «je» / «tu» agrees
+#: in. «neutral» (the default: no gender given) has none.
+SPEAKER_GENDERS = {"masculine": "m", "feminine": "f"}
+SPEAKER_PREFERENCES = frozenset({"neutral", *SPEAKER_GENDERS})
+
+
+def speaker_of(user: Any) -> str:
+    """The speaker a learner's items are written for: their ``address_preference``
+    («masculine», «feminine»), else «neutral»."""
+
+    value = str(getattr(user, "address_preference", "") or "neutral")
+    return value if value in SPEAKER_PREFERENCES else "neutral"
+
+
+def _speaker_slots(bindings: dict[str, dict[str, Any]]) -> list[str]:
+    """#1029: the slots bound to an unnamed «je» / «tu» that carries a gender.
+
+    Their gender is the learner's, not the lexicon's to draw: «je suis partie» is a
+    woman speaking. A «tu» said to a named person («Tu es partie, Lila ?») is hers."""
+
+    named = "VOC" in bindings
+    return [
+        slot
+        for slot, entry in bindings.items()
+        if entry.get("fr") in {"je", "tu"}
+        and entry.get("g") in {"m", "f"}
+        and "pron" in (entry.get("tags") or [])
+        and not (named and entry.get("fr") == "tu")
+    ]
 #: A «we» gloss that also names «our» / «us»: only «nous … notre» is that sentence.
 # #536: an English gloss that names a person's sex («invite her», «his friend»).
 _GENDERED_ENGLISH = re.compile(r"\b(?:he|him|his|himself|she|her|hers|herself)\b", re.IGNORECASE)
@@ -1801,6 +1849,9 @@ class _Frame:
     #: WP-S5: the time categories the frame's literal words carry
     #: («ce soir», «le samedi», «en train de»), so a slot never adds a clash.
     times: tuple[str, ...] = ()
+    #: #1069: the parts of the day the frame's literal words name («ce matin»),
+    #: so a slot never adds the other one («la nuit»).
+    parts: frozenset[str] = frozenset()
     #: WP-S5: an optional coach line (``{"fr", "en"}``, with slots) the
     #: sentence answers — the free-use rung's two-line scene.
     ask: dict[str, str] | None = None
@@ -2011,6 +2062,7 @@ class ItemBank:
                     weight=float(raw.get("weight") or 1.0),
                     gloss=bool(raw.get("gloss", spec.get("gloss", False))),
                     times=(*(raw.get("times") or ()), *semantics.time_marks(_literal_text(raw["fr"]))),
+                    parts=frozenset(semantics.dayparts(_literal_text(raw["fr"]))),
                     ask=raw.get("ask") if isinstance(raw.get("ask"), dict) else None,
                     de=raw.get("de") if isinstance(raw.get("de"), str) else None,
                 )
@@ -2108,12 +2160,14 @@ class ItemBank:
             taken = used_ids.setdefault(pool_key, set())
             entries = [entry for entry in entries if str(entry.get("id")) not in taken]
             # WP-S5: only what makes sense next to what is already bound —
-            # a carrot at the market, a price that fits, one time of day.
+            # a carrot at the market, a price that fits, one time of day,
+            # one part of the day (#1069).
             head = bindings.get(spec.split("@", 1)[1]) if "@" in spec else None
             entries = [
                 entry
                 for entry in entries
                 if not semantics.time_conflict(frame.times, semantics.entry_marks(entry))
+                and not semantics.daypart_clash(frame.parts, semantics.entry_dayparts(entry))
                 and (head is None or semantics.link_clash(head, entry) is None)
                 and all(semantics.pair_clash(entry, other) is None for other in bindings.values())
             ]
@@ -2430,12 +2484,17 @@ class ItemBank:
         known: Iterable[str] = (),
         detector: Any = None,
         story: Iterable[str] = (),
+        speaker: str | None = None,
     ) -> Iterator[BankItem]:
         """Endless distinct items (by fingerprint) of one unit, skipping ``exclude``.
 
         ``detector`` is a callable(sentence) -> bool; an item whose sentence it
         rejects is never yielded. ``story`` (WP-S5) names lexicon ids and cast
         members the learner's story has lately been about; they are preferred.
+        ``speaker`` (#1029) is the learner's ``address_preference``
+        (:func:`speaker_of`): every unnamed «je» / «tu» is then theirs
+        (:meth:`_as_speaker`). ``None`` (no learner: a rule card's own pair) keeps
+        the drawn one.
         Every item passes the naturalness checker
         (:func:`app.services.item_semantics.violations`).
         """
@@ -2453,10 +2512,15 @@ class ItemBank:
             frame = rng.choices(frames, weights=weights, k=1)[0]
             try:
                 bindings = self._bind(frame, rng, known_set, story_set)
-                item = self.render(frame, bindings)
+                spoken = self._as_speaker(frame, bindings, speaker)
             except (RenderError, KeyError, IndexError):
                 misses += 1
                 continue
+            if spoken is None:
+                stats["rejected:speaker"] += 1
+                misses += 1
+                continue
+            bindings, item = spoken
             stats["rendered"] += 1
             clashes = semantics.violations(item)
             if clashes:
@@ -2478,6 +2542,45 @@ class ItemBank:
             misses = 0
             seen |= keys
             yield item
+
+    def _pronoun_as(self, entry: dict[str, Any], gender: str) -> dict[str, Any]:
+        """The lexicon's ``entry`` pronoun («je», «tu») in ``gender``."""
+
+        if entry.get("g") == gender:
+            return entry
+        for other in self.lex.pool("pron"):
+            if other.get("fr") == entry.get("fr") and other.get("n") == entry.get("n") and other.get("g") == gender:
+                return other
+        raise RenderError(f"no {gender} {entry.get('fr')}")
+
+    def _as_speaker(
+        self, frame: _Frame, bindings: dict[str, dict[str, Any]], speaker: str | None
+    ) -> tuple[dict[str, dict[str, Any]], BankItem] | None:
+        """#1029: ``bindings`` with every unnamed «je» / «tu» the learner, and their item.
+
+        The key is printed as «the right sentence», so an agreement with «je» / «tu»
+        is the learner's own: «masculine» gets «Je suis parti», «feminine» «Je suis
+        partie». A learner who gave no gender («neutral») is never told which they
+        are: an item whose key would agree with them is not served (``None``) — the
+        rule is then practised on a named person («Marie est partie»); one whose
+        key says no gender («J'ai ouvert») is, with the unmarked form in its traps."""
+
+        slots = _speaker_slots(bindings) if speaker is not None else []
+        if not slots:
+            return bindings, self.render(frame, bindings)
+
+        def as_gender(gender: str) -> dict[str, dict[str, Any]]:
+            return {**bindings, **{slot: self._pronoun_as(bindings[slot], gender) for slot in slots}}
+
+        gender = SPEAKER_GENDERS.get(str(speaker))
+        if gender is not None:
+            spoken = as_gender(gender)
+            return spoken, self.render(frame, spoken)
+        unmarked = as_gender("m")
+        item = self.render(frame, unmarked)
+        if normalize(item.sentence) != normalize(self.render(frame, as_gender("f")).sentence):
+            return None
+        return unmarked, item
 
     def _variety_keys(self, item: BankItem) -> frozenset[str]:
         """P6: the fingerprints a sentence stands for in the variety guarantee — its own
@@ -2512,10 +2615,13 @@ class ItemBank:
         known: Iterable[str] = (),
         detector: Any = None,
         story: Iterable[str] = (),
+        speaker: str | None = None,
     ) -> list[BankItem]:
         rng = random.Random(str(seed))  # noqa: S311 - reproducible variety, not security
         items: list[BankItem] = []
-        for item in self.sample(unit, rng, exclude=exclude, known=known, detector=detector, story=story):
+        for item in self.sample(
+            unit, rng, exclude=exclude, known=known, detector=detector, story=story, speaker=speaker
+        ):
             items.append(item)
             if len(items) >= count:
                 break
@@ -2647,9 +2753,11 @@ def near_miss_sentences(external_id: str | None, *, seed: str) -> tuple[str, lis
     """A correct sentence and its authored trap forms, with the same context.
 
     Unlike unrelated scene lines, every option exercises the same construction.
+    Said to every learner, so it is «neutral» (#1029): no «je» / «tu» agrees in a
+    gender nobody gave.
     """
     for unit in units_for_external_id(external_id):
-        for item in default_bank().generate(unit, 4, seed=seed, detector=unit_detector(unit)):
+        for item in default_bank().generate(unit, 4, seed=seed, detector=unit_detector(unit), speaker="neutral"):
             wrong = list(dict.fromkeys(item.wrong_sentences))
             if wrong:
                 return item.sentence, wrong[:3]
@@ -2916,8 +3024,8 @@ def goal_l10n(
     German goal quotes the German meaning (FORGE-DE).
 
     ``context`` (#296) is what the learner reads *before* the quote when the item
-    sits in a short exchange («Marin asks how old you are.» «Build: "I am 41 years
-    old."»): said in the goal, never inside the quotation marks, so the quote is
+    sits in a short exchange («Marin asks how old Lila is.» «Build: "She is 41
+    years old."»): said in the goal, never inside the quotation marks, so the quote is
     exactly the sentence to produce. A language whose goal quotes no meaning has
     nothing to set the context against and gets none."""
 
@@ -3349,7 +3457,8 @@ def _split_sentences(text: str) -> list[str]:
 @dataclass(frozen=True)
 class AnswerScope:
     """#296: what a production prompt asks the learner to write, out of an item whose
-    frame is a short exchange («Marin demande ton âge. J'ai quarante et un ans.»).
+    frame is a short exchange («Marin demande l'âge de Lila. Elle a quarante et un ans.»;
+    #1126: never the learner's own age, which no pool knows).
 
     The *answer sentence* is the one that carries the rule's target; the sentences
     before it are *context*, read in the goal but never built or typed. Every
@@ -3907,7 +4016,7 @@ def output_item(
             return scene
     kind = {"sentence": "short_sentence", "speak": "spoken_response", "conversation": "conversation_turn"}[round_name]
     # R2 (walk of 17 Nov): the floor fits the card's shortest right answer. «Marin demande
-    # ton âge. J'ai trente ans.» asked «Ich bin 30 Jahre alt.» against «5–24 words»; the
+    # ton âge. J'ai trente ans.» (since #1126 «… l'âge de Lila. Elle a trente ans.») asked «Ich bin 30 Jahre alt.» against «5–24 words»; the
     # quoted reply alone (:func:`answer_scope`) is three.
     scope = answer_scope(item)
     words = min(len(answer.split()) for answer in (item.sentence, *(item.accepted or ()), *((scope.sentence,) if scope else ())))
@@ -4071,6 +4180,7 @@ def build_bank_set(
     rule_examples: Iterable[str] = (),
     pool_outputs: dict[str, Any] | None = None,
     story: Iterable[str] = (),
+    speaker: str | None = None,
 ) -> BankSet | None:
     """The whole exercise payload for one concept, from its units' templates.
 
@@ -4078,6 +4188,7 @@ def build_bank_set(
     session, the last seven days); the rule card's examples are always
     excluded. ``pool_outputs`` (``output_ladder`` + ``produce`` of a vetted
     shared LLM set) replaces the templated production prompts when given.
+    ``speaker`` is the learner's ``address_preference`` (#1029, :meth:`ItemBank.sample`).
     """
 
     units = units_for_external_id(external_id)
@@ -4094,6 +4205,7 @@ def build_bank_set(
             known=known,
             detector=unit_detector(unit),
             story=story,
+            speaker=speaker,
         )
         for unit in units
     ]

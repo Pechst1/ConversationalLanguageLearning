@@ -212,7 +212,17 @@ export type ThingKind =
   | 'towel'
   | 'tuque'
   | 'recommande'
-  | 'carte';
+  | 'carte'
+  | 'pinned'
+  | 'drawing'
+  | 'snapshot'
+  | 'polaroidwall'
+  | 'replycard'
+  | 'oilsketch'
+  | 'notecard'
+  | 'paperbag'
+  | 'opensuitcase'
+  | 'glass';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -1058,6 +1068,37 @@ function drinkOf(order: string) {
   if (/th[ée]|infusion|tisane/.test(o)) return { cup: 'tea' as const, top: mix(mix(INKS.ochre, INKS.vermilion, 0.4), INKS.ink, 0.42), tag: true };
   if (/noisette|express|espresso|^(un )?(petit )?café( serré)?$/.test(o.trim())) return { cup: 'small' as const, top: /noisette/.test(o) ? mix(mix(INKS.ochre, INKS.ink, 0.45), INKS.card, 0.2) : mix(INKS.ochre, INKS.ink, 0.6), tag: false };
   return { cup: 'wide' as const, top: mix(mix(INKS.ochre, INKS.ink, 0.3), INKS.card, 0.42), tag: false };
+}
+
+/** A sheet or card on a wall, a red drawing pin through its top, `from` below its edge (`at` the wall's face at its centre). */
+function pinUp(B: Build, x: number, y: number, zz: number, rot: number, w: number, h: number, z: Zone | undefined, stock: Hex, from = 0.014) {
+  const D = B.dry;
+  const paper = zoned(stock, z);
+  const pin = zoned(INKS.vermilion, z, { wet: 0.7 });
+  const steel = zoned(mix(INKS.ink, INKS.paper, 0.45), z, { wet: 0.8 });
+  D.at(x, y, zz, rot, () => {
+    D.box(0, 0, 0.005, w, h, 0.002, paper);
+    D.cylinder(0, h / 2 - from, 0.006, 0.0015, 0.0015, 0.008, 4, steel, { flat: true });
+    D.ball(0, h / 2 - from, 0.02, 0.011, 0.011, 0.008, pin, 1);
+  });
+}
+
+/**
+ * The layout of Odile's wall of Polaroids (`polaroidwall`, `size` [width, height]): a photo every
+ * 0.2 m across and 0.24 m down, an odd number each way, centred on the wall's `at`; the gap three
+ * photos wide, from the row over the centre down to the bottom row. `photos` are the photos round
+ * the gap, each at its centre's offset [u across, v up] from `at` (before the hands' small shifts).
+ */
+export function polaroidWall(size: [number, number]) {
+  const [W, H] = size;
+  const cols = Math.max(1, Math.floor(W / 0.2)) | 1;
+  const rows = Math.max(1, Math.floor(H / 0.24)) | 1;
+  const c0 = (cols - 1) / 2;
+  const r0 = (rows - 1) / 2;
+  const inGap = (c: number, r: number) => Math.abs(c - c0) <= 1 && r >= r0 - 1;
+  const photos: Array<[number, number]> = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!inGap(c, r)) photos.push([(c - c0) * 0.2, (r0 - r) * 0.24 + 0.03]);
+  return { cols, rows, inGap, photos, centre: [0, 0.03] as [number, number] };
 }
 
 function thing(B: Build, t: RoomThing, i: number) {
@@ -2151,6 +2192,289 @@ function thing(B: Build, t: RoomThing, i: number) {
       const lean = 0.03;
       const n = new Vector3(Math.sin(rot) * Math.sin(lean), Math.cos(lean), Math.cos(rot) * Math.sin(lean));
       B.signs.push({ key, center: new Vector3(x, y + 0.0013, zz), normal: n, width: 0.0846, height: 0.053, density: 6000, draw: bankCardArt(t.text?.[0] ?? ''), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'pinned': {
+      // a small card pinned to a wall by a drawing pin through its top: on it a name written
+      // large in a painter's hand, in ochre ink with a stroke under it (`text[0]` the words, `size`
+      // [width, height], `at` the wall's face at the card's centre, facing local +z)
+      const [w, h] = t.size ?? [0.11, 0.075];
+      pinUp(B, x, y, zz, rot, w, h, z, mix(INKS.card, INKS.ochre, 0.1));
+      card(B, key, [x, y, zz], rot, w - 0.002, h - 0.002, z, handCardArt(t.text?.[0] ?? ''), 2600);
+      return;
+    }
+    case 'drawing': {
+      // a child's crayon drawing pinned to a wall, the sheet landscape: the teacher with her
+      // black curls and yellow dress waving from a blue train going off to the right, a sun, a
+      // heart, and across the top in wobbly crayon capitals `text[0]`, the date `text[1]` in a
+      // corner (`size` [width, height], `at` the wall's face at its centre, facing local +z)
+      const [w, h] = t.size ?? [0.297, 0.21];
+      pinUp(B, x, y, zz, rot, w, h, z, mix(INKS.card, 0xffffff, 0.4));
+      card(B, key, [x, y, zz], rot, w - 0.002, h - 0.002, z, crayonArt(t.text ?? []), 1800);
+      return;
+    }
+    case 'polaroidwall': {
+      // Odile's wall for the party: rows of her Polaroids pinned up, each with Lila's small card
+      // under it (the back's words copied out), a little crooked as hands pin them; in the middle
+      // a gap where the others were moved aside, down to the bottom row (a lamp may hang there), and
+      // alone in it the one photo the room looks at:
+      // with `text`, the burnt one (her kitchen at night, the caption `text[0]` on its foot in a
+      // shaky hand). `at` the wall's face at the wall's centre, facing local +z; `size` [width,
+      // height]; a photo every 0.2 m across and 0.24 m down, an odd number each way.
+      const { cols, rows, inGap } = polaroidWall(t.size ?? [2.6, 1.2]);
+      const frame = zoned(mix(INKS.card, INKS.paper, 0.2), z);
+      const slip = zoned(mix(INKS.card, INKS.ochre, 0.1), z);
+      const hand = zoned(mix(mix(INKS.ochre, INKS.vermilion, 0.2), INKS.ink, 0.42), z);
+      const pin = zoned(INKS.vermilion, z, { wet: 0.7 });
+      // the pictures: a ground and what is in it, darker or lighter (faces, the zinc, a dog, a street)
+      const grounds = [mix(INKS.ochre, INKS.ink, 0.25), mix(INKS.green, INKS.ink, 0.35), mix(INKS.cobalt, INKS.ink, 0.3), mix(INKS.vermilion, INKS.ink, 0.4), mix(INKS.sunflower, INKS.ochre, 0.4), mix(INKS.card, INKS.cobalt, 0.3)].map((c) => zoned(c, z));
+      const subjects = [mix(INKS.card, INKS.vermilion, 0.2), mix(INKS.card, INKS.ochre, 0.3), mix(INKS.ink, INKS.ochre, 0.3), mix(INKS.card, 0xffffff, 0.4)].map((c) => zoned(c, z));
+      const R = { v: 9157 + i * 53 };
+      const rand = () => {
+        R.v = (R.v * 16807) % 2147483647;
+        return R.v / 2147483647;
+      };
+      const c0 = (cols - 1) / 2;
+      const r0 = (rows - 1) / 2;
+      D.at(x, y, zz, rot, () => {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const gap = inGap(c, r);
+            const tilt = (rand() - 0.5) * 0.1;
+            const ground = grounds[Math.floor(rand() * grounds.length)];
+            const subject = subjects[Math.floor(rand() * subjects.length)];
+            const su = (rand() - 0.5) * 0.024;
+            const sw = 0.03 + rand() * 0.016;
+            const scene = Math.floor(rand() * 5);
+            const lines = 1 + Math.floor(rand() * 2);
+            if (gap) continue;
+            const u = (c - c0) * 0.2 + (rand() - 0.5) * 0.02;
+            const v = (r0 - r) * 0.24 + 0.03;
+            D.push(new Matrix4().makeTranslation(u, v, 0).multiply(new Matrix4().makeRotationZ(tilt)));
+            // the photo: its white frame wider at the foot, the picture, what is in it
+            D.box(0, 0, 0.005, 0.088, 0.107, 0.002, frame);
+            D.box(0, 0.0085, 0.0062, 0.078, 0.078, 0.001, ground);
+            // who or what: one face and shoulders, two side by side, a street (a pale sky over it),
+            // a dog asleep on a chair
+            const person = (pu: number, k: number) => {
+              D.ball(pu, -0.03, 0.0068, sw * 0.62 * k, 0.022 * k, 0.001, subject, 0);
+              D.ball(pu, 0.006 + 0.004 * (1 - k), 0.0072, 0.013 * k, 0.016 * k, 0.001, subject, 0);
+            };
+            if (scene <= 1) person(su, 1);
+            else if (scene === 2) {
+              person(-0.018, 0.85);
+              person(0.019, 0.9);
+            } else if (scene === 3) {
+              D.box(0, 0.032, 0.0068, 0.078, 0.034, 0.001, subjects[3]);
+              D.box(su, -0.004, 0.0072, 0.03, 0.05, 0.001, subject);
+            } else {
+              D.ball(su, -0.012, 0.0068, 0.026, 0.011, 0.001, subject, 0);
+              D.ball(su + 0.022, -0.004, 0.0072, 0.009, 0.008, 0.001, subject, 0);
+            }
+            D.ball(0, 0.049, 0.02, 0.009, 0.009, 0.007, pin, 1);
+            D.pop();
+            // Lila's card under it, pinned straight, the words in her ochre hand
+            D.push(new Matrix4().makeTranslation(u + (rand() - 0.5) * 0.01, v - 0.09, 0));
+            D.box(0, 0, 0.005, 0.078, 0.036, 0.002, slip);
+            for (let k = 0; k < lines; k++) D.box(-0.004 + (k ? -0.008 : 0), 0.007 - k * 0.012, 0.0062, k ? 0.046 : 0.058, 0.0035, 0.001, hand);
+            D.pop();
+          }
+        }
+      });
+      if (t.text?.length) {
+        // the burnt one, alone in the gap: its frame browned, pinned straight
+        pinUp(B, x, y + 0.03, zz, rot, 0.088, 0.107, z, mix(mix(INKS.card, INKS.ochre, 0.35), INKS.ink, 0.12), 0.004);
+        card(B, key, [x, y + 0.03, zz], rot, 0.086, 0.105, z, burntArt(t.text[0]), 3600);
+      }
+      return;
+    }
+    case 'oilsketch': {
+      // a small canvas on its stretcher, no frame, stood on a shelf and leaned back against what
+      // stands behind it (the bottles), its face to the room: Lila's quick oil of the burnt
+      // omelette in its black pan, the smoke going up from it in a big grey curl
+      // (`at` its foot on the shelf, facing (sin rot, cos rot); `size` [w, h], 40 by 32 cm)
+      const [w, h] = t.size ?? [0.4, 0.32];
+      const lean = 0.14;
+      const deep = 0.018;
+      const wood = zoned(mix(TONES.wood, INKS.paper, 0.25), z);
+      const linen = zoned(mix(INKS.card, INKS.ochre, 0.18), z);
+      D.at(x, y, zz, rot, () => {
+        D.push(new Matrix4().makeRotationX(-lean));
+        // the linen round the edge, tacked to the stretcher behind it
+        D.box(0, h / 2, -deep / 2, w, h, deep, linen);
+        D.box(0, h / 2, -deep - 0.003, w - 0.03, h - 0.03, 0.006, wood);
+        D.pop();
+      });
+      const up = new Vector3(-Math.sin(rot) * Math.sin(lean), Math.cos(lean), -Math.cos(rot) * Math.sin(lean));
+      const n = new Vector3(Math.sin(rot) * Math.cos(lean), Math.sin(lean), Math.cos(rot) * Math.cos(lean));
+      const center = new Vector3(x, y, zz).addScaledVector(up, h / 2).addScaledVector(n, 0.0015);
+      B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 1500, draw: omeletteArt(), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'glass': {
+      // a plain old tumbler, empty, standing on a counter: its thick base, the glass a little
+      // narrower at the foot, and a thin chip out of its rim on the side toward the room, where
+      // the broken edge catches the light (`at` its foot, the chip toward (sin rot, cos rot))
+      const r = 0.036;
+      const h = 0.1;
+      const gap = 0.3;
+      const dip = 0.011;
+      const clear = { color: TONES.glass, id: 61 } as Paint;
+      const rim = zoned(mix(INKS.card, INKS.cobalt, 0.1), z, { wet: 1 });
+      const base = zoned(mix(mix(INKS.card, INKS.green, 0.15), INKS.cobalt, 0.08), z, { wet: 1 });
+      const chip = zoned(0xffffff, z, { wet: 1 });
+      B.glass.at(x, y, zz, rot, () => {
+        B.glass.lathe(0, 0, 0, [[r * 0.82, 0], [r * 0.86, 0.012], [r, h], [0, h]], 16, clear, {}, 61);
+      });
+      D.at(x, y, zz, rot, () => {
+        // the heavy base, greenish where the glass is thick
+        D.lathe(0, 0, 0, [[r * 0.82, 0], [r * 0.84, 0.012], [0, 0.013]], 16, base, { flat: true });
+        // the rim: a thin bright ring, broken by the chip toward the room
+        const seg = 24;
+        for (let k = 0; k < seg; k++) {
+          const a0 = (k / seg) * Math.PI * 2;
+          const a1 = ((k + 1) / seg) * Math.PI * 2;
+          const mid = (a0 + a1) / 2;
+          if (Math.abs(Math.atan2(Math.sin(mid), Math.cos(mid))) < gap) continue;
+          D.bar(new Vector3(Math.sin(a0) * r, h, Math.cos(a0) * r), new Vector3(Math.sin(a1) * r, h, Math.cos(a1) * r), 0.0016, rim);
+        }
+        // the chip: a small notch out of the rim, its broken faces bright, a crack running down
+        const L = new Vector3(Math.sin(-gap) * r, h, Math.cos(-gap) * r);
+        const R = new Vector3(Math.sin(gap) * r, h, Math.cos(gap) * r);
+        const V = new Vector3(0, h - dip, r);
+        D.bar(L, V, 0.0018, chip);
+        D.bar(V, R, 0.0018, chip);
+        D.bar(V, new Vector3(0.003, h - dip - 0.016, r + 0.0005), 0.0007, chip);
+      });
+      return;
+    }
+    case 'opensuitcase': {
+      // a soft suitcase lying open on the floor, its lid up and leaned back past upright on its
+      // hinge, a few clothes folded in the tray (the ochre scarf on top, its end hanging over the front), an elastic band across
+      // the lid's lining; with `text`, a folded café card tucked flat under that band, `text[0]`
+      // the name in a painter's hand, `text[1]` the café's name printed small over it (`at` the
+      // tray's centre on the floor, the lid's lining facing (sin rot, cos rot); `size` [w, d])
+      const [w, d] = t.size ?? [0.62, 0.42];
+      const tray = 0.2;
+      const shellT = 0.06;
+      const open = (105 * Math.PI) / 180;
+      const tone = toneOf(t.tone, mix(INKS.green, INKS.ink, 0.35));
+      const shell = zoned(tone, z, { wet: 0.2 });
+      const edge = zoned(mix(tone, INKS.ink, 0.35), z);
+      const lining = zoned(mix(INKS.card, INKS.cobalt, 0.12), z);
+      const band = zoned(mix(INKS.ink, INKS.cobalt, 0.25), z);
+      const clothes = [mix(INKS.paper, INKS.ink, 0.3), mix(INKS.cobalt, INKS.ink, 0.35), mix(INKS.card, INKS.paper, 0.2)].map((c) => zoned(c, z));
+      const scarf = zoned(mix(INKS.ochre, INKS.sunflower, 0.25), z);
+      const wall = 0.015;
+      const lid = new Matrix4().makeTranslation(0, tray, -d / 2).multiply(new Matrix4().makeRotationX(-open));
+      D.at(x, y, zz, rot, () => {
+        // the tray: its floor and four walls, the zip's dark line round its rim
+        D.box(0, 0.01, 0, w, 0.02, d, shell, { ny: false });
+        for (const s of [-1, 1]) {
+          D.box(s * (w / 2 - wall / 2), tray / 2, 0, wall, tray, d, shell);
+          D.box(0, tray / 2, s * (d / 2 - wall / 2), w - 2 * wall, tray, wall, shell);
+        }
+        for (const s of [-1, 1]) {
+          D.box(s * (w / 2), tray - 0.004, 0, 0.022, 0.008, d + 0.004, edge);
+          D.box(0, tray - 0.004, s * (d / 2), w + 0.004, 0.008, 0.022, edge);
+        }
+        D.box(0, 0.025, 0, w - 2 * wall - 0.002, 0.01, d - 2 * wall - 0.002, lining, { ny: false });
+        // the clothes, folded in three piles, the ochre scarf laid over them
+        D.box(-w * 0.24, 0.07, 0.01, w * 0.42, 0.08, d * 0.78, clothes[0]);
+        D.box(w * 0.2, 0.06, -0.02, w * 0.46, 0.06, d * 0.7, clothes[1]);
+        D.box(w * 0.22, 0.105, -0.01, w * 0.36, 0.03, d * 0.5, clothes[2]);
+        D.box(-w * 0.05, 0.122, 0.0, w * 0.2, 0.014, d * 0.9, scarf);
+        // its end slipped over the front wall and hanging down outside
+        D.box(-w * 0.05, tray + 0.006, d / 2 - 0.01, w * 0.2, 0.012, 0.05, scarf);
+        D.box(-w * 0.05, tray - 0.07, d / 2 + 0.012, w * 0.2, 0.15, 0.01, scarf);
+        // the lid, up on its hinge at the back: its shell, the lining, the band across it
+        D.push(lid);
+        D.box(0, shellT / 2, d / 2, w, shellT, d, shell);
+        for (const s of [-1, 1]) {
+          D.box(s * (w / 2), 0.004, d / 2, 0.022, 0.008, d + 0.004, edge);
+          D.box(0, 0.004, d / 2 + s * (d / 2), w + 0.004, 0.008, 0.022, edge);
+        }
+        D.box(0, -0.005, d / 2, w - 2 * wall, 0.002, d - 2 * wall, lining, { ny: false });
+        D.box(0, -0.009, d * 0.55, w - 2 * wall, 0.004, d * 0.12, band, { ny: false });
+        D.pop();
+      });
+      if (t.text?.length) {
+        // the card tucked under the band, its lower edge out of sight
+        const [cw, ch] = [0.13, 0.09];
+        const M = new Matrix4().makeTranslation(x, y, zz).multiply(new Matrix4().makeRotationY(rot)).multiply(lid);
+        const center = new Vector3(0.06, -0.0075, d * 0.61 + ch / 2 - 0.012).applyMatrix4(M);
+        const n = new Vector3(0, -1, 0).transformDirection(M);
+        B.signs.push({ key, center, normal: n, width: cw, height: ch, density: 2800, draw: cafeCardArt(t.text), indoor: (z ?? 'room') === 'room' });
+      }
+      B.blocks.push(centred(x, zz, rot, w + 0.06, d + 0.12));
+      return;
+    }
+    case 'notecard': {
+      // a small Christmas card stood up and leaned well back against what is behind it (a desk
+      // lamp's stem), a sprig of holly at its top, `text` its lines in a quick ballpoint hand, no
+      // signature (`at` its foot on the desk, facing (sin rot, cos rot); `size` [w, h], 9 by 14 cm)
+      const [w, h] = t.size ?? [0.09, 0.14];
+      const lean = 0.6;
+      const paper = zoned(mix(INKS.card, 0xffffff, 0.3), z);
+      D.at(x, y, zz, rot, () => {
+        D.push(new Matrix4().makeRotationX(-lean));
+        D.box(0, h / 2, -0.001, w, h, 0.002, paper);
+        D.pop();
+      });
+      const up = new Vector3(-Math.sin(rot) * Math.sin(lean), Math.cos(lean), -Math.cos(rot) * Math.sin(lean));
+      const n = new Vector3(Math.sin(rot) * Math.cos(lean), Math.sin(lean), Math.cos(rot) * Math.cos(lean));
+      const center = new Vector3(x, y, zz).addScaledVector(up, h / 2).addScaledVector(n, 0.0015);
+      B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 3000, draw: noteCardArt(t.text ?? []), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'paperbag': {
+      // a brown paper bag from the baker's, stood up on its square bottom, its top folded over
+      // twice and creased flat (`at` its foot, its front facing (sin rot, cos rot); `size`
+      // [w, h], its depth half its width)
+      const [w, h] = t.size ?? [0.14, 0.2];
+      const d = w * 0.6;
+      const kraft = zoned(mix(INKS.ochre, INKS.card, 0.5), z);
+      const fold = zoned(mix(mix(INKS.ochre, INKS.card, 0.35), INKS.ink, 0.15), z);
+      const crease = zoned(mix(mix(INKS.ochre, INKS.card, 0.35), INKS.ink, 0.3), z);
+      D.at(x, y, zz, rot, () => {
+        // the body, a touch narrower at its shoulders where the paper was pinched shut
+        D.box(0, (h - 0.03) / 2, 0, w, h - 0.03, d, kraft);
+        D.box(0, h - 0.03 + 0.008, 0, w - 0.006, 0.016, d * 0.4, kraft);
+        // the top folded over twice toward the front, its flap lying on the front face
+        D.box(0, h - 0.012, d * 0.08, w - 0.004, 0.024, d * 0.38, fold);
+        D.box(0, h - 0.045, d / 2 + 0.003, w - 0.004, 0.045, 0.004, fold);
+        D.box(0, h - 0.068, d / 2 + 0.0055, w - 0.004, 0.003, 0.002, crease);
+        // the side gussets' crease, a dark line down each side
+        for (const sx of [-1, 1]) D.box(sx * (w / 2 + 0.001), (h - 0.08) / 2 + 0.02, 0, 0.002, h - 0.1, 0.004, crease);
+      });
+      return;
+    }
+    case 'replycard': {
+      // a small correspondence card stood on its long edge and leaned back against something (a
+      // till's front), its words to the room: `text` the lines in a neat ink hand, the last one the
+      // signature (`at` the card's foot on the counter, facing (sin rot, cos rot); 14 by 9 cm)
+      const [w, h] = t.size ?? [0.14, 0.09];
+      const lean = 0.22;
+      const paper = zoned(mix(INKS.card, 0xffffff, 0.35), z);
+      D.at(x, y, zz, rot, () => {
+        D.push(new Matrix4().makeRotationX(-lean));
+        D.box(0, h / 2, -0.001, w, h, 0.002, paper);
+        D.pop();
+      });
+      const up = new Vector3(-Math.sin(rot) * Math.sin(lean), Math.cos(lean), -Math.cos(rot) * Math.sin(lean));
+      const n = new Vector3(Math.sin(rot) * Math.cos(lean), Math.sin(lean), Math.cos(rot) * Math.cos(lean));
+      const center = new Vector3(x, y, zz).addScaledVector(up, h / 2).addScaledVector(n, 0.0015);
+      B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 3200, draw: replyCardArt(t.text ?? []), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'snapshot': {
+      // an instant photo pinned to a wall, its white frame wider at the foot: Odile at the zinc,
+      // her short white hair and moss-green cardigan, laughing at something out of the frame; with
+      // `text`, another photo of her by day, its caption on the foot in a hand
+      // (`at` the wall's face at its centre, facing local +z; 8.8 by 10.7 cm)
+      const [w, h] = [0.088, 0.107];
+      pinUp(B, x, y, zz, rot, w, h, z, mix(INKS.card, INKS.paper, 0.2), 0.004);
+      card(B, key, [x, y, zz], rot, w - 0.002, h - 0.002, z, snapshotArt(t.text?.[0] ?? ''), 3600);
       return;
     }
     case 'rug': {
@@ -3292,6 +3616,594 @@ function envelopeArt(lines: string[]) {
     const name = lines[0] ?? '';
     while (sz > 6 && ctx.measureText(name).width > w * 0.6) ctx.font = SERIF(--sz, 500);
     ctx.fillText(name, w * 0.45, h * 0.62);
+  };
+}
+
+/** A small card with a name written large in a painter's hand: ochre ink, a stroke under it. */
+function handCardArt(name: string) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, INKS.ochre, 0.1));
+    ctx.fillRect(0, 0, w, h);
+    // the pin's hole and a little shadow under the pin's head
+    ctx.fillStyle = css(mix(INKS.card, INKS.ink, 0.25));
+    ctx.beginPath();
+    ctx.arc(w / 2, h * 0.13, h * 0.03, 0, Math.PI * 2);
+    ctx.fill();
+    const ink = css(mix(mix(INKS.ochre, INKS.vermilion, 0.2), INKS.ink, 0.42));
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    let s = Math.round(h * 0.52);
+    ctx.font = SERIF(s, 600);
+    while (s > 6 && ctx.measureText(name).width > w * 0.8) ctx.font = SERIF(--s, 600);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.66);
+    ctx.rotate(-0.06);
+    ctx.fillText(name, 0, 0);
+    ctx.restore();
+    // the stroke under it, quick, thicker where the brush came down
+    ctx.strokeStyle = ink;
+    ctx.lineCap = 'round';
+    const tw = Math.min(w * 0.8, ctx.measureText(name).width);
+    for (const [lw, dy] of [[h * 0.035, 0], [h * 0.018, h * 0.012]]) {
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - tw / 2, h * 0.79 + dy);
+      ctx.quadraticCurveTo(w / 2, h * 0.75 + dy, w / 2 + tw / 2 + w * 0.04, h * 0.76 + dy);
+      ctx.stroke();
+    }
+  };
+}
+
+/** A child's crayon drawing: the teacher waving from a train, a sun, a heart, the words and the date. */
+function crayonArt(lines: string[]) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.4));
+    ctx.fillRect(0, 0, w, h);
+    const R = { v: 90217 };
+    const rand = () => {
+      R.v = (R.v * 16807) % 2147483647;
+      return R.v / 2147483647;
+    };
+    const u = Math.min(w, h);
+    // a crayon line: drawn three times, a little off each time, so it reads waxy
+    const scrawl = (pts: Array<[number, number]>, color: Hex, width: number) => {
+      ctx.strokeStyle = css(color);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let k = 0; k < 3; k++) {
+        ctx.lineWidth = width * (0.7 + rand() * 0.5);
+        ctx.globalAlpha = 0.55 + rand() * 0.3;
+        ctx.beginPath();
+        pts.forEach(([px, py], j) => {
+          const jx = px * w + (rand() - 0.5) * u * 0.008;
+          const jy = py * h + (rand() - 0.5) * u * 0.008;
+          if (j) ctx.lineTo(jx, jy);
+          else ctx.moveTo(jx, jy);
+        });
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const fill = (x0: number, y0: number, x1: number, y1: number, color: Hex) => {
+      // hatched like a child fills a shape: back and forth strokes
+      const pts: Array<[number, number]> = [];
+      for (let k = 0; k <= 10; k++) {
+        const fy = y0 + ((y1 - y0) * k) / 10;
+        pts.push(k % 2 ? [x1, fy] : [x0, fy]);
+      }
+      scrawl(pts, color, u * 0.02);
+    };
+    const ring = (cx: number, cy: number, rx: number, ry: number, color: Hex, width: number) => {
+      const pts: Array<[number, number]> = [];
+      for (let k = 0; k <= 14; k++) pts.push([cx + Math.cos((k / 14) * Math.PI * 2) * rx, cy + Math.sin((k / 14) * Math.PI * 2) * ry]);
+      scrawl(pts, color, width);
+    };
+    const yellow = INKS.sunflower;
+    const blue = mix(INKS.cobalt, INKS.paper, 0.1);
+    const black = mix(INKS.ink, INKS.cobalt, 0.1);
+    const red = INKS.vermilion;
+    const green = mix(INKS.green, INKS.sunflower, 0.2);
+    // the ground, a green line, and the rails
+    scrawl([[0.03, 0.88], [0.97, 0.87]], green, u * 0.02);
+    scrawl([[0.42, 0.82], [0.97, 0.82]], black, u * 0.01);
+    // the sun, top left, with its rays
+    ring(0.1, 0.3, 0.05, 0.07, yellow, u * 0.025);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      scrawl([[0.1 + Math.cos(a) * 0.065, 0.3 + Math.sin(a) * 0.09], [0.1 + Math.cos(a) * 0.09, 0.3 + Math.sin(a) * 0.125]], yellow, u * 0.012);
+    }
+    // the teacher: black curls, a round face, the yellow dress, one arm up waving
+    ring(0.27, 0.43, 0.035, 0.05, mix(INKS.ochre, INKS.vermilion, 0.2), u * 0.012);
+    for (let k = 0; k < 7; k++) ring(0.24 + k * 0.01, 0.37 + (k % 2) * 0.01, 0.012, 0.017, black, u * 0.012);
+    scrawl([[0.26, 0.42], [0.262, 0.425]], black, u * 0.012);
+    scrawl([[0.28, 0.42], [0.282, 0.425]], black, u * 0.012);
+    scrawl([[0.258, 0.45], [0.27, 0.46], [0.284, 0.45]], red, u * 0.008);
+    scrawl([[0.27, 0.48], [0.22, 0.75], [0.32, 0.75], [0.27, 0.48]], yellow, u * 0.014);
+    fill(0.235, 0.56, 0.305, 0.74, yellow);
+    scrawl([[0.25, 0.53], [0.2, 0.42]], mix(INKS.ochre, INKS.vermilion, 0.2), u * 0.012);
+    scrawl([[0.29, 0.53], [0.34, 0.6]], mix(INKS.ochre, INKS.vermilion, 0.2), u * 0.012);
+    scrawl([[0.25, 0.75], [0.25, 0.85]], black, u * 0.012);
+    scrawl([[0.29, 0.75], [0.29, 0.85]], black, u * 0.012);
+    // the train: an engine and a carriage, windows, wheels, smoke
+    fill(0.45, 0.6, 0.66, 0.78, blue);
+    scrawl([[0.45, 0.6], [0.66, 0.6], [0.66, 0.78], [0.45, 0.78], [0.45, 0.6]], blue, u * 0.014);
+    fill(0.68, 0.52, 0.9, 0.78, red);
+    scrawl([[0.68, 0.52], [0.9, 0.52], [0.9, 0.78], [0.68, 0.78], [0.68, 0.52]], red, u * 0.014);
+    scrawl([[0.84, 0.52], [0.84, 0.42], [0.88, 0.42], [0.88, 0.52]], black, u * 0.012);
+    ring(0.9, 0.34, 0.03, 0.04, mix(INKS.ink, INKS.paper, 0.5), u * 0.01);
+    ring(0.95, 0.27, 0.025, 0.035, mix(INKS.ink, INKS.paper, 0.55), u * 0.01);
+    for (const wx of [0.49, 0.6, 0.72, 0.85]) ring(wx, 0.8, 0.02, 0.028, black, u * 0.014);
+    for (const wx of [0.5, 0.58]) scrawl([[wx, 0.64], [wx + 0.05, 0.64], [wx + 0.05, 0.7], [wx, 0.7], [wx, 0.64]], mix(INKS.cobalt, INKS.ink, 0.4), u * 0.01);
+    // a heart, between her and the train
+    scrawl([[0.39, 0.58], [0.37, 0.53], [0.385, 0.5], [0.39, 0.52], [0.395, 0.5], [0.41, 0.53], [0.39, 0.58]], red, u * 0.012);
+    // the words across the top, wobbly capitals, and the date in the corner
+    ctx.fillStyle = css(mix(INKS.cobalt, INKS.vermilion, 0.15));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const title = (lines[0] ?? '').toUpperCase();
+    let s = Math.round(h * 0.11);
+    ctx.font = SANS(s, 700);
+    while (s > 6 && ctx.measureText(title).width > w * 0.62) ctx.font = SANS(--s, 700);
+    let cx = w * 0.6 - ctx.measureText(title).width / 2;
+    Array.from(title).forEach((ch, k) => {
+      ctx.save();
+      const cw = ctx.measureText(ch).width;
+      ctx.translate(cx + cw / 2, h * (0.15 + Math.sin(k * 1.7) * 0.012));
+      ctx.rotate((rand() - 0.5) * 0.2);
+      ctx.globalAlpha = 0.85;
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+      cx += cw * 1.05;
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = css(mix(INKS.vermilion, INKS.ink, 0.2));
+    ctx.font = SANS(Math.round(h * 0.085), 700);
+    ctx.textAlign = 'right';
+    ctx.save();
+    ctx.translate(w * 0.96, h * 0.95);
+    ctx.rotate(-0.05);
+    ctx.fillText(lines[1] ?? '', 0, 0);
+    ctx.restore();
+  };
+}
+
+/**
+ * Odile at the zinc in an instant photo: short white hair, moss-green cardigan, laughing off-frame.
+ * With a caption (written on the white foot in a hand) it is another photo: daytime, the window's
+ * light behind her, and she has turned the other way.
+ */
+function snapshotArt(caption = '') {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, INKS.paper, 0.2));
+    ctx.fillRect(0, 0, w, h);
+    const m = w * 0.07;
+    const ph = w - 2 * m;
+    const day = caption !== '';
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m, m, ph, ph);
+    ctx.clip();
+    if (day) {
+      // the other photo is the same scene seen the other way round
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    // the café behind her: amber under a globe's glow at night; by day the window, pale, its bars
+    const bg = ctx.createLinearGradient(0, m, 0, m + ph);
+    bg.addColorStop(0, css(day ? mix(INKS.card, INKS.cobalt, 0.22) : mix(INKS.ochre, INKS.sunflower, 0.35)));
+    bg.addColorStop(1, css(day ? mix(INKS.ochre, INKS.card, 0.45) : mix(INKS.ochre, INKS.ink, 0.35)));
+    ctx.fillStyle = bg;
+    ctx.fillRect(m, m, ph, ph);
+    if (day) {
+      ctx.fillStyle = css(mix(INKS.green, INKS.ink, 0.3));
+      for (const u of [0.66, 0.94]) ctx.fillRect(m + ph * u, m, ph * 0.035, ph * 0.84);
+      ctx.fillRect(m + ph * 0.66, m + ph * 0.36, ph * 0.34, ph * 0.03);
+    } else {
+      ctx.fillStyle = css(mix(INKS.card, INKS.sunflower, 0.5));
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.arc(m + ph * 0.82, m + ph * 0.16, ph * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = css(mix(INKS.paper, INKS.ink, 0.4));
+    ctx.fillRect(m, m + ph * 0.84, ph, ph * 0.16);
+    // her shoulders in the moss-green cardigan, a white collar
+    const cx = m + ph * 0.46;
+    ctx.fillStyle = css(mix(mix(INKS.green, INKS.sunflower, 0.16), INKS.ink, 0.15));
+    ctx.beginPath();
+    ctx.ellipse(cx, m + ph * 1.05, ph * 0.44, ph * 0.3, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = css(INKS.card);
+    ctx.beginPath();
+    ctx.moveTo(cx - ph * 0.08, m + ph * 0.72);
+    ctx.lineTo(cx, m + ph * 0.8);
+    ctx.lineTo(cx + ph * 0.08, m + ph * 0.72);
+    ctx.fill();
+    // her face, turned a little to the left, laughing
+    const fy = m + ph * 0.48;
+    const k = 1.35;
+    ctx.fillStyle = css(mix(INKS.card, INKS.vermilion, 0.18));
+    ctx.beginPath();
+    ctx.ellipse(cx, fy, ph * 0.15 * k, ph * 0.18 * k, -0.12, 0, Math.PI * 2);
+    ctx.fill();
+    // the short white hair, cut straight
+    ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.5));
+    ctx.beginPath();
+    ctx.ellipse(cx, fy - ph * 0.06 * k, ph * 0.17 * k, ph * 0.15 * k, -0.12, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.fill();
+    ctx.fillRect(cx - ph * 0.17 * k, fy - ph * 0.08 * k, ph * 0.05 * k, ph * 0.12 * k);
+    ctx.fillRect(cx + ph * 0.12 * k, fy - ph * 0.08 * k, ph * 0.05 * k, ph * 0.12 * k);
+    // eyes shut with laughing, laugh lines, the open mouth
+    ctx.strokeStyle = css(mix(INKS.ink, INKS.ochre, 0.2));
+    ctx.lineWidth = Math.max(1, ph * 0.018);
+    ctx.lineCap = 'round';
+    for (const ex of [-0.065, 0.045]) {
+      ctx.beginPath();
+      ctx.arc(cx + ph * ex * k, fy - ph * 0.01 * k, ph * 0.03 * k, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    }
+    ctx.fillStyle = css(mix(INKS.vermilion, INKS.ink, 0.4));
+    ctx.beginPath();
+    ctx.ellipse(cx - ph * 0.01 * k, fy + ph * 0.08 * k, ph * 0.05 * k, ph * 0.03 * k, -0.1, 0, Math.PI);
+    ctx.fill();
+    ctx.restore();
+    // the photo's paper a little faded at the edges
+    ctx.strokeStyle = css(mix(INKS.card, INKS.ochre, 0.15));
+    ctx.lineWidth = Math.max(1, w * 0.01);
+    ctx.strokeRect(m, m, ph, ph);
+    if (day) {
+      // the caption on the foot, in blue ballpoint, a little uphill
+      ctx.fillStyle = css(mix(INKS.cobalt, INKS.ink, 0.35));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const foot = h - (m + ph);
+      let s = Math.round(foot * 0.5);
+      ctx.font = SERIF(s, 500);
+      while (s > 6 && ctx.measureText(caption).width > w * 0.84) ctx.font = SERIF(--s, 500);
+      ctx.save();
+      ctx.translate(w / 2, m + ph + foot * 0.52);
+      ctx.rotate(-0.04);
+      ctx.fillText(caption, 0, 0);
+      ctx.restore();
+    }
+  };
+}
+
+/**
+ * The burnt Polaroid: Odile's kitchen at night, a pan on the ring and black smoke under the ceiling
+ * in an orange light; through the window, from above and behind, the café's red neon, its letters
+ * reversed; the frame browned and curled, the caption on its foot in a shaky hand.
+ */
+function burntArt(caption: string) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(mix(INKS.card, INKS.ochre, 0.35), INKS.ink, 0.1));
+    ctx.fillRect(0, 0, w, h);
+    // the browned edge, darker at the corners where it curled
+    const edge = ctx.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.75);
+    edge.addColorStop(0, 'rgba(0,0,0,0)');
+    edge.addColorStop(1, css(mix(INKS.ochre, INKS.ink, 0.3)));
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, w, h);
+    const m = w * 0.07;
+    const ph = w - 2 * m;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m, m, ph, ph);
+    ctx.clip();
+    // the kitchen in the dark, lit orange from the ring
+    const bg = ctx.createRadialGradient(m + ph * 0.38, m + ph * 0.72, ph * 0.05, m + ph * 0.38, m + ph * 0.72, ph * 0.8);
+    bg.addColorStop(0, css(mix(INKS.sunflower, INKS.vermilion, 0.35)));
+    bg.addColorStop(0.45, css(mix(INKS.vermilion, INKS.ink, 0.45)));
+    bg.addColorStop(1, css(mix(INKS.ink, INKS.cobalt, 0.15)));
+    ctx.fillStyle = bg;
+    ctx.fillRect(m, m, ph, ph);
+    // the black smoke under the ceiling
+    ctx.fillStyle = css(mix(INKS.ink, INKS.paper, 0.08));
+    for (const [u, v, r] of [[0.15, 0.08, 0.2], [0.42, 0.05, 0.24], [0.7, 0.1, 0.2], [0.3, 0.2, 0.14], [0.55, 0.22, 0.12]]) {
+      ctx.beginPath();
+      ctx.ellipse(m + ph * u, m + ph * v, ph * r, ph * r * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // the cooker's edge, the ring's flame and the pan on it
+    ctx.fillStyle = css(mix(INKS.ink, INKS.paper, 0.3));
+    ctx.fillRect(m, m + ph * 0.8, ph * 0.7, ph * 0.2);
+    ctx.fillStyle = css(mix(INKS.sunflower, INKS.card, 0.3));
+    ctx.beginPath();
+    ctx.ellipse(m + ph * 0.38, m + ph * 0.79, ph * 0.12, ph * 0.03, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = css(INKS.ink);
+    ctx.fillRect(m + ph * 0.24, m + ph * 0.7, ph * 0.28, ph * 0.07);
+    ctx.fillRect(m + ph * 0.52, m + ph * 0.72, ph * 0.16, ph * 0.025);
+    ctx.fillStyle = css(mix(INKS.vermilion, INKS.sunflower, 0.4));
+    for (const u of [0.3, 0.38, 0.46]) {
+      ctx.beginPath();
+      ctx.moveTo(m + ph * (u - 0.03), m + ph * 0.7);
+      ctx.lineTo(m + ph * u, m + ph * 0.56);
+      ctx.lineTo(m + ph * (u + 0.03), m + ph * 0.7);
+      ctx.fill();
+    }
+    // the window, and down through it the neon's blade, its letters reversed (seen from behind)
+    const wx = m + ph * 0.66;
+    const wy = m + ph * 0.3;
+    const ww = ph * 0.3;
+    const wh = ph * 0.42;
+    ctx.fillStyle = css(mix(INKS.ink, INKS.cobalt, 0.35));
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.fillStyle = css(mix(INKS.vermilion, INKS.ink, 0.1));
+    ctx.save();
+    ctx.translate(wx + ww / 2, wy + wh * 0.62);
+    ctx.scale(-1, 1);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.max(4, Math.round(ww * 0.2))}px Georgia, serif`;
+    ctx.shadowColor = css(INKS.vermilion);
+    ctx.shadowBlur = ww * 0.12;
+    ctx.fillText('MISTRAL', 0, 0, ww * 0.94);
+    ctx.restore();
+    ctx.strokeStyle = css(mix(INKS.ink, INKS.ochre, 0.2));
+    ctx.lineWidth = Math.max(1, ph * 0.02);
+    ctx.strokeRect(wx, wy, ww, wh);
+    ctx.beginPath();
+    ctx.moveTo(wx + ww / 2, wy);
+    ctx.lineTo(wx + ww / 2, wy + wh);
+    ctx.stroke();
+    ctx.restore();
+    // the caption, shaky, on the foot
+    ctx.fillStyle = css(mix(INKS.ink, INKS.cobalt, 0.25));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const foot = h - (m + ph);
+    let size = Math.round(foot * 0.42);
+    ctx.font = SERIF(size, 500);
+    while (size > 5 && ctx.measureText(caption).width > w * 0.9) ctx.font = SERIF(--size, 500);
+    ctx.save();
+    ctx.translate(w / 2, m + ph + foot * 0.5);
+    ctx.rotate(0.03);
+    ctx.fillText(caption, 0, 0);
+    ctx.restore();
+  };
+}
+
+/**
+ * A reply on a correspondence card: thick white stock with a thin grey rule round it, the words in
+ * a neat upright hand in blue-black ink, the signature lower right with a short stroke under it.
+ */
+function omeletteArt() {
+  // Lila's oil of the omelette, smoke and all: thick quick strokes, the colours of her classroom,
+  // a black pan from a little above with the yellow omelette gone brown and black in the middle,
+  // and the smoke rising out of it in one big curl to the top of the canvas. No signature.
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    let seed = 7;
+    const r = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const dab = (u: number, v: number, len: number, ang: number, width: number, color: number) => {
+      ctx.strokeStyle = css(color);
+      ctx.lineWidth = Math.max(1, h * width);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w * u - Math.cos(ang) * w * len * 0.5, h * v - Math.sin(ang) * w * len * 0.5);
+      ctx.lineTo(w * u + Math.cos(ang) * w * len * 0.5, h * v + Math.sin(ang) * w * len * 0.5);
+      ctx.stroke();
+    };
+    // the kitchen behind: a warm wall, the tiles above the cooker in blue, the cooker's top below
+    ctx.fillStyle = css(mix(INKS.sunflower, INKS.ochre, 0.45));
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) {
+      const v = r() * 0.62;
+      dab(r(), v, 0.06 + r() * 0.08, (r() - 0.5) * 0.5, 0.035, mix(mix(INKS.sunflower, INKS.ochre, 0.3 + r() * 0.4), INKS.vermilion, r() * 0.2));
+    }
+    for (let c = 0; c < 9; c++) for (let q = 0; q < 3; q++) {
+      const u = 0.03 + c * 0.115 + (r() - 0.5) * 0.01;
+      const v = 0.38 + q * 0.085;
+      ctx.fillStyle = css(mix(mix(INKS.cobalt, INKS.paper, 0.35 + r() * 0.2), INKS.green, r() * 0.15));
+      ctx.fillRect(w * u, h * v, w * 0.1, h * 0.072);
+    }
+    for (let i = 0; i < 40; i++) dab(r(), 0.38 + r() * 0.25, 0.05 + r() * 0.06, (r() - 0.5) * 0.3, 0.025, mix(mix(INKS.cobalt, INKS.paper, 0.3 + r() * 0.3), INKS.sunflower, r() * 0.25));
+    ctx.fillStyle = css(mix(INKS.ink, INKS.cobalt, 0.35));
+    ctx.fillRect(0, h * 0.64, w, h * 0.36);
+    for (let i = 0; i < 70; i++) dab(r(), 0.66 + r() * 0.32, 0.08 + r() * 0.1, (r() - 0.5) * 0.2, 0.03, mix(mix(INKS.ink, INKS.cobalt, 0.2 + r() * 0.3), INKS.paper, r() * 0.12));
+    // the ring's flame peeping under the pan
+    for (let i = 0; i < 9; i++) dab(0.3 + i * 0.045, 0.86, 0.02, -Math.PI / 2 + (r() - 0.5) * 0.4, 0.035, mix(INKS.cobalt, INKS.paper, 0.4));
+    for (let i = 0; i < 7; i++) dab(0.33 + i * 0.05, 0.84, 0.025, -Math.PI / 2 + (r() - 0.5) * 0.4, 0.03, mix(INKS.vermilion, INKS.sunflower, 0.5));
+    // the pan, from a little above, and its handle out to the right
+    const cx = w * 0.46;
+    const cy = h * 0.76;
+    const rx = w * 0.27;
+    const ry = h * 0.12;
+    ctx.strokeStyle = css(INKS.ink);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = h * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(cx + rx * 0.9, cy - ry * 0.1);
+    ctx.lineTo(w * 0.97, cy - h * 0.1);
+    ctx.stroke();
+    ctx.fillStyle = css(INKS.ink);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + h * 0.02, rx * 1.02, ry * 1.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = css(mix(INKS.ink, INKS.paper, 0.18));
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * 0.9, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // the omelette: yellow at its edge, browned, black in the middle where it caught
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * 0.8, ry * 0.82, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = css(mix(INKS.sunflower, INKS.card, 0.15));
+    ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+    for (let i = 0; i < 70; i++) {
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r());
+      const u = (cx + Math.cos(a) * rx * 0.75 * d) / w;
+      const v = (cy + Math.sin(a) * ry * 0.75 * d) / h;
+      const tone = d < 0.45 ? mix(INKS.ink, INKS.ochre, 0.15 * r()) : d < 0.75 ? mix(INKS.ochre, INKS.ink, 0.25 + r() * 0.3) : mix(INKS.sunflower, INKS.ochre, r() * 0.5);
+      dab(u, v, 0.03 + r() * 0.04, (r() - 0.5) * 0.8, 0.035, tone);
+    }
+    ctx.restore();
+    // the smoke: one big grey cloud climbing out of the pan and filling the top of the canvas,
+    // darker low down where it leaves the pan, paler as it spreads
+    for (let k = 0; k <= 60; k++) {
+      const s = k / 60;
+      const u = 0.46 + Math.sin(s * 4.6) * (0.05 + s * 0.14) + s * 0.04;
+      const v = 0.68 - s * 0.66;
+      const rad = 0.05 + s * 0.2;
+      for (let j = 0; j < 4; j++) {
+        ctx.fillStyle = css(mix(mix(INKS.ink, INKS.paper, 0.22 + s * 0.5 + r() * 0.08), INKS.cobalt, 0.06));
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        ctx.ellipse(w * (u + (r() - 0.5) * rad * 0.9), h * (v + (r() - 0.5) * rad * 0.6), w * rad * (0.35 + r() * 0.3), h * rad * (0.55 + r() * 0.35), r() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    // the brush going up through it: long soft strokes along the curl, a shade off the grey
+    for (let i = 0; i < 40; i++) {
+      const s = r();
+      const u = 0.46 + Math.sin(s * 4.6) * (0.05 + s * 0.14) + s * 0.04 + (r() - 0.5) * (0.04 + s * 0.25);
+      const v = 0.66 - s * 0.62;
+      const ang = -Math.PI / 2 + Math.cos(s * 4.6) * 0.9 + (r() - 0.5) * 0.4;
+      dab(u, v, 0.05 + s * 0.06, ang, 0.022, mix(mix(INKS.ink, INKS.paper, 0.3 + s * 0.45 + (r() - 0.5) * 0.12), INKS.cobalt, 0.06));
+    }
+    // the canvas's edge: the paint stops short of it, the linen showing
+    ctx.strokeStyle = css(mix(INKS.card, INKS.ochre, 0.18));
+    ctx.lineWidth = Math.max(1, h * 0.03);
+    ctx.strokeRect(0, 0, w, h);
+  };
+}
+
+function cafeCardArt(lines: string[]) {
+  // a small café card folded in half and lying flat, the front half up: the café's name printed
+  // small in red across its top, under it a name written large in a painter's ochre hand with a
+  // stroke under it; the fold along its top edge, a shade darker
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, INKS.ochre, 0.08));
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = css(mix(INKS.card, INKS.ink, 0.18));
+    ctx.fillRect(0, 0, w, h * 0.05);
+    const [name = '', print = ''] = lines;
+    if (print) {
+      ctx.fillStyle = css(mix(INKS.vermilion, INKS.ink, 0.1));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(h * 0.13)}px Georgia, serif`;
+      ctx.fillText(print.toUpperCase(), w / 2, h * 0.19, w * 0.8);
+      ctx.fillRect(w * 0.3, h * 0.28, w * 0.4, Math.max(1, h * 0.015));
+    }
+    const ink = css(mix(mix(INKS.ochre, INKS.vermilion, 0.2), INKS.ink, 0.42));
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    let s = Math.round(h * 0.42);
+    ctx.font = SERIF(s, 600);
+    while (s > 6 && ctx.measureText(name).width > w * 0.82) ctx.font = SERIF(--s, 600);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.72);
+    ctx.rotate(-0.04);
+    ctx.fillText(name, 0, 0);
+    const nw = ctx.measureText(name).width;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1, h * 0.03);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-nw * 0.45, h * 0.09);
+    ctx.quadraticCurveTo(0, h * 0.13, nw * 0.5, h * 0.06);
+    ctx.stroke();
+    ctx.restore();
+  };
+}
+
+function noteCardArt(lines: string[]) {
+  // the learner's Christmas card: cream, a sprig of holly at the top, the words below it in a
+  // quick blue ballpoint hand, each line a touch crooked; no name under them
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.3));
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = css(mix(INKS.vermilion, INKS.paper, 0.35));
+    ctx.lineWidth = Math.max(1, w * 0.02);
+    ctx.strokeRect(w * 0.06, h * 0.04, w * 0.88, h * 0.92);
+    // the holly: two pointed leaves and three red berries
+    const hx = w * 0.5;
+    const hy = h * 0.17;
+    ctx.fillStyle = css(mix(INKS.green, INKS.ink, 0.25));
+    for (const a of [-0.5, Math.PI + 0.5]) {
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      const L = w * 0.26;
+      const W = w * 0.08;
+      ctx.lineTo(L * 0.25, -W);
+      ctx.lineTo(L * 0.4, -W * 0.45);
+      ctx.lineTo(L * 0.6, -W);
+      ctx.lineTo(L * 0.75, -W * 0.45);
+      ctx.lineTo(L, 0);
+      ctx.lineTo(L * 0.75, W * 0.45);
+      ctx.lineTo(L * 0.6, W);
+      ctx.lineTo(L * 0.4, W * 0.45);
+      ctx.lineTo(L * 0.25, W);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = css(mix(INKS.vermilion, INKS.ink, 0.05));
+    for (const [dx, dy] of [[-0.035, 0.02], [0.035, 0.02], [0, -0.03]]) {
+      ctx.beginPath();
+      ctx.arc(hx + w * dx, hy + w * dy, w * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // the words, in blue ballpoint
+    ctx.fillStyle = css(mix(INKS.cobalt, INKS.ink, 0.35));
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    let s = Math.round(h * 0.13);
+    ctx.font = SERIF(s, 600);
+    while (s > 5 && lines.some((l) => ctx.measureText(l).width > w * 0.82)) ctx.font = SERIF(--s, 600);
+    const gap = Math.min(h * 0.16, (h * 0.62) / Math.max(1, lines.length));
+    lines.forEach((l, k) => {
+      ctx.save();
+      ctx.translate(w * 0.1, h * 0.42 + k * gap);
+      ctx.rotate(k % 2 ? -0.025 : 0.02);
+      ctx.fillText(l, 0, 0);
+      ctx.restore();
+    });
+  };
+}
+
+function replyCardArt(lines: string[]) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.35));
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = css(mix(INKS.ink, INKS.paper, 0.6));
+    ctx.lineWidth = Math.max(1, h * 0.012);
+    ctx.strokeRect(w * 0.04, h * 0.06, w * 0.92, h * 0.88);
+    const ink = css(mix(INKS.ink, INKS.cobalt, 0.4));
+    ctx.fillStyle = ink;
+    ctx.textBaseline = 'alphabetic';
+    const body = lines.slice(0, -1);
+    const sign = lines.length > 1 ? lines[lines.length - 1] : '';
+    let s = Math.round(h * 0.34);
+    ctx.font = SERIF(s, 600);
+    while (s > 6 && body.some((l) => ctx.measureText(l).width > w * 0.8)) ctx.font = SERIF(--s, 600);
+    ctx.textAlign = 'left';
+    body.forEach((l, k) => ctx.fillText(l, w * 0.11, h * (0.46 + k * 0.28)));
+    if (sign) {
+      ctx.textAlign = 'right';
+      ctx.font = SERIF(Math.round(s * 0.95), 600);
+      const sx = w * 0.84;
+      const sy = h * 0.82;
+      ctx.fillText(sign, sx, sy);
+      const sw = ctx.measureText(sign).width;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = Math.max(1, h * 0.018);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx - sw - w * 0.02, sy + h * 0.05);
+      ctx.quadraticCurveTo(sx - sw / 2, sy + h * 0.08, sx + w * 0.05, sy + h * 0.02);
+      ctx.stroke();
+    }
   };
 }
 

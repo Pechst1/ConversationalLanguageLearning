@@ -107,6 +107,7 @@ from app.services.item_bank import (
     judgement_item,
     label_table,
     meaning_cue_text,
+    speaker_of,
     units_for_external_id,
 )
 from app.services.item_bank import fingerprint as bank_fingerprint
@@ -218,6 +219,11 @@ def _test_out_local_grade(
     QA-CLOSE: a detector hit is not enough — the sentence must also be acceptable
     in the rule (``forge_grading.free_use_acceptable``): «Je n'ai pas une maison»
     uses the negation and still fails the negation test-out.
+
+    #562: an answer the key accepts (``local_status`` right: an accepted answer, up to
+    a spelling accent or another accepted spelling) is right here too, as on every
+    other judge. The detector reads the rule's forms as written, so it missed «Vous
+    etes au Mistral ?»: the key had read it right and the rule check said «Noch nicht».
     """
 
     if not str(text or "").strip():
@@ -226,6 +232,8 @@ def _test_out_local_grade(
     similarity = local_check.get("model_similarity")
     if acceptable is not None and not acceptable.get("acceptable", True):
         verdict, score = "incorrect", 1.0
+    elif local_check.get("local_status") == LOCAL_RIGHT:
+        verdict, score = "correct", 4.0
     elif detector == "hit" or (detector == "unknown" and isinstance(similarity, (int, float)) and similarity >= 0.8):
         verdict, score = "correct", 4.0
     elif detector == "miss":
@@ -1924,6 +1932,8 @@ def item_bank_exercise_set(
                 rule_examples=rule_examples,
                 pool_outputs=pool_outputs if with_pool else None,
                 story=story,
+                # #1029: the learner is the «je» / «tu» of the set, as they gave their gender.
+                speaker=speaker_of(user),
             )
             problems = AtelierExerciseGenerator._payload_validation_errors(built.payload, concept=concept) if built else ["no bank set"]
             return built, problems
@@ -8227,7 +8237,7 @@ class AtelierCorrectionService:
                 temperature=0.1,
                 max_tokens=settings.ATELIER_CORRECTION_LLM_MAX_TOKENS,
                 model=settings.ATELIER_CORRECTION_LLM_MODEL,
-                request_timeout=settings.ATELIER_CORRECTION_LLM_TIMEOUT_SECONDS,
+                request_timeout=self._correction_request_timeout(),
                 disable_retries=True,
                 reasoning_effort=settings.ATELIER_CORRECTION_LLM_REASONING_EFFORT,
             )
@@ -8252,6 +8262,12 @@ class AtelierCorrectionService:
             # answered badly» ask the learner for different patience.
             self._llm_failure_reason = "timeout" if "timeout" in str(exc).lower() else "model_error"
             return None
+
+    def _correction_request_timeout(self) -> float:
+        """How long one check may wait for the provider. A caller that must answer
+        inside its own deadline (the Journal, #1062) narrows it; it never widens it."""
+
+        return settings.ATELIER_CORRECTION_LLM_TIMEOUT_SECONDS
 
     # WP-16 additive
     def _record_correction_cost(self, result: Any) -> None:

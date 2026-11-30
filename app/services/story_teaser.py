@@ -126,14 +126,46 @@ def lead_problem(lead: Any, *, spoken: Iterable[str] = ()) -> str | None:
     return None
 
 
-def hook_problem(text: Any, *, open_fr: Any = None, spoken: Iterable[str] = ()) -> str | None:
-    """Why a finished hook cannot be filed, as a code, or ``None`` (#822).
+#: #1136: a label where a hook needs a thing: a numbered rule or item («règle n°1»,
+#: «numéro 3»), an authoring title nobody talks about.
+_LABEL_TOPIC = re.compile(r"\bn\s*[°º]\s*\d+|\bnum[ée]ro\s+\d+|\br[èe]gle\s+\d+", re.IGNORECASE)
+#: #1136: who a «Demain, … te parle / te demande / est là» hook puts on tomorrow's page.
+_HOOK_SPEAKER = re.compile(r"^Demain,\s+(?P<who>[^,:«»]+?)\s+(?:te\s+parle|te\s+demande|est\s+là)\b")
 
+
+def hook_speakers(text: Any) -> list[str]:
+    """#1136: the cast ids a «Demain, Gus te parle …» hook names as its speaker, in the
+    registry's words (``cast_registry.name_tokens``); ``[]`` for a description («une
+    journaliste québécoise») or a hook of another shape."""
+
+    found = _HOOK_SPEAKER.match(" ".join(str(text or "").split()))
+    if not found:
+        return []
+    from app.services import cast_registry
+
+    words = set(re.findall(r"[a-z0-9]+", _folded(found.group("who"))))
+    return [cast_id for cast_id, tokens in cast_registry.name_tokens().items() if words & set(tokens)]
+
+
+def hook_problem(
+    text: Any, *, open_fr: Any = None, spoken: Iterable[str] = (), cast: Iterable[str] | None = None
+) -> str | None:
+    """Why a finished hook cannot be filed, as a code, or ``None`` (#822, #1136).
+
+    ``hook_label_topic``: the hook's topic is a label, not a thing («Demain, Gus te parle
+    de règle n°1.», walk of 29 Nov). ``hook_speaker_off_cast``: it names a speaker who is
+    not in ``cast``, the cast ids of the scene it announces (``None``: not checked).
     What stays open (``open_fr``, else the hook's last sentence) is checked where it is
     written (:func:`question_problem`, :func:`open_line`); this checks what comes before it
     (:func:`lead_problem`). A question alone always holds."""
 
     line = " ".join(str(text or "").split())
+    if _LABEL_TOPIC.search(_TEASER_QUOTE.sub(" ", line)):
+        return "hook_label_topic"
+    if cast is not None:
+        allowed = {str(cast_id) for cast_id in cast}
+        if any(cast_id not in allowed for cast_id in hook_speakers(line)):
+            return "hook_speaker_off_cast"
     question = " ".join(str(open_fr or "").split())
     if not question or not line.endswith(question):
         question = _SENTENCE_END.split(line)[-1] if line else ""
@@ -840,6 +872,28 @@ def _with_de(title: str) -> str:
     return f"de {lowered}"
 
 
+#: #1136: «te parle de …» takes a thing: a title that opens on an article and holds no
+#: verb («Le billet», «Les verres», «L'obstacle»). A season's premise titles are chapter
+#: labels as often as things («Règle n°1», «La caisse est partie», «Chez le notaire»,
+#: «Tout va bien», «Vous», «Plusieurs semaines»), and «Demain, Lila te parle de la caisse
+#: est partie.» is no sentence.
+_TOPIC_ARTICLE = re.compile(r"^(?:l['’]|(?:le|la|les|une?|des|du)\s)", re.IGNORECASE)
+_TOPIC_VERB = re.compile(r"\b(?:est|sont|était|va|vont|a|ont|ne|n['’]|pars?|part|partent)\b", re.IGNORECASE)
+
+
+def topic_problem(title: Any) -> str | None:
+    """#1136: why a beat's title cannot be what someone «te parle de», or None.
+    ``hook_label_topic``: a label («Règle n°1»); ``hook_not_a_thing``: no article in
+    front, or a verb in it (a clause, a place, a pronoun, a span of time)."""
+
+    text = " ".join(str(title or "").split()).rstrip(" .")
+    if _LABEL_TOPIC.search(text):
+        return "hook_label_topic"
+    if not _TOPIC_ARTICLE.match(text) or _TOPIC_VERB.search(text):
+        return "hook_not_a_thing"
+    return None
+
+
 def readable_hook(line: Any) -> bool:
     """A hook the learner can read on its own: at least four words, not a bare question
     that only makes sense inside its scene («La même chose ?»)."""
@@ -857,9 +911,12 @@ def compose_beat_hook(
     who_native: dict[str, str] | None = None,
     subject_rest: str = "",
     pronoun: str = "",
+    cast: Iterable[str] | None = None,
 ) -> dict | None:
     """``{text_fr, text_native?}`` for tomorrow's beat, or None when no readable line can
-    be built. Deterministic, no model call.
+    be built. Deterministic, no model call. ``cast``: the cast ids of the beat's scene;
+    a line whose speaker is not one of them is not built (#1136, :func:`hook_problem`),
+    nor one whose title is a label (:func:`topic_problem`).
 
     - the title is somebody doing something («Romy enquête»): ``subject_rest`` is what
       follows the name, and ``who_fr`` says who (a description when the learner has not
@@ -876,7 +933,7 @@ def compose_beat_hook(
     title = " ".join(str(title_fr or "").split()).strip()
     who = " ".join(str(who_fr or "").split())
     native = {lang: " ".join(str(text or "").split()) for lang, text in (who_native or {}).items() if text}
-    if not title or not who:
+    if not title or not who or _LABEL_TOPIC.search(title):
         return None
     text_native: dict[str, str] = {}
     if subject_rest:
@@ -894,12 +951,14 @@ def compose_beat_hook(
             text = f"Demain, {who} est là : {bare[:1].lower()}{bare[1:]}."
             templates = (("de", "Morgen ist {who} da: „{title}“."), ("en", "Tomorrow {who} is there: “{title}”."))
         else:
+            if topic_problem(bare):
+                return None
             text = f"Demain, {who} te parle {_with_de(bare)}."
             templates = (
                 ("de", "Morgen spricht {who} mit dir über „{title}“."),
                 ("en", "Tomorrow {who} talks to you about “{title}”."),
             )
         text_native = {lang: template.format(who=native[lang], title=bare) for lang, template in templates if lang in native}
-    if not readable_hook(text):
+    if not readable_hook(text) or hook_problem(text, cast=cast):
         return None
     return {"text_fr": text, **({"text_native": text_native} if text_native else {})}

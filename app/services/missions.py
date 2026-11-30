@@ -29,12 +29,13 @@ from app.services import (
     learner_facts,
     scene_ledger,
     scene_record,
+    slip_concept,
     verdict_cutover,
     verdict_ledger,
     verdicts,
 )
 from app.services import story_correspondence as courrier
-from app.services.address import address_instruction, known_register
+from app.services.address import address_instruction, known_register, relation_register
 from app.services.answer_acceptance import is_preference_swap
 from app.services.atelier_assets import AtelierAssetService
 from app.services.atelier_rewards import AtelierRewardService
@@ -139,10 +140,12 @@ LETTER_STRETCH = 1
 COMPLETED_REQUEST_DAYS = 7
 #: A canned letter's exact text is not reprinted within this many days.
 CANNED_REUSE_DAYS = 28
-#: #777: and a situation (a letter's request: the shop, the size problem) is not served
-#: again within this many days, whoever writes it. The model is handed the situation's
-#: title, contact and opening, so its letter on a played situation is that letter again.
-SITUATION_REUSE_DAYS = CANNED_REUSE_DAYS
+#: #777 / #994: a situation (a letter's request: the shop, the size problem) the learner
+#: has had is not served again, whoever writes it, while one they have not had is in
+#: reach; then the one served longest ago. The model is handed the situation's title,
+#: contact and opening, so its letter on a played situation is that letter again. A
+#: 28-day window used to end this: on day 35 «Trois jours sans internet» counted as
+#: never played and came back under its own title (#994).
 #: #777: words of general use fit any letter; a topical word (food, clothes, a place)
 #: fits only a situation of its own topic.
 GENERAL_WORD_CATEGORIES = frozenset(
@@ -292,8 +295,8 @@ def word_fits_situation(word_categories: set[str], situation: set[str]) -> bool:
 
 
 def least_recently_served(catalogue: list[dict[str, Any]], served: dict[str, datetime]) -> list[dict[str, Any]]:
-    """#777: the catalogue without a situation served in the reuse window; when every one
-    was, those served longest ago, never a recent one."""
+    """#777 / #994: the catalogue without a situation the learner has had; when every one
+    was served, those served longest ago, never a recent one."""
 
     if not served or not catalogue:
         return catalogue
@@ -1714,6 +1717,27 @@ def register_kind(register: str) -> str | None:
     return None
 
 
+#: The shapes only a formal writer sends (#953): a person who says «tu» to the learner
+#: writes a message or leaves a voice note, never a formal e-mail or a form.
+FORMAL_FORMATS = frozenset({"email_formal", "admin_form"})
+
+
+def format_for_writer(mission_format: Any, register: Any) -> str:
+    """``mission_format`` as this writer would send it.
+
+    #953 (child of #147): the letter's shape used to be drawn from the Courrier domain's
+    channel and the format die, apart from who writes, so Marin's two-line note in tu over
+    a shop's e-mail domain opened «Deine E-Mail · Ein Betreff, eine Anrede…». Every place
+    that settles a letter's shape passes it through here with the writer's register: a
+    formal shape from a writer in tu becomes a chat message; a writer in vous keeps it.
+    """
+
+    shape = str(mission_format or "chat_message")
+    if shape in FORMAL_FORMATS and register_kind(str(register or "")) == "informal":
+        return "chat_message"
+    return shape
+
+
 def _compact_text(value: Any, *, max_length: int = 800) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:max_length]
 
@@ -2068,6 +2092,15 @@ class MissionGenerator:
             mission_type=mission_type,
             source_snapshot=source_snapshot,
         )
+        # #953: the shape is the writer's. A cast member's note laid over an e-mail domain,
+        # or a format the model returned, is held to the register the letter is written in.
+        variety = {
+            **variety,
+            "mission_format": format_for_writer(
+                variety.get("mission_format") or self._mission_format_for_channel(variety.get("channel")),
+                messenger.get("target_register") or variety.get("register"),
+            ),
+        }
         prompt_payload = {
             "version": "real-world-mission-v3",
             "mission_type": mission_type,
@@ -2075,7 +2108,7 @@ class MissionGenerator:
             "stakes_level": stakes_level,
             "experience": "reality_messenger",
             "custom_context": custom_context,
-            "mission_format": variety.get("mission_format") or self._mission_format_for_channel(variety.get("channel")),
+            "mission_format": variety["mission_format"],
             "variety": {
                 "domain": variety.get("domain"),
                 "domain_label": variety.get("label"),
@@ -2646,9 +2679,9 @@ class MissionGenerator:
                 lambda item: rotation.get("model_available", True) or canned_letter_credible(item, rotation),
             ):
                 catalogue = [item for item in catalogue if keep(item)] or catalogue
-            # #777: a situation the learner played this month is not served again, by
-            # the model or the canned text, until every other one has been.
-            catalogue = least_recently_served(catalogue, rotation.get("served_recent") or {})
+            # #777 / #994: a situation the learner has had is not served again, by the
+            # model or the canned text, until every other one has been.
+            catalogue = least_recently_served(catalogue, rotation.get("served") or {})
         pool: list[dict[str, Any]] = []
         if forced_domain:
             pool = [item for item in REAL_WORLD_MISSION_DOMAINS if str(item.get("domain")) == str(forced_domain)]
@@ -2703,6 +2736,7 @@ class MissionGenerator:
             channel=variety.get("channel"),
             recent_formats=recent_formats,
             seed=seed,
+            register=variety.get("register"),
         )
         return variety
 
@@ -2712,16 +2746,23 @@ class MissionGenerator:
         channel: Any,
         recent_formats: set[str],
         seed: tuple[Any, ...] = (),
+        register: Any = None,
     ) -> str:
         """The shape of the letter: usually the channel's own, sometimes not.
 
         A support chat is normally a chat message, but an operator who leaves a
         voicemail is a real thing that happens, and the third identical chat bubble
         in a row is what makes the Courrier feel like a form rather than a life.
+        Only shapes the writer would send are dealt (#953): no formal e-mail from a
+        writer in tu.
         """
 
-        natural = MissionGenerator._mission_format_for_channel(channel)
-        alternatives = [item for item in MISSION_FORMAT_ALTERNATIVES if item != natural]
+        natural = format_for_writer(MissionGenerator._mission_format_for_channel(channel), register)
+        alternatives = [
+            item
+            for item in MISSION_FORMAT_ALTERNATIVES
+            if item != natural and format_for_writer(item, register) == item
+        ]
         weighted = [(natural, 4.0 if natural not in recent_formats else 1.4)]
         weighted.extend(
             (item, (0.5 if item not in recent_formats else 0.15)) for item in alternatives
@@ -4240,9 +4281,16 @@ class MissionCorrectionService:
         mode: str,
         source_id: str,
         include_vocabulary: bool = True,
+        submission_text: str | None = None,
     ) -> list[dict[str, Any]]:
+        """Save a letter's errata. #1098: ``submission_text`` is the letter; each slip is
+        saved with the sentence of it that it sat in (``context_fr``, by
+        ``ErrorMemoryService.record_erratum``), so a repair later prints «Je passe demain
+        a 10 heure.», never the bare «a 10»."""
+
         memory = ErrorMemoryService(self.db)
         persisted: list[dict[str, Any]] = []
+        saved_changes: set[str] = set()
         for index, erratum in enumerate(correction.get("errata") or []):
             if self._is_vocabulary_erratum(erratum):
                 continue
@@ -4252,10 +4300,17 @@ class MissionCorrectionService:
             # under a card that showed no repair at all.
             if str(erratum.get("task_error_type") or "") == "task_compliance":
                 continue
+            # #1027: «j ai → j'ai» written twice in one letter is one slip, saved once;
+            # it recurs when another letter makes it again.
+            change = slip_concept.change_identity(erratum.get("learner_text"), erratum.get("corrected_target"))
+            if change in saved_changes:
+                continue
+            saved_changes.add(change)
             update = memory.record_erratum(
                 user=user,
                 erratum=erratum,
                 source_type="mission",
+                submission_text=submission_text,
                 concept_id=erratum.get("concept_id"),
                 source_payload={
                     "mission_id": str(mission.id),
@@ -4622,8 +4677,16 @@ class MissionCorrectionService:
             concept_id = concept.id if concept else None
         if not concept_id and external_id and str(external_id).startswith("FR_ORTHO_"):
             concept_id = None
-        elif not concept_id and (mission.selected_concept_ids or []):
-            concept_id = int((mission.selected_concept_ids or [0])[0] or 0) or None
+        elif not concept_id:
+            # #697/#973: the letter's rule is lent, not imposed. «cafe → café» is no
+            # rule's slip, «sa amie → son amie» the possessives': the change decides.
+            lent = int((mission.selected_concept_ids or [0])[0] or 0) or None
+            concept_id = ErrorMemoryService(self.db).concept_for_slip(
+                erratum.get("learner_text"),
+                erratum.get("corrected_target"),
+                lent_concept_id=lent,
+                context=submission_text,
+            )
         return self._normalized(erratum, concept_id)
 
     @staticmethod
@@ -6016,8 +6079,8 @@ class MissionScheduler:
         ``band`` (see :meth:`MissionGenerator._letter_band`), ``completed_recent``
         (requests answered in the last ``COMPLETED_REQUEST_DAYS``),
         ``canned_recent`` (canned letters printed in the last
-        ``CANNED_REUSE_DAYS``), ``served_recent`` (each request served in the last
-        ``SITUATION_REUSE_DAYS`` by any writer, and when: #777), ``season_active``
+        ``CANNED_REUSE_DAYS``), ``served`` (each request served in the learner's
+        recent letters by any writer, and when it last was: #777, #994), ``season_active``
         and ``model_available``. Dates
         are the app's own clock (``completed_at`` and the stamped ``served_at``),
         never the database's ``created_at`` default.
@@ -6034,7 +6097,7 @@ class MissionScheduler:
         completed_recent: set[str] = set()
         canned_recent: set[str] = set()
         canned_ever: set[str] = set()
-        served_recent: dict[str, datetime] = {}
+        served_at: dict[str, datetime] = {}
         for row in rows:
             prompt = row.prompt_payload or {}
             fit = prompt.get(LETTER_FIT_KEY) if isinstance(prompt.get(LETTER_FIT_KEY), dict) else {}
@@ -6049,9 +6112,11 @@ class MissionScheduler:
             if row.status == "completed" and done and now - done < timedelta(days=COMPLETED_REQUEST_DAYS):
                 completed_recent.add(str(key))
             served = _parse_moment(fit.get("served_at")) if fit else None
-            if served and now - served < timedelta(days=SITUATION_REUSE_DAYS):
-                # #777: whoever wrote it, the latest time this situation was served.
-                served_recent[str(key)] = max(served, served_recent.get(str(key), served))
+            if served:
+                # #777 / #994: whoever wrote it, and however long ago, the latest time
+                # this situation was served. No window: an old letter is still a letter
+                # the learner has had, and its title is still in «Your previous letters».
+                served_at[str(key)] = max(served, served_at.get(str(key), served))
             if fit.get("source") == "canned":
                 canned_ever.add(str(key))
                 if served and now - served < timedelta(days=CANNED_REUSE_DAYS):
@@ -6061,7 +6126,7 @@ class MissionScheduler:
             "completed_recent": completed_recent,
             "canned_recent": canned_recent,
             "canned_ever": canned_ever,
-            "served_recent": served_recent,
+            "served": served_at,
             "season_active": self._season_active(user),
             # Read from the switch, not by building a client: asking is not free.
             "model_available": bool(settings.ATELIER_LLM_ENABLED),
@@ -6878,6 +6943,27 @@ def cast_correspondent(mission: Any) -> str | None:
     return cast_registry.resolve_id(raw) or (cast_registry.people_named(name) or [None])[0]
 
 
+#: #1043: the relations (``cast_registry`` kinds) of a person of the story who is not a
+#: trade: a friend, family, a neighbour, a fellow regular. Margaux (``host``, the café),
+#: the landlord and a lawyer keep the words of their trade.
+PERSONAL_RELATIONS = frozenset({"friend", "family", "neighbour", "regular"})
+
+
+def personal_correspondent(mission: Any) -> bool:
+    """#1043 (root cause #147): is the letter's writer the learner's friend or a person of
+    the story who is not a trade? Then a refund, a delivery or an order is not theirs to
+    bring in (Lila, whose card letter came back with «un remboursement»). A shop, a parcel
+    service or a clerk (``contact_role`` «vendeuse», «service client») is not."""
+
+    payload = getattr(mission, "prompt_payload", None) or {}
+    messenger = payload.get("messenger") or {}
+    if relation_register(messenger.get("contact_role")) == "tu":
+        return True
+    cast_id = cast_correspondent(mission)
+    found = cast_registry.person(cast_id, None) if cast_id else None
+    return bool(found and found.relation and found.relation.kind in PERSONAL_RELATIONS)
+
+
 def live_register(db: Session | None, user: Any, mission: Any) -> str | None:
     """How the letter's correspondent addresses the learner *today*, when they are in the
     cast: «tu» or «vous» from the one resolver the scene reads (#147 / #350).
@@ -6908,11 +6994,12 @@ def correspondent_register(mission: Any, *, register_now: str | None = None) -> 
 
     The story's register for a cast member today (``register_now``) first; then the
     address form of the correspondent's own letter, which the learner has already read;
-    only then the register the letter was stored with. A letter written from a domain
-    stores a description, not a form («natural French; formal only when the scenario
-    requires it»): the reply's actor read that, wrote «Avez-vous une idée ?» to a
-    colleague whose letter said «Tu as la commande ?», and its guard, holding the reply
-    to no register at all, let it through. ``None`` only when nothing settles it."""
+    then the form the letter was stored with («tu …» / «vous …»); only then who they are
+    to the learner (a friend says «tu», #920). A letter written from a domain stores a
+    description, not a form («natural French; formal only when the scenario requires
+    it»): the reply's actor read that, wrote «Avez-vous une idée ?» to a colleague whose
+    letter said «Tu as la commande ?», and its guard, holding the reply to no register at
+    all, let it through. ``None`` only when nothing settles it."""
 
     payload = getattr(mission, "prompt_payload", None) or {}
     messenger = payload.get("messenger") or {}
@@ -6920,6 +7007,11 @@ def correspondent_register(mission: Any, *, register_now: str | None = None) -> 
         register_now
         or address_register(thread_opening(mission))
         or register_word(messenger.get("target_register") or messenger.get("register") or payload.get("target_register"))
+        # #920 (root cause #147): who they are to the learner, when the letter stored a
+        # description and no form. A friend whose letter named no form («Salut ! On se
+        # retrouve à midi ?») was held to nothing, and asked «Quel endroit préférez-vous ?».
+        # A form stored on purpose («vous / registre poli») keeps its rank (#257).
+        or relation_register(messenger.get("contact_role"))
     )
 
 
@@ -6946,19 +7038,11 @@ def _unassessed_acknowledgement(mission: Any, *, register_now: str | None = None
     return STOCK_ACKNOWLEDGEMENT_TU if tu else STOCK_ACKNOWLEDGEMENT_VOUS
 
 
-def held_reply(mission: Any, db: Session | None = None) -> str:
-    """What the thread shows under a learner message nobody answered (pilot P0, walk 17 Nov).
-
-    The acknowledgement is not the correspondent's turn (#397/#333: stored, it closed the
-    letter as answered), but a thread that only said «not answered yet» read as silent
-    while the reply had merely been vetoed. The learner reads it, in today's register."""
-
-    session = db if db is not None else object_session(mission)
-    return _unassessed_acknowledgement(mission, register_now=live_register(session, None, mission))
-
-
-#: The line nobody wrote. It is what the Courrier says when no character reply could be
-#: produced; it is not a turn of the conversation and is never stored as one (#397/#333).
+#: The line nobody wrote. It is what ``respond`` returns when no character reply could be
+#: produced: the endpoint reads it as «no reply» (#397/#333). It is never stored as a turn
+#: and never sent to the page: printed under the learner's message in the character's
+#: name (pilot P0, 17 Nov) it read as Lila's answer to a real reply (#1025). The page says
+#: «not answered yet» and offers «Ask again» instead.
 STOCK_ACKNOWLEDGEMENT_TU = "Merci pour ton message, je l'ai bien lu. Je te réponds vite."
 STOCK_ACKNOWLEDGEMENT_VOUS = "Merci pour votre message, je l'ai bien lu. Je vous réponds rapidement."
 
@@ -7052,6 +7136,7 @@ def recheck_message(db: Session, *, user: User, row: Any) -> list[dict]:
         mode=row.mode,
         source_id=str(row.id),
         include_vocabulary=False,
+        submission_text=text,
     )
     already = [record for record in (previous.get("persistence") or {}).get("records") or [] if isinstance(record, dict)]
     row.correction_payload = correction_with_persistence(correction, [*persisted, *already])
@@ -7473,7 +7558,8 @@ class MissionConversationService:
     def _logistics_problems(self, reply: str, *, mission: RealWorldMission, user_text: str) -> list[str]:
         """#114 (root cause #145): the reply may not bring in an order, a tracking or
         reference number, or a request for the learner's address that the thread never
-        held. Returned as the rewrite hint, so it rides the same retry as the voice check."""
+        held; from a friend or a person of the story, no refund, delivery or order either
+        (#1043). Returned as the rewrite hint, so it rides the same retry as the voice check."""
 
         from app.services import lane_guards  # late: lane_guards imports the story engine
 
@@ -7495,7 +7581,9 @@ class MissionConversationService:
             user_text,
             *[turn.text for turn in turns],
         ]
-        found = lane_guards.invented_logistics(reply, grounded=grounded, authored=authored)
+        found = lane_guards.invented_logistics(
+            reply, grounded=grounded, authored=authored, personal=personal_correspondent(mission)
+        )
         if found:
             logger.info("Courrier reply invents logistics", problems=found)
             return [lane_guards.invented_logistics_hint(found)]
@@ -8488,7 +8576,6 @@ def serialize_mission(mission: RealWorldMission | None, *, include_children: boo
             for attempt in sorted(mission.attempts or [], key=lambda item: item.created_at)
         ]
         unanswered_ids = {id(turn) for turn in unanswered_user_turns(mission.turns)}
-        held = held_reply(mission) if unanswered_ids else ""
         payload["turns"] = [
             {
                 "id": str(turn.id),
@@ -8504,15 +8591,42 @@ def serialize_mission(mission: RealWorldMission | None, *, include_children: boo
                     else {}
                 ),
                 # #590: every learner message nobody answered says so on the thread itself.
-                **({"reply_state": "pending", "held_reply": held} if id(turn) in unanswered_ids else {}),
+                # #1025: only the state; no line is put in the character's mouth.
+                **({"reply_state": "pending"} if id(turn) in unanswered_ids else {}),
                 **stamp_fields(turn.created_at, zone),
             }
             for turn in sorted(mission.turns or [], key=lambda item: item.turn_index)
         ]
+        payload["used_target_word_ids"] = used_target_word_ids(mission)
         if scene_record.enabled():
             payload["prompt_payload"] = _prompt_payload_for_thread(mission, payload["prompt_payload"])
     payload["prompt_payload"] = _without_a_twist_against_the_letter(payload["prompt_payload"])
     return payload
+
+
+def used_target_word_ids(mission: RealWorldMission) -> list[int]:
+    """#928: the target words the learner's writing on this letter used, as the corrector recorded them.
+
+    Every learner message is checked against the ribbon's words when it is stored
+    (`_apply_vocabulary_feedback`, through `word_match.target_occurs_in`: any accent,
+    any real inflection, never a longer word), and the check leaves a ``produced_correct``
+    event per word used. That record is the one answer; the Courrier's ribbon and its
+    «2/3» read it here instead of testing the raw text against the lemma on the page.
+    """
+
+    corrections = [
+        *[attempt.correction_payload or {} for attempt in mission.attempts or []],
+        *[turn.correction_payload or {} for turn in mission.turns or [] if turn.role == "user"],
+    ]
+    return _dedupe_ints(
+        [
+            event.get("word_id")
+            for correction in corrections
+            if isinstance(correction, dict)
+            for event in correction.get("vocabulary_events") or []
+            if isinstance(event, dict) and event.get("event_type") == "produced_correct"
+        ]
+    )
 
 
 def _without_a_twist_against_the_letter(prompt_payload: dict[str, Any]) -> dict[str, Any]:

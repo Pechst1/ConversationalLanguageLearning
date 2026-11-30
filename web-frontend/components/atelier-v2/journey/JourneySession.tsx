@@ -51,12 +51,12 @@ import { useImmersiveSurface } from '@/lib/immersive-surface';
 import { journeyChromeLanguage } from '@/lib/language-rule';
 import Router from 'next/router';
 import apiService from '@/services/api';
-import { handOnAfterScene } from '@/lib/day-plan';
+import { dayMarkOf, handOnAfterScene } from '@/lib/day-plan';
 import { daySessionCopy } from '@/lib/day-session';
 import type { ConnectionView } from '@/lib/journey-recovery';
 import type { PublicStep } from '@/types/daily-journey';
 
-import { dayMarkState, STEP_SHAPE } from './day-mark';
+import { STEP_SHAPE } from './day-mark';
 import { journeyCopy } from './journey-copy';
 import {
   journeyHeaderCaption,
@@ -74,6 +74,7 @@ import {
 import { StoryEpisodeStep } from './StoryEpisodeStep';
 import { ReadStepView } from './ReadStep';
 import { DeskStepView } from './DeskStep';
+import { isPapierStep, showsPapierAfterEnding } from './desk-step-model';
 import { drillSpeaker, journeySpeaker } from './journey-faces';
 import { useJourneyFeel } from './useJourneyFeel';
 import { continuesConversation } from './respond-thread';
@@ -257,14 +258,18 @@ export function JourneySession({
     emitCameo({ type: 'answer', correct: gradedVerdict, coachId: askerId, attempt: `${announcerId}:${announcedCount.current}` });
   }, [feedback, gradedVerdict, askerId, announcerId]);
   const segments = journey ? segmentsOf(journey.steps, journey.current_step_id, tokenFace) : [];
-  // WP-D1: the mark is the day's plan, in the head's right-hand slot.
-  const dayMark = journey ? dayMarkState(journey, chromeLanguage) : null;
+  // WP-D1: the mark is the day's plan, in the head's right-hand slot. #143: the
+  // plan's, as on Home — the scene's own steps filled its «day done» square at
+  // the scene's ending, with La Forge and the words still ahead.
+  const dayMark = journey ? dayMarkOf(controller.envelope?.session, journey, chromeLanguage) : null;
   const caption = journeyHeaderCaption(
     journey,
     (position, total) => stepOfLabel(chrome, position, total),
     // #540: the block the step belongs to, named as the drill's own caption names
     // it. A rule card or a recall drill is not «Scene».
     stepBlockName(step, journey?.steps, copy) ?? daySessionCopy(chromeLanguage).scene,
+    // #143: the count is the day's (the plan's steps), not the scene's.
+    controller.envelope?.session,
   );
 
   /* The story-engine reader is a full-screen surface with its own exit and its
@@ -386,11 +391,22 @@ export function JourneySession({
      Leaving it (× or «Classer la Revue») shows the recap; a day ended early
      goes straight to its recap. Never on a special edition. */
   const [papierDone, setPapierDone] = React.useState(false);
-  const showPapier =
-    !papierDone &&
-    phase.kind === 'finished' &&
-    journey?.status !== 'ended_early' &&
-    isRevueDay(journey?.day_shape ?? null, Boolean(epreuveOf(journey)));
+  // REVUE_PLANNED_STEP_ENABLED: a plan that holds the Papier as a step plays it there
+  // (below), never again after the ending.
+  const showPapier = showsPapierAfterEnding({
+    revueDay: isRevueDay(journey?.day_shape ?? null, Boolean(epreuveOf(journey))),
+    finished: phase.kind === 'finished',
+    endedEarly: journey?.status === 'ended_early',
+    left: papierDone,
+    steps: journey?.steps,
+  });
+  const papierStep = phase.kind === 'session' && isPapierStep(step);
+  // The Papier reads its week once per mount and may finish long after it: it
+  // continues the day with the controller as it is then, not as it was at mount.
+  const continueRef = React.useRef(actions.continueJourney);
+  continueRef.current = actions.continueJourney;
+  const busyRef = React.useRef(busy);
+  busyRef.current = busy;
 
   // WP-103 T3: the caption names the drill on a drill («Rappel · Genre et
   // nombre»); the place and the day's objective belong to the scene and the reply.
@@ -536,7 +552,7 @@ export function JourneySession({
               <>
               {/* GENTLE-ONBOARDING: the first time a kind of step appears,
                   one sticker above it says what it is. Never over the cast. */}
-              {!showCastIntro && (
+              {!showCastIntro && !papierStep && (
                 <FirstStepSticker key={stickerFor(step) ?? step.kind} stepKey={stickerFor(step)} language={chromeLanguage} />
               )}
               {step.kind === 'scene' && !showCastIntro && (
@@ -582,7 +598,18 @@ export function JourneySession({
                   speaker={speaker}
                 />
               )}
-              {step.kind === 'desk' && (
+              {papierStep && (
+                // REVUE_PLANNED_STEP_ENABLED: the Papier day's Papier, at its step. Its ×,
+                // «Classer la Revue», nothing to do or a failure all continue the day.
+                <RvJourneyPapier
+                  key={step.id}
+                  language={chromeLanguage}
+                  onDone={() => {
+                    if (!busyRef.current) void continueRef.current();
+                  }}
+                />
+              )}
+              {step.kind === 'desk' && !papierStep && (
                 // «Le bureau» (WP-121/122): one Revue desk after the ending —
                 // La Relecture, La Radio or Le Correcteur. Advanced, never answered.
                 <DeskStepView

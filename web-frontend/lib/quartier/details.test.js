@@ -16,8 +16,8 @@ require(path.join(WEB_ROOT, 'node_modules/sucrase/register/ts'));
 
 const { CardPress, LacePress, Press, seeded } = require('./geo.ts');
 const { buildDetail, detailThings, flagValue, foldName, setBy } = require('./details.ts');
-const { BACK_TABLES, MARKS, ROOM, ZINC } = require('./mistral.ts');
-const { buildRoom } = require('./room.ts');
+const { BACK_TABLES, MARKS, ROOM, SHELVES, STOOLS, TILL, ZINC } = require('./mistral.ts');
+const { buildRoom, polaroidWall } = require('./room.ts');
 const { WORLD, mapPlaces } = require('./world.ts');
 
 const DIR = path.join(__dirname, 'world', 'details');
@@ -296,4 +296,335 @@ test("Odile's bank card, beside Margaux's lease letter on the zinc: laid once a 
   // beside the letter, not on it
   const gap = Math.abs(card.at[2] - letter.at[2]);
   assert.ok(gap > 0.105 + 0.045 && gap < 0.45, 'the card beside the letter, close by');
+});
+
+test("Odile's card, her name in Lila's hand, pinned on the wall by the corner booth: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'carte_nom_odile').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: "la carte d'Odile", location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "La carte d'Odile", location_id: 'le_mistral' }]), ['carte_nom_odile']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "la carte d'Odile", location_id: 'odile_flat' }]), []);
+  // not her bank card on the zinc: another order, another thing
+  assert.notEqual(foldName(spec.mark.name_fr), foldName(details.find(({ spec: d }) => d.id === 'carte_odile').spec.mark.name_fr));
+  const [card] = spec.things;
+  assert.equal(card.kind, 'pinned');
+  assert.equal(card.text[0], 'Odile', 'her name on it');
+  const [w, h] = card.size;
+  assert.ok(w <= 0.2 && h <= 0.15, 'a small card');
+  // on the north wall's face, facing the room, behind the booth
+  assert.equal(card.rot, 0);
+  assert.ok(card.at[2] - ROOM.z0 > 0 && card.at[2] - ROOM.z0 < 0.03, "on the wall's face");
+  // above the booth's back (its rail at 1.38 m off the floor) and under the old poster's frame
+  // (1.06 m tall, centred at 2.5 m: mistral.ts), by Gus's corner seat, short of the east wall
+  assert.ok(card.at[1] - h / 2 > ROOM.floor + 1.45, "above the booth's back");
+  assert.ok(card.at[1] + h / 2 < 2.5 - 0.53 - 0.05, "under the poster's frame");
+  assert.ok(Math.abs(card.at[0] - MARKS.boothCorner.x) < 0.8 && card.at[0] + w / 2 < ROOM.x1 - 0.2, 'beside the corner seat, off the corner');
+});
+
+test("the drawing «Maîtresse à Berlin», pinned beside Odile's Polaroid by the corner booth: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'dessin_maitresse').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: 'le dessin « Maîtresse à Berlin »', location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'Le dessin « Maîtresse à Berlin »', location_id: 'le_mistral' }]), ['dessin_maitresse']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'le dessin « Maîtresse à Berlin »', location_id: 'marin_lila_flat' }]), []);
+  const drawing = spec.things.find((t) => t.kind === 'drawing');
+  const photo = spec.things.find((t) => t.kind === 'snapshot');
+  assert.ok(drawing && photo, 'the drawing and the portrait it hangs beside');
+  // the pupils' words, and the date Lila leaves (her card on Marin's fridge: «le 8 janvier»)
+  assert.equal(drawing.text[0], 'Maîtresse à Berlin');
+  assert.match(drawing.text[1], /8 janvier/);
+  const fridge = ROOMS.chez_marin_lila.things.find((t) => t.kind === 'fridge');
+  assert.ok(fridge.text.join(' ').includes('8 janvier'), 'the same date as her card');
+  // each on the north wall's face, facing the room, above the booth's back, under nothing
+  const box = (t) => {
+    const [w, h] = t.kind === 'snapshot' ? [0.088, 0.107] : t.size;
+    return { x0: t.at[0] - w / 2, x1: t.at[0] + w / 2, y0: t.at[1] - h / 2, y1: t.at[1] + h / 2 };
+  };
+  for (const t of [drawing, photo]) {
+    assert.equal(t.rot, 0);
+    assert.ok(t.at[2] - ROOM.z0 > 0 && t.at[2] - ROOM.z0 < 0.03, `the ${t.kind} on the wall's face`);
+    const b = box(t);
+    assert.ok(b.y0 > ROOM.floor + 1.45, `the ${t.kind} above the booth's back`);
+    assert.ok(b.x1 < ROOM.x1 - 0.05, `the ${t.kind} short of the corner`);
+    // clear of the old poster's frame (x -28.3, 0.78 by 1.06, centred at 2.5 m: mistral.ts)
+    assert.ok(b.x0 > -28.3 + 0.39 || b.y1 < 2.5 - 0.53, `the ${t.kind} clear of the poster`);
+  }
+  // beside each other, not overlapping, and clear of Odile's name card should a page leave both
+  const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  assert.ok(!overlap(box(drawing), box(photo)), 'the drawing beside the photo, not over it');
+  assert.ok(Math.abs(drawing.at[0] - photo.at[0]) < 0.4, 'and close by it');
+  const name = details.find(({ spec: d }) => d.id === 'carte_nom_odile').spec.things[0];
+  const nameBox = { x0: name.at[0] - name.size[0] / 2, x1: name.at[0] + name.size[0] / 2, y0: name.at[1] - name.size[1] / 2, y1: name.at[1] + name.size[1] / 2 };
+  for (const t of [drawing, photo]) assert.ok(!overlap(box(t), nameBox), `the ${t.kind} clear of Odile's name card`);
+  // her name card sits under her photo, as the cards sit under the Polaroids on the party's wall
+  assert.ok(Math.abs(name.at[0] - photo.at[0]) < 0.02 && nameBox.y1 < box(photo).y0, 'the photo above her name card');
+});
+
+test("the learner's coat, on the hook under Odile's Polaroid in the corner by the zinc: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'manteau_mistral').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: 'le manteau du Mistral', location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'Le manteau du Mistral', location_id: 'le_mistral' }]), ['manteau_mistral']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'le manteau du Mistral', location_id: 'odile_flat' }]), []);
+  const coat = spec.things.find((t) => t.kind === 'coat');
+  const photo = spec.things.find((t) => t.kind === 'snapshot');
+  assert.ok(coat && photo, 'the coat and the portrait it hangs under');
+  // the learner's own coat, not Odile's green one (the coat's default tone)
+  assert.ok(coat.tone && coat.tone !== 'coat', "the learner's coat in a colour of its own");
+  // another photo of Odile than the one by the booth: by day, with its caption
+  assert.ok(photo.text?.[0], 'a captioned Polaroid, not the same photo twice');
+  // both on the north wall's face, facing the room
+  for (const t of [coat, photo]) {
+    assert.equal(t.rot, 0);
+    assert.ok(t.at[2] - ROOM.z0 > 0 && t.at[2] - ROOM.z0 < 0.03, `the ${t.kind} on the wall's face`);
+  }
+  // in the corner the zinc's north end makes with the booth's end (mistral.ts: the booth's end
+  // panel stands from x -33.8): the coat, 0.6 m across, hangs between them, its hem off the floor
+  const coatBox = { x0: coat.at[0] - 0.3, x1: coat.at[0] + 0.3, y0: coat.at[1] - 1.0, y1: coat.at[1] + 0.03 };
+  assert.ok(coatBox.x0 > ZINC.front - 0.4 && coatBox.x1 < -33.8, 'the coat between the zinc and the booth');
+  assert.ok(ZINC.north - ROOM.z0 > 0.2, 'the zinc stops short of the wall, so the coat hangs clear of it');
+  assert.ok(coatBox.y0 > ROOM.floor + 0.5 && coatBox.y1 < ZINC.top + 0.75, 'the coat hangs at a hook, its hem off the floor');
+  // the photo just above the hook, centred on it, clear of the clock over the zinc's far end
+  const [pw, ph] = [0.088, 0.107];
+  const photoBox = { x0: photo.at[0] - pw / 2, x1: photo.at[0] + pw / 2, y0: photo.at[1] - ph / 2, y1: photo.at[1] + ph / 2 };
+  assert.ok(Math.abs(photo.at[0] - coat.at[0]) < 0.02, 'the photo over the hook');
+  assert.ok(photoBox.y0 > coatBox.y1 && photoBox.y0 - coatBox.y1 < 0.15, 'just above it');
+  assert.ok(photoBox.x0 > -35.9 + 0.26 || photoBox.y1 < 3.05 - 0.26, 'clear of the clock');
+});
+
+test("Odile's wall: rows of her Polaroids above the booth, Lila's card under each, the burnt one alone in a gap: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'mur_odile').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: "le mur d'Odile", location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "Le mur d'Odile", location_id: 'le_mistral' }]), ['mur_odile']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "le mur d'Odile", location_id: 'odile_flat' }]), []);
+  assert.equal(spec.things.length, 1);
+  const wall = spec.things[0];
+  assert.equal(wall.kind, 'polaroidwall');
+  // the burnt Polaroid's own words (04-la-photographie.md, P6)
+  assert.deepEqual(wall.text, ["14 mars. 23 h. J'ai oublié. Encore."]);
+  const { photos, centre } = polaroidWall(wall.size);
+  // about sixty of them (the canon's «sixty»), round the one in the gap
+  assert.ok(photos.length + 1 >= 55 && photos.length + 1 <= 70, `${photos.length + 1} photos`);
+  // on the north wall's face, facing the room
+  assert.equal(wall.rot, 0);
+  assert.ok(wall.at[2] - ROOM.z0 > 0 && wall.at[2] - ROOM.z0 < 0.03, "on the wall's face");
+  // each photo (8.8 by 10.7 cm, a hand's shift and tilt aside) and Lila's card under it
+  const reach = { u: 0.044 + 0.015, top: 0.0535 + 0.01, low: 0.09 + 0.018 + 0.006 };
+  const boxes = [...photos, centre].map(([u, v]) => ({ x0: wall.at[0] + u - reach.u, x1: wall.at[0] + u + reach.u, y0: wall.at[1] + v - reach.low, y1: wall.at[1] + v + reach.top }));
+  const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  // the booth's back (its rail at 1.54 m) under them, the ceiling over them
+  for (const b of boxes) assert.ok(b.y0 > ROOM.floor + 1.45 && b.y1 < ROOM.ceiling - 0.3, 'above the booth, under the ceiling');
+  // between the two old posters (x -32.15 and -28.3, 0.78 by 1.06, centred at 2.5 m: mistral.ts)
+  const posters = [-32.15, -28.3].map((x) => ({ x0: x - 0.39, x1: x + 0.39, y0: 2.5 - 0.53, y1: 2.5 + 0.53 }));
+  for (const b of boxes) for (const p of posters) assert.ok(!overlap(b, p), 'clear of the posters');
+  // the booth's sconce (x -30.2, its bowl from 2.08 to 2.28 m) hangs in the gap, under the burnt one
+  const sconce = { x0: -30.2 - 0.13, x1: -30.2 + 0.13, y0: 2.06, y1: 2.3 };
+  for (const b of boxes) assert.ok(!overlap(b, sconce), 'clear of the sconce');
+  const burnt = boxes[boxes.length - 1];
+  assert.ok(Math.abs(wall.at[0] + centre[0] - -30.2) < 0.05 && burnt.y0 > sconce.y1, 'the burnt one over the sconce, at the very centre');
+  // and clear of what other pages leave on that wall: Odile's name card, her Polaroid, the drawing
+  for (const id of ['carte_nom_odile', 'dessin_maitresse']) {
+    for (const t of details.find(({ spec: d }) => d.id === id).spec.things) {
+      const [w, h] = t.kind === 'snapshot' ? [0.088, 0.107] : t.size;
+      const tb = { x0: t.at[0] - w / 2, x1: t.at[0] + w / 2, y0: t.at[1] - h / 2, y1: t.at[1] + h / 2 };
+      for (const b of boxes) assert.ok(!overlap(b, tb), `clear of ${id}'s ${t.kind}`);
+    }
+  }
+});
+
+test("M. Marchand's reply, «J'y serai. M.», propped against the till: laid once the learner had him invited", () => {
+  const spec = details.find(({ spec }) => spec.id === 'carte_marchand').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.equal(spec.flag.key, 's1.marchand_invited');
+  // a flag that is only true: laid when he was invited, not before, not when he was not
+  assert.deepEqual(setBy([spec], { flags: { 's1.marchand_invited': true } }).map((d) => d.spec.id), ['carte_marchand']);
+  assert.deepEqual(setBy([spec], { flags: { 's1.marchand_invited': false } }), []);
+  assert.deepEqual(setBy([spec], { flags: {} }), []);
+  const card = spec.things.find((t) => t.kind === 'replycard');
+  assert.ok(card && spec.things.length === 1, 'one card');
+  // his words, as the gap gives them: «J'y serai. M.»
+  assert.deepEqual(card.text, ["J'y serai.", 'M.']);
+  // standing on the zinc's top, its words to the room, leaned back against the till's front
+  assert.ok(Math.abs(card.at[1] - ZINC.top) < 0.01, 'on the zinc');
+  assert.ok(Math.abs(card.rot - Math.PI / 2) < 0.01, 'facing the room');
+  assert.ok(card.at[0] > TILL.front && card.at[0] - TILL.front < 0.03, "at the till's front");
+  assert.ok(card.at[0] < ZINC.front, 'on the counter, not over its edge');
+  assert.ok(Math.abs(card.at[2] - TILL.z) + 0.07 < TILL.half, "within the till's length");
+  // clear of the other things left on the zinc: the usual cup, Odile's card and the lease letter
+  for (const id of ['tasse_habituelle', 'carte_odile']) {
+    for (const t of details.find(({ spec: d }) => d.id === id).spec.things) assert.ok(Math.abs(t.at[2] - card.at[2]) > 0.5, `clear of ${id}`);
+  }
+});
+
+test("Lila's painting of the omelette, smoke and all, propped against the bottles behind the zinc: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'tableau_omelette').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: "le tableau de l'omelette de Lila", location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "le tableau de l'omelette de Lila", location_id: 'le_mistral' }]), ['tableau_omelette']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "le tableau de l'omelette de Lila", location_id: 'odile_flat' }]), []);
+  assert.equal(spec.things.length, 1);
+  const p = spec.things[0];
+  assert.equal(p.kind, 'oilsketch');
+  // no words on its face: its back (Odile's name) faces the bottles, and no signature could be
+  // taken for «L.»'s on the painting above the zinc
+  assert.equal(p.text, undefined);
+  const [w, h] = p.size;
+  // a small canvas: smaller than «L.»'s, larger than a card
+  assert.ok(w <= 0.45 && h <= 0.35 && w > h, 'a small landscape canvas');
+  // standing on the lower shelf, its face to the room
+  assert.ok(Math.abs(p.at[1] - (ROOM.floor + SHELVES.rows[0] + 0.015)) < 0.003, 'on the lower shelf');
+  assert.ok(Math.abs(p.rot - Math.PI / 2) < 0.01, 'facing the room');
+  // its foot on the shelf, in front of the bottles; leaned back 0.14 rad on its 1.8 cm stretcher
+  // (room.ts), its top rests on them without going through
+  assert.ok(p.at[0] < SHELVES.x + SHELVES.depth / 2 && p.at[0] > SHELVES.x + SHELVES.bottle, "its foot on the shelf's front");
+  const topBack = p.at[0] - h * Math.sin(0.14) - 0.018;
+  assert.ok(topBack >= SHELVES.x + SHELVES.bottle - 0.003 && topBack < SHELVES.x + SHELVES.bottle + 0.02, 'against the bottles');
+  // under the upper shelf, along the zinc where the shelves run, clear of the coffee machine
+  assert.ok(p.at[1] + h < ROOM.floor + SHELVES.rows[1] - 0.015, 'under the upper shelf');
+  assert.ok(p.at[2] - w / 2 > ZINC.north + 0.5 && p.at[2] + w / 2 < ZINC.south - 0.4, 'where the bottles stand');
+  assert.ok(Math.abs(p.at[2] - SHELVES.machineZ) > 0.375 + w / 2 + 0.1, 'clear of the coffee machine');
+  // and below «L.»'s painting, which stays where it hangs above the mirror
+  assert.ok(MARKS.painting.y - 0.31 > p.at[1] + h + 0.5, "well under «L.»'s painting");
+});
+
+test('the Christmas note for M. Marchand, propped against his desk lamp with the paper bag beside it: laid once a page left it in his office', () => {
+  const spec = details.find(({ spec }) => spec.id === 'mot_noel_marchand').spec;
+  assert.equal(spec.in, 'gerance_marchand');
+  assert.deepEqual(spec.mark, { name_fr: 'le mot de Noël pour Marchand', location_id: 'marchand_office' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'Le mot de Noël pour Marchand', location_id: 'marchand_office' }]), ['mot_noel_marchand']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'le mot de Noël pour Marchand', location_id: 'le_mistral' }]), []);
+  const card = spec.things.find((t) => t.kind === 'notecard');
+  const bag = spec.things.find((t) => t.kind === 'paperbag');
+  assert.ok(card && bag && spec.things.length === 2, 'a card and a paper bag');
+  // the learner's words to a stranger: vous or nothing, Christmas and the croissants, no name
+  const words = card.text.join(' ');
+  assert.match(words, /Joyeux Noël/);
+  assert.match(words, /croissants/);
+  assert.match(words, /Marchand/);
+  assert.doesNotMatch(words.toLowerCase(), /\b(tu|te|toi|ton|ta|tes|t')\b/, 'a stranger gets vous');
+  // on his desk's top (`desk`: its top at 0.76 m), within it
+  const room = ROOMS.gerance_marchand;
+  const desk = room.things.find((t) => t.kind === 'desk');
+  const [dw, dd] = desk.size;
+  const toDesk = ([x, , z]) => {
+    const dx = x - desk.at[0];
+    const dz = z - desk.at[2];
+    return [dx * Math.cos(desk.rot) - dz * Math.sin(desk.rot), dx * Math.sin(desk.rot) + dz * Math.cos(desk.rot)];
+  };
+  for (const t of [card, bag]) {
+    assert.ok(Math.abs(t.at[1] - (desk.at[1] + 0.76)) < 0.005, `the ${t.kind} on the desk's top`);
+    const [lx, lz] = toDesk(t.at);
+    assert.ok(Math.abs(lx) < dw / 2 - 0.08 && Math.abs(lz) < dd / 2 - 0.08, `the ${t.kind} within the desk`);
+  }
+  // the desk lamp's round foot (room.ts: 0.24 m behind its shade's mouth, 0.095 m across): the
+  // card stands just outside it, its back to the lamp, so it leans on the stem
+  const lamp = room.lights.find((l) => l.kind === 'desk');
+  const [fx, fz] = lamp.facing;
+  const foot = [lamp.at[0] - 0.24 * fx, lamp.at[2] - 0.24 * fz];
+  const off = [card.at[0] - foot[0], card.at[2] - foot[1]];
+  const dist = Math.hypot(...off);
+  assert.ok(dist > 0.095 && dist < 0.12, `the card at the lamp's foot (${dist.toFixed(3)} m)`);
+  const facing = [Math.sin(card.rot), Math.cos(card.rot)];
+  assert.ok((facing[0] * off[0] + facing[1] * off[1]) / dist > 0.95, 'its back to the lamp');
+  // out from under the shade (0.12 m round its mouth), so it can be read from the visitor's side
+  assert.ok(Math.hypot(card.at[0] - lamp.at[0], card.at[2] - lamp.at[2]) > 0.12 + 0.03, 'not under the shade');
+  // the bag beside it, clear of the lamp's foot, the shade, the files and the framed Polaroids
+  const bagReach = Math.hypot(bag.size[0], bag.size[0] * 0.6) / 2;
+  assert.ok(Math.hypot(bag.at[0] - card.at[0], bag.at[2] - card.at[2]) < 0.4, 'beside the card');
+  assert.ok(Math.hypot(bag.at[0] - foot[0], bag.at[2] - foot[1]) > 0.095 + bagReach, "clear of the lamp's foot");
+  assert.ok(Math.hypot(bag.at[0] - lamp.at[0], bag.at[2] - lamp.at[2]) > 0.12 + bagReach || bag.size[1] < lamp.at[1] - 0.13 - bag.at[1], 'under or clear of the shade');
+  for (const f of room.things.filter((t) => t.kind === 'frame')) assert.ok(Math.hypot(bag.at[0] - f.at[0], bag.at[2] - f.at[2]) > bagReach + 0.08, 'clear of a framed Polaroid');
+  const [blx] = toDesk(bag.at);
+  // (`desk`: the files at local x -w/2 + 0.24, 0.33 m long)
+  assert.ok(blx > -dw / 2 + 0.24 + 0.165 + bagReach, "clear of the files at the desk's end");
+  // the office's lettering and the card's words all print
+  const B = press();
+  buildRoom(B, room);
+  buildDetail(B, spec);
+  const want = B.signs.reduce((n, s) => n + (s.width * (s.density ?? 150) + 4) * (s.height * (s.density ?? 150) + 4), 0);
+  assert.ok(want < 2048 * 2048 * 0.6, `the office's lettering and the card fit the sign atlas (${(want / (2048 * 2048)).toFixed(2)})`);
+});
+
+test("Odile's card in Lila's open suitcase, on the bare floor of the flat: laid once a page left it at Marin and Lila's", () => {
+  const spec = details.find(({ spec }) => spec.id === 'carte_valise_lila').spec;
+  assert.equal(spec.in, 'chez_marin_lila');
+  assert.deepEqual(spec.mark, { name_fr: "la carte d'Odile dans la valise de Lila", location_id: 'marin_lila_flat' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "La carte d'Odile dans la valise de Lila", location_id: 'marin_lila_flat' }]), ['carte_valise_lila']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "la carte d'Odile dans la valise de Lila", location_id: 'le_mistral' }]), []);
+  assert.equal(spec.things.length, 1);
+  const bag = spec.things[0];
+  assert.equal(bag.kind, 'opensuitcase');
+  // the card in its lid: Odile's name in Lila's hand, the café's name printed over it
+  assert.deepEqual(bag.text, ['Odile', 'Le Mistral']);
+  // on the séjour's floor, off its walls
+  const room = ROOMS.chez_marin_lila;
+  const sejour = room.floors.find((f) => f.key === 'sejour');
+  const [[sx0, sz0], , [sx1, sz1]] = sejour.shape;
+  assert.ok(Math.abs(bag.at[1] - sejour.y) < 0.01, "on the séjour's floor");
+  const reach = Math.hypot(bag.size[0] + 0.06, bag.size[1] + 0.12) / 2;
+  assert.ok(bag.at[0] - reach > sx0 + 0.2 && bag.at[0] + reach < sx1 - 0.2 && bag.at[2] - reach > sz0 + 0.2 && bag.at[2] + reach < sz1 - 0.2, 'inside the séjour, off its walls');
+  // clear of the room's furniture, of the banner another page leaves drying on two chairs, and
+  // of every mark (the walk keeps to what the room blocks)
+  const B = press();
+  buildRoom(B, room);
+  const before = B.blocks.length;
+  const D = press();
+  buildDetail(D, spec);
+  const box = (poly) => poly.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [Infinity, Infinity, -Infinity, -Infinity]);
+  const [bx0, bz0, bx1, bz1] = box(D.blocks[0]);
+  const apart = ([x0, z0, x1, z1]) => x1 <= bx0 || x0 >= bx1 || z1 <= bz0 || z0 >= bz1;
+  B.blocks.slice(0, before).forEach((poly) => assert.ok(apart(box(poly)), `the suitcase lies in a thing of the room at ${box(poly).map((v) => v.toFixed(2))}`));
+  const E = press();
+  buildDetail(E, details.find(({ spec: d }) => d.id === 'banderole_lila_seche').spec);
+  E.blocks.forEach((poly) => assert.ok(apart(box(poly)), 'clear of the drying banner and its chairs'));
+  for (const t of details.find(({ spec: d }) => d.id === 'banderole_lila_seche').spec.things) {
+    assert.ok(Math.hypot(t.at[0] - bag.at[0], t.at[2] - bag.at[2]) > reach + 0.5, `clear of the banner's ${t.kind}`);
+  }
+  Object.entries(room.marks).forEach(([name, [mx, , mz]]) => assert.ok(!(mx > bx0 - 0.3 && mx < bx1 + 0.3 && mz > bz0 - 0.3 && mz < bz1 + 0.3), `the mark ${name} is by the suitcase`));
+  // its lid's lining (and the card) to the room's door, so a learner coming in sees it
+  const [px, , pz] = room.marks.porte;
+  const to = [px - bag.at[0], pz - bag.at[2]];
+  const facing = [Math.sin(bag.rot), Math.cos(bag.rot)];
+  assert.ok((facing[0] * to[0] + facing[1] * to[1]) / Math.hypot(...to) > 0.85, 'the open lid faces the door');
+  // the flat's lettering and the card all print
+  buildDetail(B, spec);
+  const want = B.signs.reduce((n, s) => n + (s.width * (s.density ?? 150) + 4) * (s.height * (s.density ?? 150) + 4), 0);
+  assert.ok(want < 2048 * 2048 * 0.6, `the flat's lettering and the card fit the sign atlas (${(want / (2048 * 2048)).toFixed(2)})`);
+});
+
+test("Odile's glass, a plain old tumbler with a chip at its rim, on the zinc in front of your stool: laid once a page left it at Le Mistral", () => {
+  const spec = details.find(({ spec }) => spec.id === 'verre_odile').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: "le verre d'Odile", location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "Le verre d'Odile", location_id: 'le_mistral' }]), ['verre_odile']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: "le verre d'Odile", location_id: 'odile_flat' }]), []);
+  assert.equal(spec.things.length, 1);
+  const glass = spec.things[0];
+  assert.equal(glass.kind, 'glass');
+  // standing on the zinc's top, within it (the top runs back 0.8 m from the front)
+  assert.ok(Math.abs(glass.at[1] - ZINC.top) < 0.005, 'on the zinc');
+  assert.ok(glass.at[0] < ZINC.front - 0.1 && glass.at[0] > ZINC.front - 0.7, 'within the zinc top, off its edge');
+  // in front of your stool: the stool nearer where Gus leans on the zinc beside you
+  const yours = [...STOOLS].sort((a, b) => Math.abs(a.z - MARKS.zincBeside.z) - Math.abs(b.z - MARKS.zincBeside.z))[0];
+  assert.ok(Math.abs(glass.at[2] - yours.z) < 0.1, 'in front of your stool');
+  // the chip toward the room, where you sit
+  assert.ok(Math.abs(glass.rot - Math.PI / 2) < 0.01, 'its chip toward you');
+  // clear of what other pages leave on the zinc: the usual cup on its saucer, Odile's card and
+  // the lease letter, M. Marchand's reply at the till; and of the key's place
+  for (const id of ['tasse_habituelle', 'carte_odile', 'carte_marchand']) {
+    for (const t of details.find(({ spec: d }) => d.id === id).spec.things) {
+      assert.ok(Math.hypot(t.at[0] - glass.at[0], t.at[2] - glass.at[2]) > 0.25, `clear of ${id}'s ${t.kind}`);
+    }
+  }
+  assert.ok(Math.hypot(MARKS.zincTop.x - glass.at[0], MARKS.zincTop.z - glass.at[2]) > 0.5, "clear of the key's place");
+  assert.ok(Math.abs(glass.at[2] - TILL.z) > 1, 'far from the till');
 });

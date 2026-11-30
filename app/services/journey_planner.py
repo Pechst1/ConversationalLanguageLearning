@@ -59,6 +59,7 @@ from app.services.journey_contracts import (
     MAX_RECALL_STEPS,
     MAX_RESPOND_TURNS,
     MIN_SCENE_EXCHANGES,
+    PAPIER_DESK,
     READ_MIN_BUDGET_SECONDS,
     RHYTHM_BUDGETS,
     ActBrief,
@@ -1111,6 +1112,11 @@ def _repairs_the_wording(learner: str, answer: str) -> bool:
     return 2 * common / (len(left) + len(right)) >= 0.35
 
 
+#: #1098: a slip or a fix shorter than this many words is no line on its own: it is
+#: posed inside the learner's sentence, and typed.
+_SHORT_SLIP_WORDS = 3
+
+
 def _says_the_key(learner: str, key: str) -> bool:
     """Is the learner's line already one of the key's right wordings?
 
@@ -1122,6 +1128,50 @@ def _says_the_key(learner: str, key: str) -> bool:
 
     said = _fold(learner)
     return any(_fold(answer) == said for answer in widened_answers([key]))
+
+
+def _slip_in_sentence(sentence: str, learner: str) -> bool:
+    """Is the slip marked inside a longer sentence it was made in?"""
+
+    return bool(sentence and find_slip(sentence, learner) and _fold(sentence) != _fold(learner))
+
+
+def own_error_is_poseable(learner_text: object, fix: object, sentence: object = None) -> bool:
+    """Can a stored slip be posed as «write what you said, correctly»?
+
+    The one rule :func:`build_recall_task` poses an erratum by, and the rule the errata
+    queue ranks by (``journey_errata.rank_errata_targets``). #1098 (verify of #1115):
+    the queue took its three slots before the planner refused a slip, so a slip that is
+    never posed is never reviewed, stays the most overdue, and keeps a slot for good,
+    while a slip that could be posed never reaches the day.
+    """
+
+    learner = " ".join(str(learner_text or "").split())
+    label_fr = " ".join(str(fix or "").split())
+    if not learner or not label_fr or _says_the_key(learner, label_fr):
+        # #805: «Write this correctly» over «le bureau de poste» for «la poste»:
+        # a line that is already a right way to say the key is no error.
+        return False
+    if _fold(label_fr) in _JUDGEMENT_BUTTONS or _fold(learner) in _JUDGEMENT_BUTTONS:
+        # Issue #104: errata filed before the fix carry a judgement item's
+        # buttons («À corriger» → «Correct»), not French the learner wrote.
+        return False
+    if _fold(label_fr) in _fold(learner):
+        # The wrong wording already contains the whole answer: showing it
+        # would spoil the repair.
+        return False
+    if not _repairs_the_wording(learner, label_fr):
+        # EXPERIENCE-REVIEW 2026-10-04: «Schreib richtig, was du gesagt hast»
+        # over a whole letter, with «clé» as the answer (a word the letter did
+        # not use), or over «der Schlüssel» (a tapped card). A repair is only
+        # honest when the right answer is recognisably a fix of the wording.
+        return False
+    if len(learner.split()) < _SHORT_SLIP_WORDS and not _slip_in_sentence(clean_text(sentence), learner):
+        # #1098: «c est», «a 10», «de Odile» alone under «Write what you said,
+        # correctly»: a fragment is no line the learner wrote, and with nothing
+        # around it nothing says what to fix. Without its sentence it is not posed.
+        return False
+    return True
 
 
 def build_recall_task(
@@ -1175,32 +1225,20 @@ def build_recall_task(
     rule_native: str | None = None
     sentence_answers: list[str] = []
     if target.kind is TargetKind.ERROR:
+        if not own_error_is_poseable(learner_text, label_fr, repair.sentence if repair else None):
+            return None
         learner = " ".join(str(learner_text or "").split())
-        if not learner or _says_the_key(learner, label_fr):
-            # #805: «Write this correctly» over «le bureau de poste» for «la poste»:
-            # a line that is already a right way to say the key is no error.
-            return None
-        if _fold(label_fr) in _JUDGEMENT_BUTTONS or _fold(learner) in _JUDGEMENT_BUTTONS:
-            # Issue #104: errata filed before the fix carry a judgement item's
-            # buttons («À corriger» → «Correct»), not French the learner wrote.
-            return None
-        if _fold(label_fr) in _fold(learner):
-            # The wrong wording already contains the whole answer: showing it
-            # would spoil the repair.
-            return None
-        if not _repairs_the_wording(learner, label_fr):
-            # EXPERIENCE-REVIEW 2026-10-04: «Schreib richtig, was du gesagt hast»
-            # over a whole letter, with «clé» as the answer (a word the letter did
-            # not use), or over «der Schlüssel» (a tapped card). A repair is only
-            # honest when the right answer is recognisably a fix of the wording.
-            return None
-        task_type: RecallTaskType = "tiles" if len(tokens) >= 2 else "short_answer"
+        sentence = clean_text(repair.sentence) if repair else ""
+        in_sentence = _slip_in_sentence(sentence, learner)
+        # #1098: a short fix is typed. Its own words as tiles («10», «à») leave nothing
+        # to think about, and a tile build only proves recognition, so a slip repaired
+        # right came back two days later.
+        task_type: RecallTaskType = "tiles" if len(tokens) >= _SHORT_SLIP_WORDS else "short_answer"
         prompt_fr = learner
         instruction_override = _localized(_ERROR_INSTRUCTION, language)
         gloss = None
         goal = recall_goal("repair_own", language)
-        sentence = clean_text(repair.sentence) if repair else ""
-        if sentence and find_slip(sentence, learner) and _fold(sentence) != _fold(learner):
+        if in_sentence:
             # The slip is marked inside the sentence it was made in.
             prompt_fr = sentence
             slip_fr = learner
@@ -3529,8 +3567,13 @@ def _plan_journey_once(
         # at most two recalls, the reply, the ending (five steps at most, inside
         # the budget). No practice items, rule, forge or «Lecture»: the player
         # mounts Le Papier after the ending, and the two together are the day.
+        # REVUE_PLANNED_STEP_ENABLED: the Papier is then the day's last step
+        # (``desk`` is its offer), priced inside the day.
         practice = False
-        introduction = forge = reading = desk = None
+        introduction = forge = reading = None
+        desk = desk if _is_papier_offer(desk) else None
+    elif _is_papier_offer(desk):
+        desk = None
     if forge and introduction is not None and _authored_page(scenario):
         # GRAMMAR-DAY-ONE (#81): the page's rule follows its ending, so a forge
         # folded in with it before the scene would drill a unit not yet taught.
@@ -3683,7 +3726,10 @@ def _plan_journey_once(
             f"longer day: the story alone is {scene_cost + respond_cost + resolution_cost}s "
             f"against a {budget_seconds}s rhythm; nothing else is planned"
         )
-        forge = reading = desk = None
+        forge = reading = None
+        # The Papier day's Papier is not dropped: the day is the story and the
+        # Papier whatever the story's length, and its minutes are said.
+        desk = desk if _is_papier_offer(desk) else None
         if introduction is None or first_day:
             # The new unit, when there is one, is kept (a deferral would hand
             # tomorrow the same unit again; a reprise would repeat forever):
@@ -3910,8 +3956,10 @@ def _plan_journey_once(
             used_targets.append(entry)
         return recalls, used_targets, dropped, reasons, notes
 
+    papier = _papier_step(desk, shape=shape, notes=notes)
+    papier_cost = papier.estimated_seconds if papier is not None else 0
     recalls, used_targets, dropped, reasons, recall_notes = shape_recalls(
-        budget_seconds - (scene_cost + respond_cost + resolution_cost)
+        budget_seconds - (scene_cost + respond_cost + resolution_cost + papier_cost)
     )
     if (
         not first_day
@@ -3926,7 +3974,7 @@ def _plan_journey_once(
         shorter = respond_seconds(
             task, turns=turns - 1, spt=spt, multiplier=multiplier, band=band, authored=authored
         )
-        retry = shape_recalls(budget_seconds - (scene_cost + shorter + resolution_cost))
+        retry = shape_recalls(budget_seconds - (scene_cost + shorter + resolution_cost + papier_cost))
         if any(not skipped for _e, _t, _c, skipped in retry[0]):
             turns, respond_cost = turns - 1, shorter
             recalls, used_targets, dropped, reasons, recall_notes = retry
@@ -4027,6 +4075,7 @@ def _plan_journey_once(
                     **({"slip_fr": recall.slip_fr} if recall.slip_fr else {}),
                     **recall_met(entry.candidate),
                     **recall_speaker_prompt(recall, scenario),
+                    **recall_role(recall.target, entry.candidate, day_rule_id(introduction, forge)),
                 },
                 private_task=replace(recall, estimated_seconds=cost),
                 target=entry.target,
@@ -4127,6 +4176,10 @@ def _plan_journey_once(
         )
     )
 
+    if papier is not None:
+        # The Papier day's second half: after the ending, the day's last step.
+        steps.append(replace(papier, ordinal=len(steps)))
+
     omitted = [*selection.omitted, *dropped]
     rationale = _rationale(
         selected=used_targets,
@@ -4149,7 +4202,7 @@ def _plan_journey_once(
         longer_day=longer_day,
     )
     plan.validate()
-    if len(plan.steps) > MAX_PLANNED_STEPS:  # pragma: no cover - validate() already raises
+    if len(plan.steps) - (papier is not None) > MAX_PLANNED_STEPS:  # pragma: no cover - validate() already raises
         raise PlanUnavailable("plan_exceeds_step_budget")
     return plan
 
@@ -5138,6 +5191,8 @@ def page_review_step(
             marked = f"{text[:start]}[{text[start:end]}]{text[end:]}"
             speaker = speakers.get(grammar_items._fold(text))
             shown = {**card, "example": {"fr": marked}, "speaker": speaker or None, "from_scene": True}
+            # #1049: the mark was about the authored example, which the page's line replaces.
+            shown.pop("keeps_speaker", None)
             rule = card.get("rule") if isinstance(card.get("rule"), dict) else {}
             native = str(rule.get(language) or rule.get("en") or "")
             cost = round(
@@ -5868,7 +5923,47 @@ def recall_met(candidate: LearningCandidate | None) -> dict[str, Any]:
     return {"met": {"place_label_fr": label}} if label else {}
 
 
-def _recall_step(ordinal: int, item: PracticeItem, scenario: ScenarioBrief | None = None) -> PlannedStep:
+def day_rule_id(introduction: dict[str, Any] | None, forge: dict[str, Any] | None) -> str | None:
+    """The concept the day teaches (its rule card, else its folded La Forge), as a target id."""
+
+    for source in (introduction, forge):
+        concept = (source or {}).get("concept_id") if isinstance(source, dict) else None
+        if concept not in (None, ""):
+            return str(concept)
+    return None
+
+
+def recall_role(
+    target: TargetRef, candidate: LearningCandidate | None, day_rule: str | None
+) -> dict[str, str]:
+    """#469/#975: ``{"role": …}``, what a drill is for in the day, for ``RecallPrompt.role``.
+
+    The device used to read it off the target's kind: every grammar drill was «today's
+    rule» and every other drill «the words», so P6's due rule («Un, une, des» on a day
+    teaching concept 40) said «Quick drills on today's rule», and a learner's own slip
+    said «Your words». The planner is what knows: an erratum is the learner's own
+    ``mistake``; a grammar item on the day's concept (or the introduction's guided
+    items) is the ``day_rule``; any other grammar item is a rule to ``review``. A word
+    drill has no role and its prompt is unchanged (``{}``).
+    """
+
+    if target.kind is TargetKind.ERROR:
+        return {"role": "mistake"}
+    if target.kind is not TargetKind.GRAMMAR:
+        return {}
+    introduced = bool((getattr(candidate, "metadata", None) or {}).get("introduction"))
+    if introduced or (day_rule is not None and str(target.id) == day_rule):
+        return {"role": "day_rule"}
+    return {"role": "review"}
+
+
+def _recall_step(
+    ordinal: int,
+    item: PracticeItem,
+    scenario: ScenarioBrief | None = None,
+    *,
+    day_rule: str | None = None,
+) -> PlannedStep:
     # #155: who says the line the item is cut from, kept with the item and sent.
     recall = item.task
     speaker_id = recall.speaker_id or (recall_speaker(recall, scenario) if scenario is not None else None)
@@ -5891,6 +5986,7 @@ def _recall_step(ordinal: int, item: PracticeItem, scenario: ScenarioBrief | Non
         **({"slip_fr": recall.slip_fr} if recall.slip_fr else {}),
         **recall_met(item.entry.candidate),
         **recall_speaker_prompt(recall, scenario),
+        **recall_role(recall.target, item.entry.candidate, day_rule),
     }
     if recall.task_type in LISTENING_RECALL_FORMATS:
         # WP-91: with a clip the phrase (or the dictated line) is heard first.
@@ -5979,6 +6075,52 @@ def _desk_step(
             "dossier_id": (str(desk["dossier_id"]) if desk.get("dossier_id") else None),
             "relecture": dict(desk["relecture"]) if isinstance(desk.get("relecture"), dict) else None,
             "seconds": int(desk["seconds"]) if desk.get("seconds") else None,
+        },
+        optional=True,
+    )
+
+
+#: ``REVUE_PLANNED_STEP_ENABLED``: what the Papier is priced at as its day's step.
+#: Measured from the session's shape, at an A2 learner's pace (the band the Papier
+#: opens at): Romy's lead read with its picture (~40 words, ~60 s); one
+#: assignment — «Au comptoir», the one that works: the question and three takes of
+#: up to 28 words read (~100 words, ~75 s), a side and a reason picked (~30 s),
+#: Gus's slip caught (~30 s), the learner's own opinion written (~90 s); then
+#: Romy's edit read and one fix (~75 s). About 360 s — the length of a desk
+#: (``DESK_SECONDS``: 120-150 s for a single piece of one) times two and a half,
+#: inside the session's own ceiling of eight minutes (``revue.session.Budget``).
+PAPIER_DESK_SECONDS = 360
+
+
+def papier_offer(*, title_fr: str = "Le Papier", dossier_id: str | None = None) -> dict[str, Any]:
+    """The planner's ``desk`` argument on a Papier day (``REVUE_PLANNED_STEP_ENABLED``)."""
+
+    return desk_offer(PAPIER_DESK, title_fr=title_fr, dossier_id=dossier_id, seconds=PAPIER_DESK_SECONDS)
+
+
+def _is_papier_offer(desk: Any) -> bool:
+    return isinstance(desk, dict) and str(desk.get("desk") or "") == PAPIER_DESK
+
+
+def _papier_step(desk: Any, *, shape: DayShape, notes: list[str]) -> PlannedStep | None:
+    """The Papier day's ``papier`` step, or ``None`` (no offer, or not the Papier day).
+
+    Optional, advanced not answered: the Papier grades on its own routes, and
+    skipping it never holds the day's completion."""
+
+    if not _is_papier_offer(desk) or shape is not DayShape.REVUE:
+        return None
+    notes.append(f"papier planned: {PAPIER_DESK_SECONDS}s after the ending")
+    return PlannedStep(
+        ordinal=0,
+        kind=StepKind.DESK,
+        estimated_seconds=PAPIER_DESK_SECONDS,
+        public_prompt={
+            "desk": PAPIER_DESK,
+            "title_fr": str(desk.get("title_fr") or "Le Papier"),
+            "dossier_id": (str(desk["dossier_id"]) if desk.get("dossier_id") else None),
+            "relecture": None,
+            "seconds": PAPIER_DESK_SECONDS,
         },
         optional=True,
     )
@@ -6754,8 +6896,10 @@ def _plan_practice_day(
     # WP-93 (W5): Rappel → Règle + Essai (+ Forge) → Scène → Réponse →
     # Bouclé → Fin (→ Lecture). Ordinals are numbered once, at the end.
     steps: list[PlannedStep] = []
+    # #975: the concept the day teaches; a drill on any other rule is a review.
+    day_rule = day_rule_id(introduction, forge)
     for item in placed("warmup"):
-        steps.append(_recall_step(len(steps), item, scenario))
+        steps.append(_recall_step(len(steps), item, scenario, day_rule=day_rule))
     intro_target: TargetRef | None = None
     intro_entry: SelectedTarget | None = None
     # GRAMMAR-DAY-ONE (#81): an authored page is read first; the unit it uses is
@@ -6799,6 +6943,7 @@ def _plan_practice_day(
                         task=guided, cost=guided_cost,
                     ),
                     scenario,
+                    day_rule=day_rule,
                 )
             )
         used_targets.append(intro_entry)
@@ -6926,7 +7071,7 @@ def _plan_practice_day(
     # WP-109 «Une seule maison»: the episode is never interrupted. The builds and
     # the word from today (WP-93 put them after the reply) follow the ending.
     for item in [*placed("mid"), *placed("post")]:
-        steps.append(_recall_step(len(steps), item, scenario))
+        steps.append(_recall_step(len(steps), item, scenario, day_rule=day_rule))
     if desk_step is not None:
         steps.append(desk_step)
     steps.extend(read_steps)
@@ -7139,7 +7284,9 @@ def _require_plannable(scenario: ScenarioBrief) -> str:
     if not (scenario.objective_native or "").strip():
         raise PlanUnavailable("scene_has_no_objective")
     task = scenario.response_task
-    if not (task.opening_line_fr or "").strip():
+    # #1064: an authored season page may ask its question in silence (Toi's balloon):
+    # its turns carry the question, and it has no opening line rather than its title.
+    if not (task.opening_line_fr or "").strip() and not _authored_page(scenario):
         raise PlanUnavailable("response_task_has_no_opening_line")
     if not (task.objective_native or "").strip():
         raise PlanUnavailable("response_task_has_no_objective")
@@ -7265,6 +7412,7 @@ __all__ = [
     "build_word_bank_task",
     "candidate_is_demonstrated",
     "merge_errata_candidates",
+    "own_error_is_poseable",
     "plan_because",
     "plan_target_reasons",
     "default_outcome_key",

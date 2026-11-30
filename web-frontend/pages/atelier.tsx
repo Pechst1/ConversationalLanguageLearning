@@ -129,6 +129,7 @@ import PhoneProductNav from '@/components/layout/PhoneProductNav';
 // entirely additive: with the capability off nothing here renders and every
 // legacy route, deep link and in-progress session behaves exactly as before.
 import {
+  formatPlannedDuration,
   JourneySession,
   JourneyTodayCard,
   useDailyJourney,
@@ -141,12 +142,12 @@ import {
   daySessionCopy,
   homeDayChip,
   recapStreak,
-  sessionMarkState,
-  sessionNextAction,
+  homeNextAction,
+  plannedPapier,
   sessionRows,
   withScenePlayed,
 } from '@/lib/day-session';
-import { dayIsDone, handOnAfterGrammar, ruleCheckExitFromDay, ruleCheckIsFromDay, ruleCheckPath } from '@/lib/day-plan';
+import { dayIsDone, dayMarkOf, handOnAfterGrammar, ruleCheckExitFromDay, ruleCheckIsFromDay, ruleCheckPath } from '@/lib/day-plan';
 import { todayInterlude } from '@/components/atelier-v2/journey/season-return-model';
 import type { ControlLanguage, DaySession, JourneySnapshot, TodayEnvelope } from '@/types/daily-journey';
 import { ExerciseShell } from '@/components/ui/ExerciseShell';
@@ -169,7 +170,7 @@ import {
 } from '@/lib/atelier-next';
 import { learnerGloss } from '@/lib/glosses';
 import { useChromeLanguage, useLearnerLanguage } from '@/lib/learner-language';
-import { fillForge, forgeCopy, forgeRoleTag } from '@/lib/forge-copy';
+import { fillForge, forgeCopy, forgeRoleTag, forgeScreenTitle } from '@/lib/forge-copy';
 import {
   clampRung,
   correctionAnchor,
@@ -205,7 +206,7 @@ import { eclairHref, eclairPairLabel } from '@/lib/grammar-map';
 import { playComboTone } from '@/lib/sound';
 import { atelierErrorText, type AtelierErrorNotice } from '@/lib/atelier-errors';
 import { epreuveCopy, fill, wordCeilingText, wordRangeState, wordRangeText, type EpreuveCopy } from '@/components/epreuve/epreuve-copy';
-import { endsOnModelAnswer, markedLine, modelAnswer, retryOffered, solutionState, solutionWithheld, withheldHints, withheldRepairParts } from '@/lib/solution-gate';
+import { endsOnModelAnswer, markedLine, modelAnswer, retryOffered, shownReason, solutionState, solutionWithheld, withheldHints, withheldRepairParts } from '@/lib/solution-gate';
 import { promptParts } from '@/lib/prompt-parts';
 import { usableCard } from '@/lib/rule-card';
 import { ruleReadToday } from '@/lib/rule-read-today';
@@ -245,6 +246,7 @@ import {
 } from '@/lib/revue-une';
 import { radioHomeChip, useRadioWeek, withRadioChip } from '@/lib/radio-une'; // WP-122 A: «La Radio · 50 s» after the Revue chip
 import { correcteurHomeChip, useCorrecteurWeek, withCorrecteurChip } from '@/lib/correcteur-une'; // WP-122 B: «Le Correcteur» after the Radio chip
+import { uneHomeChip, useUneSemaine, withUneChip } from '@/lib/revue-une-semaine'; // «La une de la semaine», Sundays
 import { journalHomeChip, useJournalWaiting, withJournalChip } from '@/lib/journal-home'; // P9: «Raconter hier» right after the letter
 import { getStoryArchive } from '@/components/feuilleton/archive/archive-api';
 import { homeReplayHref } from '@/components/feuilleton/archive/archive-model';
@@ -2949,7 +2951,8 @@ function TodayView({
   // P12: a scene played (as pages or in Le Quartier) is done on the tracker while the journey's
   // own steps go on; the button stays the journey card's «Continue today» meanwhile.
   const daySession = withScenePlayed(serverSession, dayJourney);
-  const homeDay = daySession ? sessionMarkState(daySession, chromeLanguage) : journeyDay;
+  // #143: one reader of the mark, the session header's too (`dayMarkOf`).
+  const homeDay = journeyDay ? dayMarkOf(serverSession, dayJourney, chromeLanguage) : null;
   const [tempoOpen, setTempoOpen] = useState(false);
   /**
    * WP-81 — Home does one thing. While the journey owns the day, Home is the
@@ -2977,7 +2980,15 @@ function TodayView({
    * the next). Only while the journey owns the day (`homeDay`). The rule is `lib/revue-une.ts`, tested in
    * `components/atelier-v2/home/atelier-revue-entry.test.js`.
    */
-  const revueEntry = homeDay
+  // Integration 2026-11-22 (REVUE_PLANNED_STEP_ENABLED): a plan that holds the Papier as a
+  // step makes it a row of the programme in its own place, with its own state; the day's card
+  // is then the one way in (its press opens the next unfinished step, the Papier included), so
+  // no Revue hero promises the Papier and opens the scene.
+  const revueOffer = revueWeek?.enabled ? revueWeek.offer : null;
+  const papierPlanned = homeDay
+    ? plannedPapier(dayJourney, { filed: Boolean(revueOffer?.filed), started: Boolean(revueOffer?.resume) })
+    : null;
+  const revueEntry = homeDay && !papierPlanned
     ? revueUneEntry({
         week: revueWeek,
         language: chromeLanguage,
@@ -3076,7 +3087,7 @@ function TodayView({
                 id: 'forge',
                 label: forgeEntry.label,
                 meta: extensionMinutes(dayTime, 'forge', chromeLanguage),
-                ariaLabel: `${forgeEntry.label} · ${forgeEntry.minutes} min`,
+                ariaLabel: `${forgeEntry.label} · ${formatPlannedDuration(forgeEntry.minutes * 60, chromeLanguage)}`,
                 href: forgeEntry.href,
                 shape: 'reward' as const,
               }
@@ -3092,6 +3103,7 @@ function TodayView({
     : [];
   const radioWeek = useRadioWeek();
   const correcteurWeek = useCorrecteurWeek();
+  const uneSemaine = useUneSemaine();
   const homeChip = homeDayChip(
     streak,
     Boolean((today as { streak?: { today_done?: boolean } } | null)?.streak?.today_done),
@@ -3101,12 +3113,13 @@ function TodayView({
   // goes in last (the Revue and the Radio also follow the letter). R2 (4): on a
   // finished day Home draws one chip, so there the retell is the first.
   const journalWaiting = useJournalWaiting(Boolean(homeDay));
-  const homeChips: HomeChip[] = withJournalChip<HomeChip>(
+  // «La une de la semaine» (Sundays): after the Correcteur; the journal's retell keeps its place.
+  const homeChips: HomeChip[] = withUneChip<HomeChip>(withJournalChip<HomeChip>(
     withCorrecteurChip<HomeChip>(withRadioChip<HomeChip>(revueHomeChips<HomeChip>(revueEntry, dayChips, revueDayDone && Boolean(revueWeek?.enabled && !revueWeek.offer.filed)), homeDay ? radioHomeChip(radioWeek, chromeLanguage) : null, Boolean(revueEntry.hero)), homeDay ? correcteurHomeChip(correcteurWeek, chromeLanguage) : null, Boolean(revueEntry.hero)),
     homeDay ? journalHomeChip(journalWaiting, chromeLanguage) : null,
     Boolean(revueEntry.hero),
     homeChip.dayDone,
-  );
+  ), homeDay ? uneHomeChip(uneSemaine) : null, Boolean(revueEntry.hero));
   const homeEntries: HomeEntry[] = errorOnlyPage || homeDay
     ? []
     : [
@@ -3202,7 +3215,9 @@ function TodayView({
   const sessionCopy = daySessionCopy(chromeLanguage);
   // P12: the button follows the server's session (the journey card's «Continue today» while
   // the journey's own steps go on); the tracker reads daySession.
-  const sessionNext = sessionNextAction(serverSession, chromeLanguage);
+  const sessionNext = homeNextAction(serverSession, chromeLanguage, papierPlanned, {
+    journeyOpen: dayJourney?.status === 'active' || dayJourney?.status === 'paused',
+  });
   // P7: no «Noch 5 neue Wörter» on Home after the day; Settings holds the offer.
   const homeHero = daySession && sessionNext ? (
     <>
@@ -3258,7 +3273,7 @@ function TodayView({
       // (Le Papier first); only an interlude has no scene to plan.
       planHidden={(Boolean(revueHero) && !daySession) || Boolean(todayInterlude(dayEnvelope as TodayEnvelope | null) && !dayJourney)}
       session={daySession ? {
-        rows: sessionRows(daySession, chromeLanguage, { papier: Boolean(revueHero) || revueDayToday }),
+        rows: sessionRows(daySession, chromeLanguage, { papier: Boolean(revueHero) || revueDayToday, planned: papierPlanned }),
         tempoLabel: sessionCopy.tempo(sessionCopy.pace[daySession.pace]),
         onTempo: () => setTempoOpen(true),
       } : null}
@@ -3938,7 +3953,7 @@ function SessionView({
       {/* The séance names itself for the document outline. The design draws no
           screen title here — the concept is the visible headline — so the name
           is announced rather than printed (WP-20 D-11). */}
-      <h1 className="av2-sr">{forge ? `${fc.surface_name} · ${fc.surface_action}` : t.screen_name}</h1>
+      <h1 className="av2-sr">{forge ? forgeScreenTitle(fc, forge, activeConceptTitle) : t.screen_name}</h1>
       {forge && <ForgeDrillStyles />}
       <EpTopbar
         middle={forge
@@ -3993,6 +4008,7 @@ function SessionView({
               title={activeConceptTitle}
               titleLang={conceptTitleLang(activeConcept, language)}
               rung={forgeRung}
+              stage={forgeRule?.stage}
               levelRule={forge.level_rule}
               eyebrow={forgeTestOut ? fc.test_out_eyebrow : null}
               tag={forgeTestOut ? null : forgeRoleTag(fc, forgeNext?.role)}
@@ -4243,12 +4259,14 @@ type AnswerState = 'open' | 'shown' | 'right' | null;
 
 /**
  * A free line's second chance is taken in place (each marked stretch a small field) when
- * the marks can be found and the miss is only in the words: a line that did not do what
- * the task asked is written again whole, since no gap could fix it.
+ * the marks can be found: a line that is too long is written again whole, since no gap
+ * could shorten it.
  */
 function inPlaceParts(correction: Record<string, any> | null, line: string) {
   const errata: Array<Record<string, any>> = Array.isArray(correction?.errata) ? correction!.errata : [];
-  if (errata.some((item) => item?.task_error_type === 'task_compliance' || item?.task_error_type === 'length_compliance')) return null;
+  // A line to shorten is written again, never patched in gaps. A note on the task does not
+  // stop the marked words being fixed in place (#381, live walk 30 Nov): it stays its own line.
+  if (errata.some((item) => item?.task_error_type === 'length_compliance')) return null;
   return withheldRepairParts(line, Array.isArray(correction?.marks) ? correction!.marks : []);
 }
 
@@ -4678,7 +4696,11 @@ export function ExerciseFeedbackMoment({
         }
         // One short reason on the card; the repair hint, when it says more, waits behind «More».
         // (While a repair is still open, its hint is the next action and stays on the card.)
-        const whyText = display(printableWhy(withoutRuleReference(issue.why_wrong || feedback.why || '', ruleShown)));
+        // #1087: the rule the header names is cut from the reason; when nothing is left, the
+        // server's next reason (its `hint`, the rule in plain words) is the reason, never nothing.
+        const cut = (text: string) => display(printableWhy(withoutRuleReference(text, ruleShown)));
+        const serverHint = typeof issue.hint === 'string' ? issue.hint : '';
+        const whyText = shownReason([issue.why_wrong || feedback.why, serverHint], cut);
         const hintText = display(printableWhy(issue.repair_hint || (index === 0 ? feedback.repair : '')));
         // A whole line's card joins one note per issue: the task's note is said once, in
         // the task line below, never again on the card.
@@ -4700,7 +4722,12 @@ export function ExerciseFeedbackMoment({
               brief={declic
                 ? (
                   <DeclicWhy
-                    why={whyWithoutEcho(reason || '', learner, target)}
+                    // #1087: the sentence that only repeats the fix over the corrected line is
+                    // cut; when that was the whole reason, the next one the server sent stands.
+                    why={shownReason(
+                      [reason, serverHint, ...(solutionOnScreen ? rest : [])],
+                      (text) => whyWithoutEcho(cut(text), learner, target),
+                    )}
                     hint={repairHint || null}
                     label={RULE_CARD_COPY[language]?.why ?? RULE_CARD_COPY.en.why}
                     lang={noteLang}
@@ -4725,6 +4752,7 @@ export function ExerciseFeedbackMoment({
                 parts={lineParts}
                 typed={partsTyped[repairKey] || {}}
                 status={repair?.status || null}
+                accepted={typeof repair?.typed === 'string' ? repair.typed : null}
                 onChange={repairSpent ? undefined : (next) => {
                   setPartsTyped((prev) => ({ ...prev, [repairKey]: next }));
                   onSetRepairDraft(repairKey, assembleRepair(lineParts, next));
