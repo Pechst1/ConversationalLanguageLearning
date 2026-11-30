@@ -169,7 +169,7 @@ import {
 } from '@/lib/atelier-next';
 import { learnerGloss } from '@/lib/glosses';
 import { useChromeLanguage, useLearnerLanguage } from '@/lib/learner-language';
-import { fillForge, forgeCopy, forgeRoleTag } from '@/lib/forge-copy';
+import { fillForge, forgeCopy, forgeRoleTag, forgeScreenTitle } from '@/lib/forge-copy';
 import {
   clampRung,
   correctionAnchor,
@@ -3940,7 +3940,7 @@ function SessionView({
       {/* The séance names itself for the document outline. The design draws no
           screen title here — the concept is the visible headline — so the name
           is announced rather than printed (WP-20 D-11). */}
-      <h1 className="av2-sr">{forge ? `${fc.surface_name} · ${fc.surface_action}` : t.screen_name}</h1>
+      <h1 className="av2-sr">{forge ? forgeScreenTitle(fc, forge, activeConceptTitle) : t.screen_name}</h1>
       {forge && <ForgeDrillStyles />}
       <EpTopbar
         middle={forge
@@ -3995,6 +3995,7 @@ function SessionView({
               title={activeConceptTitle}
               titleLang={conceptTitleLang(activeConcept, language)}
               rung={forgeRung}
+              stage={forgeRule?.stage}
               levelRule={forge.level_rule}
               eyebrow={forgeTestOut ? fc.test_out_eyebrow : null}
               tag={forgeTestOut ? null : forgeRoleTag(fc, forgeNext?.role)}
@@ -4651,6 +4652,7 @@ export function ExerciseFeedbackMoment({
                 parts={lineParts}
                 typed={partsTyped[repairKey] || {}}
                 status={repair?.status || null}
+                accepted={typeof repair?.typed === 'string' ? repair.typed : null}
                 onChange={repairSpent ? undefined : (next) => {
                   setPartsTyped((prev) => ({ ...prev, [repairKey]: next }));
                   onSetRepairDraft(repairKey, assembleRepair(lineParts, next));

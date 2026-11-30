@@ -1271,6 +1271,8 @@ export interface AtelierForgeView {
     served: number;
     /** #333: the level to show, without the steps still waiting on a reading. */
     shown_rung?: number | null;
+    /** #1122: the rule's life stage (`concept_life.concept_stage`), the Cahier's own word. */
+    stage?: 'new' | 'introduced' | 'practising' | 'held' | null;
     topped: boolean;
     /** WP-S5: the rule's coach. */
     coach?: ForgeCoach | null;

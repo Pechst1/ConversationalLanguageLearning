@@ -55,7 +55,7 @@ import { pulseAppHaptic } from '@/lib/haptics';
 import type { PortraitMood } from '@/lib/onboarding-portraits';
 
 import { epreuveCopy, fill, type EpreuveCopy } from './epreuve-copy';
-import { gapIsFixed, gapTyped, type RepairPart } from '@/lib/repair-parts';
+import { assembleRepair, gapIsFixed, gapTyped, type RepairPart } from '@/lib/repair-parts';
 import { nextFinishState } from './finish-confirm';
 
 type Node = React.ReactNode;
@@ -826,6 +826,7 @@ export function EpPartsRepair({
   parts,
   typed,
   status,
+  accepted = null,
   onChange,
   onSubmit,
   submitting,
@@ -834,6 +835,8 @@ export function EpPartsRepair({
   parts: RepairPart[];
   typed: Record<number, string>;
   status?: 'ok' | 'no' | null;
+  /** The line «Compare» accepted, as the server recorded it (`micro_repairs[i].typed`). */
+  accepted?: string | null;
   onChange?: (typed: Record<number, string>) => void;
   onSubmit?: () => void;
   submitting?: boolean;
@@ -841,7 +844,26 @@ export function EpPartsRepair({
   children?: Node;
 }) {
   const t = useEpCopy();
-  const done = status === 'ok';
+  if (status === 'ok') {
+    // #381 (walks of 11, 19, 26, 27 and 30 Nov): once fixed, the line is a line — the one
+    // «Compare» accepted — and no longer the form to fix it: «Fix the marked words» over
+    // its gaps read as a cut sentence («Oui, je veux un , vous .») above «Line fixed». The
+    // gaps' typed text is kept per cut of the line, and the cut before the solution (the
+    // server's marks) is not the cut after it (the errata), so the server's record is read.
+    // Without a record, the gaps as typed (`assembleRepair`: a gap typed with the words
+    // around it, «une tomate» in the gap of «un», holds the fix once), a gap left alone as its fix.
+    const fallback = Object.fromEntries(parts.map((part, index) => [index, 'text' in part ? '' : typed[index] ?? part.fix]));
+    const line = String(accepted || '').trim() || assembleRepair(parts, fallback);
+    return (
+      <Surface className="ep-repair ep-repair--parts" data-status="ok">
+        <p className="ep-parts ep-parts--fixed" lang="fr">{line}</p>
+        {children}
+        <Notice tone="quiet" shape="done">
+          <p>{t.repair_parts_ok}</p>
+        </Notice>
+      </Surface>
+    );
+  }
   return (
     <Surface className="ep-repair ep-repair--parts" data-status={status || undefined}>
       <p className="av2-field__label">{t.repair_parts_label}</p>
@@ -849,8 +871,8 @@ export function EpPartsRepair({
         {parts.map((part, index) => {
           if ('text' in part) return <span key={index}>{part.text}</span>;
           // #381: a gap typed with the words around it («une tomate» in the gap of «un»)
-          // holds the fix: it is not drawn red, and once the line is fixed it reads as sent.
-          const value = done ? gapTyped(parts, index, typed[index] ?? part.fix) : (typed[index] ?? part.wrong);
+          // holds the fix: it is not drawn red.
+          const value = typed[index] ?? part.wrong;
           const wrong = status === 'no' && !gapIsFixed(gapTyped(parts, index, value), part.fix);
           // Every gap to fix is drawn red; once the line is compared, a gap that reads as its
           // fix is not, so «the words in red» are the ones still wrong.
@@ -865,7 +887,7 @@ export function EpPartsRepair({
               onChange={(event) => onChange?.({ ...typed, [index]: event.target.value })}
               aria-label={`${t.repair_parts_gap} ${part.wrong}`}
               aria-invalid={wrong || undefined}
-              disabled={done || !onChange}
+              disabled={!onChange}
               autoCapitalize="off"
               autoCorrect="off"
               autoComplete="off"
@@ -875,7 +897,7 @@ export function EpPartsRepair({
         })}
       </p>
       {children}
-      {onSubmit && !done && (
+      {onSubmit && (
         <button
           type="button"
           className="av2-btn av2-btn--secondary av2-btn--inline ep-repair__submit"
@@ -885,11 +907,6 @@ export function EpPartsRepair({
         >
           {submitting ? t.repair_submitting : t.repair_submit}
         </button>
-      )}
-      {done && (
-        <Notice tone="quiet" shape="done">
-          <p>{t.repair_parts_ok}</p>
-        </Notice>
       )}
       {status === 'no' && (
         <Notice tone="alert" live="alert" shape="action">

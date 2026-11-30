@@ -31,7 +31,13 @@ export type GrammarMapRule = {
   level?: string | null;
   category?: string | null;
   subskill?: string | null;
+  /** The map's fill (ghost → ink): how much of the shape is inked, not what the rule is called. */
   stage: MapStage | string;
+  /**
+   * #1122: the rule's standing (`concept_life.concept_stage`), the one word La Forge's
+   * header, its end sheet and the Cahier's register print. Never rebuilt from `stage`.
+   */
+  life_stage?: 'new' | 'introduced' | 'practising' | 'held' | null;
   rung: number;
   rung_name?: string | null;
   next_due?: string | null;

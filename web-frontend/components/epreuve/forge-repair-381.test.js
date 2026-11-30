@@ -83,7 +83,10 @@ test('a fixed gap is not drawn in the red of a gap to fix', () => {
 
 test('the fixed line reads as it was sent, without the neighbouring word twice', () => {
   const { gaps: shown, html } = gaps({ 1: 'une tomate', 3: "s'il te plaît" }, 'ok');
-  assert.deepEqual(shown.map((gap) => gap.value), ['une', "s'il te plaît"]);
-  assert.ok(shown.every((gap) => gap.state === null));
+  // Walks of 11, 19, 26, 27 and 30 Nov: once fixed, the line is a line, not the form to fix it
+  // («Fix the marked words» over a cut sentence, «encore  la maison»).
+  assert.deepEqual(shown, [], 'no gap is left once the line is fixed');
+  assert.ok(html.includes("Je voudrais une tomate, s'il te plaît."), html);
+  assert.ok(!html.includes(epreuveCopy('en').repair_parts_label), 'no «Fix the marked words» over a fixed line');
   assert.match(html, /Line fixed\. It comes back later\./);
 });

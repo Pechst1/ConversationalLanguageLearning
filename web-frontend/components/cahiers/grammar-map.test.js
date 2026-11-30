@@ -61,9 +61,9 @@ function payload(extra = {}) {
         band: 'A1.1',
         rules: [
           { concept_id: 1, title_fr: 'Le, la, les', category: 'Articles', stage: 'ghost', rung: 0 },
-          { concept_id: 2, title_fr: 'Un, une, des', category: 'Articles', stage: 'introduced', rung: 1, due: true, rule_card: card },
-          { concept_id: 3, title_fr: 'Le présent de être', category: 'Verbs', stage: 'proficient', rung: 4 },
-          { concept_id: 4, title_fr: 'La négation', category: 'Negation', stage: 'held', rung: 5, tested_out: true },
+          { concept_id: 2, title_fr: 'Un, une, des', category: 'Articles', stage: 'introduced', life_stage: 'practising', rung: 1, due: true, rule_card: card },
+          { concept_id: 3, title_fr: 'Le présent de être', category: 'Verbs', stage: 'proficient', life_stage: 'practising', rung: 4 },
+          { concept_id: 4, title_fr: 'La négation', category: 'Negation', stage: 'held', life_stage: 'held', rung: 5, tested_out: true },
         ],
       },
       { band: 'A1.2', rules: [{ concept_id: 5, title_fr: 'Le futur proche', category: 'Verbs', stage: 'ghost', rung: 0 }] },
@@ -150,11 +150,12 @@ test('momentum copy: three complete tables, sentence case, no empty string', () 
 });
 
 test('the map speaks the chrome language by level (A1 en, A2 de, B1 fr); titles stay French', () => {
-  // WP-130 A: a rule met and not held is «practising / in Übung / en route» on every surface.
+  // WP-130 A: a rule met and not held is «practising / in Übung / en route» on every surface;
+  // #1122: the tile names its standing as La Forge does, the level on its scale and the server's word.
   const cases = [
-    [chromeLanguage('en', 'A1.1'), 'Your grammar map', 'Un, une, des: practising · Review due'],
-    [chromeLanguage('de', 'A2.1'), 'Deine Grammatikkarte', 'Un, une, des: in Übung · Wiederholung fällig'],
-    [chromeLanguage('de', 'B1.1'), 'Ta carte de grammaire', 'Un, une, des : en route · Révision prévue'],
+    [chromeLanguage('en', 'A1.1'), 'Your grammar map', 'Un, une, des: Level 2 of 6 · practising · Review due'],
+    [chromeLanguage('de', 'A2.1'), 'Deine Grammatikkarte', 'Un, une, des: Stufe 2 von 6 · in Übung · Wiederholung fällig'],
+    [chromeLanguage('de', 'B1.1'), 'Ta carte de grammaire', 'Un, une, des : Niveau 2 sur 6 · en route · Révision prévue'],
   ];
   for (const [language, title, aria] of cases) {
     const html = renderMap(language);
