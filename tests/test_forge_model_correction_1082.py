@@ -75,9 +75,12 @@ def test_the_answer_shown_to_a_tu_speaker_says_tu() -> None:
         "example_answer": "Je voudrais une banane, s'il vous plaît.",
         "accepted_answers": ["Je voudrais une banane, s'il vous plaît.", "Je voudrais une banane, s'il te plaît."],
     }
-    answer = model_answer({"items": [item]}, learner_text="Je voudrais une banane, s'il te plaît.")
-    assert "vous plaît" not in answer, answer
-    assert answer == "Je voudrais une banane, s'il te plaît.", answer
+    # The learner's own words share as much with either answer: nothing but the register
+    # may decide which one is shown.
+    for learner in ("", "Je voudrais une banane."):
+        answer = model_answer({"items": [item]}, learner_text=learner)
+        assert "vous plaît" not in answer, f"vous to a speaker who says tu: {answer!r}"
+        assert answer == "Je voudrais une banane, s'il te plaît.", answer
     # The badge decides when the card has one.
     vous = {**item, "prompt": "Réponds en français.", "character": {"register": "vous"}}
     assert "vous plaît" in model_answer({"items": [vous]}, learner_text="")
