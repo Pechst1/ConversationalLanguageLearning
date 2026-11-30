@@ -61,16 +61,18 @@ const FRENCH_JOURNAL: JournalCopy = cahierCopy('fr').journal;
 
 /* ---------- pure helpers, exported so they can be pinned ---------- */
 
-/** How the story label reads above the headline. Never any authored scene text.
+/** How the story label reads above the headline. Never the scene's setup or lines.
  *
  *  WP-45 puts it in the artboard's order — «Hier · Le Mistral · avec Augustin»:
- *  when, where, who. The place is a bare name rather than «à …» because it is a
- *  label, not a sentence. */
+ *  when, which scene, who. #1138: the middle is the scene's name, the title «The scene
+ *  as it was» is headed with (the cue's title); the place only when the scene has none.
+ *  «Hier · L'appartement de Marin et Lila» over a reveal headed «Lila et la valise vide»
+ *  read as two names for one scene. */
 export function cueLine(entry: JournalEntryView | null | undefined, t: JournalCopy = FRENCH_JOURNAL): string {
   if (!entry) return '';
   const sentName = entry.cue?.character_name?.trim();
   const who = sentName && (castDisplayName(null, sentName) ?? sentName);
-  const where = entry.cue?.location_name?.trim();
+  const where = entry.cue?.title_fr?.trim() || entry.cue?.location_name?.trim();
   const days = entry.cue?.days_ago;
   const when = days == null ? null : days <= 1 ? t.yesterday : fill(t.days_ago, { n: days });
   return [when, where || null, who ? fill(t.with, { name: who }) : null].filter(Boolean).join(' · ');
@@ -129,22 +131,24 @@ export function followupResultLine(
 export function FollowupResult({ followup, t = FRENCH_JOURNAL }: { followup: JournalFollowup; t?: JournalCopy }) {
   const line = followupResultLine(followup, t);
   if (!line) return null;
-  // #775: the answer is French the learner wrote; its first fix is shown like the entry's.
-  const first = (followup.corrections || []).find((item) => item?.learner_text && item?.corrected_target);
+  // #775: the answer is French the learner wrote, and its fixes are shown like the entry's.
+  // #1151: every one of them: «derniere → dernière» alone hid «regle» and «numero».
+  const fixes = (followup.corrections || []).filter((item) => item?.learner_text && item?.corrected_target);
   return (
     <Surface as="section" tone="paper" shape="card" className="jn-card">
       <p className="av2-label">{t.followup_kicker}</p>
       <p className="jn-verdict" role="status" aria-live="polite">
         {line}
       </p>
-      {first && (
+      {fixes.map((fix, index) => (
         <Correction
+          key={`${fix.learner_text}-${index}`}
           label={t.french_label}
-          spanFr={String(first.learner_text || '')}
-          correctedFr={String(first.corrected_target || '')}
-          noteNative={first.why_wrong || undefined}
+          spanFr={String(fix.learner_text || '')}
+          correctedFr={String(fix.corrected_target || '')}
+          noteNative={fix.why_wrong || undefined}
         />
-      )}
+      ))}
       {followup.checked_by === 'rules' && (
         <p className="jn-verdict" data-check="basic">
           {t.correction_basic}

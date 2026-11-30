@@ -210,6 +210,7 @@ const ALLOWED_TITLE_FR = [
   { file: 'pages/quartier.tsx', line: 'title: s.title_fr,', why: 'a Quartier scene title: French content' },
   { file: 'pages/quartier.tsx', line: 'today.page.title_fr ||', why: 'the episode title: French content', count: 2 },
   { file: 'components/cahiers/JournalTab.tsx', line: 'once(reveal.title_fr)', why: 'a journal reveal’s French title (the scene’s heading, #1081)' },
+  { file: 'components/cahiers/JournalTab.tsx', line: 'entry.cue?.title_fr?.trim()', why: 'the journal card names the scene by its reveal’s French title (#1138)' },
 ];
 
 function sourceFiles(dir) {

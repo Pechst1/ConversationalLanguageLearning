@@ -51,7 +51,7 @@ from uuid import UUID
 from loguru import logger
 from sqlalchemy.orm import Session
 
-from app.db.models.daily_journey import DailyJourney
+from app.db.models.daily_journey import DailyJourney, DailyJourneyStep
 from app.db.models.grammar import GrammarConcept
 from app.db.models.journal import JournalEntry
 from app.db.models.progress import UserVocabularyProgress
@@ -402,23 +402,26 @@ def scene_facts_for(
     How the evening ended is the hook's field, so it counts only when the scene left no
     record of its own (a day from before the record). The situation the scene set up is
     the last resort.
+
+    #1138: the card names the scene by its title, so a detail made only of the title's
+    words («La valise est vide» under «Lila et la valise vide») is no detail: the card
+    said it. The title's words stay in a detail's cues, so it is held to as many words as
+    before, and never count as remembered (:func:`given_by_cue`).
     """
     scenario = dict(journey.scenario_snapshot or {})
     recap = dict(journey.recap_snapshot or {})
-    given = set(
-        content_cues(
-            " ".join(
-                str(scenario.get(key) or "")
-                for key in ("character_name", "location_name")
-            )
-        )
-    )
+    names = set(content_cues(" ".join(str(scenario.get(key) or "") for key in _CUE_NAMES)))
+    titled = set(content_cues(scene_title(journey), given=names))
+
+    def cues_of(text: str) -> tuple[str, ...]:
+        cues = tuple(content_cues(text, given=names))
+        return cues if set(cues) - titled else ()
 
     facts: list[SceneFact] = []
 
     for key, kind, line, speaker in _said_in_scene(journey) if scene_record.enabled() else []:
         text_fr = french_only(line)
-        cues = tuple(content_cues(text_fr, given=given))
+        cues = cues_of(text_fr)
         if cues and all(fact.text_fr != text_fr for fact in facts):
             facts.append(SceneFact(key=key, kind=kind, text_fr=text_fr, cues=cues, speaker_name=speaker))
 
@@ -430,7 +433,7 @@ def scene_facts_for(
                 key="outcome",
                 kind="outcome",
                 text_fr=callback,
-                cues=tuple(content_cues(callback, given=given)),
+                cues=cues_of(callback),
             )
         )
 
@@ -446,7 +449,7 @@ def scene_facts_for(
         source = str(raw.get("episode_id") or raw.get("source_episode_id") or "")
         if episode_id and source and source != episode_id:
             continue
-        cues = tuple(content_cues(summary, given=given))
+        cues = cues_of(summary)
         if not cues:
             continue
         facts.append(
@@ -468,7 +471,7 @@ def scene_facts_for(
             if StepKind(step.kind) is StepKind.SCENE:
                 premise = french_only((step.public_prompt or {}).get("setup_fr"))
                 break
-        cues = tuple(content_cues(premise, given=given))
+        cues = cues_of(premise)
         # #1081: a page planned before #1074 has its title for a setup; a heading is no event.
         if cues and _fold_line(premise) != _fold_line(scenario.get("title_fr")):
             facts.append(SceneFact(key="setup", kind="setup", text_fr=premise, cues=cues))
@@ -476,21 +479,58 @@ def scene_facts_for(
     return facts
 
 
+def scene_title(journey: DailyJourney) -> str | None:
+    """The scene's one name in the Journal: the card's label and the reveal's heading (#1138).
+
+    The card called «Lila et la valise vide» by its place («L'appartement de Marin et
+    Lila»), where a scene's name reads, and the reveal by its title: two names for one
+    scene, from two builders reading two fields. Both read this."""
+
+    return french_only((journey.scenario_snapshot or {}).get("title_fr")) or None
+
+
+#: The names the card shows the learner before they write (who, where): never a cue.
+_CUE_NAMES = ("character_name", "location_name")
+
+
+def given_by_cue(cue: dict[str, Any] | None) -> set[str]:
+    """The words the card gave away: its names (who, where) and the scene's title
+    (#1138). A retell that copies them recalls nothing (:func:`score_content_recall`)."""
+
+    cue = cue if isinstance(cue, dict) else {}
+    return set(content_cues(" ".join(str(cue.get(key) or "") for key in (*_CUE_NAMES, "title_fr"))))
+
+
 def scene_cue(journey: DailyJourney, *, today: date) -> dict[str, Any]:
     """What the learner is shown *before* writing. No authored scene text.
 
-    Deliberately three keys wide: who, where, and how long ago. The title, the
-    setup and the character's opening line are all scene text, and a free-recall
-    prompt that shows them is a copying exercise.
+    Who, where, which scene and how long ago. The setup and the character's lines are
+    the scene's text, and a free-recall prompt that shows them is a copying exercise.
+    The title is the scene's name (#1138), the one the reveal is headed with: it is on
+    the card so the learner knows which evening is meant, and its words are given
+    (:func:`given_by_cue`), so copying it remembers nothing.
     """
     scenario = dict(journey.scenario_snapshot or {})
     scene_day = journey.local_date
     return {
         "character_name": scenario.get("character_name") or None,
         "location_name": scenario.get("location_name") or None,
+        "title_fr": scene_title(journey),
         "scene_date": scene_day.isoformat() if scene_day else None,
         "days_ago": (today - scene_day).days if scene_day else None,
     }
+
+
+def entry_cue(entry: JournalEntry) -> dict[str, Any]:
+    """An entry's stored cue as the card shows it. An entry offered before #1138 stored
+    no title; it takes the title its stored reveal is headed with, so its card and its
+    reveal name the scene the same way too."""
+
+    cue = dict(entry.cue or {}) if isinstance(entry.cue, dict) else {}
+    if not cue.get("title_fr"):
+        reveal = entry.scene_reveal if isinstance(entry.scene_reveal, dict) else {}
+        cue["title_fr"] = french_only(reveal.get("title_fr")) or None
+    return cue
 
 
 def scene_reveal(journey: DailyJourney) -> dict[str, Any]:
@@ -524,7 +564,7 @@ def scene_reveal(journey: DailyJourney) -> dict[str, Any]:
                     lines.append({"speaker_name": spoken["speaker_name"] or character, "text_fr": text})
     return reveal_view(
         {
-            "title_fr": french_only(scenario.get("title_fr")) or None,
+            "title_fr": scene_title(journey),
             "setup_fr": setup_fr or None,
             "character_line_fr": character_line_fr or None,
             "character_line_speaker": (opener.get("speaker_name") or character) if character_line_fr else None,
@@ -721,6 +761,7 @@ def score_content_recall(
     (#918). Without ``scene`` nothing is called invented.
     """
     support = list(scene or []) + [str(raw.get("text_fr") or "") for raw in facts or []]
+    told = set(given or ())
     invented = invented_clauses(text, support, given=given) if scene else []
     kept = text or ""
     for clause in invented:
@@ -733,10 +774,13 @@ def score_content_recall(
         # Entries offered before #336 may hold an English instruction as a «fact».
         if not cues or not french_only(raw.get("text_fr")):
             continue
-        needed = 2 if len(cues) > CUE_THRESHOLD_WIDTH else 1
-        hits = [
-            cue for cue in cues if any(cue_matches(cue, token) for token in written)
-        ]
+        # #1138: a word the card showed (the scene's title) proves no memory, and a detail
+        # is never held to more of its words than the card left the learner to recall.
+        reachable = [cue for cue in cues if cue not in told]
+        if not reachable:
+            continue
+        needed = min(2 if len(cues) > CUE_THRESHOLD_WIDTH else 1, len(reachable))
+        hits = [cue for cue in reachable if any(cue_matches(cue, token) for token in written)]
         entry = {
             "key": raw.get("key"),
             "kind": raw.get("kind"),
@@ -848,6 +892,25 @@ def character_reaction(
             detail = f"ce que {speaker} a dit, “{detail}”"
         return f"{name} {forms['looks']}. « Il manque quelque chose : {detail}. »"
     return None
+
+
+#: What the checker is told the retell was (the Séance corrector's ``prompt``).
+RETELL_BRIEF = (
+    "Le journal de bord : la personne raconte de mémoire, en deux à quatre "
+    "phrases, ce qui s’est passé dans la scène de la veille. Corrigez le "
+    "français ; ne jugez pas ce dont elle se souvient."
+)
+
+
+def followup_brief(question: str | None) -> str:
+    """What the checker is told the week-later answer was (#1151)."""
+
+    asked = f" à la question « {question.strip()} »" if str(question or "").strip() else ""
+    return (
+        f"Le journal de bord, une semaine plus tard : la personne répond en une phrase{asked}, "
+        "de mémoire, sur une scène d’il y a une semaine. Corrigez le français ; ne jugez pas "
+        "ce dont elle se souvient."
+    )
 
 
 def followup_prompt(character_name: str | None) -> str:
@@ -1218,12 +1281,10 @@ class JournalService:
 
         journey = self.db.get(DailyJourney, entry.journey_id) if entry.journey_id else None
         reveal = entry.scene_reveal if isinstance(entry.scene_reveal, dict) else {}
-        cue = entry.cue if isinstance(entry.cue, dict) else {}
         scene = scene_lines(journey) if journey is not None else None
         if scene is not None:
             scene += [str(value) for value in reveal.values() if value]
-        names = " ".join(str(cue.get(key) or "") for key in ("character_name", "location_name"))
-        return {"scene": scene, "given": set(content_cues(names))}
+        return {"scene": scene, "given": given_by_cue(entry_cue(entry))}
 
     def _react(self, entry: JournalEntry) -> None:
         """The character's line, from the stored recall and whether a model checked it."""
@@ -1243,37 +1304,7 @@ class JournalService:
         exactly the state a first-time success would have (errata, credit,
         status) and the two cannot drift apart.
         """
-        started = _monotonic()
-        correction, corrector = self._correct(
-            user, entry, written, truncated=truncated, request_timeout=CHECK_BUDGET_SECONDS
-        )
-        paid_calls = int(getattr(corrector, "paid_calls", 0))
-        left = CHECK_BUDGET_SECONDS - (_monotonic() - started)
-        if (
-            correction.get("assessment_status") != "checked"
-            and self._failure_reason(user, entry, corrector) not in _NOT_RETRYABLE
-            and left >= RETRY_FLOOR_SECONDS
-        ):
-            # #1062: one failed call is not the learner's result. The provider is called
-            # with its own retries off, so the full check is asked once more before the
-            # rules' partial list is shown, with only the time the first call left: the
-            # learner's browser is still waiting for this one answer.
-            correction, corrector = self._correct(
-                user, entry, written, truncated=truncated, request_timeout=left
-            )
-            paid_calls += int(getattr(corrector, "paid_calls", 0))
-        by_model = correction.get("assessment_status") == "checked"
-        if by_model:
-            correction = {**correction, "checker": "model"}
-        else:
-            # #250/#252: a model that fails (or a scene with no grammar point to anchor
-            # it) is not a dead end. The shared model-free pass still marks the
-            # learner's real mistakes; the card says what it checked and offers the
-            # model again when a retry could help.
-            reason = self._failure_reason(user, entry, corrector)
-            correction = self._deterministic_correction(
-                user, written, truncated=truncated, reason=reason
-            )
+        correction, by_model, paid_calls = self._check_french(user, entry, written, truncated=truncated)
         # #333: the row says who read it. Rules that ran after a failed call are not a check.
         entry.assessment_status = "checked" if by_model else "unavailable"
         entry.status = "written"
@@ -1293,6 +1324,60 @@ class JournalService:
         verdicts.note_failure(
             self.db, surface="journal", verdict=verdicts.from_journal(entry.correction, text=written), user_id=user.id
         )
+
+    def _check_french(
+        self,
+        user: User,
+        entry: JournalEntry,
+        written: str,
+        *,
+        truncated: bool,
+        brief: str | None = None,
+        item_id: str | None = None,
+    ) -> tuple[dict[str, Any], bool, int]:
+        """The Journal's one check of the learner's French: ``(correction, by_model, paid_calls)``.
+
+        ROOT CAUSE #1151: the Journal takes written French in two places, the retell and
+        the week-later answer, and each had its own check: the retell went to the model,
+        the week-later answer to the rules only (#775), so «la regle numero un» came back
+        «only the basic check ran» a minute after the retell got the full check. Both
+        read this: the model with one more try inside the budget (#1062), then the
+        shared rules when no model answered (#250/#252). ``brief`` and ``item_id`` say
+        which of the two the model is reading.
+        """
+        started = _monotonic()
+        ask = {"brief": brief, "item_id": item_id}
+        correction, corrector = self._correct(
+            user, entry, written, truncated=truncated, request_timeout=CHECK_BUDGET_SECONDS, **ask
+        )
+        paid_calls = int(getattr(corrector, "paid_calls", 0))
+        left = CHECK_BUDGET_SECONDS - (_monotonic() - started)
+        if (
+            correction.get("assessment_status") != "checked"
+            and self._failure_reason(user, entry, corrector) not in _NOT_RETRYABLE
+            and left >= RETRY_FLOOR_SECONDS
+        ):
+            # #1062: one failed call is not the learner's result. The provider is called
+            # with its own retries off, so the full check is asked once more before the
+            # rules' partial list is shown, with only the time the first call left: the
+            # learner's browser is still waiting for this one answer.
+            correction, corrector = self._correct(
+                user, entry, written, truncated=truncated, request_timeout=left, **ask
+            )
+            paid_calls += int(getattr(corrector, "paid_calls", 0))
+        by_model = correction.get("assessment_status") == "checked"
+        if by_model:
+            correction = {**correction, "checker": "model"}
+        else:
+            # #250/#252: a model that fails (or a scene with no grammar point to anchor
+            # it) is not a dead end. The shared model-free pass still marks the
+            # learner's real mistakes; the card says what it checked and offers the
+            # model again when a retry could help.
+            reason = self._failure_reason(user, entry, corrector)
+            correction = self._deterministic_correction(
+                user, written, truncated=truncated, reason=reason
+            )
+        return correction, by_model, paid_calls
 
     def _deterministic_correction(
         self, user: User, text: str, *, truncated: bool, reason: str
@@ -1340,11 +1425,12 @@ class JournalService:
 
         Scored against the *same* stored facts as the entry, so the two numbers
         are comparable: whatever the learner still names a week later is what
-        survived a night and then six more. Deterministic — no paid call.
+        survived a night and then six more. The recall is deterministic; the French
+        is read by the check the retell gets (:meth:`_check_french`, #1151).
         """
         if entry.followup_answered_at is not None:
             return entry
-        bounded, _truncated = bound_learner_answer({"text": text}, max_chars=FOLLOWUP_MAX_CHARS)
+        bounded, truncated = bound_learner_answer({"text": text}, max_chars=FOLLOWUP_MAX_CHARS)
         written = str(bounded.get("text") or "").strip()
         if not written:
             return entry
@@ -1352,13 +1438,32 @@ class JournalService:
         recall = score_content_recall(
             written, list(entry.scene_facts or []), **self._scene_support(entry)
         )
-        # #775: the answer is the learner's own French, so it gets the rules' check like
-        # every other free sentence; it was saved with no check at all («sa travail»).
-        # Rules only: no paid call, so it counts for nothing and the screen says so.
+        # #775: the answer is the learner's own French; it was saved with no check at all
+        # («sa travail»). #1151: and then with the rules only, while the retell a minute
+        # earlier got the model: «la regle numero un» came back «only the basic check
+        # ran». It is read by the retell's one check; the rules only when no model answered.
+        correction, by_model, paid_calls = self._check_french(
+            user,
+            entry,
+            written,
+            truncated=truncated,
+            brief=followup_brief(entry.followup_prompt_fr),
+            item_id=f"journal:{entry.id}:followup",
+        )
         recall = {
             **recall,
-            "errata": correction_contract.deterministic_errata(written, language=user_mother_tongue(user)),
-            "checked_by": "rules",
+            "errata": [
+                {
+                    "learner_text": item.get("span_fr"),
+                    "corrected_target": item.get("corrected_fr"),
+                    "why_wrong": item.get("note_native"),
+                }
+                for item in correction.get("errata") or []
+                if item.get("span_fr") and item.get("corrected_fr")
+            ],
+            "checked_by": "model" if by_model else "rules",
+            "failure_reason": None if by_model else correction.get("failure_reason"),
+            "paid_calls": paid_calls,
         }
         signal = (
             "used_again_later"
@@ -1404,15 +1509,40 @@ class JournalService:
         ``unavailable`` rather than on a fabricated pass. First choice is what
         the recalled scene itself taught, because that is what the recap is most
         likely to exercise.
+
+        #1138: a scene with no grammar step («Lila et la valise vide») is still retold in
+        written French, and «Je dit non a Lila» came back «not checked yet: this scene has
+        no grammar point». The concept only anchors the check, so the next choice is the
+        grammar the learner practised last, on any day. ``None`` only for a learner who
+        never met a grammar point.
         """
         journey = (
             self.db.get(DailyJourney, entry.journey_id) if entry.journey_id else None
         )
-        for step in sorted(journey.steps or [], key=lambda item: item.ordinal) if journey else []:
-            if str(step.target_kind or "") != "grammar" or not step.target_id:
-                continue
+        steps = sorted(journey.steps or [], key=lambda item: item.ordinal) if journey else []
+        concept = self._first_concept(
+            step.target_id for step in steps if str(step.target_kind or "") == "grammar"
+        )
+        if concept is not None:
+            return concept
+        practised = (
+            self.db.query(DailyJourneyStep.target_id)
+            .join(DailyJourney, DailyJourney.id == DailyJourneyStep.journey_id)
+            .filter(
+                DailyJourney.user_id == user.id,
+                DailyJourneyStep.target_kind == "grammar",
+                DailyJourneyStep.target_id.isnot(None),
+            )
+            .order_by(DailyJourney.local_date.desc(), DailyJourneyStep.ordinal.asc())
+            .limit(20)
+            .all()
+        )
+        return self._first_concept(row.target_id for row in practised)
+
+    def _first_concept(self, target_ids: Any) -> GrammarConcept | None:
+        for target_id in target_ids:
             try:
-                concept = self.db.get(GrammarConcept, int(step.target_id))
+                concept = self.db.get(GrammarConcept, int(target_id)) if target_id else None
             except (TypeError, ValueError):
                 concept = None
             if concept is not None:
@@ -1427,8 +1557,14 @@ class JournalService:
         *,
         truncated: bool,
         request_timeout: float | None = None,
+        brief: str | None = None,
+        item_id: str | None = None,
     ) -> tuple[dict[str, Any], Any]:
+        """One call to the Séance corrector. ``brief`` is what the learner was asked
+        (the retell's by default; the week-later answer passes its own question) and
+        ``item_id`` which of the two answers this is."""
         concept = self.concepts_for(user, entry)
+        exercise_id = item_id or f"journal:{entry.id}"
         corrector = _JournalCorrector(
             self.db,
             user_id=user.id,
@@ -1441,14 +1577,10 @@ class JournalService:
         prompt_payload = {
             "round": "produce",
             "mode": "journal",
-            "prompt": (
-                "Le journal de bord : la personne raconte de mémoire, en deux à quatre "
-                "phrases, ce qui s’est passé dans la scène de la veille. Corrigez le "
-                "français ; ne jugez pas ce dont elle se souvient."
-            ),
+            "prompt": brief or RETELL_BRIEF,
             "items": [
                 {
-                    "id": f"journal:{entry.id}",
+                    "id": exercise_id,
                     "type": "free_recall",
                     "instruction": "Racontez, de mémoire, ce qui s’est passé.",
                 }
@@ -1459,7 +1591,7 @@ class JournalService:
                 concept=concept,
                 round_name="produce",
                 mode="journal",
-                exercise_id=f"journal:{entry.id}",
+                exercise_id=exercise_id,
                 prompt_payload=prompt_payload,
                 answer_payload={"text": text},
                 # The journal waits for its reading; only the séance grades

@@ -237,6 +237,7 @@ def test_client_wait_holds_the_server_budget():
     import pathlib
 
     api = (pathlib.Path(__file__).resolve().parents[1] / "web-frontend" / "services" / "api.ts").read_text()
-    for method in ("writeJournalEntry", "retryJournalCorrection"):
+    # #1151: the week-later answer is read by the same check, so it waits as long.
+    for method in ("writeJournalEntry", "retryJournalCorrection", "answerJournalFollowup"):
         body = api.split(f"async {method}(")[1].split("\n  }\n")[0]
         assert "JOURNAL_CHECK_TIMEOUT_MS" in body, f"{method} waits on the client's shared deadline"
