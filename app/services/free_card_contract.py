@@ -86,8 +86,8 @@ def _words(text: Any) -> int:
 def word_floor(current: Any, answers: Iterable[Any]) -> int | None:
     """``current`` (a card's ``min_words``) lowered to fit the card's shortest answer:
     never more words than that answer has, never below one. An answer of several
-    sentences counts each of them («Marin demande ton âge. J'ai trente ans.»: the card
-    may quote only the last one)."""
+    sentences counts each of them («Marin demande l'âge de Lila. Elle a trente ans.»: the
+    card may quote only the last one)."""
 
     lengths: list[int] = []
     for answer in answers:

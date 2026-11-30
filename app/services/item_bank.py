@@ -1267,6 +1267,11 @@ class Filters(GermanFilters):
             return "elles" if _gender(entry) == "f" else "ils"
         return "elle" if _gender(entry) == "f" else "il"
 
+    def ilelle_cap(self, entry: dict[str, Any]) -> str:
+        """«Il» / «Elle» opening a second sentence («Gus demande l'âge de Lila. Elle a …»)."""
+
+        return capitalize_first(self.ilelle(entry))
+
     def after(self, entry: dict[str, Any], word: str) -> str:
         """``word`` + the slot's French with elision: «qu'il», «que je», «s'il»."""
 
@@ -3019,8 +3024,8 @@ def goal_l10n(
     German goal quotes the German meaning (FORGE-DE).
 
     ``context`` (#296) is what the learner reads *before* the quote when the item
-    sits in a short exchange («Marin asks how old you are.» «Build: "I am 41 years
-    old."»): said in the goal, never inside the quotation marks, so the quote is
+    sits in a short exchange («Marin asks how old Lila is.» «Build: "She is 41
+    years old."»): said in the goal, never inside the quotation marks, so the quote is
     exactly the sentence to produce. A language whose goal quotes no meaning has
     nothing to set the context against and gets none."""
 
@@ -3452,7 +3457,8 @@ def _split_sentences(text: str) -> list[str]:
 @dataclass(frozen=True)
 class AnswerScope:
     """#296: what a production prompt asks the learner to write, out of an item whose
-    frame is a short exchange («Marin demande ton âge. J'ai quarante et un ans.»).
+    frame is a short exchange («Marin demande l'âge de Lila. Elle a quarante et un ans.»;
+    #1126: never the learner's own age, which no pool knows).
 
     The *answer sentence* is the one that carries the rule's target; the sentences
     before it are *context*, read in the goal but never built or typed. Every
@@ -4010,7 +4016,7 @@ def output_item(
             return scene
     kind = {"sentence": "short_sentence", "speak": "spoken_response", "conversation": "conversation_turn"}[round_name]
     # R2 (walk of 17 Nov): the floor fits the card's shortest right answer. «Marin demande
-    # ton âge. J'ai trente ans.» asked «Ich bin 30 Jahre alt.» against «5–24 words»; the
+    # ton âge. J'ai trente ans.» (since #1126 «… l'âge de Lila. Elle a trente ans.») asked «Ich bin 30 Jahre alt.» against «5–24 words»; the
     # quoted reply alone (:func:`answer_scope`) is three.
     scope = answer_scope(item)
     words = min(len(answer.split()) for answer in (item.sentence, *(item.accepted or ()), *((scope.sentence,) if scope else ())))
