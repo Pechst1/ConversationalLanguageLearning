@@ -106,7 +106,7 @@ def _reply(monkeypatch, domain: str, learner: str, drafts: list[str], level: str
 # --- #969: the neighbour stays the one who was disturbed -----------------------------
 
 
-def test_the_neighbour_never_makes_the_learners_promise(monkeypatch) -> None:
+def test_neighbour_role(monkeypatch) -> None:
     """The exact lines of the 21 Nov walk: each is asked for again, and the second draft,
     which keeps her role, is what the learner reads."""
 
@@ -131,7 +131,7 @@ def test_the_neighbour_is_told_whose_promise_it_is(monkeypatch) -> None:
 # --- #1065: the landlord arranges the repair ---------------------------------------
 
 
-def test_the_landlord_never_hands_the_repair_to_his_tenant(monkeypatch) -> None:
+def test_landlord_role(monkeypatch) -> None:
     for flip in MARCHAND_FLIPS:
         answer, llm = _reply(monkeypatch, "housing", MARCHAND_LEARNER, [flip, MARCHAND_KEEPS_HIS_ROLE])
         assert answer == MARCHAND_KEEPS_HIS_ROLE, f"M. Marchand asked his tenant to arrange the repair: {answer!r}"
@@ -149,7 +149,7 @@ def test_a_landlord_who_proposes_the_time_costs_no_retry(monkeypatch) -> None:
         assert len(llm.systems) == 1
 
 
-def test_the_guard_reads_only_what_cannot_be_read_another_way(monkeypatch) -> None:
+def test_role_guard_keeps(monkeypatch) -> None:
     """A role swap is asked for again; a line where the writer keeps their role is served
     on the first draft, never paying for a rewrite."""
 
@@ -207,7 +207,7 @@ KEEPS = {
 }
 
 
-def test_the_internet_service_proposing_the_time_costs_no_retry(monkeypatch) -> None:
+def test_service_role_keeps(monkeypatch) -> None:
     """The #1148 review served the canned acknowledgement for these: the service keeps
     its role (it sends the technician) and asks only whether the learner is home."""
 
@@ -276,7 +276,7 @@ def test_the_landlords_question_gets_answers_not_the_opening_set() -> None:
     assert any(chip.startswith(("Oui", "Non")) for chip in chips), chips
 
 
-def test_after_a_no_no_chip_offers_the_yes() -> None:
+def test_no_yes_chip_after_no() -> None:
     """#557's done-when: the learner declines in reply 1 and no later chip says «je viens»."""
 
     mission = RealWorldMission(
@@ -327,13 +327,13 @@ FITTING_CHIPS = {
 }
 
 
-def test_the_chips_fit_the_last_question() -> None:
+def test_chips_fit() -> None:
     for last_line, fitting in FITTING_CHIPS.items():
         chips = _chips(_authored_letter("housing", [("user", MARCHAND_LEARNER), ("assistant", last_line)]))
         assert chips == fitting, f"after «{last_line}» the chips were {chips}, not {fitting}"
 
 
-def test_a_question_word_inside_a_clause_asks_for_a_yes_or_a_no() -> None:
+def test_clause_wh_polar() -> None:
     """The scene reads questions the same way (the cause #557 shares): «Oui» answers these."""
 
     from app.services import scene_ledger
