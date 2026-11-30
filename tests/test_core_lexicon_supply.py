@@ -160,7 +160,9 @@ def _card_text(fields: dict) -> str:
     return f"{fields['word']} · {fields['part_of_speech']} · {fields['english_translation']}"
 
 
-def test_the_core_list_has_no_bare_inflected_excusez_card():
+def test_no_bare_excusez():
+    """The day's new words carry no card «excusez · interjection · excuse (me)»."""
+
     from app.services.core_lexicon import _entries, _fields
 
     cards = {_card_text(_fields(lemma, entry, "m", n)) for n, (lemma, entry) in enumerate(_entries(), 1)}
@@ -169,7 +171,7 @@ def test_the_core_list_has_no_bare_inflected_excusez_card():
     assert "excusez-moi · interjection · excuse me, sorry" in cards
 
 
-def test_the_loader_rejects_an_inflected_verb_form_cut_off_its_chunk(monkeypatch):
+def test_chunk_fragment_out(monkeypatch):
     """An interjection that is a conjugated form of a listed verb and the head of a
     listed chunk («excusez» of «excusez-moi») is never a new-word card of its own."""
 
@@ -198,7 +200,7 @@ def test_the_loader_rejects_an_inflected_verb_form_cut_off_its_chunk(monkeypatch
     assert [card.split(" · ")[0] for card in cards] == ["pardon", "excusez-moi", "excuser", "salut"]
 
 
-def test_a_lemma_the_list_dropped_is_never_a_new_word_again(db_session):
+def test_dropped_lemma_kept(db_session):
     """The catalogue keeps a dropped lemma's row (learners keep their card), but the
     drill no longer introduces it: the row «excusez» outlived its removal from the list."""
 
