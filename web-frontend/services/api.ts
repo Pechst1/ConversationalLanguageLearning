@@ -284,13 +284,15 @@ export interface PlacementEnvelope {
 /* ---- WP-30 «Le journal de bord» (GET/POST /journal/*) ---------------------
    The learner writes the recap from memory. The envelope's one load-bearing
    omission: while `status` is 'offered' the entry carries `cue` — who, where,
-   how long ago — and NO scene text. `reveal` only ever arrives once the entry
+   which scene, how long ago — and NO scene text (the title is a name, #1138). `reveal` only ever arrives once the entry
    has been written, which is why it is a separate object rather than fields on
    the cue. Do not merge the two. */
 
 export interface JournalCue {
   character_name?: string | null;
   location_name?: string | null;
+  /** The scene's name, the one its reveal is headed with (#1138). Never its text. */
+  title_fr?: string | null;
   scene_date?: string | null;
   days_ago?: number | null;
 }
@@ -383,9 +385,9 @@ export interface JournalFollowup {
   /** How much of the scene the answer named; set once answered (#337). */
   facts_total?: number | null;
   facts_matched?: number | null;
-  /** The rules' fixes for the answer (#775); null before it is answered. */
+  /** Every fix for the answer (#775, #1151); null before it is answered. */
   corrections?: Array<{ learner_text?: string | null; corrected_target?: string | null; why_wrong?: string | null }> | null;
-  /** 'rules': only the basic check ran on the answer. */
+  /** 'model': the retell's check read it (#1151); 'rules': only the basic check ran. */
   checked_by?: string | null;
 }
 
@@ -3601,10 +3603,12 @@ class ApiService {
     return this.atelierPost<JournalEnvelope>(`/journal/${encodeURIComponent(entryId)}/skip`);
   }
 
+  /** The week-later answer is read by the retell's check (#1151), so it waits as long. */
   async answerJournalFollowup(entryId: string, text: string): Promise<JournalEnvelope> {
     return this.atelierPost<JournalEnvelope>(
       `/journal/${encodeURIComponent(entryId)}/followup`,
       { text },
+      { timeout: JOURNAL_CHECK_TIMEOUT_MS },
     );
   }
   /* ---- WP-31 rehearsal --------------------------------------------------

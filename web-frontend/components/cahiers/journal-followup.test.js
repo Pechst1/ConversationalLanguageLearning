@@ -91,3 +91,24 @@ test('#775: the week-later answer shows its basic check and first fix, never onl
   assert.match(html, /data-check="basic"/);
   assert.ok(html.includes(t.correction_basic.replace(/'/g, '&#x27;')) || html.includes(t.correction_basic));
 });
+
+test('#1151: the week-later answer shows every fix it got, not only the first', () => {
+  const t = cahierCopy('en').journal;
+  const fixes = [
+    ['derniere', 'dernière'],
+    ['regle', 'règle'],
+    ['numero', 'numéro'],
+  ];
+  const html = renderToStaticMarkup(
+    React.createElement(journal.FollowupResult, {
+      followup: answered({
+        text: 'La semaine derniere, Gus a parle de la regle numero un, et je suis reste au Mistral.',
+        checked_by: 'model',
+        corrections: fixes.map(([learner_text, corrected_target]) => ({ learner_text, corrected_target })),
+      }),
+      t,
+    }),
+  );
+  for (const [, right] of fixes) assert.ok(html.includes(right), `«${right}» is not on the card: ${html}`);
+  assert.doesNotMatch(html, /data-check="basic"/, 'a model read the answer: no «only the basic check ran»');
+});
