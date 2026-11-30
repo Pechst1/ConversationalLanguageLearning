@@ -200,10 +200,22 @@ export function followUpSlips(answer: string | string[], followUp: ForgeFollowUp
   if (followUpMatches(answer, followUp)) return [];
   const right = plainWords(target);
   let wrong = plainWords(said);
-  if (wrong.length < right.length && followUp.sourceFr) {
-    const [whole] = repairReadings(said, followUp.sourceFr, target);
-    if (whole) wrong = plainWords(whole);
+  // #1137: only a typed answer may be the corrected part alone. A tile build is always
+  // the whole sentence: read as a part put back into the source, «part à cet été»
+  // became «Il part part à cet été Marseille cet été», and the line printed
+  // «part à cet été → à», an edit nobody made. Of the readings, the one closest to
+  // the target is the learner's.
+  if (!Array.isArray(answer) && wrong.length < right.length && followUp.sourceFr) {
+    const readings = repairReadings(said, followUp.sourceFr, target).map(plainWords);
+    const size = (words: string[]) => wordSlips(words, right).reduce((sum, slip) => sum + slip.learner.length + slip.target.length, 0);
+    const [closest] = readings.sort((a, b) => size(a) - size(b));
+    if (closest) wrong = closest;
   }
+  return wordSlips(wrong, right);
+}
+
+/** The stretch where two word lists differ, once their shared head and tail are set aside. */
+function wordSlips(wrong: string[], right: string[]): FollowUpSlip[] {
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const limit = Math.min(wrong.length, right.length);
   let head = 0;
@@ -217,6 +229,36 @@ export function followUpSlips(answer: string | string[], followUp: ForgeFollowUp
     return wrongMid.map((learner, index) => ({ learner, target: rightMid[index] }));
   }
   return [{ learner: wrongMid.join(' '), target: rightMid.join(' ') }];
+}
+
+/**
+ * #1137 · the edit the item itself asks for: the wrong sentence against the right one
+ * («Il part en Marseille cet été.» → «Il part à Marseille cet été.» gives `en → à`).
+ * Read off the two sentences the server sent, never off the learner's tiles.
+ */
+export function followUpEdit(followUp: ForgeFollowUp): FollowUpSlip[] {
+  const target = followUp.correctedFr || followUp.accepted[0] || '';
+  if (!target || !followUp.sourceFr) return [];
+  return wordSlips(plainWords(followUp.sourceFr), plainWords(target));
+}
+
+/**
+ * #1137 · what the «What changes» line says once the follow-up is settled. A missed try:
+ * the words the learner's try has wrong (#449). A right try or a skip: the item's own
+ * edit (`en → à`), so the line names the change and is never the tiles glued together.
+ */
+export function followUpChanges(
+  answer: string | string[],
+  followUp: ForgeFollowUp,
+  outcome: FollowUpOutcome | null,
+  skipped = false,
+): { kind: 'slip' | 'edit'; slips: FollowUpSlip[] } {
+  if (outcome === null) return { kind: 'edit', slips: [] };
+  if (!skipped && outcome !== 'right') {
+    const slips = followUpSlips(answer, followUp);
+    if (slips.length) return { kind: 'slip', slips };
+  }
+  return { kind: 'edit', slips: followUpEdit(followUp) };
 }
 
 export type FollowUpOutcome = 'right' | 'revealed';

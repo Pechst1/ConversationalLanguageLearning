@@ -306,6 +306,44 @@ test('#449 · nothing is marked after a skip, or when the try was right', () => 
   assert.ok(!right.includes('ep-follow__slip'), 'a right try has no slip');
 });
 
+// ---------------------------------------------------------------------------
+// #1137 · «What changes» names the edit, never the tiles glued together
+// ---------------------------------------------------------------------------
+
+const CITY = classifyRepair(
+  { id: 'c10', prompt: 'Il part en Marseille cet été.', labels: ['Correct', 'À corriger'], correct_label: 'À corriger', classify_kind: 'judgement' },
+  {
+    corrected_fr: 'Il part à Marseille cet été.',
+    follow_up: {
+      kind: 'correct_it',
+      source_fr: 'Il part en Marseille cet été.',
+      goal_native: 'It should say: "He leaves for Marseille this summer."',
+      options: ['cet', 'Marseille', 'été', 'Il', 'à', 'part', 'en'],
+    },
+  },
+).followUp;
+const tilesOf = (...words) => words.map((word) => CITY.options.indexOf(word));
+/** The «What changes» line as the learner reads it, without its screen-reader label. */
+const whatChanges = (html) => {
+  const line = html.match(/<p class="ep-follow__\w+s" lang="fr">(.*?)<\/p>/);
+  return line ? line[1].replace(/<[^>]+>/g, '').replace(/^What changes: /, '').trim() : '';
+};
+
+test('#1137 · tiles «Il part à Marseille cet été» for «Il part en Marseille cet été.»: «What changes» is «en → à»', () => {
+  const html = followUp('en', CITY, draft({ placed: tilesOf('Il', 'part', 'à', 'Marseille', 'cet', 'été'), outcome: 'right' }));
+  assert.equal(whatChanges(html), 'en → à', html);
+  assert.ok(!html.includes('ep-follow__slip'), 'a right try marks no slip of its own');
+});
+
+test('#1137 · a tile build missing words is compared as built, not glued into the source', () => {
+  const html = followUp('en', CITY, draft({ placed: tilesOf('part', 'à', 'cet', 'été'), outcome: 'revealed' }));
+  const said = whatChanges(html);
+  assert.notEqual(said, 'part à cet été → à', 'the walk of 29 Nov: an edit nobody made');
+  assert.equal(said, 'part à → Il part à Marseille');
+  const skipped = followUp('en', CITY, draft({ outcome: 'revealed', skipped: true }));
+  assert.equal(whatChanges(skipped), 'en → à', 'a skip still names the edit');
+});
+
 test('#452 · the follow-up labels carry their punctuation in the copy, per language', () => {
   assert.equal(epreuveCopy('fr').follow_wrong_label, 'La phrase à corriger :');
   assert.equal(epreuveCopy('en').follow_wrong_label, 'The sentence to correct:');

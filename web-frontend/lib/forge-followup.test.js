@@ -184,3 +184,19 @@ test('#449 · followUpSlips names the word that differs, accents count', () => {
     { learner: 'me en', target: "m'en" },
   ]);
 });
+
+test('#1137 · a tile build is the whole sentence: never read as a part put back into the source', () => {
+  const spec = {
+    kind: 'correct_it',
+    sourceFr: 'Il part en Marseille cet été.',
+    goalNative: null,
+    correctedFr: 'Il part à Marseille cet été.',
+    options: ['cet', 'Marseille', 'été', 'Il', 'à', 'part', 'en'],
+    accepted: ['Il part à Marseille cet été.'],
+  };
+  assert.deepEqual(F.followUpSlips(['part', 'à', 'cet', 'été'], spec), [
+    { learner: 'part à', target: 'Il part à Marseille' },
+  ]);
+  // A typed part is still put back, at the place closest to the right sentence.
+  assert.deepEqual(F.followUpSlips('Il part au Marseille', spec), [{ learner: 'au', target: 'à' }]);
+});
