@@ -37,6 +37,7 @@ from app.services import grammar_items, pragmatics
 from app.services.cast_registry import display_name
 from app.services.cast_voices import NARRATOR_ID, line_audio_url, voice_for_character
 from app.services.chrome_language import localized, mother_tongue
+from app.services.forge_grading import french_answer_key
 from app.services.journey_content import (
     SPOILER_SIMILARITY,
     line_spoils_reply,
@@ -104,6 +105,7 @@ from app.services.repair_context import (
     corrected_sentence,
     find_slip,
     repair_context_of,
+    slip_is_inside_a_word,
 )
 from app.services.scene_items import (
     CLOZE_INSTRUCTION,
@@ -1147,7 +1149,10 @@ def own_error_is_poseable(learner_text: object, fix: object, sentence: object = 
     """
 
     learner = " ".join(str(learner_text or "").split())
-    label_fr = " ".join(str(fix or "").split())
+    # #1134: the key is the correction made French («Im est …» → «Il est …»); one that
+    # kept a word no French key can be made of («Je suis the client») has nothing
+    # honest to grade against.
+    label_fr = french_answer_key(" ".join(str(fix or "").split())) or ""
     if not learner or not label_fr or _says_the_key(learner, label_fr):
         # #805: «Write this correctly» over «le bureau de poste» for «la poste»:
         # a line that is already a right way to say the key is no error.
@@ -1227,17 +1232,27 @@ def build_recall_task(
     if target.kind is TargetKind.ERROR:
         if not own_error_is_poseable(learner_text, label_fr, repair.sentence if repair else None):
             return None
+        # #1134: the key, its tiles and its accept-list are the French correction, never
+        # a stored line that kept the learner's «Im» (``french_answer_key``).
+        label_fr = french_answer_key(" ".join(label_fr.split())) or label_fr
+        tokens = label_fr.split()
         learner = " ".join(str(learner_text or "").split())
         sentence = clean_text(repair.sentence) if repair else ""
         in_sentence = _slip_in_sentence(sentence, learner)
         # #1098: a short fix is typed. Its own words as tiles («10», «à») leave nothing
         # to think about, and a tile build only proves recognition, so a slip repaired
-        # right came back two days later.
-        task_type: RecallTaskType = "tiles" if len(tokens) >= _SHORT_SLIP_WORDS else "short_answer"
+        # right came back two days later. #1140: so is a slip inside a word, whatever
+        # the line's length: tiles would hand over the fixed spelling.
+        typed = len(tokens) < _SHORT_SLIP_WORDS or slip_is_inside_a_word(learner, label_fr)
+        task_type: RecallTaskType = "short_answer" if typed else "tiles"
         prompt_fr = learner
         instruction_override = _localized(_ERROR_INSTRUCTION, language)
         gloss = None
-        goal = recall_goal("repair_own", language)
+        # #1140: a slip made in a La Forge item's line is the learner's slip in the
+        # drill's sentence, never «what you said».
+        goal = recall_goal(
+            "repair_practice" if repair is not None and repair.from_drill_line else "repair_own", language
+        )
         if in_sentence:
             # The slip is marked inside the sentence it was made in.
             prompt_fr = sentence

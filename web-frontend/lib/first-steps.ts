@@ -119,7 +119,7 @@ const COPY: Record<ControlLanguage, FirstStepsCopy> = {
       },
       mistakes: {
         title: 'Aus deinen Fehlern',
-        body: 'Was du selbst geschrieben hast, noch einmal richtig. Bei Fehlern siehst du die Lösung.',
+        body: 'Deine eigenen Fehler, noch einmal richtig. Bei Fehlern siehst du die Lösung.',
       },
       respond: {
         title: 'Deine Antwort',
@@ -194,7 +194,7 @@ const COPY: Record<ControlLanguage, FirstStepsCopy> = {
       },
       mistakes: {
         title: 'From your mistakes',
-        body: 'Something you wrote yourself, set right. A miss shows the answer.',
+        body: 'Your own slips, back to set right. A miss shows the answer.',
       },
       respond: {
         title: 'Your reply',
@@ -269,7 +269,7 @@ const COPY: Record<ControlLanguage, FirstStepsCopy> = {
       },
       mistakes: {
         title: 'Tes erreurs',
-        body: 'Ce que tu as écrit toi-même, remis d’aplomb. Une erreur montre la réponse.',
+        body: 'Tes propres erreurs, remises d’aplomb. Une erreur montre la réponse.',
       },
       respond: {
         title: 'Ta réponse',

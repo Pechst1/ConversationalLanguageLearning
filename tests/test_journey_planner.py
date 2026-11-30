@@ -880,6 +880,11 @@ def test_the_planner_imports_no_ladder_and_no_scheduler() -> None:
         # functions and a cached JSON read, no ORM and no scheduler — so a repair is
         # never posed over a line that already says the key another right way.
         "app.services.answer_acceptance",
+        # #1134: the one rule for «is this line French?» (`forge_grading.foreign_words`)
+        # and the key a stored correction is made French by (`french_answer_key`) —
+        # string functions and cached JSON reads, no ORM and no scheduler — so a repair
+        # never builds its tiles and accept-list from a line that kept «Im».
+        "app.services.forge_grading",
     }, imported
     assert _typing_only_imports(PLANNER_SOURCE) >= {
         "app.services.journey_errata"
@@ -1078,7 +1083,9 @@ def test_an_erratum_is_posed_as_a_repair_of_the_learners_wording() -> None:
     assert "enverrai" not in task.instruction_native
 
 
-def test_a_multi_word_erratum_becomes_tiles_over_the_learners_wording() -> None:
+def test_a_multi_word_erratum_with_slips_inside_words_is_typed_over_the_learners_wording() -> None:
+    # #1140: «toute de suites» → «tout de suite» changes two endings; tiles of the fix
+    # would hand over both spellings, so the repair is typed.
     target = TargetRef(kind=TargetKind.ERROR, id="e-2", label_fr="tout de suite", label_native="set phrase")
     task = planner.build_recall_task(
         target=target,
@@ -1088,10 +1095,25 @@ def test_a_multi_word_erratum_becomes_tiles_over_the_learners_wording() -> None:
         learner_text="toute de suites",
     )
     assert task is not None
-    assert task.task_type == "tiles"
+    assert task.task_type == "short_answer"
     assert task.prompt_fr == "toute de suites"
     assert task.instruction_native == "Schreib das richtig auf Französisch."
-    assert sorted(tile["text_fr"] for tile in task.options) == ["de", "suite", "tout"]
+    assert task.accepted_answers == ["tout de suite"]
+
+
+def test_a_multi_word_word_order_erratum_becomes_tiles_over_the_learners_wording() -> None:
+    target = TargetRef(kind=TargetKind.ERROR, id="e-2b", label_fr="je ne sais pas", label_native="negation")
+    task = planner.build_recall_task(
+        target=target,
+        scenario=_brief(control_language="de"),
+        affordances=[],
+        optional=False,
+        learner_text="je sais ne pas",
+    )
+    assert task is not None
+    assert task.task_type == "tiles"
+    assert task.prompt_fr == "je sais ne pas"
+    assert sorted(tile["text_fr"] for tile in task.options) == ["je", "ne", "pas", "sais"]
 
 
 def test_a_short_erratum_without_its_sentence_gets_no_recall_step() -> None:

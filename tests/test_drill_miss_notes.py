@@ -65,6 +65,8 @@ def _une_cafe(language: str) -> RecallTask:
         # #1098 types a two-word fix in its sentence; this note is about a tile build,
         # so the item is built the way the walk's build was.
         mp.setattr(planner, "_SHORT_SLIP_WORDS", 2)
+        # #1140 types a slip inside a word («une» → «un») as well; same reason.
+        mp.setattr(planner, "slip_is_inside_a_word", lambda *_args: False)
         task = planner.build_recall_task(
             target=target,
             scenario=_brief(control_language=language),

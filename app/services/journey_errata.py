@@ -99,6 +99,9 @@ class ErrataTarget:
     #: R5: the language a repair's miss note explains in (the mother tongue), set only
     #: where it differs from the chrome (B1+). The goal line keeps the chrome.
     explain_language: str | None = None
+    #: #1140: where the slip was saved (``UserError.source_type``): «atelier» is a
+    #: La Forge item's own line, which the repair card does not call «what you said».
+    source_type: str | None = None
 
     @property
     def reason(self) -> str:
@@ -152,6 +155,7 @@ class ErrataTarget:
                 "erratum_context": self.context_fr,
                 "erratum_rule": self.rule,
                 "erratum_rule_titles": dict(self.rule_titles),
+                **({"erratum_source": self.source_type} if self.source_type else {}),
                 **({"erratum_explain_language": self.explain_language} if self.explain_language else {}),
             },
         )
@@ -255,6 +259,7 @@ def build_errata_target(error: UserError, *, now: datetime | None = None) -> Err
         context_fr=str(metadata.get("context_fr") or "").strip() or None if isinstance(metadata, dict) else None,
         rule=rule_titles.get("en") or next(iter(rule_titles.values()), None),
         rule_titles=rule_titles,
+        source_type=str(error.source_type or "").strip() or None,
     )
 
 

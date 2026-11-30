@@ -833,6 +833,93 @@ def foreign_words(line: Any) -> list[str]:
     return found
 
 
+#: The French subject pronoun a foreign pronoun stands for (#1134). «you» is not here:
+#: it is «tu» or «vous», and only the verb it is joined to says which.
+_FRENCH_PRONOUN_OF: dict[str, str] = {
+    "ich": "je", "she": "elle", "he": "il", "er": "il", "we": "nous", "wir": "nous",
+}
+#: Foreign pronouns that stand for «tu» or «vous»: the joined verb's person decides.
+_SECOND_PERSON_PRONOUNS = frozenset({"you", "du"})
+#: Foreign pronouns whose French gender or person cannot be read («ils» or «elles»,
+#: «vous» or «leur»): they derive nothing, whatever verb follows.
+_UNDECIDABLE_PRONOUNS = frozenset({"they", "ihr", "it"})
+#: The subject pronoun a form of être, avoir or aller names: a word that is certainly
+#: not French right before one of them stands where its subject belongs («Im est» →
+#: «Il est»). Only forms that name one person; «fais», «peux» derive nothing.
+_SUBJECT_OF_VERB: dict[str, str] = {
+    "suis": "je", "es": "tu", "est": "il", "sommes": "nous", "êtes": "vous", "etes": "vous",
+    "ai": "je", "as": "tu", "a": "il", "avons": "nous", "avez": "vous",
+    "vais": "je", "vas": "tu", "va": "il", "allons": "nous", "allez": "vous",
+}
+#: The grammatical person of a French subject pronoun: «elle» and «il» agree with
+#: the same verb forms.
+_PERSON_OF_PRONOUN: dict[str, str] = {
+    "je": "1s", "tu": "2s", "il": "3s", "elle": "3s", "on": "3s",
+    "nous": "1p", "vous": "2p", "ils": "3p", "elles": "3p",
+}
+_VOWEL_INITIALS = tuple("aeéèêiouh")
+
+
+def french_answer_key(line: Any) -> str | None:
+    """``line`` as a key a learner can be graded against, or ``None`` when it cannot be.
+
+    #1134 (#723, #348): a stored correction fixes the span its error named and keeps
+    the rest of the learner's line, so «Im suis au Mistral.» was stored as «Im est au
+    Mistral.», and the repair item built its tiles and its accept-list from it: no
+    «Il», and «Im est …» right. The key is made French here, before any item uses it:
+
+    * a line :func:`foreign_words` flags nothing in is its own key;
+    * a word flagged only for its letters (ä, ö, ü, ß) is a name («Jürgen», «chez
+      Müller», «Zürich»), wherever it stands, and stays;
+    * a foreign pronoun becomes the French one («She est» → «Elle est», «Ich ai» →
+      «J'ai»); «you» becomes the pronoun of the verb it is joined to («You êtes» →
+      «Vous êtes», «You es» → «Tu es»), and derives nothing before any other word;
+    * any other foreign word right before a form of être, avoir or aller is that
+      verb's subject, and becomes the pronoun the verb names («Im est» → «Il est»);
+    * a pronoun whose person the joined verb contradicts («Ich est», «We est», «She
+      suis») derives nothing: a key never pairs a subject with another person's verb
+      (#1143 review), so the item is not posed rather than posed wrong;
+    * anything else («they» with no gender, «the client») derives nothing: ``None``.
+    """
+
+    text = str(line or "")
+    words = list(_LINE_WORD.finditer(text))
+    edits: list[tuple[int, int, str]] = []
+    for index, match in enumerate(words):
+        token = match.group(0)
+        folded = _fold_word(token)
+        if is_french_word(token) or folded not in _FOREIGN_FUNCTION_WORDS:
+            # Not flagged, or flagged only for an umlaut: a name.
+            continue
+        if folded in _UNDECIDABLE_PRONOUNS:
+            return None
+        following = words[index + 1] if index + 1 < len(words) else None
+        joined = following is not None and not text[match.end() : following.start()].strip()
+        verb = _fold_word(following.group(0)) if joined and following is not None else ""
+        verb_subject = _SUBJECT_OF_VERB.get(verb)
+        if folded in _SECOND_PERSON_PRONOUNS:
+            # «tu» or «vous»: only the joined verb tells.
+            pronoun = verb_subject if verb_subject in {"tu", "vous"} else None
+        else:
+            pronoun = _FRENCH_PRONOUN_OF.get(folded) or verb_subject
+        if pronoun is None:
+            return None
+        if verb_subject is not None and _PERSON_OF_PRONOUN[pronoun] != _PERSON_OF_PRONOUN[verb_subject]:
+            # «Ich est», «We est», «She suis»: no subject of that person takes that verb.
+            return None
+        if token[:1].isupper():
+            pronoun = pronoun[:1].upper() + pronoun[1:]
+        elides = verb.startswith(_VOWEL_INITIALS) and verb_subject in {None, "je"}
+        if pronoun.casefold() == "je" and following is not None and verb and elides:
+            # «Ich ai» → «J'ai»: the pronoun elides into a je-form, never into «est».
+            edits.append((match.start(), following.start(), pronoun[:1] + "'"))
+        else:
+            edits.append((match.start(), match.end(), pronoun))
+    for start, end, replacement in reversed(edits):
+        text = text[:start] + replacement + text[end:]
+    return text
+
+
 def _all_french(fragment: Any) -> bool:
     words = [word for word in re.findall(r"[^\W\d_][\w'’-]*", str(fragment or "")) if word]
     return bool(words) and all(is_french_word(word) for word in words)
@@ -1533,6 +1620,7 @@ __all__ = [
     "is_author_note",
     "fold_typography",
     "foreign_words",
+    "french_answer_key",
     "is_french_word",
     "mark_given",
     "matches_accepted",
