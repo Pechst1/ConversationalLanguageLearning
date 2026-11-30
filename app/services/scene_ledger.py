@@ -84,11 +84,6 @@ _READS_YES = re.compile(
 _READS_SI = re.compile(r"^\W*(?:mais\s+)?si\s*(?:[,.!…]|$)", re.IGNORECASE)
 #: The word thrown back as a question («Oui ?», «Non ?», «Ah bon ?»): no answer yet.
 _ASKED_BACK = re.compile(r"^\W*(?:ah\s+)?(?:oui|non|ouais|si|bon)\s*\?", re.IGNORECASE)
-#: Words that make a question ask for something, not for a yes or a no (folded text).
-_ASKS_FOR_A_THING = re.compile(
-    r"\b(?:qui|quoi|quel|quelle|quels|quelles|lequel|laquelle|ou|comment|combien|pourquoi|quand)\b"
-    r"|\bqu\s?est\s+ce\b"
-)
 #: A question that goes on with the learner («Et toi ?», «Alors ?»): it wants more than a yes.
 _ASKS_TO_GO_ON = re.compile(r"^(?:et|alors|donc)\b")
 #: A question that asks the learner to agree («Vous êtes d'accord, non ?», «ça vous
@@ -148,6 +143,58 @@ def _yes_or_no(text: Any) -> str | None:
     return None
 
 
+#: #557 / #1148 review: which word a question asks with. Reading a «quand» or an «où»
+#: anywhere took «Pouvez-vous être là quand le technicien vient ?» (a yes or a no) for
+#: a question about a time. A question built for a yes or a no («Pouvez-vous…»,
+#: «Est-ce que…», «Êtes-vous…») asks with no word: a «quand» after it opens a clause.
+#: Otherwise the word heads the question («Quand pouvez-vous…»), or stands in its place
+#: («Vous chantez jusqu'à quelle heure ?», «Tu t'appelles comment ?»), but not when a
+#: subject follows it («Tu sais où il habite ?»: a clause again). Accents are kept, so
+#: «où» is never the «ou» of a choice.
+_POLAR_FRAME = re.compile(
+    r"^(?:est-ce\s+qu|[^\W\d_]+-(?:t-)?(?:vous|tu|il|elle|on|nous|ils|elles|je)\b)", re.IGNORECASE
+)
+_LEAD_IN = re.compile(r"^(?:(?:et|alors|donc|mais|bon|bref|dites|dis)\b[\s,]*)+")
+_WH_PREPOSITION = r"(?:(?:à|de|d'|depuis|jusqu'à|jusqu'|avec|pour|chez|par|vers|dans|sur|pendant|en)\s*)?"
+_WH_AT_START = re.compile(
+    rf"^{_WH_PREPOSITION}(?:qu'|que\b|qui\b|quoi\b|quel|quelle|quels|quelles|lequel|laquelle|"
+    r"où\b|comment\b|combien\b|pourquoi\b|quand\b)",
+    re.IGNORECASE,
+)
+_WH_IN_PLACE = re.compile(
+    rf"(?:(?<=\s)|^){_WH_PREPOSITION}(?:quoi|quel|quelle|quels|quelles|lequel|laquelle|où|comment|combien|"
+    r"pourquoi|quand)\b",
+    re.IGNORECASE,
+)
+#: «qui» in place asks only after a preposition or «c'est», or at the end («Tu parles à
+#: qui ?», «C'est qui ?»); otherwise it opens a relative clause («la fille qui chante»).
+_WHO_IN_PLACE = re.compile(r"\b(?:(?:à|avec|pour|chez|de|c'est)\s+qui\b|qui\s*$)", re.IGNORECASE)
+_SUBJECT_NEXT = re.compile(r"^\s*(?:je|j'|tu|il|elle|on|nous|vous|ils|elles|c'|ce\s+qui|ce\s+que)\b", re.IGNORECASE)
+
+
+def _spoken(text: Any) -> str:
+    """Casefolded, one apostrophe, one space; accents and hyphens kept."""
+
+    return " ".join(str(text or "").casefold().replace("’", "'").split())
+
+
+def question_head(question: Any) -> str | None:
+    """The words a question asks with, from its question word on («quand pouvez-vous
+    venir», «jusqu'à quelle heure»), or ``None`` when it asks for a yes or a no."""
+
+    said = _LEAD_IN.sub("", _spoken(question).rstrip(" ?!.…»\"")).strip()
+    if not said or _POLAR_FRAME.match(said):
+        return None
+    head = _WH_AT_START.match(said)
+    if head:
+        return said[head.start():]
+    for found in _WH_IN_PLACE.finditer(said):
+        if not _SUBJECT_NEXT.match(said[found.end():]):
+            return said[found.start():]
+    who = _WHO_IN_PLACE.search(said)
+    return said[who.start():] if who else None
+
+
 def asks_yes_or_no(text: Any) -> bool:
     """Whether a line's question is answered by a yes or a no («Tu sais ça ?», «C'est
     vrai ?»): no question of the line asks for a thing, and the last one is no «A ou
@@ -157,12 +204,13 @@ def asks_yes_or_no(text: Any) -> bool:
     if not questions:
         return False
     folded = [_folded(question) for question in questions]
-    if " oui ou non" in f" {folded[-1]}":
+    if " oui ou non" in f" {folded[-1]}" or re.search(r"\bou (?:pas|non)$", folded[-1]):
         return True
-    if any(_ASKS_FOR_A_THING.search(question) for question in folded):
+    if any(question_head(question) for question in questions):
         return False
     last = re.sub(r"\best\s+ce\s+qu(?:e)?\s+", "", folded[-1])
-    if " ou " in f" {last} " or _ASKS_TO_GO_ON.match(last):
+    # The choice is read with its accents: «Tu sais où il habite ?» offers none.
+    if re.search(r"(?:^|\W)ou\s", _spoken(questions[-1])) or _ASKS_TO_GO_ON.match(last):
         return False
     return len(last.split()) >= 2
 

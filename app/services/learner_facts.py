@@ -326,26 +326,50 @@ def chips_for_thread(chips: list[str], learner_turns: list[Any]) -> list[str]:
 # what the learner has said.
 # ---------------------------------------------------------------------------
 
-#: The kind of question, read in order (the first that matches), and the answers' starts.
+#: Questions whose answer is set phrase, read on the whole question («Comment allez-vous ?»
+#: asks how they are, not how something is done).
+_SET_ANSWERS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = tuple(
+    (re.compile(pattern), starters)
+    for pattern, starters in (
+        (
+            r"^(?:et )?(?:comment )?ça va\b|^comment (?:allez-vous|vas-tu|tu vas|vous allez)\b",
+            ("Très bien, merci !", "Ça va, merci.", "Pas très bien..."),
+        ),
+        (
+            r"^comment (?:vous appelez-vous|t'appelles-tu|tu t'appelles|vous vous appelez)\b"
+            r"|\b(?:tu t'appelles|vous vous appelez) comment\b|^quel est (?:votre|ton) nom\b",
+            ("Je m'appelle...", "Moi, c'est..."),
+        ),
+        # «Et vous ?» hands the last question back: no start fits it in general.
+        (r"^(?:toi|vous)\s*\?$", ()),
+    )
+)
+#: The kind of question, read from the words it asks with (``scene_ledger.question_head``),
+#: in order: the first that matches, and the answers' starts.
 _QUESTION_STARTERS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = tuple(
     (re.compile(pattern), starters)
     for pattern, starters in (
-        (r"\bdepuis (?:quand|combien)\b", ("Depuis...", "Ça fait... jours.")),
+        (r"^depuis (?:quand|combien)\b", ("Depuis...", "Ça fait... jours.")),
+        (r"^jusqu'(?:à )?(?:quand|quelle heure)\b", ("Jusqu'à...", "Pas après...")),
+        (r"^(?:à |vers )?quelle heure\b", ("À...", "Vers...")),
         (
-            r"\bquand\b|\bquel jour\b|\bquelle heure\b|\bquel moment\b|\bquelle date\b|\bquel soir\b",
+            r"^(?:pour )?(?:quand|quel jour|quel moment|quelle date|quel soir|quel matin)\b",
             ("Demain, à...", "Le matin, vers...", "Je suis libre..."),
         ),
-        (r"\bd'où\b", ("Je viens de...", "C'est à...")),
-        (r"\boù\b", ("C'est rue...", "À côté de...", "Chez...")),
-        (r"\bpourquoi\b", ("Parce que...", "C'est pour...")),
-        (r"\bcombien\b", ("Il y a...", "Environ...")),
-        (r"\bcomment\b", ("Il faut...", "C'est...")),
-        (r"^qui\b|\b(?:à|avec|pour|c'est) qui\b", ("C'est...", "Je pense que c'est...")),
-        (r"\bpréf[éè]r|\w \bou\b \w", ("Je préfère...", "Plutôt...")),
-        (r"\b(?:quel|quelle|quels|quelles|lequel|laquelle)\b", ("C'est...", "Je ne sais pas...")),
-        (r"^que\b|^qu'|\bqu'est-ce qu|\bquoi\b", ("Je voudrais...", "Je pense que...")),
+        (r"^d'où\b", ("Je viens de...", "C'est à...")),
+        (r"^(?:\S+ )?où\b", ("C'est rue...", "À côté de...", "Chez...")),
+        (r"^pourquoi\b", ("Parce que...", "C'est pour...")),
+        (r"^(?:\S+ )?combien\b", ("Il y a...", "Environ...")),
+        (r"^comment\b", ("Il faut...", "C'est...")),
+        (r"^(?:\S+ )?qui\b|^c'est qui\b", ("C'est...", "Je pense que c'est...")),
+        (r"^(?:\S+ )?(?:quel|quelle|quels|quelles|lequel|laquelle)\b", ("C'est...", "Je ne sais pas...")),
+        (r"^(?:que\b|qu'|(?:\S+ )?quoi\b)", ("Je voudrais...", "Je pense que...")),
     )
 )
+#: «A ou B ?», «Tu préfères… ?»: a choice, not a yes or a no.
+_CHOICE = re.compile(r"\bpréf[éè]r|(?:^|\W)ou\s")
+#: «… ou pas ?», «… oui ou non ?»: a yes or a no, whatever else the question holds.
+_YES_OR_NO_TAG = re.compile(r"\b(?:ou pas|ou non|oui ou non)\s*\?$")
 _YES_NO_STARTERS = ("Oui, ...", "Non, ...", "Peut-être...")
 _STATEMENT_STARTERS = ("D'accord, ...", "Merci, ...")
 #: A goodbye in the last line is answered with the same goodbye.
@@ -360,15 +384,31 @@ def _spoken(text: Any) -> str:
 
 
 def answer_starters(line: Any) -> list[str]:
-    """The starts of an answer to ``line``: to its last question, else to its goodbye."""
+    """The starts of an answer to ``line``: to its last question, else to its goodbye.
 
+    The question's kind is read from the words it asks with, by the one reader the scene
+    uses (``scene_ledger.question_head``): «Pouvez-vous être là quand le technicien
+    vient ?» is answered yes or no, «Vous chantez jusqu'à quelle heure ?» with an hour."""
+
+    from app.services.scene_ledger import question_head
     from app.services.sentence_line import sentences as split  # the one splitter (#896)
 
     said = [_spoken(sentence) for sentence in split(line) if sentence.strip()]
     questions = [sentence for sentence in said if sentence.endswith("?")]
     if questions:
         question = re.sub(r"^(?:et|alors|donc|mais)\b[ ,]*", "", questions[-1])
-        return list(next((starters for pattern, starters in _QUESTION_STARTERS if pattern.search(question)), _YES_NO_STARTERS))
+        set_answer = next((starters for pattern, starters in _SET_ANSWERS if pattern.search(question)), None)
+        if set_answer is not None:
+            return list(set_answer)
+        if _YES_OR_NO_TAG.search(question):
+            return list(_YES_NO_STARTERS)
+        if _CHOICE.search(question):
+            return ["Je préfère...", "Plutôt..."]
+        head = question_head(question)
+        if head:
+            # A question word no starter fits gets no chip rather than a wrong one.
+            return list(next((starters for pattern, starters in _QUESTION_STARTERS if pattern.search(head)), ()))
+        return list(_YES_NO_STARTERS)
     goodbye = _GOODBYES.search(_spoken(line))
     if goodbye:
         return [f"Merci, {goodbye.group(1)} !"]

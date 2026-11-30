@@ -343,35 +343,71 @@ _DUTY_WORDS = {
     "quiet": "The promise of a quieter evening",
     "repair": "Arranging the repair and proposing its day and time",
 }
-#: «je vais», «je ferai», «j'essaierai»…: the writer taking something on.
-_TAKES_ON = (
-    r"\b(?:je\s+(?:vais|ferai|ferais|veux|peux|promets|m['’]engage|essaierai|essaie|essaye|fais)"
-    r"|j['’](?:essaierai|essaie|essaye|essayerai))\b"
+#: A duty is read by who is the subject of its act (#1148 review). Reading «je» or «vous»
+#: anywhere before the act took «Je veux moins de bruit» (the neighbour asking for her
+#: quiet) for a promise, and «Pouvez-vous être là jeudi pour que le plombier puisse
+#: réparer ?» (the landlord proposing the time) for a hand-over. Only two shapes count:
+#: the writer *committing* to the learner's act, and the writer asking the learner to *do*
+#: their own act, with the act's verb right after the ask.
+#:
+#: The writer committing: «je vais / je ferai / j'essaierai / je promets / je m'engage».
+#: «Je veux» and «je peux» ask for the act or say what it allows; they promise nothing.
+_COMMITS = r"\b(?:je\s+(?:vais|ferai|promets|m'engage)|j'(?:essaierai|essayerai|essaie|essaye))\b"
+#: Between the commitment and the act: nobody else does it («je vais vous demander de…»),
+#: and no clause opens with another subject («je vais dormir quand ce sera plus calme»).
+_SAME_CLAUSE = (
+    r"(?:(?!\b(?:vous|tu|te|quand|lorsque|si|dès|parce|car|comme|pour\s+que|pour\s+qu)\b"
+    r"|\bt'|\bs'il|\bqu'(?:on|il|elle|ils)\b).)*?"
 )
-#: «pouvez-vous», «vous pouvez», «peux-tu»…: the writer asking the learner to do it.
-_ASKS_THEM = (
-    r"\b(?:(?:pouvez|pourriez|voulez|devez|allez|pensez|croyez)-vous|vous\s+(?:pouvez|pourriez|voulez|devez|allez)"
-    r"|(?:peux|pourrais|veux|dois|vas|penses|crois)-tu|tu\s+(?:peux|pourrais|veux|dois|vas))\b"
+#: The writer asking the learner to do it: «pouvez-vous / vous pouvez / allez-vous /
+#: peux-tu…» with the act's verb next («Quand pouvez-vous faire réparer le radiateur ?»,
+#: «Vous pouvez appeler un plombier ?»). «Pouvez-vous être là…» asks for a time, not the act.
+_ASKS_THEM_TO = (
+    r"\b(?:(?:pouvez|pourriez|voulez|devez|allez)-vous|vous\s+(?:pouvez|pourriez|voulez|devez|allez)"
+    r"|(?:peux|pourrais|veux|dois|vas)-tu|tu\s+(?:peux|pourrais|veux|dois|vas))"
+    r"(?:\s+(?:me|m'|nous|bien|déjà|vite|rapidement|aussi|vous-même))*\s+"
 )
-#: Between «je vais» and the act, nobody else is the one doing it («je peux vous demander de…»).
-_NOBODY_ELSE = r"(?:(?!\b(?:vous|tu|te)\b|\bt['’]).)*?"
+#: Their own act, as the verb the ask governs.
+_DUTY_VERBS = {
+    "quiet": r"(?:faire\s+moins\s+de\s+bruit|réduire\s+(?:le|mon|ma|notre)\s+bruit)",
+    "repair": (
+        r"(?:faire\s+(?:réparer|venir)\b|réparer\b"
+        r"|(?:appeler|contacter|trouver|chercher)\s+(?:un|le|une|la)\s+"
+        r"(?:réparateur|technicien|plombier|chauffagiste|électricien)\b)"
+    ),
+}
+#: Asking the learner when the writer's own people come: «Quand pensez-vous que le
+#: réparateur pourrait venir ?» leaves the day to the learner.
+_ASKS_THEM_WHEN = {
+    "repair": (
+        r"\b(?:(?:pensez|croyez)-vous|vous\s+(?:pensez|croyez)|(?:penses|crois)-tu|tu\s+(?:penses|crois))"
+        r"\s+qu(?:e\s+|')(?:le|un|votre|ton)\s+(?:réparateur|technicien|plombier|chauffagiste|électricien)"
+        r"\s+(?:pourrait|peut|pourra|va|puisse)\s+venir\b"
+    ),
+}
 
 
 def role_flips(text: str | None, duties: dict[str, str] | None) -> list[str]:
     """The sentences of a writer's reply that take the learner's duty or hand over their own.
 
     ``duties`` maps a duty («quiet», «repair») to whose it is: ``"learner"`` or ``"writer"``.
-    No duty, no check.
+    No duty, no check. A learner's duty is flipped by the writer committing to its act; a
+    writer's duty by the writer asking the learner to do its act, or when it will be done.
     """
 
     found: list[str] = []
     for sentence in sentences(text):
+        line = sentence.strip().replace("’", "'")
         for duty, owner in (duties or {}).items():
-            act = _DUTY_ACTS.get(duty)
-            if not act or owner not in {"learner", "writer"}:
+            if owner == "learner" and duty in _DUTY_ACTS:
+                patterns = [_COMMITS + _SAME_CLAUSE + _DUTY_ACTS[duty]]
+            elif owner == "writer" and duty in _DUTY_VERBS:
+                patterns = [_ASKS_THEM_TO + _DUTY_VERBS[duty]]
+                if duty in _ASKS_THEM_WHEN:
+                    patterns.append(_ASKS_THEM_WHEN[duty])
+            else:
                 continue
-            pattern = (_TAKES_ON + _NOBODY_ELSE if owner == "learner" else _ASKS_THEM + r".*?") + act
-            if re.search(pattern, sentence, re.IGNORECASE) and sentence.strip() not in found:
+            if any(re.search(pattern, line, re.IGNORECASE) for pattern in patterns) and sentence.strip() not in found:
                 found.append(sentence.strip())
     return found
 

@@ -87,15 +87,18 @@ def _authored_letter(domain: str, turns: list[tuple[str, str]] | None = None) ->
     return mission
 
 
-def _service(monkeypatch, drafts: list[str]):
+def _service(monkeypatch, drafts: list[str], level: str = "A2"):
     monkeypatch.setattr(missions, "_record_mission_llm_cost", lambda *a, **k: None)
-    monkeypatch.setattr(missions, "_learner_level_code", lambda db, user: "A2")
+    monkeypatch.setattr(missions, "_learner_level_code", lambda db, user: level)
     llm = _ScriptedLlm(drafts)
     return missions.MissionConversationService(db=None, llm_service=llm), llm
 
 
-def _reply(monkeypatch, domain: str, learner: str, drafts: list[str]):
-    service, llm = _service(monkeypatch, drafts)
+def _reply(monkeypatch, domain: str, learner: str, drafts: list[str], level: str = "A2"):
+    """``level``: a B2 reader lets a subjunctive through («pour que le plombier puisse»),
+    so only the role guard is under test."""
+
+    service, llm = _service(monkeypatch, drafts, level)
     answer = service.respond(user=SimpleNamespace(id=None), mission=_authored_letter(domain), user_text=learner)
     return answer, llm
 
@@ -162,23 +165,58 @@ def test_the_guard_reads_only_what_cannot_be_read_another_way(monkeypatch) -> No
         for flip in flips:
             answer, llm = _reply(monkeypatch, domain, learner, [flip, kept])
             assert answer == kept, f"{domain}: the role swap {flip!r} was served"
-    keeps = {
-        "neighbours": (
-            "Vous allez faire moins de bruit ce soir ?",
-            "Je peux vous demander de faire moins de bruit après dix heures ?",
-            "Je suis contente : vous faites moins de bruit.",
-            "Je vais enfin dormir dans le calme.",
-        ),
-        "housing": (
-            "Pouvez-vous être là quand le technicien vient ?",
-            "Est-ce que le technicien peut venir mardi ?",
-            "Je vais m'assurer que le réparateur soit là.",
-        ),
-    }
-    for domain, lines in keeps.items():
-        for line in lines:
-            answer, llm = _reply(monkeypatch, domain, swaps[domain][0], [line])
-            assert answer == line and len(llm.systems) == 1, f"{domain}: {line!r} keeps the role"
+    for domain, (learner, _, _) in swaps.items():
+        for line in KEEPS[domain]:
+            answer, llm = _reply(monkeypatch, domain, learner, [line, line], level="B2")
+            assert answer == line and len(llm.systems) == 1, (
+                f"{domain}: {line!r} keeps the writer's role and was asked for again"
+            )
+
+
+#: Lines where the writer keeps their role. Each is served on the first draft. The second
+#: block is the #1148 review's: the neighbour asking for her quiet («je veux / je peux»),
+#: the landlord or the service proposing the time while the repair sits in a clause with
+#: another subject («pour que le plombier puisse réparer», «quand nous allons réparer»).
+KEEPS = {
+    "neighbours": (
+        "Vous allez faire moins de bruit ce soir ?",
+        "Je peux vous demander de faire moins de bruit après dix heures ?",
+        "Je suis contente : vous faites moins de bruit.",
+        "Je vais enfin dormir dans le calme.",
+        # #1148 review
+        "Je veux moins de bruit après dix heures.",
+        "Je veux juste moins de bruit après dix heures, merci.",
+        "Je peux dormir quand c'est plus calme.",
+        "Je veux un appartement plus calme.",
+        "Je veux juste un peu de calme, moins de bruit, c'est tout.",
+    ),
+    "housing": (
+        "Pouvez-vous être là quand le technicien vient ?",
+        "Est-ce que le technicien peut venir mardi ?",
+        "Je vais m'assurer que le réparateur soit là.",
+        # #1148 review
+        "Pouvez-vous être là jeudi à dix heures pour que le plombier puisse réparer le radiateur ?",
+        "Pouvez-vous m'envoyer une photo pour que je fasse réparer le radiateur ?",
+        "Pouvez-vous être disponible jeudi matin pour qu'on vienne réparer ?",
+    ),
+    "services": (
+        # #1148 review
+        "Pouvez-vous être chez vous jeudi pour que le technicien puisse réparer la ligne ?",
+        "Allez-vous être là quand nous allons réparer la connexion ?",
+    ),
+}
+
+
+def test_the_internet_service_proposing_the_time_costs_no_retry(monkeypatch) -> None:
+    """The #1148 review served the canned acknowledgement for these: the service keeps
+    its role (it sends the technician) and asks only whether the learner is home."""
+
+    learner = "Bonjour, je n'ai pas internet depuis trois jours."
+    for line in KEEPS["services"]:
+        answer, llm = _reply(monkeypatch, "services", learner, [line, line], level="B2")
+        assert answer == line and len(llm.systems) == 1, f"internet: {line!r} keeps the role"
+    answer, llm = _reply(monkeypatch, "services", learner, ["Vous pouvez appeler un technicien ?", "Le technicien passe jeudi."])
+    assert answer == "Le technicien passe jeudi." and len(llm.systems) == 2
 
 
 def test_a_story_writer_on_a_domain_letter_inherits_no_duty(monkeypatch) -> None:
@@ -268,3 +306,44 @@ def test_after_a_no_no_chip_offers_the_yes() -> None:
         chips = _chips(mission)
         assert not any("je viens" in chip.casefold() for chip in chips), chips
         assert "Quelle est l'heure ?" not in chips, f"a chip that answers nothing the thread asks: {chips}"
+
+
+#: The correspondent's last line, and the chips that fit it. The #1148 review found the
+#: first wh-word anywhere picked the starters: a yes/no question with «quand» in a clause
+#: got «Demain, à…», «Jusqu'à quelle heure ?» got «Demain, à…», «… ou pas ?» got «Je
+#: préfère…», «Comment allez-vous ?» got «Il faut…».
+FITTING_CHIPS = {
+    "Pouvez-vous être là quand le technicien vient ?": ["Oui, ...", "Non, ...", "Peut-être..."],
+    "Merci. Vous chantez jusqu'à quelle heure ?": ["Jusqu'à...", "Pas après..."],
+    "Tu peux venir demain ou pas ?": ["Oui, ...", "Non, ...", "Peut-être..."],
+    "Bonjour ! Comment allez-vous ?": ["Très bien, merci !", "Ça va, merci.", "Pas très bien..."],
+    "Comment vous appelez-vous ?": ["Je m'appelle...", "Moi, c'est..."],
+    # 30 Nov, «Le colis perdu»: the chips answered nothing the agent asked.
+    "D'accord. Êtes-vous chez vous demain matin ?": ["Oui, ...", "Non, ...", "Peut-être..."],
+    "Est-ce que vous savez où il habite ?": ["Oui, ...", "Non, ...", "Peut-être..."],
+    "Quand pouvez-vous être là ?": ["Demain, à...", "Le matin, vers...", "Je suis libre..."],
+    "Vous habitez où ?": ["C'est rue...", "À côté de...", "Chez..."],
+    "Vous restez samedi ou dimanche ?": ["Je préfère...", "Plutôt..."],
+}
+
+
+def test_the_chips_fit_the_last_question() -> None:
+    for last_line, fitting in FITTING_CHIPS.items():
+        chips = _chips(_authored_letter("housing", [("user", MARCHAND_LEARNER), ("assistant", last_line)]))
+        assert chips == fitting, f"after «{last_line}» the chips were {chips}, not {fitting}"
+
+
+def test_a_question_word_inside_a_clause_asks_for_a_yes_or_a_no() -> None:
+    """The scene reads questions the same way (the cause #557 shares): «Oui» answers these."""
+
+    from app.services import scene_ledger
+
+    for line in (
+        "Pouvez-vous être là quand le technicien vient ?",
+        "Est-ce que tu sais où il habite ?",
+        "Tu peux venir demain ou pas ?",
+        "Tu sais où il habite ?",
+    ):
+        assert scene_ledger.asks_yes_or_no(line), f"{line!r} is answered by a yes or a no"
+    for line in ("Quand pouvez-vous venir ?", "Tu habites où ?", "Vous chantez jusqu'à quelle heure ?"):
+        assert not scene_ledger.asks_yes_or_no(line), f"{line!r} asks for a thing"
