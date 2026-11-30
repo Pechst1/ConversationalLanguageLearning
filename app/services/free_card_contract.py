@@ -125,6 +125,24 @@ def _shared_words(candidate: str, learner_text: str) -> int:
     return sum(1 for word in re.findall(r"\w+", candidate.lower()) if word in words)
 
 
+def card_register(item: dict[str, Any]) -> str | None:
+    """«tu» or «vous»: how the card's speaker addresses the learner, so how the learner
+    answers them. The speaker's badge when the card has one, else the speaker's own
+    line in «…» («Qu'est-ce que je te sers ?» says tu); ``None`` when nothing says. The
+    app's own words around the line («Réponds en français») say tu to every learner
+    (``address.LEARNER_ADDRESS``) and tell nothing about the speaker."""
+
+    from app.services.forge_item_validator import prompt_register
+
+    for holder in (item.get("character"), item.get("serial_context")):
+        said = str((holder or {}).get("register") or "").strip().lower() if isinstance(holder, dict) else ""
+        if said in {"tu", "vous"}:
+            return said
+    lines = re.findall(r"«([^»]*)»", str(item.get("prompt") or ""))
+    said = prompt_register(" ".join(lines)) if lines else None
+    return said if said in {"tu", "vous"} else None
+
+
 def model_answer(prompt_payload: Any, *, learner_text: Any = "") -> str:
     """One acceptable model answer of a free card, said to nobody. ``""`` when the card
     has none.
@@ -137,11 +155,12 @@ def model_answer(prompt_payload: Any, *, learner_text: Any = "") -> str:
     accepted answers in their order."""
 
     from app.services.answer_acceptance import addressed_names, strip_vocative
-    from app.services.forge_item_validator import possessive_problems
+    from app.services.forge_item_validator import possessive_problems, prompt_register
 
     items = prompt_payload.get("items") if isinstance(prompt_payload, dict) else None
     item = items[0] if isinstance(items, list) and items and isinstance(items[0], dict) else {}
     meanings = _meanings(item)
+    register = card_register(item)
     answers: list[str] = []
     for candidate in [item.get("example_answer"), *(item.get("accepted_answers") or []), item.get("expected_answer")]:
         if not isinstance(candidate, str) or not candidate.strip():
@@ -149,6 +168,12 @@ def model_answer(prompt_payload: Any, *, learner_text: Any = "") -> str:
         names = addressed_names(candidate)
         answer = strip_vocative(candidate, names) if names else candidate.strip()
         if answer in answers or any(possessive_problems(meaning, answer) for meaning in meanings):
+            continue
+        said = prompt_register(answer)
+        if register and said in {"tu", "vous", "mixed"} and said != register:
+            # #1082: «Qu'est-ce que je te sers ?» was answered for the learner with «…,
+            # s'il vous plaît.»: a reply says to its speaker what the speaker says to
+            # the learner. The answers accepted may hold both; the one shown does not.
             continue
         answers.append(answer)
     if not answers:

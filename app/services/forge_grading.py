@@ -243,6 +243,10 @@ _QUESTION_PREPOSITIONS = frozenset(
     {"a", "de", "d'", "depuis", "pour", "par", "avec", "chez", "jusqu'", "jusque", "vers", "et", "mais"}
 )
 _SUBJECTS = frozenset({"je", "j'", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles"})
+#: The slip categories about a verb's form: the rule is cited after them (#992).
+VERB_SLIPS = frozenset(
+    {"person", "person_subject", "tense", "not_a_form", "not_a_form_subject", "other_verb", "participle"}
+)
 
 
 def _noun_gender(word: str) -> str | None:
@@ -353,19 +357,255 @@ def _same_tense(lemma: str, learner: str, target: str) -> bool:
     """Both words are one-word forms of ``lemma`` in one tense: a person slip («est» for
     «es»), not a tense one («avions» for «aurons»)."""
 
+    return bool(_shared_tense(lemma, learner, target))
+
+
+#: The tenses a one-word form is read in, in the order a learner meets them. The passé
+#: composé (two words) and the imperative (no subject) name no person.
+_FORM_TENSES = ("present", "imparfait", "futur_simple", "conditionnel_present", "subjonctif_present")
+#: How a subject reads as a row of the conjugation table.
+_SUBJECT_PERSON = {
+    "je": "je", "j'": "je", "tu": "tu", "il": "il/elle", "elle": "il/elle", "on": "il/elle",
+    "nous": "nous", "vous": "vous", "ils": "ils/elles", "elles": "ils/elles",
+}
+#: A row of the table as the learner reads it («on» goes with «il/elle»).
+_PERSON_SHOWN = {"il/elle": "il/elle/on"}
+
+
+@lru_cache(maxsize=256)
+def _rows(lemma: str) -> tuple[tuple[str, tuple[tuple[str, str], ...]], ...]:
+    """``lemma``'s one-word rows, accents folded: ``((tense, ((person, form), …)), …)``."""
+
     from app.services.conjugation import fallback_conjugation_table
 
     try:
         table = fallback_conjugation_table(lemma)
-    except Exception:  # pragma: no cover - an unknown verb is no person slip
+    except Exception:  # pragma: no cover - an unknown verb has no rows
+        return ()
+    return tuple(
+        (tense, tuple((person, strip_accents(form)) for person, form in (table.get(tense) or {}).items()))
+        for tense in _FORM_TENSES
+    )
+
+
+def _shared_tense(lemma: str, learner: str, target: str) -> str | None:
+    for tense, row in _rows(lemma):
+        forms = {form for _person, form in row}
+        if learner in forms and target in forms:
+            return tense
+    return None
+
+
+def _tense_of(lemma: str, word: str) -> str | None:
+    """The first tense ``word`` is a one-word form of ``lemma`` in, or ``None``."""
+
+    for tense, row in _rows(lemma):
+        if any(form == word for _person, form in row):
+            return tense
+    return None
+
+
+def _persons(lemma: str, word: str, tense: str) -> list[str]:
+    for row_tense, row in _rows(lemma):
+        if row_tense == tense:
+            return [person for person, form in row if form == word]
+    return []
+
+
+def _is_form_of(lemma: str, word: str) -> bool:
+    """Is ``word`` any form of ``lemma``: its infinitive, a one-word form or its participle?"""
+
+    from app.services.conjugation import fallback_conjugation_table
+
+    if word == strip_accents(lemma) or _tense_of(lemma, word):
+        return True
+    try:
+        compound = fallback_conjugation_table(lemma).get("passe_compose") or {}
+    except Exception:  # pragma: no cover
         return False
-    for tense, forms in table.items():
-        if tense in {"passe_compose", "imperatif"}:
-            continue
-        row = {strip_accents(form) for form in forms.values()}
-        if learner in row and target in row:
-            return True
-    return False
+    return any(word == strip_accents(str(form).split()[-1]) for form in compound.values() if str(form).split())
+
+
+#: What may stand between a subject pronoun and its verb: the negation and the object
+#: pronouns («Je ne le veux pas», «Il la porte», «Tu en veux»).
+_BEFORE_VERB = frozenset(
+    {"ne", "n'", "me", "m'", "te", "t'", "se", "s'", "le", "la", "les", "l'", "lui", "leur", "y", "en", "nous", "vous"}
+)
+#: Verbs a rule chooses between («On a froid», not «On est froid»; the auxiliary of the
+#: passé composé). Another content verb in their place («danse» for «chante») is a word
+#: the learner chose, not a form: that is no verb slip.
+_RULE_VERBS = frozenset({"etre", "avoir"})
+
+
+def _known_verb(word: str) -> str | None:
+    """The infinitive the lexicon itself gives ``word``, or ``None``. Unlike
+    :func:`_verb_lemma` it does not read the -er endings: «contente», «livre», «porte»
+    *could* be -er forms, and that guess keeps the noun rules silent, but it is no
+    evidence that the word is a verb here (#992 review)."""
+
+    from app.services import correction_contract
+
+    folded = (word or "").casefold()
+    if correction_contract._is_verb(folded):  # noqa: SLF001 - the one lexicon reading
+        return folded
+    lemma = correction_contract._forms().get(folded)  # noqa: SLF001
+    return lemma if lemma and correction_contract._is_verb(lemma) else None  # noqa: SLF001
+
+
+def _subject_of(sentence: Any, word: str, at: Any, lemma: str) -> str | None:
+    """The subject pronoun ``word`` is conjugated for in ``sentence``, or ``None``.
+
+    #992 review: a slip is a verb's form only where its key is the line's verb. Read
+    by position: a subject pronoun stands before ``word`` with only the negation or
+    object pronouns between, and ``word`` is ``lemma``'s form for that person. A key
+    after an article («un livre», «la porte») or after être («suis contente») has none.
+    """
+
+    if not sentence or not lemma:
+        return None
+    words = tokens(sentence)
+    index = _place(sentence, word, at)
+    if not index:
+        return None
+    folded = strip_accents(word).casefold()
+    persons = {person for _tense, row in _rows(lemma) for person, form in row if form == folded}
+    for before in reversed(words[:index]):
+        pronoun = strip_accents(before).casefold()
+        if pronoun in _SUBJECTS and _SUBJECT_PERSON.get(pronoun) in persons:
+            return before
+        if pronoun not in _BEFORE_VERB:
+            return None
+    return None
+
+
+def _verb_slip(learner: str, target: str, kind: str, placed: bool) -> dict[str, str] | None:
+    """#992: a verb form the person classifier cannot name, by what the learner wrote.
+    Only asked where both words are verb forms the lexicon knows, or where the key is
+    the line's verb (``placed``: :func:`_subject_of`); only then can the learner's word
+    be no form at all.
+
+    * ``tense``: another tense of the same verb («voudrai», the future, for «voudrais»);
+    * ``not_a_form``: no form of the verb the line needs («somme», «et» for «es»);
+    * ``other_verb``: a form of être for avoir or back («est» for «a» in «On a froid»).
+
+    La Forge answered these with the rule card's gloss, and while the solution waited
+    the gloss was all that was left (the clause naming the answer is scrubbed).
+    """
+
+    lemma = _verb_lemma(target)
+    a, b = strip_accents(learner), strip_accents(target)
+    if not lemma or not _tense_of(lemma, b):
+        return None
+    if _is_form_of(lemma, a):
+        learner_tense, target_tense = _tense_of(lemma, a), _tense_of(lemma, b)
+        if learner_tense and target_tense and learner_tense != target_tense and not _shared_tense(lemma, a, b):
+            return {"category": "tense", "lemma": lemma, "learner_tense": learner_tense, "target_tense": target_tense}
+        return None
+    other = _verb_lemma(learner) if kind == "word" else None
+    if other and other != lemma and _tense_of(other, a):
+        if {strip_accents(other), strip_accents(lemma)} <= _RULE_VERBS:
+            return {"category": "other_verb", "lemma": lemma, "learner_lemma": other}
+        return None
+    if placed and _surely_no_form(lemma, a, b):
+        return {"category": "not_a_form", "lemma": lemma}
+    return None
+
+
+#: The endings a French verb form can take after its stem, accents folded: present,
+#: imparfait, future, conditional, subjunctive, passé simple and participles. Used only
+#: to say a word *could* be a form, never that it is one.
+_VERB_ENDINGS = frozenset(
+    {
+        "e", "es", "ent", "ons", "ez", "s", "x", "t", "d", "ds",
+        "ais", "ait", "ions", "iez", "aient",
+        "ai", "as", "a", "ont", "erai", "eras", "era", "erons", "erez", "eront",
+        "rai", "ras", "ra", "rons", "rez", "ront",
+        "erais", "erait", "erions", "eriez", "eraient", "rais", "rait", "rions", "riez", "raient",
+        "is", "it", "issons", "issez", "issent", "issais", "issait", "issions", "issiez", "issaient",
+        "isse", "isses", "i", "ie", "ies", "u", "ue", "us", "ues", "ant", "er", "ir", "re", "oir",
+        "ames", "ates", "erent", "irent", "urent",
+    }
+)
+
+
+def _stems(lemma: str) -> set[str]:
+    """``lemma``'s stem with the spellings French gives it before an ending: «mange-»
+    (manger, before a/o), «commenç-», «appell-», «jett-», «achèt-» (folded «achet-»)."""
+
+    folded = strip_accents(lemma).casefold()
+    for suffix in ("oir", "er", "ir", "re"):
+        if folded.endswith(suffix) and len(folded) > len(suffix):
+            stem = folded[: -len(suffix)]
+            break
+    else:
+        return set()
+    stems = {stem}
+    if folded.endswith("ger"):
+        stems.add(f"{stem}e")
+    if folded.endswith("cer"):
+        stems.add(f"{stem[:-1]}ç")
+    if folded.endswith(("eler", "eter")):
+        stems.add(f"{stem}{stem[-1]}")
+    if folded.endswith("yer"):
+        stems.add(f"{stem[:-1]}i")
+    return stems
+
+
+def _surely_no_form(lemma: str, learner: str, target: str) -> bool:
+    """Can La Forge tell the learner «X is not a form of <verb>»? Only when it knows.
+
+    #992 review of attempt 2: the conjugation table is built by rule (``conjugation.
+    fallback_conjugation_table``), and for -ger, -cer, -eler/-eter verbs, «falloir»,
+    «lire» and many more it writes forms that do not exist («mangait», «appele»,
+    «fautait»). A form missing from it proves nothing: «mangeait», «appelle» and
+    «fallait» were called «not a form». The table may say what a word is, never what it
+    is not, unless the row was written by hand: the present of the irregular verbs
+    (``IRREGULAR_PRESENT``: «sommes», «es»). And even then a word that is the verb's own
+    stem with a verb ending («fallait», «étais») could be another tense: no claim.
+    """
+
+    from app.services.conjugation import IRREGULAR_PRESENT, canonicalize_lemma
+
+    written = IRREGULAR_PRESENT.get(canonicalize_lemma(lemma)) or []
+    if target not in {strip_accents(form) for form in written}:
+        return False
+    word = learner.casefold()
+    return not any(
+        word.startswith(stem) and word[len(stem):] in _VERB_ENDINGS for stem in _stems(lemma)
+    )
+
+
+#: The present of the two auxiliaries, accents folded: the word before a participle.
+_AUXILIARIES = frozenset(
+    {"ai", "as", "a", "avons", "avez", "ont", "suis", "es", "est", "sommes", "etes", "sont"}
+)
+
+
+def _participle_slip(sentence: Any, learner: str, target: str, at: Any) -> dict[str, str] | None:
+    """#992 (walks of 25 and 27 Nov): «On a lire», «Ils ont commencer»: the infinitive
+    where the passé composé needs the participle. The key is that verb's participle and
+    stands right after an auxiliary («a lu», «ont commencé»); the learner wrote the
+    verb's infinitive. La Forge answered it with the rule's gloss («Most verbs say the
+    past with avoir + the -é/-i/-u form …»), nothing on «lire → lu»."""
+
+    infinitive = (learner or "").casefold()
+    if not infinitive.endswith(("er", "ir", "re")) or _verb_lemma(infinitive) != infinitive:
+        return None
+    if strip_accents(target).casefold() == strip_accents(infinitive) or _verb_lemma(target) != infinitive:
+        return None
+    aux = _before(sentence, target, at) if sentence else None
+    if not aux or strip_accents(aux).casefold() not in _AUXILIARIES:
+        return None
+    return {"category": "participle", "learner": learner, "target": target, "aux": aux, "lemma": infinitive}
+
+
+def _in_line(sentence: Any, line: Any, word: str, at: Any) -> tuple[Any, Any]:
+    """Where to read ``word``'s neighbours: in the whole ``line`` when the key only fills
+    its gap («es» in «Tu ___ beau ?»), else in ``sentence`` at ``at`` (#992)."""
+
+    if line and _place(line, word) is not None and fold_typography(line) != fold_typography(sentence):
+        return line, None
+    return sentence, at
 
 
 def slip_category(ops: list[dict[str, str]], sentence: Any = None, line: Any = None) -> dict[str, str] | None:
@@ -413,9 +653,10 @@ def slip_category(ops: list[dict[str, str]], sentence: Any = None, line: Any = N
     # about the noun after it («le clé»: «clé» is feminine), and a verb form of the wrong
     # person about its subject, not the day's rule card.
     kind = slip_kind(shown_learner, shown_target)
-    at = slips[0].get("at")
+    # #992: a gap's key is one word; its noun and its subject stand in the line.
+    context, at = _in_line(sentence, line, shown_target, slips[0].get("at"))
     if kind in {"gender", "number"}:
-        noun = _after(sentence, shown_target, at) if sentence else None
+        noun = _after(context, shown_target, at) if context else None
         gender = _noun_gender(noun) if noun else None
         if gender is None and noun and kind == "number":
             # a plural target names the count, not the gender: read it off a singular
@@ -425,17 +666,41 @@ def slip_category(ops: list[dict[str, str]], sentence: Any = None, line: Any = N
         if noun and gender and not _elided_possessive(shown_learner, shown_target, noun):
             return {"category": kind, "learner": shown_learner, "target": shown_target, "noun": noun, "gender": gender}
         return None
+    participle = _participle_slip(context, shown_learner, shown_target, at)
+    if participle:
+        return participle
+    # #992 review: the key is a verb by where it stands (its subject pronoun before it),
+    # never because its ending could be an -er form's («Elles sont contentes»).
+    subject = _subject_of(context, shown_target, at, _verb_lemma(shown_target) or "")
     if kind == "person":
         lemma = _verb_lemma(shown_target) or ""
-        subject = _before(sentence, shown_target, at) if sentence else None
-        subject = subject if subject and strip_accents(subject) in _SUBJECTS else None
+        if not subject and not (_known_verb(shown_target) and _known_verb(shown_learner)):
+            return None
+        # #992: what the form written goes with («veut»: il/elle/on), so the reason stands
+        # without the right form while the solution waits.
+        tense = _shared_tense(lemma, learner, target) or ""
+        persons = _persons(lemma, learner, tense)
+        if subject and _SUBJECT_PERSON.get(strip_accents(subject)) in persons:
+            subject = None
         return {
             "category": "person_subject" if subject else "person",
             "learner": shown_learner,
             "target": shown_target,
             "lemma": lemma,
             "subject": subject or "",
+            "persons": ", ".join(_PERSON_SHOWN.get(person, person) for person in persons),
         }
+    known = bool(_known_verb(shown_target) and _known_verb(shown_learner))
+    verb = (
+        _verb_slip(shown_learner, shown_target, str(slips[0].get("kind")), bool(subject))
+        if kind is None and (subject or known)
+        else None
+    )
+    if verb:
+        category = verb.pop("category")
+        if category == "not_a_form" and subject:
+            category = "not_a_form_subject"
+        return {"category": category, "learner": shown_learner, "target": shown_target, "subject": subject or "", **verb}
     return None
 
 
@@ -481,6 +746,26 @@ def slip_note(
         return (
             _copy("forge.slip.elision.why", language, **fields),
             _copy("forge.slip.elision.repair", language, **fields),
+        )
+    if slip["category"] == "tense":
+        fields = {
+            **fields,
+            "learner_tense": _copy(f"forge.slip.tense.name.{slip['learner_tense']}", language),
+            "target_tense": _copy(f"forge.slip.tense.name.{slip['target_tense']}", language),
+        }
+        return (
+            _copy("forge.slip.tense.why", language, **fields),
+            _copy("forge.slip.tense.repair", language, **fields),
+        )
+    if slip["category"] == "participle":
+        return (
+            _copy("forge.slip.participle.why", language, **fields),
+            _copy("forge.slip.participle.repair", language, **fields),
+        )
+    if slip["category"] in {"not_a_form", "not_a_form_subject", "other_verb"}:
+        return (
+            _copy(f"forge.slip.{slip['category']}.why", language, **fields),
+            _copy("forge.slip.verb.repair", language, **fields),
         )
     return (
         _copy(f"forge.slip.{slip['category']}.why", language, **fields),
@@ -1151,6 +1436,68 @@ def held_to_sentence(
     return shown, dropped
 
 
+#: Words that are never a name: in the middle of a sentence they are written small.
+#: A model's corrected line wrote «Excusez-moi, À quelle heure …» (#1082): the word it
+#: put in kept the capital it would have at the start of a line.
+_SMALL_WORDS = frozenset(
+    {
+        "à", "a", "au", "aux", "de", "du", "des", "d'", "le", "la", "les", "l'", "un", "une",
+        "en", "dans", "pour", "avec", "sur", "sous", "chez", "par", "vers", "sans", "et", "ou",
+        "mais", "que", "qu'", "qui", "où", "quand", "comment", "pourquoi", "combien", "quel",
+        "quelle", "quels", "quelles", "ce", "cet", "cette", "ces", "est-ce", "ne", "n'", "pas",
+        "je", "j'", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "me", "m'", "te",
+        "t'", "se", "s'", "lui", "leur", "y", "si", "s'il", "mon", "ma", "mes", "ton", "ta", "tes",
+        "son", "sa", "ses", "notre", "votre", "nos", "vos",
+    }
+)
+#: After these a capital starts a sentence or a quoted line, so it stays.
+_SENTENCE_OPENERS = frozenset(".!?…:«“\"—–")
+_WORD_IN_LINE = re.compile(r"[^\W\d_][\w'’-]*")
+
+
+def lower_mid_sentence(text: Any, learner_text: Any = "") -> str:
+    """``text`` with a small word that stands mid-sentence in capitals written small,
+    unless the learner wrote it so (#1082). A name («Paris», «Margaux») is never
+    touched: only words that are never names are (``_SMALL_WORDS``)."""
+
+    line = str(text or "")
+    learner = str(learner_text or "")
+    out: list[str] = []
+    last = 0
+    for match in _WORD_IN_LINE.finditer(line):
+        word = match.group(0)
+        before = line[: match.start()].rstrip()
+        small = word[:1].lower() + word[1:]
+        if (
+            word[:1].isupper()
+            and before
+            and before[-1] not in _SENTENCE_OPENERS
+            and fold_typography(small) in _SMALL_WORDS
+            and not re.search(rf"(?<![\w'’]){re.escape(word)}(?![\w])", learner)
+        ):
+            out.append(line[last : match.start()] + small)
+            last = match.end()
+    out.append(line[last:])
+    return "".join(out)
+
+
+def held_to_case(erratum: dict[str, Any], learner_text: Any) -> dict[str, Any]:
+    """The erratum's fix written in the case its place in the learner's line asks for:
+    «quelle heure» mid-line is fixed to «à quelle heure», never «À quelle heure» (#1082)."""
+
+    target = erratum.get("corrected_target")
+    span = str(erratum.get("learner_text") or "")
+    line = str(learner_text or "")
+    if not isinstance(target, str) or not target or not span:
+        return erratum
+    at = line.find(span)
+    if at < 0:
+        return erratum
+    prefix = line[:at]
+    held = lower_mid_sentence(prefix + target, line)[len(prefix):]
+    return erratum if held == target else {**erratum, "corrected_target": held}
+
+
 def sentence_differences(line: Any, sentence: Any) -> list[tuple[str, int, int, int, int]]:
     """The word-level differences between two lines (case, spacing and edge marks aside)."""
 
@@ -1352,6 +1699,9 @@ def refine_production_correction(
         list(refined.get("errata") or []), list(refined.get("lexical_gaps") or [])
     )
     errata, unproven = held_to_sentence(errata, learner_text, language)
+    errata = [held_to_case(item, learner_text) for item in errata]
+    if isinstance(refined.get("corrected_answer"), str):
+        refined["corrected_answer"] = lower_mid_sentence(refined["corrected_answer"], learner_text)
     if refined.get("errata") is not None or errata:
         refined["errata"] = errata  # settled fixes and reconciled notes, dropped or not
     if unproven:
@@ -1517,6 +1867,7 @@ __all__ = [
     "TO_CORRECT_LABEL",
     "reconcile_with_sentence",
     "sentence_differences",
+    "VERB_SLIPS",
     "accent_miss_note",
     "classify_follow_up",
     "FREE_PRODUCTION_ROUNDS",
