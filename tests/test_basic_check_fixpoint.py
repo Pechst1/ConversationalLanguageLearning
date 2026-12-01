@@ -152,6 +152,12 @@ CORPUS = [
     "Avant-hier, tu as appele la banque.",
     "Hier soir, je suis arrive au Mistral avec la cle de ma grand-mère. Gus m a demande qui j etais, "
     "et Margaux m a donne la cle.",
+    # #1154, #1106, #1100 (walks of 26, 27 and 30 Nov)
+    "Je veux vend le appartement, mais je suis pas sur.",
+    "Tu peux me donne la cle ?",
+    "Non, je ne peux pas vend maintenant. Je dois parle avec le notaire.",
+    "Oui, mon amie Lila habite au cinq rue Bonaparte. Je peux apporter un papier demain matin ?",
+    "Il y a un ordinateur a le marche.",
 ]
 _CORPUS_IDS = [f"w{number}" for number in range(1, len(CORPUS) + 1)]
 

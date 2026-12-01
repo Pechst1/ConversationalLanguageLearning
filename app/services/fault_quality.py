@@ -227,6 +227,23 @@ def attempt_fault_is_own(attempt: Any, erratum: dict[str, Any]) -> bool:
     )
 
 
+def read_by_a_checker(attempt: Any) -> bool:
+    """Whether a key or a model read this La Forge answer (its verdict is not ``not_checked``).
+
+    #1100: «Il y a un ordinateur a le marche.» was read by the basic check alone («Nur
+    Grundprüfung · le → la»), and the next day «Dein Satz» posed the line with «la
+    marche» as its key and raised the rule's level for it. A saved slip is a drill's key
+    only once something that can decide read the answer; the rules add fixes, never a
+    verdict (``app.core.verdict``), so they never mint a key either. An answer still
+    waiting for its relecture is not read yet: its slips wait with it."""
+
+    from app.core.verdict import Outcome
+    from app.services.verdicts import from_forge
+
+    correction = getattr(attempt, "correction_payload", None)
+    return from_forge(correction, verdict=getattr(attempt, "verdict", None)).outcome is not Outcome.NOT_CHECKED
+
+
 def stored_fault_is_own(row: Any, attempt: Any = None) -> bool:
     """The read side's check for one stored ``UserError`` (its attempt when it has one)."""
 
@@ -234,6 +251,8 @@ def stored_fault_is_own(row: Any, attempt: Any = None) -> bool:
         # Only La Forge's faults are read against an attempt (a letter's row can carry
         # a ``source_attempt_id`` that is not its own).
         return learner_own_fault(wrong=getattr(row, "original_text", None), correct=getattr(row, "correction", None))
+    if not read_by_a_checker(attempt):
+        return False
     payload = (getattr(row, "error_metadata", None) or {}) if isinstance(getattr(row, "error_metadata", None), dict) else {}
     index = (payload.get("source_payload") or {}).get("erratum_index") if isinstance(payload.get("source_payload"), dict) else None
     errata = list(((getattr(attempt, "correction_payload", None) or {}).get("errata")) or [])

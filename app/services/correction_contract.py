@@ -1029,11 +1029,38 @@ def _names_a_subject(text: str, tok: Tok) -> bool:
 
 
 def _noun_gender(word: str) -> str | None:
+    """The gender of the lexicon noun ``word``, when its spelling says which noun it is.
+
+    #1100: «a le marche» was «corrected» to «la marche». A word written without accents
+    may be that noun or its accented twin («marche» / «marché», «cote» / «côté»,
+    «peche» / «péché»): a beginner drops accents, so the gender is unknown when the
+    twins differ in it."""
+
     entry = _lemma(word)
     if not entry or entry.get("pos") != "noun":
         return None
     gender = entry.get("gender")
-    return gender if gender in {"m", "f"} else None
+    if gender not in {"m", "f"}:
+        return None
+    if word == _strip_marks(word) and _accented_twin_genders().get(word, {gender}) != {gender}:
+        return None
+    return gender
+
+
+@lru_cache(maxsize=1)
+def _accented_twin_genders() -> Mapping[str, frozenset[str]]:
+    """Every noun spelling without accents -> the genders of the nouns written that way
+    with or without them («marche» -> {f, m}: «la marche», «le marché»)."""
+
+    found: dict[str, set[str]] = {}
+    try:
+        lemmas = _lexicon().lemmas
+    except Exception:  # pragma: no cover - the lexicon is optional context
+        return {}
+    for spelling, entry in lemmas.items():
+        if entry.get("pos") == "noun" and entry.get("gender") in {"m", "f"}:
+            found.setdefault(_strip_marks(spelling), set()).add(entry["gender"])
+    return {bare: frozenset(genders) for bare, genders in found.items()}
 
 
 def _phrase_gender(det: str, noun: str) -> str | None:
@@ -1120,6 +1147,14 @@ _RULE_TEXT: dict[str, dict[str, dict[str, str]]] = {
             "en": "After aller (near future) the verb stays in the infinitive: « {right} », not « {wrong} ».",
             "de": "Nach aller (nahe Zukunft) steht der Infinitiv: « {right} », nicht « {wrong} ».",
             "fr": "Après aller (futur proche), le verbe reste à l’infinitif : « {right} » et non « {wrong} ».",
+        },
+    },
+    "FR_MODAL_INF": {
+        "label": {"en": "Verb form", "de": "Verbform", "fr": "Forme du verbe"},
+        "note": {
+            "en": "After « {word} » the next verb stays in the infinitive: « {right} », not « {wrong} ».",
+            "de": "Nach « {word} » steht der Infinitiv: « {right} », nicht « {wrong} ».",
+            "fr": "Après « {word} », le verbe suivant reste à l’infinitif : « {right} » et non « {wrong} ».",
         },
     },
     "FR_VERB_DRE_S": {
@@ -1356,6 +1391,11 @@ _RULE_HINT: dict[str, dict[str, str]] = {
         "en": "After aller (near future) the next verb keeps one fixed form: which?",
         "de": "Nach aller (nahe Zukunft) bleibt das nächste Verb in einer festen Form: in welcher?",
         "fr": "Après aller (futur proche), le verbe suivant garde une forme fixe : laquelle ?",
+    },
+    "FR_MODAL_INF": {
+        "en": "After « {word} » the next verb keeps one fixed form: which?",
+        "de": "Nach « {word} » bleibt das nächste Verb in einer festen Form: in welcher?",
+        "fr": "Après « {word} », le verbe suivant garde une forme fixe : laquelle ?",
     },
     "FR_VERB_DRE_S": {
         "en": "With « {subject} » check this verb's ending.",
@@ -2195,16 +2235,35 @@ def _clitic_subject(tokens: list[Tok], index: int) -> str | None:
 # Phrase rules: word order and the small words around a verb
 # ---------------------------------------------------------------------------
 
-#: Finite forms of the verbs that take a bare infinitive («je peux venir», never «je
-#: peux de venir»). The infinitives stay out: «le pouvoir de décider» is a noun.
-_BARE_INFINITIVE_VERBS = frozenset(
-    {"peux", "peut", "pouvons", "pouvez", "peuvent", "pourrais", "pourrait", "pourrions", "pourriez",
-     "pourraient", "veux", "veut", "voulons", "voulez", "veulent", "voudrais", "voudrait", "voudrions",
-     "voudriez", "voudraient", "dois", "doit", "devons", "devez", "doivent", "devrais", "devrait",
-     "devrions", "devriez", "devraient", "faut", "faudrait", "faudra", "fallait", "sais", "sait", "savons",
-     "savez", "savent", "aime", "aimes", "aimons", "aimez", "aiment", "aimerais", "aimerait", "adore",
-     "adores", "adorons", "adorez", "adorent", "déteste", "détestes", "détestons", "détestez", "détestent"}
+#: The verbs that take a bare infinitive («je peux venir», never «je peux de venir», never
+#: «je peux viens»), by their infinitive, with their finite forms. The infinitives stay
+#: out of the forms: «le pouvoir de décider» is a noun.
+_INFINITIVE_GOVERNORS: dict[str, tuple[str, ...]] = {
+    "pouvoir": ("peux", "peut", "pouvons", "pouvez", "peuvent", "pourrais", "pourrait", "pourrions", "pourriez",
+                "pourraient"),
+    "vouloir": ("veux", "veut", "voulons", "voulez", "veulent", "voudrais", "voudrait", "voudrions", "voudriez",
+                "voudraient"),
+    "devoir": ("dois", "doit", "devons", "devez", "doivent", "devrais", "devrait", "devrions", "devriez",
+               "devraient"),
+    "falloir": ("faut", "faudrait", "faudra", "fallait"),
+    "savoir": ("sais", "sait", "savons", "savez", "savent"),
+    "aimer": ("aime", "aimes", "aimons", "aimez", "aiment", "aimerais", "aimerait"),
+    "adorer": ("adore", "adores", "adorons", "adorez", "adorent"),
+    "détester": ("déteste", "détestes", "détestons", "détestez", "détestent"),
+}
+#: Every finite form above: the one list the stray-«de» rule and the infinitive rule
+#: both read (#1154: it was read only to strike «de», so «je veux vend» passed).
+_BARE_INFINITIVE_VERBS = frozenset(form for forms in _INFINITIVE_GOVERNORS.values() for form in forms)
+_GOVERNOR_OF = {form: verb for verb, forms in _INFINITIVE_GOVERNORS.items() for form in forms}
+#: What may stand between the governing verb and its infinitive: the negation and a few
+#: adverbs («je ne peux pas vendre», «je veux bien partir», «je peux tout faire»).
+_BEFORE_AN_INFINITIVE = frozenset(
+    {"pas", "plus", "jamais", "rien", "tout", "bien", "vraiment", "toujours", "encore", "aussi", "souvent",
+     "vite", "même"}
 )
+#: The object pronouns that can only be pronouns there («tu peux me donner»). «le, la,
+#: les, l'» stay out: in «je veux le livre» they are an article.
+_PRONOUNS_BEFORE_AN_INFINITIVE = frozenset({"me", "m", "te", "t", "se", "s", "lui", "leur", "y", "en", "nous", "vous"})
 #: «je me dois de le dire»: a reflexive in front makes «de» right.
 _REFLEXIVES = frozenset({"me", "m", "te", "t", "se", "s", "nous", "vous"})
 _CLITICS_BEFORE_INFINITIVE = frozenset(
@@ -2384,6 +2443,44 @@ def _is_compound_number(word: str) -> bool:
     return "-" in word and _is_number_word(word)
 
 
+#: A singular article in front of a number makes it a label, not a count: «au cinq»,
+#: «le douze», «du trois» (a house number, a date, a room).
+_LABEL_ARTICLES = frozenset({"le", "au", "du", "la", "l"})
+#: The nouns an address names after its house number.
+_STREET_NOUNS = frozenset(
+    {"rue", "avenue", "boulevard", "place", "quai", "impasse", "allée", "chemin", "route", "cours", "square",
+     "passage", "villa", "cité"}
+)
+
+
+def _number_names_one(source: str, tokens: list[Tok], index: int) -> bool:
+    """#1106: whether the number at ``index`` names one thing instead of counting.
+
+    «habite au cinq rue Bonaparte» was «corrected» to «cinq rues»: the plural rule read
+    every number as a count. After a singular article (:data:`_LABEL_ARTICLES`) a number
+    is a label («au cinq», «le trois mai»), and a noun followed by a name («cinq rue
+    Bonaparte», «douze avenue Victor Hugo») is that name with its house number. Neither
+    makes the noun plural. Words that are no number («les», «des», «mes») never are."""
+
+    tok = tokens[index]
+    if not _is_number_word(tok.low):
+        return False
+    prev = tokens[index - 1] if index > 0 else None
+    if prev is not None and _joined(source, prev, tok):
+        if prev.low in _LABEL_ARTICLES:
+            return True
+        if prev.low in _PLURAL_DETS:
+            return False  # «les cinq rue du quartier»: a count
+    noun = tokens[index + 1] if index + 1 < len(tokens) else None
+    name = tokens[index + 2] if index + 2 < len(tokens) else None
+    if noun is None or name is None or source[noun.end : name.start] not in {" ", "'", "’"}:
+        return False
+    if source[name.start : name.end][:1].isupper():
+        return True  # «cinq rue Bonaparte», «douze avenue Victor Hugo»
+    # «cinq rue de la Paix», «trois place du Marché»: a street's name starts with «de»
+    return noun.low in _STREET_NOUNS and name.low in {"de", "du", "des", "d"}
+
+
 def _space(source: str, left: Tok, right: Tok) -> bool:
     return source[left.end : right.start] in {" ", " "}
 
@@ -2519,6 +2616,85 @@ _FEMININE_OF_ADJECTIVE = {
 _FEMININE_ARTICLES = frozenset({"une", "la", "cette", "ma", "ta", "sa"})
 #: «ma grand mère» is «grand-mère» without its hyphen, and no «grande mère» is meant.
 _AFTER_THE_OLD_GRAND = frozenset({"mère", "mere", "tante", "messe", "rue", "route", "place", "peine", "chose", "voile"})
+#: The object pronouns that may stand between a subject and its verb («que je le veux»).
+_OBJECTS_BEFORE_A_VERB = frozenset({"me", "m", "te", "t", "se", "s", "le", "la", "l", "les", "lui", "leur", "y", "en"})
+
+
+def _ends_a_relative_clause(source: str, tokens: list[Tok], index: int) -> bool:
+    """Whether the verb at ``index`` closes a relative clause, so nothing after it is its.
+
+    «La femme que j'aime habite à Paris», «Le livre que je veux coûte vingt euros»,
+    «Celui qui sait parle peu»: «que» stands for the governor's object and «qui» for its
+    subject, so the verb after the governor is the main clause's and stays conjugated
+    (verify of #1158). Read off the governor's subject, past a «ne» and object pronouns:
+    «qui» itself, a subject pronoun right after «que / qu'» («que j'aime», «qu'il
+    aime»), or a noun a few words after it («que mon frère veut», «que Marie adore»).
+    Silence is the safe side: «Je pense que je dois parle» goes unmarked too.
+    """
+
+    at = index - 1
+    while at >= 0 and tokens[at].low in _OBJECTS_BEFORE_A_VERB | {"ne", "n"} and _joined(
+        source, tokens[at], tokens[at + 1]
+    ):
+        at -= 1
+    if at < 0 or not _joined(source, tokens[at], tokens[at + 1]):
+        return False
+    if tokens[at].low == "qui":
+        return True
+    reach = 1 if tokens[at].low in _SUBJECT_WORDS else 3
+    for back in range(at - 1, max(-1, at - 1 - reach), -1):
+        if not _joined(source, tokens[back], tokens[back + 1]):
+            return False
+        if tokens[back].low in {"que", "qu"}:
+            return True
+    return False
+
+
+def _infinitive_after_governor(source: str, tokens: list[Tok], index: int) -> Edit | None:
+    """#1154: the verb after a verb of :data:`_BARE_INFINITIVE_VERBS`, when it is conjugated.
+
+    «Je veux vend», «Tu peux me donne», «je ne peux pas vend», «Je dois parle»: the verb
+    those govern stays in the infinitive. Between the two may stand the negation, a few
+    adverbs (:data:`_BEFORE_AN_INFINITIVE`) and object pronouns that cannot be articles
+    (:data:`_PRONOUNS_BEFORE_AN_INFINITIVE`). Silent unless the word is certainly a verb
+    form: one the lexicon also reads as a noun («je veux le livre», «j'aime danse»), as
+    another word («vous pouvez entre»), a name, or être / avoir («je sais nous sommes»
+    lacks a «que») is left as written.
+    """
+
+    governor = _GOVERNOR_OF.get(tokens[index].low)
+    if governor is None or _ends_a_relative_clause(source, tokens, index):
+        return None
+    at, pronoun = index + 1, None
+    while at < len(tokens) and at <= index + 4 and _joined(source, tokens[at - 1], tokens[at]):
+        word = tokens[at].low
+        if word in _BEFORE_AN_INFINITIVE:
+            at += 1
+        elif word in _PRONOUNS_BEFORE_AN_INFINITIVE:
+            pronoun = word
+            at += 1
+        else:
+            break
+    if at >= len(tokens) or not _joined(source, tokens[at - 1], tokens[at]):
+        return None
+    verb = tokens[at]
+    written = source[verb.start : verb.end]
+    word = verb.low
+    if written != word or "-" in word or "'" in written or "’" in written:
+        return None
+    if _is_verb(word) or word in _FORM_LEMMA or word in _BARE_INFINITIVE_VERBS:
+        return None
+    infinitive = _verb_lemma(word)
+    if infinitive is None or infinitive in {"être", "avoir"}:
+        return None
+    if (_lemma(word) is not None and _pos(word) != "verb") or _noun_lemma(word) is not None:
+        return None
+    if _forms().get(word) not in {None, infinitive}:
+        return None
+    if pronoun in {"nous", "vous"} and word.endswith(("ons", "ez")):
+        return None  # «je sais vous parlez»: «vous» is the subject of a clause
+    return _edit("FR_MODAL_INF", source, verb.start, verb.end, infinitive, word=governor,
+                 right=infinitive, wrong=written)
 
 
 def _phrase_edits(source: str, tokens: list[Tok], add) -> None:
@@ -2554,6 +2730,13 @@ def _phrase_edits(source: str, tokens: list[Tok], add) -> None:
                 kept = source[tokens[i + 2].start : tokens[j].end]
                 add(_edit("FR_BARE_INFINITIVE", source, nxt.start, tokens[j].end, kept,
                           word=tok.low, right=f"{tok.low} {kept}"))
+                continue
+
+        # #1154: «je veux vend» -> «je veux vendre»; «tu peux me donne» -> «tu peux me donner»
+        if tok.low in _BARE_INFINITIVE_VERBS:
+            edit = _infinitive_after_governor(source, tokens, i)
+            if edit is not None:
+                add(edit)
                 continue
 
         # «je ne mange pas jamais» -> «je ne mange jamais»; «Mais pas jamais.» (no «ne»)
@@ -3443,6 +3626,7 @@ def _raw_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
             plural = _plural(nxt.low)
             if (
                 not pronoun_les
+                and not _number_names_one(source, tokens, i)
                 and not written_noun[:1].isupper()
                 and plural is not None
                 and plural != nxt.low

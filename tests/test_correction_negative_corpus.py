@@ -326,6 +326,26 @@ ADJECTIVE_AGREEMENT = [
     "Une grand personne.",
 ]
 
+#: #1154 (verify of #1158): a verb of ``_BARE_INFINITIVE_VERBS`` that ends a relative
+#: clause has its object already («que j'aime», «qui sait»): the verb after it belongs to
+#: the main clause and stays conjugated.
+MODAL_RELATIVE = [
+    "La femme que j'aime habite à Paris.",
+    "Le livre que je veux coûte vingt euros.",
+    "Tout ce que je sais vient de lui.",
+    "Celui qui sait parle peu.",
+    "La fille qu'il aime chante bien.",
+    "L'homme qu'elle aime travaille ici.",
+    "Les gens que j'aime vivent loin.",
+    "La personne que je déteste travaille ici.",
+    "Ce que je peux donne envie.",
+    "La maison que mon frère veut coûte cher.",
+    "Le film que Marie adore passe ce soir.",
+    "Ce qu'on peut faire compte aussi.",
+    "Les amis que nous aimons arrivent demain.",
+    "La robe que je ne veux plus traîne ici.",
+]
+
 CORPUS = {
     "rejected-259": REJECTED_259,
     "rejected-274": REJECTED_274,
@@ -338,6 +358,7 @@ CORPUS = {
     "negation-order": NEGATION_ORDER,
     "a-before-the-clock": A_BEFORE_THE_CLOCK,
     "adjective-agreement": ADJECTIVE_AGREEMENT,
+    "modal-relative": MODAL_RELATIVE,
 }
 SENTENCES = [
     pytest.param(sentence, id=f"{group}-{index}")
