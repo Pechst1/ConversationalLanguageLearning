@@ -222,7 +222,9 @@ export type ThingKind =
   | 'notecard'
   | 'paperbag'
   | 'opensuitcase'
-  | 'glass';
+  | 'glass'
+  | 'indexcard'
+  | 'sucrier';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -2348,6 +2350,38 @@ function thing(B: Build, t: RoomThing, i: number) {
       });
       return;
     }
+    case 'indexcard': {
+      // a white index card lying flat on a counter, ruled in pale blue under one red line at its
+      // top, its words printed across it in pressed capitals, as an engraver's card is (`text`
+      // the lines; `at` the counter's top under its centre, read from (sin rot, cos rot); 12.5 by
+      // 7.5 cm unless `size`)
+      const [w, h] = t.size ?? [0.125, 0.075];
+      const paper = zoned(mix(INKS.card, 0xffffff, 0.45), z);
+      D.at(x, y, zz, rot, () => D.box(0, 0.0004, 0, w, 0.0008, h, paper, { ny: false }));
+      const lean = 0.03;
+      const n = new Vector3(Math.sin(rot) * Math.sin(lean), Math.cos(lean), Math.cos(rot) * Math.sin(lean));
+      B.signs.push({ key, center: new Vector3(x, y + 0.0011, zz), normal: n, width: w - 0.001, height: h - 0.001, density: 4200, draw: indexCardArt(t.text ?? []), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'sucrier': {
+      // a café's sugar bowl in thick white porcelain: a squat round pot on a short foot, a blue
+      // band round its belly, its lid with a knob and a notch for the spoon's handle, a small
+      // spoon standing in it (`at` its foot, the notch toward (sin rot, cos rot))
+      const porcelain = zoned(mix(INKS.card, 0xffffff, 0.55), z, { wet: 0.6 });
+      const band = zoned(mix(INKS.cobalt, INKS.ink, 0.1), z, { wet: 0.5 });
+      const steel = zoned(mix(INKS.paper, INKS.ink, 0.3), z, { wet: 0.8 });
+      D.at(x, y, zz, rot, () => {
+        D.lathe(0, 0, 0, [[0.026, 0], [0.028, 0.006], [0.024, 0.008], [0.04, 0.02], [0.044, 0.036], [0.04, 0.054], [0.036, 0.058], [0, 0.058]], 18, porcelain);
+        D.lathe(0, 0.027, 0, [[0.0436, 0], [0.0446, 0.009], [0, 0.009]], 18, band, { flat: true });
+        // the lid, a low dome on the rim, and its knob
+        D.lathe(0, 0.058, 0, [[0.038, 0], [0.034, 0.008], [0.02, 0.016], [0.009, 0.018], [0.008, 0.024], [0.011, 0.027], [0, 0.03]], 18, porcelain);
+        // the notch toward the room, and the spoon's handle coming up through it
+        D.box(0, 0.06, 0.035, 0.012, 0.006, 0.008, zoned(mix(INKS.card, INKS.ink, 0.35), z));
+        D.bar(new Vector3(0, 0.045, 0.026), new Vector3(0.002, 0.082, 0.05), 0.0022, steel);
+        D.ball(0.002, 0.083, 0.051, 0.005, 0.0025, 0.007, steel, 0);
+      });
+      return;
+    }
     case 'opensuitcase': {
       // a soft suitcase lying open on the floor, its lid up and leaned back past upright on its
       // hinge, a few clothes folded in the tray (the ochre scarf on top, its end hanging over the front), an elastic band across
@@ -4111,6 +4145,33 @@ function cafeCardArt(lines: string[]) {
     ctx.quadraticCurveTo(0, h * 0.13, nw * 0.5, h * 0.06);
     ctx.stroke();
     ctx.restore();
+  };
+}
+
+function indexCardArt(lines: string[]) {
+  // Gus's card: a white index card, the red line at its top and the pale blue rules under it,
+  // the words pressed in black capitals across it (a faint lighter edge under each letter where
+  // the plate bit into the card); no name on it
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.45));
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = css(mix(INKS.vermilion, INKS.paper, 0.3));
+    ctx.fillRect(0, h * 0.16, w, Math.max(1, h * 0.012));
+    ctx.fillStyle = css(mix(INKS.cobalt, INKS.paper, 0.72));
+    for (let k = 1; k <= 6; k++) ctx.fillRect(0, h * 0.16 + k * h * 0.13, w, Math.max(1, h * 0.007));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const rows = lines.length || 1;
+    lines.forEach((line, i) => {
+      let s = Math.round(h * 0.21);
+      ctx.font = SERIF(s, 700);
+      while (s > 5 && ctx.measureText(line).width > w * 0.84) ctx.font = SERIF(--s, 700);
+      const yy = h * (0.82 - (rows - 1 - i) * 0.27);
+      ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.8));
+      ctx.fillText(line, w / 2 + 1, yy + 1);
+      ctx.fillStyle = css(mix(INKS.ink, INKS.cobalt, 0.08));
+      ctx.fillText(line, w / 2, yy);
+    });
   };
 }
 
