@@ -10209,6 +10209,10 @@ export interface components {
             character_line_fr?: string | null;
             /** Character Line Speaker */
             character_line_speaker?: string | null;
+            /** Kept */
+            kept?: {
+                [key: string]: unknown;
+            }[];
             /** Lines */
             lines?: {
                 [key: string]: unknown;
