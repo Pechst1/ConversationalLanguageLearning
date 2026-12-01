@@ -1352,6 +1352,12 @@ def refine_production_correction(
         list(refined.get("errata") or []), list(refined.get("lexical_gaps") or [])
     )
     errata, unproven = held_to_sentence(errata, learner_text, language)
+    if isinstance(refined.get("corrected_answer"), str):
+        # #1082: the model's line is held to the learner's case as each fix is
+        # (``correction_contract.verify_edit``): no «À» mid-sentence.
+        from app.services.correction_contract import lower_mid_sentence
+
+        refined["corrected_answer"] = lower_mid_sentence(refined["corrected_answer"], learner_text)
     if refined.get("errata") is not None or errata:
         refined["errata"] = errata  # settled fixes and reconciled notes, dropped or not
     if unproven:

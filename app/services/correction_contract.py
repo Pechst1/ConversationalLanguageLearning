@@ -405,6 +405,8 @@ def verify_edit(
     if settled is None:
         return Verdict(False, reason="does_not_settle")
     shown_span, shown = settled
+    # #1082: the fix is held to its place's case, as its words are to the sentence.
+    shown = _held_to_place(text, shown_span, shown)
     if is_variant_edit(shown_span, shown):
         return Verdict(False, reason="valid_variant")
     return Verdict(True, replacement=shown, span=shown_span)
@@ -573,6 +575,17 @@ _ACCENT_CLAIM = re.compile(
     re.IGNORECASE,
 )
 _APOSTROPHE_CLAIM = re.compile(r"apostroph", re.IGNORECASE)
+#: #1082: a word class given to a quoted piece of one or two letters: «The conjunction
+#: « s » elides before « il »». The piece of an elision is no word: «s'» is «si» (or
+#: «se») with its vowel dropped, «j'» is «je». A note that gives it a class names the
+#: wrong thing, whatever the class.
+_PIECE_CLASS_CLAIM = re.compile(
+    r"\b(?:conjunctions?|articles?|pronouns?|prepositions?|verbs?|nouns?|adverbs?|determiners?|"
+    r"konjunktion(?:en)?|artikel|pronomen|präposition(?:en)?|verb(?:en)?|nomen|adverb(?:ien)?|"
+    r"conjonctions?|pronoms?|prépositions?|verbes?|noms?|déterminants?|adverbes?)"
+    r"\s*[«“\"]\s*([^\W\d_]{1,2})\s*[»”\"]",
+    re.IGNORECASE,
+)
 _QUOTED = re.compile(r"«\s*([^»]+?)\s*»|“\s*([^”]+?)\s*”|\"([^\"]+)\"")
 
 _MARK_NAMES: dict[str, dict[str, str]] = {
@@ -653,6 +666,8 @@ def note_matches_form(span: object, replacement: object, note: object) -> bool:
                 return False
     if _APOSTROPHE_CLAIM.search(text) and old.count("'") == new.count("'"):
         return False
+    if any(match.group(1).casefold() in _ELIDED_PIECE_WORDS for match in _PIECE_CLASS_CLAIM.finditer(text)):
+        return False  # #1082: «the conjunction « s »»: a piece of an elision is no word
     return True
 
 
@@ -671,6 +686,12 @@ _FORM_NOTES: dict[str, dict[str, str]] = {
         "en": "Spelling: the {mark} on « {letter} » — « {new} ».",
         "fr": "Orthographe : {mark} sur « {letter} » — « {new} ».",
         "de": "Schreibung: {mark} auf « {letter} » — « {new} ».",
+    },
+    # #1082: an apostrophe that joins an elided word names that word: «s'il» is «si il».
+    "elided": {
+        "en": "« {piece}' » is « {full} » with its vowel dropped before « {next} »: « {new} ».",
+        "fr": "« {piece}' » est « {full} » qui perd sa voyelle devant « {next} » : « {new} ».",
+        "de": "« {piece}' » ist « {full} » ohne Vokal vor « {next} »: « {new} ».",
     },
     "hyphen": {
         "en": "Hyphen: « {new} ».",
@@ -696,8 +717,14 @@ def note_from_form(span: object, replacement: object, *, language: str | None = 
     """A note written from the (span, replacement) pair alone, true by construction."""
     old, new = _norm(span).strip(), _norm(replacement).strip()
     fills = {"new": new, "old": old}
-    if old.replace("'", "").casefold() == new.replace("'", "").casefold() and old.count("'") != new.count("'"):
+    # «s il» → «s'il»: the apostrophe takes the place of the space (#1082).
+    unglued = {side.replace("'", "").replace(" ", "").casefold() for side in (old, new)}
+    if len(unglued) == 1 and old.count("'") != new.count("'"):
         kind = "apostrophe_added" if new.count("'") > old.count("'") else "apostrophe_removed"
+        elided = _elided_word(new) if kind == "apostrophe_added" else None
+        if elided is not None:
+            piece, full, following = elided
+            return _pick(_FORM_NOTES["elided"], language).format(piece=piece, full=full, next=following, **fills)
         return _pick(_FORM_NOTES[kind], language).format(**fills)
     added = _changed_marked_letters(old, new)
     if added and _strip_marks(old).casefold() == _strip_marks(new).casefold():
@@ -710,6 +737,31 @@ def note_from_form(span: object, replacement: object, *, language: str | None = 
     if old.count("-") != new.count("-") and old.replace("-", " ").casefold() == new.replace("-", " ").casefold():
         return _pick(_FORM_NOTES["hyphen"], language).format(**fills)
     return _pick(_FORM_NOTES["form"], language).format(**fills)
+
+
+#: The one word each elided piece stands for, where only one fits («l'» is «le» or «la»,
+#: so it names none). «s'» is «si» before «il»/«ils», else «se» (``_elided_word``).
+_ELIDED_FULL = {"j": "je", "m": "me", "t": "te", "n": "ne", "d": "de", "c": "ce", "qu": "que"}
+#: The pieces of an elision: none of them is a word of its own (#1082).
+_ELIDED_PIECE_WORDS = frozenset({"j", "m", "t", "n", "d", "c", "s", "l", "qu"})
+
+
+def _elided_word(text: str) -> tuple[str, str, str] | None:
+    """``(piece, full word, next word)`` for the one elision in ``text`` («s'il» →
+    ``("s", "si", "il")``), or ``None`` when there is none or the word is not sure."""
+
+    found = re.findall(r"(?<![^\W\d_])([^\W\d_]{1,2})'([^\W\d_][\w-]*)", text)
+    if len(found) != 1:
+        return None
+    piece, following = found[0]
+    low = piece.casefold()
+    if low == "s":
+        full = "si" if following.casefold() in {"il", "ils"} else "se"
+    else:
+        full = _ELIDED_FULL.get(low, "")
+    if not full:
+        return None
+    return piece, full if piece.islower() else full.capitalize(), following
 
 
 def _folded(value: object) -> str:
@@ -882,6 +934,74 @@ class Edit:
 def _pick(table: Mapping[str, str], language: str | None) -> str:
     key = mother_tongue(language)
     return table.get(key) or table.get("en") or next(iter(table.values()), "")
+
+
+#: Words that are never a name of their own: mid-sentence they are written small. A
+#: model's fix put «À» into «Excusez-moi, À quelle heure …» (#1082): the word it added
+#: kept the capital it would have at the start of a line.
+_SMALL_WORDS = frozenset(
+    {
+        "à", "a", "au", "aux", "de", "du", "des", "d'", "le", "la", "les", "l'", "un", "une",
+        "en", "dans", "pour", "avec", "sur", "sous", "chez", "par", "vers", "sans", "et", "ou",
+        "mais", "que", "qu'", "qui", "où", "quand", "comment", "pourquoi", "combien", "quel",
+        "quelle", "quels", "quelles", "ce", "cet", "cette", "ces", "est-ce", "ne", "n'", "pas",
+        "je", "j'", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "me", "m'", "te",
+        "t'", "se", "s'", "lui", "leur", "y", "si", "s'il", "mon", "ma", "mes", "ton", "ta", "tes",
+        "son", "sa", "ses", "notre", "votre", "nos", "vos",
+    }
+)  # fmt: skip
+#: The articles a name can begin with: «le café Le Mistral», «à La Défense», «Le Papier
+#: de Romy». Before a capitalised word they are the name's, so they keep their capital.
+_NAME_ARTICLES = frozenset({"le", "la", "les", "l'"})
+#: After these (or a line break) a capital starts a sentence or a quoted line, so it stays.
+_SENTENCE_OPENERS = frozenset(".!?…:«“\"—–")
+_WORD_IN_LINE = re.compile(r"[^\W\d_][\w-]*['’]?")
+
+
+def _opens_a_sentence(before: str) -> bool:
+    """Whether a word after ``before`` stands where a sentence (or a quoted line) starts."""
+    rest = before.rstrip()
+    return not rest or "\n" in before[len(rest) :] or rest[-1] in _SENTENCE_OPENERS
+
+
+def lower_mid_sentence(text: object, learner_text: object = "", *, start: int = 0) -> str:
+    """``text`` with each small word that stands mid-sentence in capitals written small,
+    unless the learner wrote it so (#1082). Only words that are never a name are touched
+    (``_SMALL_WORDS``), and an article before a capitalised word is left as the start of
+    a name («café Le Mistral»). ``start``: where the words to check begin; what is before
+    it is context only (the learner's line before a fix)."""
+
+    line = "" if text is None else str(text)
+    learner = _norm(learner_text)
+    out: list[str] = []
+    last = 0
+    for match in _WORD_IN_LINE.finditer(line, start):
+        word = match.group(0)
+        small = word[:1].lower() + word[1:]
+        if not word[:1].isupper() or _norm(small).casefold() not in _SMALL_WORDS:
+            continue
+        if _opens_a_sentence(line[: match.start()]):
+            continue
+        following = line[match.end() :].lstrip()
+        if _norm(small).casefold() in _NAME_ARTICLES and following[:1].isupper():
+            continue
+        if re.search(rf"(?<![\w']){re.escape(_norm(word))}(?![\w])", learner):
+            continue
+        out.append(line[last : match.start()] + small)
+        last = match.end()
+    out.append(line[last:])
+    return "".join(out)
+
+
+def _held_to_place(text: object, span: str, replacement: str) -> str:
+    """``replacement`` in the case its place in the learner's line asks for: «quelle
+    heure» mid-line is fixed to «à quelle heure», never «À quelle heure» (#1082)."""
+    source = _norm(text)
+    where = _locate(source, _norm(span))
+    if where is None or not replacement:
+        return replacement
+    prefix = source[: where[0]]
+    return lower_mid_sentence(prefix + replacement, source, start=len(prefix))[len(prefix) :]
 
 
 def _case(original: str, replacement: str) -> str:
