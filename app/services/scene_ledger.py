@@ -437,7 +437,8 @@ def build(
     * ``established``: what the learner established (:func:`_established`);
     * ``still_open``: every question nobody has answered, and every refused proposal;
     * ``in_the_room``: who may speak; empty when the caller does not know;
-    * ``written``: what the scene has shown written on things (:func:`writings`), from
+    * ``written``, only when there is some: what the scene has shown written on things
+      (:func:`writings`), from
       ``read_in`` (what the learner read before and around the scene: its page, the
       «Précédemment» box), the opening line and the characters' lines so far. #1167: Gus's
       card is «Règle n°1 : rester» in the box, and Margaux read it as «À Odile, avec amour.»
@@ -514,7 +515,12 @@ def build(
               for row in stands if row["stance"] == "refused"),
         ],
         "in_the_room": [str(person) for person in in_the_room or [] if person],
-        "written": _written([*(read_in or []), opening_line_fr, *(row.get("character") for row in exchanges)]),
+        # Only when the scene has put words on a thing: a scene without any reads as before.
+        **(
+            {"written": written}
+            if (written := _written([*(read_in or []), opening_line_fr, *(row.get("character") for row in exchanges)]))
+            else {}
+        ),
         "addressed": addressed(learner_text if str(learner_text or "").strip() else (turns[-1][0] if turns else ""),
                                in_the_room),
     }

@@ -108,7 +108,7 @@ def test_the_previously_box_is_part_of_what_the_scene_established():
 
 def test_a_scene_with_no_writing_tells_the_writer_nothing_new():
     ledger = scene_ledger.build(opening_line_fr=OPENING, history=[], learner_text="Oui.")
-    assert "written" not in scene_ledger.for_writer(ledger)
+    assert "written" not in ledger and "written" not in scene_ledger.for_writer(ledger)
 
 
 def test_the_misreading_is_a_veto():
