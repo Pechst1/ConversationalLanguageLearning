@@ -35,7 +35,7 @@ def _plurals(text: str) -> list[tuple[str, str]]:
     ],
     ids=["walk", "cinq-rue", "douze-avenue", "rue-de-la", "le-trois-mai"],
 )
-def test_a_number_that_labels_a_place_does_not_pluralise_the_street(line):
+def test_label(line):
     found = _plurals(line)
     assert not found, f"«{line}» got a plural: {found}"
     for edit in deterministic_edits(line):

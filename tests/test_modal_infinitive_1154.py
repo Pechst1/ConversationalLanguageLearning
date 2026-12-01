@@ -39,7 +39,7 @@ def _verb_fixes(text: str) -> list[tuple[str, str, str]]:
     ],
     ids=["veux-vend", "peux-donne", "peux-pas-vend", "dois-parle", "courrier-vend", "dois-mange"],
 )
-def test_a_conjugated_verb_after_a_modal_is_put_in_the_infinitive(line, wrong, right, governor):
+def test_walk_line(line, wrong, right, governor):
     fixes = _verb_fixes(line)
     found = [fix for fix in fixes if fix[0].casefold().endswith(wrong)]
     assert found, f"«{wrong}» after «{governor}» was not marked in «{line}»: {fixes}"

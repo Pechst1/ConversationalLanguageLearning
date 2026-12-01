@@ -23,7 +23,9 @@ from tests.test_forge_drills import _error, _forge_seance
 LINE = "Il y a un ordinateur a le marche."
 
 
-def test_the_basic_check_does_not_turn_le_marche_into_la_marche():
+def test_no_le_la():
+    """The basic check does not turn «le marche» into «la marche»."""
+
     edits = [(edit.span, edit.replacement) for edit in deterministic_edits(LINE)]
     assert ("le", "la") not in edits, edits
     assert not any("la marche" in edit.replacement for edit in deterministic_edits(LINE)), edits
