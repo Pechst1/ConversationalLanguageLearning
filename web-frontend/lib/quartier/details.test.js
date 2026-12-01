@@ -628,3 +628,37 @@ test("Odile's glass, a plain old tumbler with a chip at its rim, on the zinc in 
   assert.ok(Math.hypot(MARKS.zincTop.x - glass.at[0], MARKS.zincTop.z - glass.at[2]) > 0.5, "clear of the key's place");
   assert.ok(Math.abs(glass.at[2] - TILL.z) > 1, 'far from the till');
 });
+
+test("Gus's card «Règle n°1 : rester» lies under the sugar bowl at your end of the zinc", () => {
+  const spec = details.find(({ spec }) => spec.id === 'regle_rester').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: 'La carte « Règle n°1 : rester »', location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'La carte « Règle n°1 : rester »', location_id: 'le_mistral' }]), ['regle_rester']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'La carte « Règle n°1 : rester »', location_id: 'marin_lila_flat' }]), []);
+  const card = spec.things.find((t) => t.kind === 'indexcard');
+  const bowl = spec.things.find((t) => t.kind === 'sucrier');
+  assert.ok(card && bowl && spec.things.length === 2);
+  // the card's words: rule one, stay
+  assert.deepEqual(card.text.join(' ').replace(/\s+/g, ' '), 'RÈGLE N°1 : RESTER');
+  // lying on the zinc's top, off its edge, at your end: between your stool and the zinc's end
+  assert.ok(Math.abs(card.at[1] - ZINC.top) < 0.005, 'on the zinc');
+  assert.ok(card.at[0] < ZINC.front - 0.1 && card.at[0] > ZINC.front - 0.7, 'within the zinc top');
+  const yours = [...STOOLS].sort((a, b) => Math.abs(a.z - MARKS.zincBeside.z) - Math.abs(b.z - MARKS.zincBeside.z))[0];
+  assert.ok(card.at[2] > yours.z && card.at[2] < ZINC.south - 0.1, 'past your stool, short of the zinc end');
+  // read from your stool: its words face the room
+  assert.ok(Math.abs(card.rot - Math.PI / 2) < 0.2, 'read from the room');
+  // the sugar bowl stands on the card's far edge, back toward Margaux, the words clear of it
+  assert.ok(bowl.at[1] > card.at[1] && bowl.at[1] - card.at[1] < 0.002, 'standing on the card');
+  assert.ok(bowl.at[0] < card.at[0] - 0.03 && bowl.at[0] > card.at[0] - 0.07, 'on its far edge');
+  assert.ok(Math.abs(bowl.at[2] - card.at[2]) < 0.03, 'over the card');
+  // clear of Odile's glass, the usual cup, Odile's card and the lease letter, M. Marchand's reply,
+  // the key's place and the till
+  for (const id of ['verre_odile', 'tasse_habituelle', 'carte_odile', 'carte_marchand']) {
+    for (const t of details.find(({ spec: d }) => d.id === id).spec.things) {
+      for (const p of [card, bowl]) assert.ok(Math.hypot(t.at[0] - p.at[0], t.at[2] - p.at[2]) > 0.25, `clear of ${id}'s ${t.kind}`);
+    }
+  }
+  assert.ok(Math.hypot(MARKS.zincTop.x - card.at[0], MARKS.zincTop.z - card.at[2]) > 0.5, "clear of the key's place");
+  assert.ok(Math.abs(card.at[2] - TILL.z) > 1, 'far from the till');
+});

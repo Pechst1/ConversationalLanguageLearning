@@ -357,7 +357,11 @@ the steps above with these differences.
      under that band, `text[0]` the name in a painter's hand, `text[1]` the café printed over it;
      `at` the tray's centre, the lining facing (sin rot, cos rot); `size` [w, d]), `glass` (a
      plain old tumbler, empty, its thick base greenish, a chip out of its rim with a crack under
-     it; `at` its foot, the chip toward (sin rot, cos rot));
+     it; `at` its foot, the chip toward (sin rot, cos rot)), `indexcard` (a white index card
+     lying flat, a red line at its top and pale blue rules, `text` its lines in pressed black
+     capitals; `at` its centre on the counter, read from (sin rot, cos rot); `size` [w, h], 12.5
+     by 7.5 cm) and `sucrier` (a café's white porcelain sugar bowl, a blue band round its belly,
+     its lid's notch and the spoon's handle toward (sin rot, cos rot); `at` its foot);
      a room's cards share one sign atlas (2048 px square): keep what they ask under about 0.6 of
      it, or the last ones print blank; in a
      street, `intercom` (a plate on the wall by a door, `text` its names from the top floor down,
@@ -463,7 +467,9 @@ One a run, in this order:
   café card «LE MISTRAL · Odile» under the band in its lid, facing the door
   (`carte_valise_lila`, in `chez_marin_lila`), and Odile's glass, a plain old tumbler with a
   chip at its rim, on the zinc in front of your stool, the one by where Gus leans beside you
-  (`verre_odile`; the stools are `STOOLS` in `mistral.ts`).
+  (`verre_odile`; the stools are `STOOLS` in `mistral.ts`), and Gus's index card «RÈGLE N°1 :
+  RESTER» flat on the zinc past your stool, its far edge under a porcelain sugar bowl
+  (`regle_rester`).
 - **The plan's ladder** (`docs/story/season-1/09-entre-les-episodes.md` and the episodes): the
   learner's usual cup on the zinc after «La même chose ?» (done), M. Marchand's reply «J'y serai.
   M.» propped against the till once he was invited (`s1.marchand_invited`, `carte_marchand`,

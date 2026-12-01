@@ -1,0 +1,22 @@
+{
+  "id": "regle_rester",
+  "version": 1,
+  "kind": "detail",
+  "in": "quai_de_valmy",
+  "title": { "fr": "La carte « Règle n°1 : rester »", "en": "The card «Rule no. 1: stay»", "de": "Die Karte «Regel Nr. 1: bleiben»" },
+  "moment": "a page of the learner's own story left «La carte « Règle n°1 : rester »» at Le Mistral: Gus's index card, engraved, resting beneath the sugar bowl on the café counter",
+  "mark": { "name_fr": "La carte « Règle n°1 : rester »", "location_id": "le_mistral" },
+  "things": [
+    { "kind": "indexcard", "at": [-35.07, 1.26, -11.83], "rot": 1.66, "text": ["RÈGLE N°1 :", "RESTER"] },
+    { "kind": "sucrier", "at": [-35.135, 1.2608, -11.82], "rot": 1.5708 }
+  ],
+  "provenance": {
+    "canon": "docs/story/season-1/10-lieux-et-images.md",
+    "scenes": [
+      "the story order «La carte « Règle n°1 : rester »» at le_mistral (1 life): «A small engraved card rests beneath the sugar bowl on the café counter.»",
+      "gap 6, day 48 «Règle n°1» (09-entre-les-episodes.md): Gus's present, an index card engraved «Règle n°1 : rester»; Gus has never said he wants the learner to stay, and then he has, on an index card",
+      "Gus's index cards: a fan of cards in his breast pocket behind the red pocket square; they fall (10-lieux-et-images.md); «Règle numéro un de La Méthode : …» (00-season-bible.md)",
+      "Le Mistral: the worn zinc; your stool the one nearer the door, where Gus leans on the zinc beside you (mistral.ts `STOOLS`, MARKS.zincBeside); the card lies past Odile's glass, at the zinc's end on your side"
+    ]
+  }
+}
