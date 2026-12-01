@@ -64,6 +64,7 @@ from app.services.letter_voice import (
     band_style_line,
     contradicted_things,
     register_word,
+    situation_problem,
     tense_way_out,
     voice_problems,
 )
@@ -1069,24 +1070,24 @@ def first_letter_for(user: User, *, register: str = "vous", band: str | None = N
 STORY_FRAMES: dict[str, dict[str, Any]] = {
     "A2": {
         "open_ended": True,
-        "vous": "Bonjour, c'est {name}. Je pense encore à notre dernière rencontre. Et vous, qu'en pensez-vous ?",
-        "tu": "Salut, c'est {name}. Je pense encore à notre dernière rencontre. Et toi, tu en penses quoi ?",
+        "vous": "Bonjour, c'est {name}. Je pense encore à notre dernière rencontre : « {situation} ». Et vous, qu'en pensez-vous ?",
+        "tu": "Salut, c'est {name}. Je pense encore à notre dernière rencontre : « {situation} ». Et toi, tu en penses quoi ?",
     },
     # WP-125B proposal: richer frames for B1 and up (owner approval).
     "B1": {
         "open_ended": True,
-        "vous": "Bonjour, c'est {name}. Je repense à ce qui s'est passé l'autre jour, et j'aimerais savoir ce que vous en avez pensé. Qu'est-ce que vous comptez faire, maintenant ?",
-        "tu": "Salut, c'est {name}. Je repense à ce qui s'est passé l'autre jour. Toi, tu en as pensé quoi ? Et tu comptes faire quoi, maintenant ?",
+        "vous": "Bonjour, c'est {name}. Je repense à ce qui s'est passé l'autre jour (« {situation} »), et j'aimerais savoir ce que vous en avez pensé. Qu'est-ce que vous comptez faire, maintenant ?",
+        "tu": "Salut, c'est {name}. Je repense à ce qui s'est passé l'autre jour : « {situation} ». Toi, tu en as pensé quoi ? Et tu comptes faire quoi, maintenant ?",
     },
     "B2": {
         "open_ended": True,
-        "vous": "Bonjour, c'est {name}. Je n'arrête pas de repenser à notre dernière conversation ; j'ai l'impression qu'on ne s'est pas tout dit. Avec un peu de recul, comment voyez-vous les choses ?",
-        "tu": "Salut, c'est {name}. Je n'arrête pas de repenser à la dernière fois ; j'ai l'impression qu'on ne s'est pas tout dit. Avec le recul, tu vois ça comment ?",
+        "vous": "Bonjour, c'est {name}. Je n'arrête pas de repenser à notre dernière conversation (« {situation} ») ; j'ai l'impression qu'on ne s'est pas tout dit. Avec un peu de recul, comment voyez-vous les choses ?",
+        "tu": "Salut, c'est {name}. Je n'arrête pas de repenser à la dernière fois (« {situation} ») ; j'ai l'impression qu'on ne s'est pas tout dit. Avec le recul, tu vois ça comment ?",
     },
     "C1": {
         "open_ended": True,
-        "vous": "Bonjour, c'est {name}. Certains moments ne prennent leur sens qu'après coup, et notre dernière rencontre en fait partie. Qu'en retenez-vous, avec le recul, et qu'avez-vous envie d'en faire ?",
-        "tu": "Salut, c'est {name}. Il y a des moments qui ne prennent leur sens qu'après coup, et la dernière fois en fait partie. Toi, qu'est-ce que tu en retiens, et qu'est-ce que tu as envie d'en faire ?",
+        "vous": "Bonjour, c'est {name}. Certains moments ne prennent leur sens qu'après coup, et notre dernière rencontre (« {situation} ») en fait partie. Qu'en retenez-vous, avec le recul, et qu'avez-vous envie d'en faire ?",
+        "tu": "Salut, c'est {name}. Il y a des moments qui ne prennent leur sens qu'après coup, et la dernière fois (« {situation} ») en fait partie. Toi, qu'est-ce que tu en retiens, et qu'est-ce que tu as envie d'en faire ?",
     },
 }
 
@@ -1110,6 +1111,33 @@ def story_frame_for(learner_band: Any) -> tuple[str, dict[str, Any]]:
         else min(STORY_FRAMES, key=letter_band_index)
     )
     return level, STORY_FRAMES[level]
+
+
+#: The frame's slot for the scene, with its punctuation, dropped when nothing names it.
+_SITUATION_SLOT = re.compile(r"\s*(?:\(« \{situation\} »\)|: « \{situation\} »)")
+
+
+def story_situation(title: Any, summary: Any) -> str:
+    """#1168: what a story-born letter names its scene by: the scene's headline («La
+    fête chez Lila»), else what happened, unless that sentence addresses the learner
+    («Vous avez répondu à Romy.») — in the writer's mouth it would change the register."""
+
+    headline = _compact_text(title, max_length=80)
+    if headline:
+        return headline.rstrip(" .")
+    happened = _compact_text(summary, max_length=160).rstrip(" .")
+    tu_seen, vous_seen = address_markers(happened)
+    return "" if tu_seen or vous_seen else happened
+
+
+def story_frame_text(frame: str, *, name: str, situation: str) -> str:
+    """#1168: a story frame names the scene it is about. «Je pense encore à notre
+    dernière rencontre. Et toi, tu en penses quoi ?» left the learner to invent which
+    meeting and what to think of it; with nothing to name it by, the frame is as before."""
+
+    if not situation:
+        frame = _SITUATION_SLOT.sub("", frame)
+    return frame.format(name=name, situation=situation)
 
 
 def letter_level_brief(known: Any, level: Any) -> dict[str, Any]:
@@ -2987,6 +3015,9 @@ class MissionGenerator:
         if source == "story_born":
             context["character_name"] = _compact_text((value or {}).get("character_name"), max_length=80)
             context["summary_fr"] = _compact_text((value or {}).get("summary_fr"), max_length=240)
+            title = _compact_text((value or {}).get("title_fr"), max_length=80)
+            if title:
+                context["title_fr"] = title
             question = _compact_text((value or {}).get("open_question_fr"), max_length=240)
             if question:
                 context["open_question_fr"] = question
@@ -3133,7 +3164,11 @@ class MissionGenerator:
             or (
                 str(OPEN_QUESTION_FRAME["tu" if tu else "vous"]).format(name=spoken, question=question)
                 if question
-                else str(story_frame_for(learner_band)[1]["tu" if tu else "vous"]).format(name=spoken)
+                else story_frame_text(
+                    str(story_frame_for(learner_band)[1]["tu" if tu else "vous"]),
+                    name=spoken,
+                    situation=story_situation(custom_context.get("title_fr"), custom_context.get("summary_fr")),
+                )
             ),
             "ambient_cues": (messenger.get("ambient_cues") if generated else None)
             or [f"un message {cast_registry.with_de(name)}", "la dernière scène", "une réponse courte"],
@@ -3612,6 +3647,15 @@ class MissionGenerator:
                     level=str(cefr)[:2],
                 )
             )
+            # #1168: a letter about a scene names that scene, not «notre dernière rencontre».
+            if story_context:
+                unnamed = situation_problem(
+                    candidate.get("opening_message"),
+                    about=[story_context.get("title_fr"), story_context.get("summary_fr")],
+                    writer=story_context.get("character_name"),
+                )
+                if unnamed:
+                    problems.append(unnamed)
             # #747: the twist is printed under the letter; it may not move what the letter placed.
             moved = contradicted_things(candidate.get("opening_message"), candidate.get("twist"))
             if moved:
@@ -5774,6 +5818,9 @@ class MissionScheduler:
             custom_context["source"] = "story_born"
             custom_context["character_name"] = story_letter.get("character_name")
             custom_context["summary_fr"] = story_letter.get("summary_fr")
+            # #1168: the scene's headline, which the letter names its situation by.
+            if story_letter.get("title_fr"):
+                custom_context["title_fr"] = story_letter["title_fr"]
             if story_letter.get("open_question_fr"):
                 custom_context["open_question_fr"] = story_letter["open_question_fr"]
             # EXPERIENCE-REVIEW 2026-10-04: the objective's translations travel with it.

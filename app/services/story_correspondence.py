@@ -1046,6 +1046,8 @@ def story_letter_candidate(
         # WP-97: the letter is written in the register the two of them agreed on.
         "register": learner_register(thread, str(character_id)),
         "summary_fr": _compact(event.get("summary_fr"), limit=240),
+        # #1168: the scene's headline, so a letter without a model still names its scene.
+        "title_fr": _compact(event.get("title_fr"), limit=80) or None,
         "source_quotes": [str(item) for item in (event.get("source_quotes") or [])][:2],
         "open_question_fr": _compact(event.get("open_question_fr"), limit=240) or None,
         "week": week,
@@ -1098,6 +1100,7 @@ def first_letter_candidate(
             "character_name": _cast_name(thread, character_id),
             "register": learner_register(thread, character_id),
             "summary_fr": _compact(event.get("summary_fr"), limit=240),
+            "title_fr": _compact(event.get("title_fr"), limit=80) or None,
             "source_quotes": [str(item) for item in (event.get("source_quotes") or [])][:2],
             "open_question_fr": _compact(event.get("open_question_fr"), limit=240) or None,
             "week": iso_week_key(now),

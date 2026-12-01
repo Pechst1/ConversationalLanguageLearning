@@ -356,3 +356,119 @@ def test_the_actor_prompt_describes_the_language_without_naming_the_level(monkey
     assert "present tense" in prompt and "passé composé" in prompt
     assert "A1" not in prompt
     assert "beginner" not in prompt.lower()
+
+
+# ---------------------------------------------------------------------------
+# #1168: Lila's letter named nothing, and her first answer to an A1.1 learner was
+# «je comprends que tu ne veuilles pas en parler». The subjunctive detector only read
+# the verb right after its subject, so «ne» (or an object pronoun) in between hid it.
+# ---------------------------------------------------------------------------
+
+LILA_FIRST_ANSWER = "je comprends que tu ne veuilles pas en parler"
+LILA_LETTER = "Salut, c'est Lila. Je pense encore à notre dernière rencontre. Et toi, tu en penses quoi ?"
+LILA_SCENE = {
+    "character_name": "Lila",
+    "register": "tu",
+    "scenario": "Lila t'écrit après la fête.",
+    "title_fr": "La fête chez Lila",
+    "summary_fr": "Tu as aidé Lila à choisir une bière pour la fête de samedi.",
+}
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        LILA_FIRST_ANSWER,
+        "Je veux qu'il ne soit pas en retard.",
+        "Il faut que tu le saches.",
+        "Je suis content que vous n'ayez pas froid.",
+        "Je préfère que tu ne le fasses pas.",
+        "Je doute qu'elle y aille.",
+        "Je comprends que tu ne m'en veuilles pas.",
+    ],
+)
+def test_negated_subjunctive(line: str) -> None:
+    from app.services.letter_voice import above_band_tenses
+
+    assert above_band_tenses(line, "A1") == ["subjonctif"], f"«{line}» reached an A1 learner unflagged"
+    assert above_band_tenses(line, "A2") == ["subjonctif"]
+    assert above_band_tenses(line, "B1") == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Je pense que tu ne viens pas.",
+        "Je sais que tu le prends.",
+        "Il dit qu'il ne part pas.",
+        "Je crois qu'elle ne l'a pas vu.",
+        "Je vois que tu ne m'oublies pas.",
+    ],
+)
+def test_negated_indicative_kept(line: str) -> None:
+    from app.services.letter_voice import above_band_tenses
+
+    assert above_band_tenses(line, "A1") == []
+
+
+def test_lila_reply_subjunctive(monkeypatch) -> None:
+    good = "Ah, d'accord. Tu viens à la fête samedi ?"
+    service, llm, mission = _reply_service(monkeypatch, [f"Ah, {LILA_FIRST_ANSWER}. Tu viens samedi ?", good])
+    assert service.respond(user=SimpleNamespace(id=None), mission=mission, user_text="Je ne sais pas.") == good
+    assert len(llm.systems) == 2, "Lila's subjunctive reached the A1.1 learner unchecked"
+    assert "subjonctif" in llm.systems[1]
+
+
+def test_letter_names_its_scene(monkeypatch) -> None:
+    from app.db.models.user import User
+    from app.services import missions
+
+    payloads: list[dict] = []
+    named = "Salut, c'est Lila. Je pense encore à la fête de samedi. Et toi, tu en penses quoi ?"
+
+    def draft(opening: str) -> str:
+        return json.dumps(
+            {
+                "title": "Un mot de Lila",
+                "brief": "Réponds à Lila.",
+                "contact_name": "Lila",
+                "opening_message": opening,
+                "success_signal": "Lila sait ce que tu en penses.",
+                "success_signal_en": "Lila knows what you think.",
+                "success_signal_de": "Lila weiß, was du denkst.",
+            }
+        )
+
+    drafts = [draft(LILA_LETTER), draft(named)]
+
+    class _Llm:
+        def generate_chat_completion(self, messages, **kwargs):  # type: ignore[no-untyped-def]
+            payloads.append(json.loads(messages[0]["content"]))
+            return SimpleNamespace(content=drafts.pop(0))
+
+    monkeypatch.setattr(missions, "_safe_llm", lambda: _Llm())
+    monkeypatch.setattr(missions, "_record_mission_llm_cost", lambda *a, **k: None)
+    generator = _generator()
+    monkeypatch.setattr(generator, "_letter_known_words", lambda user: None)
+    user = User(email="a@example.com", hashed_password="x", proficiency_level="A1", native_language="en")
+    scenario = generator._llm_scenario(
+        user=user,
+        mission_type="message",
+        concepts=[],
+        vocabulary=[],
+        variety={},
+        recent_variety=[],
+        story_context=dict(LILA_SCENE),
+    )
+    assert len(payloads) == 2, "a letter naming nothing of the scene was accepted at the first attempt"
+    assert "La fête chez Lila" in payloads[1]["rewrite_because"]
+    assert scenario is not None and scenario["messenger"]["opening_message"] == named
+
+    # The guard itself: the exact letter of the issue names nothing; the scene's own
+    # words do; and a letter about a scene nothing is known of is not held to it.
+    from app.services.letter_voice import situation_problem
+
+    about = [LILA_SCENE["title_fr"], LILA_SCENE["summary_fr"]]
+    assert situation_problem(LILA_LETTER, about=about, writer="Lila")
+    assert situation_problem(named, about=about, writer="Lila") == ""
+    assert situation_problem(LILA_LETTER, about=[], writer="Lila") == ""

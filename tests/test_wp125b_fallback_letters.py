@@ -625,6 +625,28 @@ def test_a_letter_about_a_scene_left_open_asks_its_question_again(db_session, mo
     assert "tu en penses quoi" not in opening
 
 
+@pytest.mark.parametrize("level", ["A1", "A2", "B1", "B2", "C1"])
+def test_frame_names_its_scene(db_session, monkeypatch, level):
+    """#1168: Lila's frame letter read «Je pense encore à notre dernière rencontre. Et toi,
+    tu en penses quoi ?»: which meeting, and what to think about, the learner had to invent."""
+
+    monkeypatch.setattr(courrier, "STORY_LETTER_PROBABILITY", 1.0)
+    user = _user(db_session, level)
+    thread = _season_thread(db_session, user)
+    _scene(db_session, thread, "scene:party", "Tu as aidé Lila à choisir une bière.", witness="lila_bonnet")
+    live = thread.state[STATE_KEY]
+    live["events"][-1]["title_fr"] = "La fête chez Lila"
+    thread.state = {**thread.state, STATE_KEY: live}
+    db_session.commit()
+    candidate = courrier.story_letter_candidate(db_session, user=user)
+    assert candidate and candidate["event_id"] == "scene:party"
+
+    mission = _letter(db_session, user, story_letter={**candidate, "register": "tu"})
+    assert _fit(mission)["source"] == "story_frame"
+    opening = mission.prompt_payload["messenger"]["opening_message"]
+    assert "La fête chez Lila" in opening, f"the letter names no situation: {opening!r}"
+
+
 # ---------------------------------------------------------------------------
 # WP-125B proposal (owner-approved letter text)
 # ---------------------------------------------------------------------------
