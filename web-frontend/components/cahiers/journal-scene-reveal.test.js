@@ -69,3 +69,29 @@ test('#1081 · a missed detail is quoted with who said it', () => {
   assert.equal(journal.saidBy('Margaux', 'Pas ce soir.'), 'Margaux : « Pas ce soir. »');
   assert.equal(journal.saidBy(null, 'Le livre est sur la table.'), 'Le livre est sur la table.');
 });
+
+test('#1063 · the line the recall check counted is marked where the scene says it', () => {
+  const t = cahierCopy('en').journal;
+  const html = renderToStaticMarkup(
+    React.createElement(journal.SceneReveal, {
+      reveal: {
+        title_fr: 'L’autre côté',
+        character_line_fr: 'Grand-père veut parler avec vous. Sans les autres.',
+        character_line_speaker: 'Camille',
+        lines: [{ speaker_name: 'M. Marchand', text_fr: 'Je comprends. Votre grand-mère ne vous a rien dit.' }],
+        callback_fr: 'Pourquoi elle part ? Vous savez, vous ?',
+        kept: [
+          { text_fr: 'Votre grand-mère ne vous a rien dit.', speaker_name: 'M. Marchand', at: 'line:0' },
+          { text_fr: 'Je garde la carte.', speaker_name: null, at: null },
+        ],
+      },
+      t,
+    }),
+  );
+  const marked = html.split('<p').filter((part) => part.includes('data-kept'));
+  assert.equal(marked.length, 2, `the counted lines are not marked on «The scene as it was»: ${html}`);
+  assert.ok(marked[0].includes('Votre grand-mère ne vous a rien dit.'), html);
+  assert.ok(marked[1].includes('Je garde la carte.'), html);
+  assert.ok(!html.split('<p').find((part) => part.includes('Grand-père')).includes('data-kept'), html);
+  assert.equal(count(html, 'kept by the scene'), 2, html);
+});

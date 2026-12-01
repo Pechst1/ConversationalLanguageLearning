@@ -234,6 +234,7 @@ const FR = {
     recall_label: 'Ce dont tu te souviens',
     recall_empty: 'Rien à vérifier ici.',
     reveal_label: 'La scène, telle qu’elle était',
+    reveal_kept: 'retenu par la scène',
   },
   legacy: {
     course: 'Cours · {level}',
@@ -501,6 +502,7 @@ const EN: CahierCopy = {
     recall_label: 'What you remember',
     recall_empty: 'Nothing to check here.',
     reveal_label: 'The scene as it was',
+    reveal_kept: 'kept by the scene',
   },
   legacy: {
     course: 'Course · {level}',
@@ -766,6 +768,7 @@ const DE: CahierCopy = {
     recall_label: 'Woran du dich erinnerst',
     recall_empty: 'Hier gibt es nichts zu prüfen.',
     reveal_label: 'Die Szene, wie sie war',
+    reveal_kept: 'von der Szene festgehalten',
   },
   legacy: {
     course: 'Kurs · {level}',

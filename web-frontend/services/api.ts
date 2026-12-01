@@ -311,6 +311,15 @@ export interface JournalReveal {
   /** #1081: what the scene said after it, in order, each line once with its own speaker. */
   lines?: JournalRevealLine[] | null;
   callback_fr?: string | null;
+  /** #1063: what the recall check held the retell to. `at` names the printed line that
+   *  holds it (`line:3`, `setup`, `character_line`, `callback`); `null` when none does. */
+  kept?: JournalRevealKept[] | null;
+}
+
+export interface JournalRevealKept {
+  text_fr: string;
+  speaker_name?: string | null;
+  at?: string | null;
 }
 
 export interface JournalCorrectionItem {

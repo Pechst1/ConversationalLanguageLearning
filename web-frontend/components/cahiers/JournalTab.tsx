@@ -643,7 +643,9 @@ export function saidBy(speaker: string | null | undefined, text: string | null |
 
 /** «The scene as it was» (#1081): the title as its heading only, then the setup and each
  *  line the scene said, once, under its own speaker. The server sends every line once
- *  (`journal.reveal_view`); a line the card already printed is not printed again. */
+ *  (`journal.reveal_view`); a line the card already printed is not printed again.
+ *  #1063: each line the recall check held the retell to is marked, and one no printed line
+ *  holds is printed after them, so the card shows the line that was counted. */
 export function SceneReveal({ reveal, t = FRENCH_JOURNAL }: { reveal: JournalReveal; t?: JournalCopy }) {
   const printed = new Set<string>();
   const once = (text: string | null | undefined): string | null => {
@@ -652,13 +654,23 @@ export function SceneReveal({ reveal, t = FRENCH_JOURNAL }: { reveal: JournalRev
     printed.add(key);
     return String(text).trim();
   };
+  const kept = (reveal.kept || []).filter((item) => String(item?.text_fr || '').trim());
+  const keptAt = new Set(kept.map((item) => item.at).filter(Boolean));
+  const keptMark = (where: string) =>
+    keptAt.has(where) ? (
+      <span className="jn-kept" data-kept="true">
+        {' · '}
+        {t.reveal_kept}
+      </span>
+    ) : null;
   const title = once(reveal.title_fr);
   const setup = once(reveal.setup_fr);
   const opening = once(reveal.character_line_fr);
   const lines = (reveal.lines || [])
-    .map((line) => ({ speaker: line.speaker_name, text: once(line.text_fr) }))
-    .filter((line): line is { speaker: string | null | undefined; text: string } => Boolean(line.text));
+    .map((line, index) => ({ speaker: line.speaker_name, text: once(line.text_fr), at: `line:${index}` }))
+    .filter((line): line is { speaker: string | null | undefined; text: string; at: string } => Boolean(line.text));
   const callback = once(reveal.callback_fr);
+  const unplaced = kept.filter((item) => !item.at);
   return (
     <Surface as="section" tone="outline" shape="card" className="jn-card">
       <p className="av2-label">{t.reveal_label}</p>
@@ -666,23 +678,36 @@ export function SceneReveal({ reveal, t = FRENCH_JOURNAL }: { reveal: JournalRev
       {setup && (
         <p className="jn-scene" lang="fr">
           {setup}
+          {keptMark('setup')}
         </p>
       )}
       {opening && (
         <p className="jn-scene jn-scene--line" lang="fr">
           {reveal.character_line_speaker ? saidBy(reveal.character_line_speaker, opening) : `« ${opening} »`}
+          {keptMark('character_line')}
         </p>
       )}
       {lines.map((line, index) => (
         <p key={`${index}-${line.text}`} className="jn-scene jn-scene--line" lang="fr" data-speaker={line.speaker || undefined}>
           {line.speaker ? saidBy(line.speaker, line.text) : `« ${line.text} »`}
+          {keptMark(line.at)}
         </p>
       ))}
       {callback && (
         <p className="jn-scene" lang="fr">
           {callback}
+          {keptMark('callback')}
         </p>
       )}
+      {unplaced.map((item, index) => (
+        <p key={`kept-${index}-${item.text_fr}`} className="jn-scene jn-scene--line" lang="fr">
+          {saidBy(item.speaker_name, item.text_fr)}
+          <span className="jn-kept" data-kept="true">
+            {' · '}
+            {t.reveal_kept}
+          </span>
+        </p>
+      ))}
     </Surface>
   );
 }
@@ -770,6 +795,8 @@ export function JournalStyles() {
       .av2 .jn-react { margin: 0; flex: 1 1 auto; min-width: 0; font-size: var(--av2-t-body); line-height: 1.4; color: var(--av2-ink); overflow-wrap: anywhere; }
       .av2 .jn-scene { margin: 0; font-size: var(--av2-t-body); line-height: 1.5; color: var(--av2-ink-2); overflow-wrap: anywhere; }
       .av2 .jn-scene--line { font-family: var(--av2-serif); font-style: italic; color: var(--av2-ink); }
+      /* Issue 1063: the line the recall check counted, marked where the scene says it. */
+      .av2 .jn-kept { font-family: inherit; font-style: normal; font-size: var(--av2-t-meta); font-weight: 600; color: var(--av2-muted); white-space: nowrap; }
       .av2 .jn-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
       .av2 .jn-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
       .av2 .jn-list--facts li {

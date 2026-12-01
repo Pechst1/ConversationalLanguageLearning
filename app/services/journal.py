@@ -276,6 +276,9 @@ def _said_in_scene(journey: DailyJourney) -> list[tuple[str, str, str, str | Non
     Marchand. Merci. Merci. Et Marchand signe à dix heures. Oui.», and quoted as one
     thing the cue's character said. A sentence too thin to be remembered («Merci.»,
     «Oui.») is no detail, and a sentence said twice is one.
+
+    #1121: nor is a piece of a sentence or a line that quotes a word back
+    (:func:`reads_as_detail`): the scene's events go before them.
     """
 
     character = str((journey.scenario_snapshot or {}).get("character_name") or "").strip() or None
@@ -288,7 +291,7 @@ def _said_in_scene(journey: DailyJourney) -> list[tuple[str, str, str, str | Non
             at = fact.get("at")
             turn = shown["turns"][at] if isinstance(at, int) and 0 <= at < len(shown["turns"]) else {}
             line = _their_sentence(turn)
-            if line:
+            if line and reads_as_detail(line):
                 said.append((f"said:{fact.get('key') or at}", "said", line, None))
         for index, turn in enumerate(shown["turns"]):
             if turn["stock_exit"] or is_stock_exit_reply(turn["character"]):
@@ -301,6 +304,7 @@ def _said_in_scene(journey: DailyJourney) -> list[tuple[str, str, str, str | Non
                         sentence.endswith("?")
                         or folded in seen
                         or not reads_as_sentence(sentence)
+                        or not reads_as_detail(sentence)
                         or is_closing_filler(sentence)
                     ):
                         continue
@@ -533,6 +537,26 @@ def entry_cue(entry: JournalEntry) -> dict[str, Any]:
     return cue
 
 
+def recall_kept(entry: JournalEntry) -> list[dict[str, Any]]:
+    """The details ``entry``'s recall check holds a retell to, as it scores them: the
+    ones «The scene as it was» marks (#1063)."""
+
+    return recall_targets(list(entry.scene_facts or []), given=given_by_cue(entry_cue(entry)))
+
+
+def followup_line(entry: JournalEntry) -> str:
+    """The week-later question for ``entry``, as it is shown and as the checker is told
+    (#1121): its scene's name and its person, both read from the entry's own cue.
+
+    The line asked «Et la semaine dernière, avec Camille Marchand ?» and, once answered,
+    the next due scene's «… avec Lila Bonnet ?»: a different person on every render and
+    never a word about which evening was meant. An entry offered before this kept its
+    line without the scene's name; it is said again from its cue."""
+
+    cue = entry_cue(entry)
+    return followup_prompt(cue.get("character_name"), title=cue.get("title_fr"))
+
+
 def scene_reveal(journey: DailyJourney) -> dict[str, Any]:
     """The scene as it was, shown only after the learner has written.
 
@@ -578,13 +602,22 @@ def scene_reveal(journey: DailyJourney) -> dict[str, Any]:
 _REVEAL_LINES = 16
 
 
-def reveal_view(stored: dict[str, Any] | None) -> dict[str, Any]:
+def reveal_view(
+    stored: dict[str, Any] | None, *, kept: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
     """«The scene as it was» as the learner reads it: the title as its heading only, and
     every other line once, in the order the screen prints them (#1081).
 
     An authored page planned before #1074 had its title for its setup and its opening
     line, and the Journal printed «Dix heures», «Dix heures», «« Dix heures »». Read on
-    every view, so a reveal stored before this reads the same."""
+    every view, so a reveal stored before this reads the same.
+
+    #1063: ``kept`` is what the recall check held the retell to (:func:`recall_targets`).
+    Each comes back under ``kept`` with where the card prints it (``at``: ``"line:3"``,
+    ``"setup"``, ``"character_line"``, ``"callback"``), or ``None`` when no printed line
+    holds it (a commitment, the learner's own corrected reply), so the card prints it too.
+    The walk's card counted one line and quoted two others, and the two cards read as
+    disagreeing about what the scene kept."""
 
     stored = dict(stored or {})
     title = french_only(stored.get("title_fr")) or None
@@ -608,13 +641,28 @@ def reveal_view(stored: dict[str, Any] | None) -> dict[str, Any]:
         if text:
             lines.append({"speaker_name": str(raw.get("speaker_name") or "").strip() or None, "text_fr": text})
     speaker = str(stored.get("character_line_speaker") or "").strip() or None
+    callback = once(scene_fact(stored.get("callback_fr")))
+    printed = [("setup", setup), ("character_line", character_line)]
+    printed += [(f"line:{index}", line["text_fr"]) for index, line in enumerate(lines)]
+    printed.append(("callback", callback))
+    marked: list[dict[str, Any]] = []
+    for raw in kept or []:
+        text = str(raw.get("text_fr") or "").strip()
+        folded = _fold_line(text)
+        if not folded:
+            continue
+        at = next((where for where, line in printed if line and folded in _fold_line(line)), None)
+        marked.append(
+            {"text_fr": text, "speaker_name": str(raw.get("speaker_name") or "").strip() or None, "at": at}
+        )
     return {
         "title_fr": title,
         "setup_fr": setup,
         "character_line_fr": character_line,
         "character_line_speaker": speaker if character_line else None,
         "lines": lines,
-        "callback_fr": once(scene_fact(stored.get("callback_fr"))),
+        "callback_fr": callback,
+        "kept": marked,
     }
 
 
@@ -650,6 +698,11 @@ def _rarity_table() -> dict[str, int]:
     return table
 
 
+#: How rare a word the core lexicon does not know is, and how common its A1 words are.
+_UNKNOWN_RANK = 6
+_COMMONEST_RANK = 0
+
+
 def anchor_cue(cues: list[str]) -> str | None:
     """The cue a fact turns on: its rarest word, the longest on a tie.
 
@@ -661,8 +714,21 @@ def anchor_cue(cues: list[str]) -> str | None:
     if not cues:
         return None
     table = _rarity_table()
-    unknown = 6
-    return max(cues, key=lambda cue: (table.get(cue, unknown), len(cue)))
+    return max(cues, key=lambda cue: (table.get(cue, _UNKNOWN_RANK), len(cue)))
+
+
+def _stands_out(anchor: str | None) -> bool:
+    """Whether a fact's anchor is a word the fact can turn on (#1063): rarer than the
+    words every beginner's sentence is made of.
+
+    The anchor alone proves the memory because it is the word the fact is about
+    (*bouillotte*). In a line made of first-year words («Votre grand-mère ne vous a rien
+    dit») the anchor was only the longest of them, and «ma grand-mère» alone recalled the
+    line: a common word alone proves nothing (:data:`CUE_THRESHOLD_WIDTH`)."""
+
+    if anchor is None:
+        return False
+    return _rarity_table().get(anchor, _UNKNOWN_RANK) > _COMMONEST_RANK
 
 
 #: A clause is judged for made-up content only when it says this much: two content words
@@ -739,6 +805,104 @@ def invented_clauses(
     return invented
 
 
+def counted_cues(cues: list[str]) -> list[str]:
+    """The cues of a kept line a retell can be credited with (#1063).
+
+    The words that only frame a memory (:data:`_FRAME_WORDS`) prove none: a retell says
+    «Marchand a dit» in its own way, so it never recalls «… ne vous a rien dit» with
+    «dit». :func:`invented_clauses` already holds them out of what makes a clause made
+    up; the score holds them out of what makes a line recalled. A line made of nothing
+    else keeps them, or it could never be recalled at all.
+
+    How *many* hits a line needs is still read from its full width (review of #1077):
+    «Hier, le café a fermé» needs two words, and «café» alone is not two.
+    """
+    content = [cue for cue in cues if cue not in _FRAME_WORDS]
+    return content or list(cues)
+
+
+def _written_words(text: str) -> list[set[str]]:
+    """The retell's words, each as the folded tokens it is written with: «grand-mère»
+    is one word of two tokens, «n'est» one word of two."""
+
+    words = [set(_tokens(word)) for word in str(text or "").split()]
+    return [word for word in words if word]
+
+
+def evidenced_cues(cues: list[str], words: list[set[str]]) -> list[str]:
+    """The cues the retell evidences, each by a written word of its own (#1063).
+
+    One written word is one memory. «ma grand-mère» folds to «grand» and «mere», and
+    counting both let one word meet the two cues a long line needs. A maximum matching
+    of cues to the words that back them, so a word that could back two cues is spent
+    where it leaves the most cues backed."""
+
+    owner: dict[int, str] = {}
+
+    def place(cue: str, tried: set[int]) -> bool:
+        for index, word in enumerate(words):
+            if index in tried or not any(cue_matches(cue, token) for token in word):
+                continue
+            tried.add(index)
+            if index not in owner or place(owner[index], tried):
+                owner[index] = cue
+                return True
+        return False
+
+    for cue in cues:
+        place(cue, set())
+    backed = set(owner.values())
+    return [cue for cue in cues if cue in backed]
+
+
+#: Quotation marks: a detail with one inside quotes a word back (#1121).
+_QUOTE_MARKS = "«»“”\"„‹›"
+_DETAIL_EDGE = " «»“”\"„‹›'’-–—…"
+
+
+def reads_as_detail(text: Any) -> bool:
+    """Whether a line can be a detail a retell is held to (#1121): one whole sentence, in
+    the speaker's own words.
+
+    A piece of a sentence that «…» cut off («ça me touche.») is no sentence, and a line
+    that quotes a word back («Tiens, « café », tu t'en souviens.», «« Vide », oui…»)
+    echoes what the learner said rather than telling what happened: the 28 Nov walk was
+    held to both, and the pigeon and the name on the card counted for nothing. Read where
+    the details are chosen (:func:`scene_facts_for`) and where a stored entry's details
+    are scored (:func:`score_content_recall`), so an entry offered before this reads the
+    same."""
+
+    line = str(text or "").strip().strip(_DETAIL_EDGE)
+    if not line:
+        return False
+    if line[0].isalpha() and line[0].islower():
+        return False
+    return not any(mark in line for mark in _QUOTE_MARKS)
+
+
+def recall_targets(
+    facts: list[dict[str, Any]] | None, *, given: set[str] | None = None
+) -> list[dict[str, Any]]:
+    """The stored details a retell is held to, in order: the ones the check scores and the
+    ones «The scene as it was» marks (#1063), read through one rule.
+
+    Entries offered before #336 may hold an English instruction as a «fact», and before
+    #1121 a fragment or a quoted word as a line of the scene. A detail made only of the
+    words the card ``given`` (#1138) is no target either."""
+
+    told = set(given or ())
+    targets: list[dict[str, Any]] = []
+    for raw in facts or []:
+        if not isinstance(raw, dict) or not french_only(raw.get("text_fr")):
+            continue
+        if not [cue for cue in raw.get("cues") or [] if cue and cue not in told]:
+            continue
+        if raw.get("kind") in {"scene", "said"} and not reads_as_detail(raw.get("text_fr")):
+            continue
+        targets.append(raw)
+    return targets
+
+
 def score_content_recall(
     text: str,
     facts: list[dict[str, Any]],
@@ -766,21 +930,18 @@ def score_content_recall(
     kept = text or ""
     for clause in invented:
         kept = kept.replace(clause, " ")
-    written = set(_tokens(kept))
+    words = _written_words(kept)
     matched: list[dict[str, Any]] = []
     missed: list[dict[str, Any]] = []
-    for raw in facts or []:
-        cues = [str(cue) for cue in (raw.get("cues") or []) if cue]
-        # Entries offered before #336 may hold an English instruction as a «fact».
-        if not cues or not french_only(raw.get("text_fr")):
-            continue
+    for raw in recall_targets(facts, given=told):
+        cues = [str(cue) for cue in raw.get("cues") or [] if cue]
         # #1138: a word the card showed (the scene's title) proves no memory, and a detail
         # is never held to more of its words than the card left the learner to recall.
-        reachable = [cue for cue in cues if cue not in told]
-        if not reachable:
-            continue
-        needed = min(2 if len(cues) > CUE_THRESHOLD_WIDTH else 1, len(reachable))
-        hits = [cue for cue in reachable if any(cue_matches(cue, token) for token in written)]
+        # #1063: nor is a word that only frames a memory, and one written word is one hit;
+        # how many hits a detail needs is still read from all of its words.
+        countable = counted_cues([cue for cue in cues if cue not in told])
+        needed = min(2 if len(cues) > CUE_THRESHOLD_WIDTH else 1, len(countable))
+        hits = evidenced_cues(countable, words)
         entry = {
             "key": raw.get("key"),
             "kind": raw.get("kind"),
@@ -789,9 +950,13 @@ def score_content_recall(
         }
         if raw.get("speaker_name"):
             entry["speaker_name"] = raw["speaker_name"]
-        anchor = anchor_cue(cues)
-        # The fact's own word is evidence enough; otherwise the usual cue count.
-        recalled = len(hits) >= needed or (anchor is not None and anchor in hits)
+        anchor = anchor_cue(countable)
+        # The fact's own word is evidence enough when it is one (:func:`_stands_out`);
+        # otherwise the usual cue count.
+        anchored = _stands_out(anchor) and any(
+            cue_matches(str(anchor), token) for word in words for token in word
+        )
+        recalled = len(hits) >= needed or anchored
         (matched if recalled else missed).append(entry)
 
     total = len(matched) + len(missed)
@@ -913,9 +1078,17 @@ def followup_brief(question: str | None) -> str:
     )
 
 
-def followup_prompt(character_name: str | None) -> str:
-    """The +7-day line. One question, no scene text, no options."""
+def followup_prompt(character_name: str | None, *, title: str | None = None) -> str:
+    """The +7-day line. One question, no scene text, no options.
+
+    #1121: it names the scene by its title, the name the card and the reveal call it by
+    (#1138), so the learner knows which evening a week ago is meant."""
     name = str(character_name or "").strip()
+    scene = french_only(title)
+    if name and scene:
+        return f"Et la semaine dernière, « {scene} », avec {name} ?"
+    if scene:
+        return f"Et la semaine dernière, « {scene} » : que s’est-il passé ?"
     if name:
         return f"Et la semaine dernière, avec {name} ?"
     return "Et la semaine dernière, que s’est-il passé ?"
@@ -1044,15 +1217,17 @@ class JournalService:
 
     # -- schedule ---------------------------------------------------------
 
-    def today_for(self, user: User, *, now: datetime | None = None) -> date:
+    def _timezone_for(self, user: User) -> str:
         journey = (
             self.db.query(DailyJourney)
             .filter(DailyJourney.user_id == user.id)
             .order_by(DailyJourney.local_date.desc())
             .first()
         )
-        timezone = str(getattr(journey, "timezone", None) or "UTC")
-        return local_date_for(timezone, now=now)
+        return str(getattr(journey, "timezone", None) or "UTC")
+
+    def today_for(self, user: User, *, now: datetime | None = None) -> date:
+        return local_date_for(self._timezone_for(user), now=now)
 
     def recallable_journeys(self, user: User, *, today: date) -> list[DailyJourney]:
         """Finished scenes old enough to be recalled and young enough to matter."""
@@ -1184,7 +1359,7 @@ class JournalService:
             errata_ids=[],
             followup_recall={},
             followup_prompt_fr=followup_prompt(
-                (journey.scenario_snapshot or {}).get("character_name")
+                (journey.scenario_snapshot or {}).get("character_name"), title=scene_title(journey)
             ),
         )
         self.db.add(entry)
@@ -1193,8 +1368,16 @@ class JournalService:
         return entry
 
     def followup_due(self, user: User, *, now: datetime | None = None) -> JournalEntry | None:
-        """The written entry whose week is up and whose line is unanswered."""
-        today = self.today_for(user, now=now)
+        """The written entry whose week is up and whose line is unanswered.
+
+        One week-later line a day (#1121). With two scenes due, answering the first put the
+        second's line in its place: «… avec Camille Marchand ?» became «… avec Lila
+        Bonnet ?» under the answer, a different person on every render. The next one waits
+        for tomorrow, when it is the day's one question."""
+        timezone = self._timezone_for(user)
+        today = local_date_for(timezone, now=now)
+        if self._followup_answered_on(user, today, timezone=timezone):
+            return None
         return (
             self.db.query(JournalEntry)
             .filter(
@@ -1207,6 +1390,25 @@ class JournalService:
             .order_by(JournalEntry.followup_due_on.asc())
             .first()
         )
+
+    def _followup_answered_on(self, user: User, day: date, *, timezone: str) -> bool:
+        """Whether the learner answered a week-later line on their own calendar ``day``."""
+
+        since = datetime.combine(day - timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+        answered = (
+            self.db.query(JournalEntry.followup_answered_at)
+            .filter(
+                JournalEntry.user_id == user.id,
+                JournalEntry.followup_answered_at.isnot(None),
+                JournalEntry.followup_answered_at >= since,
+            )
+            .all()
+        )
+        for (moment,) in answered:
+            moment = moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+            if local_date_for(timezone, now=moment) == day:
+                return True
+        return False
 
     # -- writing ----------------------------------------------------------
 
@@ -1447,7 +1649,7 @@ class JournalService:
             entry,
             written,
             truncated=truncated,
-            brief=followup_brief(entry.followup_prompt_fr),
+            brief=followup_brief(followup_line(entry)),
             item_id=f"journal:{entry.id}:followup",
         )
         recall = {
@@ -1826,7 +2028,11 @@ __all__ = [
     "character_reaction",
     "content_cues",
     "cue_matches",
+    "followup_line",
     "followup_prompt",
+    "reads_as_detail",
+    "recall_kept",
+    "recall_targets",
     "record_journal_cost",
     "scene_cue",
     "is_closing_filler",
