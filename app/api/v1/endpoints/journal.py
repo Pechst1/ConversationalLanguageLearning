@@ -35,6 +35,8 @@ from app.services.journal import (
     RECALL_OFFSET_DAYS,
     JournalService,
     entry_cue,
+    followup_line,
+    recall_kept,
     reveal_view,
 )
 
@@ -69,6 +71,10 @@ class JournalRevealView(BaseModel):
     #: What the scene said after it, in order, once each: ``{"speaker_name", "text_fr"}`` (#1081).
     lines: list[dict] = Field(default_factory=list)
     callback_fr: str | None = None
+    #: What the recall check held the retell to (#1063), in order: ``{"text_fr",
+    #: "speaker_name", "at"}``; ``at`` names the printed line that holds it, ``None`` when
+    #: none does and the card prints it on its own.
+    kept: list[dict] = Field(default_factory=list)
 
 
 class JournalCorrectionView(BaseModel):
@@ -203,7 +209,7 @@ def _entry_view(entry: JournalEntry, today: date) -> JournalEntryView:
         ),
         content_recall=dict(entry.content_recall or {}) or None if written else None,
         reaction_fr=entry.reaction_fr if written else None,
-        reveal=JournalRevealView(**reveal_view(entry.scene_reveal)) if written else None,
+        reveal=JournalRevealView(**reveal_view(entry.scene_reveal, kept=recall_kept(entry))) if written else None,
         vocabulary_credit=dict(entry.vocabulary_credit or {}) or None if written else None,
         errata_recorded=len(entry.errata_ids or []) if written else 0,
     )
@@ -214,7 +220,7 @@ def _followup_view(entry: JournalEntry) -> JournalFollowupView:
     recall = dict(entry.followup_recall or {}) if answered else {}
     return JournalFollowupView(
         entry_id=str(entry.id),
-        prompt_fr=str(entry.followup_prompt_fr or ""),
+        prompt_fr=followup_line(entry),
         due_on=entry.followup_due_on.isoformat(),
         answered=entry.followup_answered_at is not None,
         text=entry.followup_text,

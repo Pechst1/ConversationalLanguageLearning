@@ -274,7 +274,7 @@ def test_the_prompt_model_has_no_field_that_could_hold_scene_text(journal_client
 
     source = Path("app/api/v1/endpoints/journal.py").read_text(encoding="utf-8")
     # The reveal is attached on the written branch only, and once.
-    assert source.count("JournalRevealView(**reveal_view(entry.scene_reveal))") == 1
+    assert source.count("JournalRevealView(**reveal_view(entry.scene_reveal, kept=recall_kept(entry)))") == 1
     assert "if written else None" in source
 
     tab = Path("web-frontend/components/cahiers/JournalTab.tsx").read_text(encoding="utf-8")
@@ -378,7 +378,8 @@ def test_the_followup_line_appears_a_week_later_and_records_its_signal(
 
     state = journal_client.get("/api/v1/journal/state", headers=headers).json()
     assert state["followup"] is not None
-    assert state["followup"]["prompt_fr"] == "Et la semaine dernière, avec Romy ?"
+    # #1121: the line names its scene by the title the card shows.
+    assert state["followup"]["prompt_fr"] == "Et la semaine dernière, « Un café au Mistral », avec Romy ?"
     assert state["followup"]["answered"] is False
 
     answered = journal_client.post(
