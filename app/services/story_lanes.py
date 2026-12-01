@@ -1456,6 +1456,8 @@ def validate_story(turn: engine.SemanticTurn, payload: dict) -> None:
     lane_guards.check_agreement([turn.resolution_fr, turn.summary_native], address, own=own)
     # WP-155 §2: the ending credits the learner only with what they said or accepted.
     lane_guards.check_invented_choice(_ending_french(turn, payload), payload)
+    # #1167: a card the scene has shown keeps its words in the ending too.
+    lane_guards.check_writing(_ending_french(turn, payload), payload)
     # P8 (fifth commit): the ending, the summary and the day's record never decide for the
     # learner («Alors, tu pars mercredi.» after «Je reste peut-être jeudi.»).
     keep_decisions_theirs(turn, payload)

@@ -1373,6 +1373,8 @@ def _ledger_now(scenario, task, turns: list[dict[str, Any]], history: list | Non
         history=history,
         learner_text=learner_text,
         in_the_room=scene_ledger.room_of((scenario.story_context or {}).get("draft")),
+        # #1167: what the page put in writing stays as the page wrote it.
+        read_in=scene_ledger.page_texts((scenario.story_context or {}).get("draft")),
     )
 
 

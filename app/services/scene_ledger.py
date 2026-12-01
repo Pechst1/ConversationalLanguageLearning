@@ -122,16 +122,21 @@ def character_question(text: Any) -> str | None:
 
 
 def learner_question(text: Any) -> str | None:
-    """The question in the learner's turn, or ``None``: a sentence ending in «?»,
-    or one that opens like a French question."""
+    """The learner's questions in their turn, together, or ``None``: every sentence ending
+    in «?», or opening like a French question.
 
+    #1167: a turn may ask two things («Mais pourquoi la carte de Gus est sous le sucrier ?
+    Cest toi qui as cache la carte ?»). Keeping only the first told the voice lane to answer
+    that one, and the second was dropped; the record keeps every question the turn asks."""
+
+    asked: list[str] = []
     for part in sentences(text):
         bare = part.strip("«»\"' ")
         if _SOFT_YES_QUESTION.match(bare):
             continue
         if bare.endswith("?") or _INTERROGATIVE.match(bare):
-            return part[:QUESTION_CHARS]
-    return None
+            asked.append(part)
+    return " ".join(asked)[:QUESTION_CHARS] if asked else None
 
 
 def _yes_or_no(text: Any) -> str | None:
@@ -172,7 +177,9 @@ def for_writer(ledger: Any) -> dict[str, Any]:
     surfaces that close the scene."""
 
     ledger = ledger if isinstance(ledger, dict) else {}
-    return {key: ledger.get(key) for key in ("exchanges", "asked", "last_turn", "stands", "established")}
+    kept = {key: ledger.get(key) for key in ("exchanges", "asked", "last_turn", "stands", "established")}
+    # #1167: the words on the scene's things, when it has shown any, so a reading keeps them.
+    return {**kept, "written": ledger["written"]} if ledger.get("written") else kept
 
 
 def read_turn(text: Any, *, heard: Any = None) -> dict[str, Any]:
@@ -214,6 +221,110 @@ def room_of(scene: Any) -> list[str]:
             if isinstance(line, dict):
                 people.append(line.get("character_id"))
     return list(dict.fromkeys(str(person) for person in people if person))
+
+
+def page_texts(scene: Any, previously: Any = None) -> list[str]:
+    """#1167: what the learner read before answering: the «Précédemment» box, then the
+    scene's title, premise, opening line and panels. :func:`build` takes it as ``read_in``."""
+
+    texts = [str(line) for line in previously or [] if line] if isinstance(previously, list) else []
+    if isinstance(scene, dict):
+        texts.extend(str(scene.get(key) or "") for key in ("title_fr", "premise_fr", "opening_line_fr"))
+        for panel in scene.get("panels") or []:
+            if not isinstance(panel, dict):
+                continue
+            texts.append(str(panel.get("narration_fr") or ""))
+            texts.extend(
+                str(line.get("text_fr") or "") for line in panel.get("dialogue") or [] if isinstance(line, dict)
+            )
+    return [text for text in texts if text.strip()]
+
+
+#: What a text can be written on, folded (#1167): «la carte « Règle n°1 : rester »», «une
+#: fiche gravée « … »», «Sur la lettre, il y a : « … »».
+_WRITTEN_ON = frozenset(
+    {
+        "carte", "fiche", "lettre", "mot", "billet", "note", "etiquette", "panneau", "affiche",
+        "enveloppe", "message", "inscription", "plaque", "carton", "papier", "dedicace", "texto",
+        "pancarte", "ardoise", "carnet", "cahier",
+    }
+)
+#: A quotation: «…» or “…”.
+_QUOTATION = re.compile(r"[«“]\s*([^«»“”]+?)\s*[»”]")
+#: How many words may stand between the thing and its words («la carte de Gus, gravée : « … »»).
+_WRITTEN_GAP_WORDS = 4
+#: Someone speaking between the thing and the quotation («Gus montre la carte et dit : « … »»):
+#: the words are theirs, not the card's. «La carte dit : « … »» is the card's (folded text).
+_SPEAKS = re.compile(
+    r"\b(?:dis|dit|disent|disons|dites|demand\w*|repond\w*|cri\w*|murmur\w*|ajout\w*|expliqu\w*|"
+    r"lanc\w*|soupir\w*|chuchot\w*)\b"
+)
+#: A line that reads aloud without naming the thing, right before the quotation: «Je lis :
+#: « … »», «C'est écrit : « … »», «Il y a marqué « … »» (folded text).
+_READS_ALOUD = re.compile(
+    r"(?:\b(?:lis|lit|lisons|lisez)|"
+    r"\b(?:c\s?est|il\s+est|il\s+y\s+a|y\s+a)\s+(?:\w+\s+)?(?:ecrit|ecrite|marque|marquee|grave|gravee|inscrit|inscrite)|"
+    r"\bca\s+dit)(?:\s+\w+){0,2}$"
+)
+
+
+def _thing_before(before: str) -> str | None:
+    """The written thing whose words follow ``before`` (a sentence up to a quotation), or
+    ``None``: a thing named at most :data:`_WRITTEN_GAP_WORDS` words back, with nobody
+    speaking in between."""
+
+    words = _folded(before).split()
+    for back in range(1, min(len(words), _WRITTEN_GAP_WORDS + 1) + 1):
+        word = words[-back]
+        noun = word[:-1] if word.endswith("s") and word[:-1] in _WRITTEN_ON else word
+        if noun in _WRITTEN_ON:
+            gap = " ".join(words[len(words) - back + 1 :])
+            if _SPEAKS.search(gap) and not gap.startswith(("dit", "disent")):
+                return None
+            return noun
+    return None
+
+
+def writings(text: Any, *, reading: bool = False) -> list[dict[str, Any]]:
+    """#1167: the words a line gives a written thing, ``{"thing", "text_fr"}``.
+
+    «La carte « Règle n°1 : rester » est sous le sucrier.» gives the card those words. With
+    ``reading``, a line that reads aloud without naming the thing («Je lis : « À Odile, avec
+    amour. »») gives its words too, with ``thing`` ``None``: a character's reply is read this
+    way, the scene's own texts are not."""
+
+    found: list[dict[str, Any]] = []
+    for sentence in sentences(text):
+        for match in _QUOTATION.finditer(sentence):
+            words = match.group(1).strip()
+            if not _folded(words):
+                continue
+            before = sentence[: match.start()]
+            thing = _thing_before(before)
+            if thing is not None:
+                found.append({"thing": thing, "text_fr": words})
+            elif reading and _READS_ALOUD.search(_folded(before)):
+                found.append({"thing": None, "text_fr": words})
+    return found
+
+
+def same_writing(said: Any, established: Any) -> bool:
+    """Whether a reading keeps the established words: the same words or a part of them
+    («Règle n°1» of «Règle n°1 : rester»), up to case, accents and punctuation."""
+
+    left, right = _folded(said), _folded(established)
+    return bool(left) and bool(right) and (left in right or right in left)
+
+
+def _written(texts: list[Any]) -> list[dict[str, Any]]:
+    """What the scene has shown written on things, each thing once, in order: the first
+    words given to a thing stand, and a later line that gives it others is the one to check."""
+
+    kept: dict[str, dict[str, Any]] = {}
+    for text in texts:
+        for row in writings(text):
+            kept.setdefault(row["thing"], row)
+    return list(kept.values())
 
 
 def _established(exchanges: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -303,6 +414,7 @@ def build(
     history: list[Any] | None,
     learner_text: Any = None,
     in_the_room: list[Any] | None = None,
+    read_in: list[Any] | None = None,
 ) -> dict[str, Any]:
     """The ledger of a scene so far.
 
@@ -324,7 +436,11 @@ def build(
       ``refused``, ``agreed`` or ``None`` while unanswered or unclear;
     * ``established``: what the learner established (:func:`_established`);
     * ``still_open``: every question nobody has answered, and every refused proposal;
-    * ``in_the_room``: who may speak; empty when the caller does not know.
+    * ``in_the_room``: who may speak; empty when the caller does not know;
+    * ``written``: what the scene has shown written on things (:func:`writings`), from
+      ``read_in`` (what the learner read before and around the scene: its page, the
+      «Précédemment» box), the opening line and the characters' lines so far. #1167: Gus's
+      card is «Règle n°1 : rester» in the box, and Margaux read it as «À Odile, avec amour.»
     """
 
     from app.services import scene_record
@@ -398,6 +514,7 @@ def build(
               for row in stands if row["stance"] == "refused"),
         ],
         "in_the_room": [str(person) for person in in_the_room or [] if person],
+        "written": _written([*(read_in or []), opening_line_fr, *(row.get("character") for row in exchanges)]),
         "addressed": addressed(learner_text if str(learner_text or "").strip() else (turns[-1][0] if turns else ""),
                                in_the_room),
     }

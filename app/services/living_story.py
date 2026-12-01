@@ -11360,6 +11360,10 @@ def _turn_payload(db, user, scenario, task, answer, history, turn_index, self_re
         history=history,
         learner_text=answer.text,
         in_the_room=scene_ledger.room_of(scenario.story_context.get("draft")),
+        # #1167: the words the box and the page put on the scene's things stay theirs.
+        read_in=scene_ledger.page_texts(
+            scenario.story_context.get("draft"), (scene.script_payload or {}).get("previously_fr")
+        ),
     )
     return {
         # Filtered even though `story_context` builds no lexicon: the actor's ignorance

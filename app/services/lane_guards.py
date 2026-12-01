@@ -1144,17 +1144,39 @@ _ONLY_ASKS = re.compile(
 )
 
 
+#: A question put straight back to the learner: it opens on them («Tu veux la lire ?»,
+#: «Vous comprenez ?»), with no clause of the speaker's own before it.
+_ASKS_THEM = re.compile(r"^(?:(?:mais|et|alors|ah|oh|bon|ben|hein)[\s,]+)*(?:tu|vous|t['’]|te|toi)\b", re.IGNORECASE)
+#: What carries a statement ahead of a question's tail: «Tu sais, c'est Gus qui l'a mise là ?».
+_CLAUSE_BREAK = re.compile(r"[,;:]")
+
+
+def _only_asks(part: str) -> bool:
+    """Whether a sentence does nothing but ask: a question that opens on a question word,
+    or one put straight back to the learner (#1167: «Tu veux la lire ?» answers nothing).
+    «Je suis de Lyon et vous ?» opens on the speaker, and answers first."""
+
+    bare = part.strip("«»\"' ")
+    if not part.rstrip("»\" ").endswith("?"):
+        return False
+    if _ONLY_ASKS.match(bare):
+        return True
+    return bool(_ASKS_THEM.match(bare)) and not _CLAUSE_BREAK.search(bare)
+
+
 def question_handed_back(reply: str, ledger: dict | None) -> str | None:
     """The learner's question when the reply is nothing but questions of its own, or None.
 
-    It reads what a sentence opens with, not how it ends. «Moi, je suis de Lyon, et vous ?»
-    and «Parce qu'il m'a élevée, vous comprenez ?» end on a question and answer first."""
+    A sentence only asks when it opens on a question word or puts the question straight back
+    (:func:`_only_asks`). «Moi, je suis de Lyon, et vous ?» and «Parce qu'il m'a élevée, vous
+    comprenez ?» end on a question and answer first; «Tu veux la lire ?», after «c'est toi
+    qui as caché la carte ?», answers nothing (#1167)."""
 
     asked = (ledger or {}).get("learner_asked")
     parts = scene_ledger.sentences(reply)
     if not asked or not parts:
         return None
-    if all(part.rstrip("»\" ").endswith("?") and _ONLY_ASKS.match(part.strip("«»\"' ")) for part in parts):
+    if all(_only_asks(part) for part in parts):
         return str(asked)
     return None
 
@@ -1182,6 +1204,42 @@ def unsaid_quote(reply: str, said: list[str]) -> re.Match[str] | None:
         if not story_memory.verbatim(match.group(1), said):
             return match
     return None
+
+
+def misread_writing(reply: str, ledger: dict | None) -> tuple[dict, dict] | None:
+    """#1167: a reading in the reply that gives a thing of the scene other words than the
+    scene has shown on it, or None: ``(what the reply reads, what the scene holds)``.
+
+    The scene holds «La carte « Règle n°1 : rester » est sous le sucrier.», and Margaux read
+    «Je lis : « À Odile, avec amour. »». A reading that names its thing is held to that
+    thing's words; one that names none («Je lis : « … »») to any words the scene has shown.
+    A thing the scene never gave words to may be read as the reply likes."""
+
+    written = [row for row in (ledger or {}).get("written") or [] if isinstance(row, dict) and row.get("text_fr")]
+    if not written:
+        return None
+    for read in scene_ledger.writings(reply, reading=True):
+        held = [row for row in written if read["thing"] is None or row.get("thing") == read["thing"]]
+        if held and not any(scene_ledger.same_writing(read["text_fr"], row["text_fr"]) for row in held):
+            return read, held[0]
+    return None
+
+
+def check_writing(ending_texts: list[str], payload: dict | None) -> None:
+    """#1167: the ending, the recap and the day's record read the scene's things as the
+    scene wrote them, like its replies (:func:`misread_writing`)."""
+
+    ledger = (payload or {}).get("ledger")
+    for text in ending_texts:
+        if misread := misread_writing(str(text or ""), ledger):
+            read, held = misread
+            raise engine.StoryUnavailable(
+                "ending_misreads_writing",
+                hint=(
+                    f"The ending reads «{read['text_fr'][:120]}», but the scene's «{held['thing']}» reads "
+                    f"«{held['text_fr'][:120]}». Quote those words exactly, or do not quote it."
+                ),
+            )
 
 
 #: A character answering their own question in the learner's place: «Tu viens ? Oui, tu
@@ -1229,6 +1287,7 @@ SCENE_FINDING_CODES = frozenset(
         "reply_skips_learner_question",
         "reply_quotes_unsaid",
         "reply_answers_for_learner",
+        "reply_misreads_writing",
     }
 )
 
@@ -1280,6 +1339,15 @@ def scene_findings(reply: str, payload: dict | None) -> list[SceneFinding]:
                 "reply_answers_for_learner",
                 "The reply answers in the learner's place. Their answer is theirs: react to what they "
                 "wrote, and leave the next word to them.",
+            )
+        )
+    if misread := misread_writing(reply, ledger):
+        read, held = misread
+        findings.append(
+            SceneFinding(
+                "reply_misreads_writing",
+                f"The reply reads «{read['text_fr'][:120]}», but the scene's «{held['thing']}» reads "
+                f"«{held['text_fr'][:120]}». Read or quote those words exactly, or do not quote it.",
             )
         )
     return findings
