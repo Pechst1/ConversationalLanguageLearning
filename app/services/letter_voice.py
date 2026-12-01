@@ -57,10 +57,17 @@ _SUBJ_FORMS = (
     r"|puisse|puisses|puissent|puissiez|aille|ailles|aillent|sache|saches|sachent|sachiez"
     r"|veuille|veuilles|veuillent|vienne|viennes|prenne|prennes|parte|partes|doive|doives)"
 )
-#: «qu'il y ait eu», «que tu viennes», «il faut que», «bien que».
+#: #1168: what French puts between a subject and its verb, the negation and the object
+#: pronouns: «que tu ne veuilles», «qu'il ne l'ait», «que tu m'en veuilles». The detector
+#: read only the verb right after its subject, so Lila's «je comprends que tu ne veuilles
+#: pas en parler» reached an A1.1 learner as if it were the present.
+_CLITICS = (
+    r"(?:\s+(?:ne|me|te|se|le|la|les|lui|leur|nous|vous|y|en)\b|\s+[nmtsl]['’]|(?<=['’])(?:[nmtsl]['’]|y\b|en\b))*"
+)
+#: «qu'il y ait eu», «que tu viennes», «que tu ne veuilles», «il faut que», «bien que».
 _SUBJUNCTIVE = re.compile(
-    rf"\bqu['’]\s*(?:il|elle|on|ils|elles)\s+(?:y\s+)?{_SUBJ_FORMS}\b"
-    rf"|\bque\s+(?:je|j['’]|tu|nous|vous|il|elle|on|ils|elles)\s*(?:y\s+)?{_SUBJ_FORMS}\b"
+    rf"\bqu['’]\s*(?:il|elle|on|ils|elles)\b{_CLITICS}\s*(?<=[\s'’]){_SUBJ_FORMS}\b"
+    rf"|\bque\s+(?:(?:je|tu|nous|vous|il|elle|on|ils|elles)\b|j['’]){_CLITICS}\s*(?<=[\s'’]){_SUBJ_FORMS}\b"
     r"|\b(?:bien que|il faut que|pour que|avant que|à moins que|jusqu['’]à ce que)\b",
     re.IGNORECASE,
 )
@@ -296,6 +303,57 @@ def contradicted_things(line: str | None, note: str | None) -> list[str]:
 
     said = _places(line)
     return sorted(thing for thing, where in _places(note).items() if thing in said and not where & said[thing])
+
+
+# ---------------------------------------------------------------------------
+# #1168: a story-born letter is about one scene, and must say which. «Je pense encore à
+# notre dernière rencontre. Et toi, tu en penses quoi ?» names no meeting and nothing to
+# think about, so the learner had to invent a situation to answer. The letter is held to
+# the scene's own record (its headline and what happened): it must share at least one
+# word with it that is not a name, a greeting or the letter's stock phrasing.
+# ---------------------------------------------------------------------------
+
+#: Words that name no situation: function words, the stock phrasing of a letter about
+#: «the last time», and the verbs every such letter uses.
+_NOT_A_SITUATION = frozenset(
+    """
+    salut bonjour bonsoir coucou merci message lettre petit petite
+    pense penses pensez pensons pensé pensée repense repenses repensé repenser penser
+    encore dernière dernier dernières derniers rencontre rencontres fois quoi autre autres jour jours
+    passé passée passés chose choses moment moments scène scènes histoire tout toute tous toutes
+    comment maintenant toujours vraiment aussi alors bien donc quand hier demain aujourd depuis
+    après avant entre sans sous vers avec dans pour chez mais comme plus très cette votre notre
+    leur leurs vous nous elle elles avez avons était étais étaient être avoir fait faire dire
+    sais sait savoir veux voulez peux pouvez peut suis sommes êtes sont voilà ensemble
+    envie retiens retenez recul compter comptes comptez conversation impression arrête
+    """.split()
+)
+_SITUATION_WORD = re.compile(r"[a-zàâäçéèêëîïôöùûüœæ]{4,}")
+
+
+def _situation_words(text: str | None, *, ignore: frozenset[str] = frozenset()) -> set[str]:
+    words = _SITUATION_WORD.findall(str(text or "").lower().replace("’", "'"))
+    # A crude stem: «fête / fêtes», «bière / bières», «choisir / choisi» meet on five letters.
+    return {word[:5] for word in words if word not in _NOT_A_SITUATION and word not in ignore}
+
+
+def situation_problem(letter: str | None, *, about: list[str | None], writer: str | None = None) -> str:
+    """Why a story-born letter must be rewritten: it names nothing of the scene it is about.
+
+    ``about`` is the scene's record (headline, what happened); ``writer`` the name the
+    letter is signed with, which names nobody's situation. ``""`` when the letter names
+    the scene, or when nothing is known about it to hold the letter to.
+    """
+
+    names = frozenset(_SITUATION_WORD.findall(str(writer or "").lower()))
+    record = [str(item).strip() for item in about if item and str(item).strip()]
+    named = _situation_words(" ".join(record), ignore=names)
+    if not named or _situation_words(letter, ignore=names) & named:
+        return ""
+    return (
+        f"The letter never says what it is about: name the scene in plain words («{record[0]}»), "
+        "not only «notre dernière rencontre» or «la dernière fois»."
+    )
 
 
 def register_word(value: object) -> str | None:
