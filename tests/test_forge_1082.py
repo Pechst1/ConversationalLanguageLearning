@@ -35,7 +35,7 @@ def _erratum(learner: str, target: str, why: str) -> dict:
     return {"learner_text": learner, "corrected_target": target, "why_wrong": why, "task_error_type": "grammar"}
 
 
-def test_the_corrected_line_has_no_capital_mid_sentence() -> None:
+def test_no_capital_mid_line() -> None:
     learner = "Excusez-moi, quelle heure le café ouvre aujourd hui ?"
     refined = _refined(
         learner,
@@ -65,17 +65,17 @@ def test_the_corrected_line_has_no_capital_mid_sentence() -> None:
         ("bonjour je veux un cafe", "Bonjour\nJe veux un café."),
     ],
 )
-def test_a_capital_that_starts_a_sentence_or_a_name_stays(learner: str, corrected: str) -> None:
+def test_name_capital_stays(learner: str, corrected: str) -> None:
     assert _refined(learner, corrected)["corrected_answer"] == corrected
 
 
-def test_a_small_word_before_a_name_is_lowered_only_when_it_is_no_part_of_it() -> None:
+def test_a_before_name_lowered() -> None:
     # «À» before «Paris» is not the name's: it is written small mid-sentence.
     refined = _refined("Demain, je vais Paris.", "Demain, je vais À Paris.")
     assert refined["corrected_answer"] == "Demain, je vais à Paris.", refined
 
 
-def test_the_note_for_s_il_names_si_not_a_conjunction_s() -> None:
+def test_s_il_names_si() -> None:
     refined = _refined(
         "Je voudrais une banane, s il te plait.",
         "Je voudrais une banane, s'il te plait.",
@@ -87,7 +87,7 @@ def test_the_note_for_s_il_names_si_not_a_conjunction_s() -> None:
     assert any("« si »" in note for note in notes), notes
 
 
-def test_the_answer_shown_to_a_tu_speaker_says_tu() -> None:
+def test_tu_answer() -> None:
     from app.services.free_card_contract import model_answer
 
     item = {
@@ -120,7 +120,7 @@ def test_the_answer_shown_to_a_tu_speaker_says_tu() -> None:
     ],
 )
 @pytest.mark.parametrize("language", ["en", "de"])
-def test_a_real_form_is_never_called_not_a_form(learner: str, key: str, language: str) -> None:
+def test_real_form_kept(learner: str, key: str, language: str) -> None:
     """Review of #1159: the imperative, subjunctive, participle and passé simple are
     forms of the verb; a note that says otherwise teaches a falsehood."""
 
