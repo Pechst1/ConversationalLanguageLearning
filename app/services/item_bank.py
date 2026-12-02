@@ -51,6 +51,7 @@ from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.services import cast_registry
 from app.services import item_semantics as semantics
 from app.services.chrome_language import mother_tongue
 from app.services.item_bank_de import GermanFilters, RenderError, g_person, german_violations
@@ -454,9 +455,22 @@ class Lexicon:
         return self.pools[name]
 
 
+def _cast_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """A person of the bank as the frames bind them (#1180): the age is the canon's, read
+    from the cast registry by the entry's ``bible`` id, never a band the bank keeps of its
+    own; a person whose canon fixes no age is given none, so ``num:age@C`` skips them."""
+
+    person = {key: value for key, value in entry.items() if key != "age"}
+    person.update(p=2, n="s", kind="person", tags=list(entry.get("tags") or []) + ["cast"])
+    age = cast_registry.canon_age(entry.get("bible"))
+    if age:
+        person["age"] = list(age)
+    return person
+
+
 def _subject_entries(raw: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     pronouns = [dict(entry, kind="person", tags=list(entry.get("tags") or []) + ["pron"]) for entry in raw["pronouns"]]
-    cast = [dict(entry, p=2, n="s", kind="person", tags=list(entry.get("tags") or []) + ["cast"]) for entry in raw["cast"]]
+    cast = [_cast_entry(entry) for entry in raw["cast"]]
     pairs = [dict(entry, p=5, n="p", kind="person", tags=list(entry.get("tags") or []) + ["pair"]) for entry in raw["cast_pairs"]]
     return pronouns, cast, pairs
 
