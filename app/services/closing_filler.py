@@ -42,6 +42,34 @@ def is_stock_exit_reply(text: Any) -> bool:
     return bool(_EXIT_REPLY.search(str(text or "")))
 
 
+#: The character praising the learner's memory of a word, not telling what happened:
+#: «Tu l'as bien retenu.», «Tu t'en souviens.», «Bravo, vous l'avez retenu !».
+_WORD_PRAISE = re.compile(
+    r"^(?:(?:oh|ah|eh|bravo|tiens|oui|super|bon|bien|hé)\b[\s,!.]*)*"
+    r"(?:tu|vous)\s+"
+    r"(?:(?:l['’]\s*|t['’]en\s+|vous\s+en\s+)(?:as\s+|avez\s+)?|(?:as|avez)\s+)"
+    r"(?:(?:bien|déjà|encore|vraiment|tout\s+de\s+suite)\s+)*"
+    r"(?:retenue?s?|souviens|souvenez|rappelles|rappelez|apprise?s?)\b"
+    r"[^.!?…]{0,20}[.!?…]*$",
+    re.IGNORECASE,
+)
+
+
+def is_word_echo(text: Any) -> bool:
+    """Whether a sentence only praises the learner for a word they used (#1121), not
+    something that happened in the scene.
+
+    ROOT CAUSE, same as this module's: a turn's ``noticed_word`` reaction («Tiens,
+    « carte » ! Tu l'as bien retenu.») is written into the character's reply with nothing
+    marking it. Cut into sentences, its quoted half is no detail (a quoted word), and its
+    other half was what the Journal said the scene kept: «Il manque quelque chose : Tu
+    l'as bien retenu.». A reader that takes a reply's sentences as events reads them
+    through this."""
+
+    line = " ".join(str(text or "").split()).strip(" «»“”\"")
+    return bool(line) and bool(_WORD_PRAISE.match(line))
+
+
 def is_closing_filler(text: Any) -> bool:
     """Whether a recap line is a closing caption or an exit stub, not an event."""
     line = " ".join(str(text or "").split())
@@ -83,4 +111,4 @@ def what_happened(turn: Any, fallback: Any = "") -> str:
     return scene_fact(turn.callback_fr, turn.resolution_fr, fallback=fallback)
 
 
-__all__ = ["is_closing_filler", "is_stock_exit_reply", "scene_fact", "what_happened"]
+__all__ = ["is_closing_filler", "is_stock_exit_reply", "is_word_echo", "scene_fact", "what_happened"]

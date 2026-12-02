@@ -61,7 +61,12 @@ from app.services import correction_contract, scene_ledger, scene_record, verdic
 from app.services.atelier import AtelierCorrectionService
 from app.services.atelier_correction_cost import bound_learner_answer
 from app.services.chrome_language import user_mother_tongue
-from app.services.closing_filler import is_closing_filler, is_stock_exit_reply, scene_fact
+from app.services.closing_filler import (
+    is_closing_filler,
+    is_stock_exit_reply,
+    is_word_echo,
+    scene_fact,
+)
 from app.services.daily_journey import asked_line, local_date_for
 from app.services.error_memory import ErrorMemoryService
 from app.services.journey_contracts import Correction, JourneyStatus, StepKind
@@ -870,14 +875,18 @@ def reads_as_detail(text: Any) -> bool:
     held to both, and the pigeon and the name on the card counted for nothing. Read where
     the details are chosen (:func:`scene_facts_for`) and where a stored entry's details
     are scored (:func:`score_content_recall`), so an entry offered before this reads the
-    same."""
+    same.
+
+    2 Dec walk: the echo «Tiens, « carte » ! Tu l'as bien retenu.» is two sentences, and
+    its second half praises the learner's word without quoting it (:func:`is_word_echo`);
+    the card said «Il manque quelque chose : Tu l'as bien retenu.»."""
 
     line = str(text or "").strip().strip(_DETAIL_EDGE)
     if not line:
         return False
     if line[0].isalpha() and line[0].islower():
         return False
-    return not any(mark in line for mark in _QUOTE_MARKS)
+    return not any(mark in line for mark in _QUOTE_MARKS) and not is_word_echo(line)
 
 
 def recall_targets(

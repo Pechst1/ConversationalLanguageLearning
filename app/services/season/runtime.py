@@ -1151,7 +1151,7 @@ def evaluate_tentpole_turn(db, *, user, scenario, task, answer, turn_index: int,
     )
     # #145: what the scene has said so far, this turn included. The reader is told it, and
     # it decides below whether the turn's question has been answered.
-    ledger = _ledger_now(scenario, task, turns, history, answer.text) if scene_record.enabled() else None
+    ledger = _ledger_now(scenario, task, turns, history, answer.text, db=db) if scene_record.enabled() else None
     planned = int(getattr(task, "max_turns", 0) or len(turns))
     # A day planned with the extra exchange asks it; one already under way keeps its count.
     may_listen = not routed and asks_only_once(turns) and planned > 1
@@ -1367,13 +1367,40 @@ def _heard(choice: ReplyChoice | None, reply: dict[str, Any] | None) -> dict[str
 HEARD = "__heard__"
 
 
-def _ledger_now(scenario, task, turns: list[dict[str, Any]], history: list | None, learner_text: str) -> dict[str, Any]:
+def _ledger_now(
+    scenario, task, turns: list[dict[str, Any]], history: list | None, learner_text: str, *, db=None
+) -> dict[str, Any]:
     return scene_ledger.build(
         opening_line_fr=getattr(task, "opening_line_fr", None) or _opening_of(turns),
         history=history,
         learner_text=learner_text,
         in_the_room=scene_ledger.room_of((scenario.story_context or {}).get("draft")),
+        # #1167: what the page and its «Précédemment» box put in writing stays as they wrote
+        # it, read as the free scene reads it (``living_story._turn_payload``).
+        read_in=scene_ledger.page_texts((scenario.story_context or {}).get("draft"), _box_of(db, scenario)),
     )
+
+
+def _box_of(db, scenario) -> list[str]:
+    """The «Précédemment» box the learner read above this page (``script_payload``), or
+    nothing when the scene cannot be read (no session, a reprise with no scene row).
+
+    Review of #1174: a season day's ledger read only the page, so a card quoted only in the
+    box («La carte « Règle n°1 : rester » est sous le sucrier.») could be read in other words."""
+
+    scene_id = str((scenario.story_context or {}).get("scene_id") or "")
+    if db is None or not scene_id:
+        return []
+    try:
+        from uuid import UUID
+
+        from app.db.models.graphic_novel import GraphicNovelScene
+
+        scene = db.get(GraphicNovelScene, UUID(scene_id))
+    except (ValueError, TypeError):
+        return []
+    box = (scene.script_payload or {}).get("previously_fr") if scene is not None else None
+    return [str(line) for line in box if line] if isinstance(box, list) else []
 
 
 def _listening_route(history: list | None, index: int, turns: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -1423,7 +1450,7 @@ def _listening_answer(
     season_ctx = scenario.story_context.get(SEASON_CONTEXT_KEY) or {}
     turn = turns[-1]
     held = first.get("listens") or {}
-    ledger = _ledger_now(scenario, task, turns, history, answer.text)
+    ledger = _ledger_now(scenario, task, turns, history, answer.text, db=db)
     beats, reading = _closed(
         db, user, scenario, turn=turn, ledger=ledger, history=history, beats=[],
         band=str((season_ctx.get("page") or {}).get("band") or "") or None,

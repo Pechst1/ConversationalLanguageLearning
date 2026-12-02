@@ -34,7 +34,12 @@ CAMILLE_REFUSED = "Non, je ne suis pas daccord. Pourquoi le appartement paie gra
         ),  # 467
         ("Oui, je garde Napoléon. Il est dans le canapé. Marin, tu as faim?", "yes", "Marin, tu as faim?"),  # 467
         ("Non, on reste ici! Je fais des pâtes pour nous deux. Tu aimes les pâtes?", "no", "Tu aimes les pâtes?"),  # 467
-        ("Margaux, ça va ? Tu es triste parce que la fête est annulé ?", "question", "Margaux, ça va ?"),  # 518
+        # #1167: both questions are kept; the second was dropped.
+        (
+            "Margaux, ça va ? Tu es triste parce que la fête est annulé ?",
+            "question",
+            "Margaux, ça va ? Tu es triste parce que la fête est annulé ?",
+        ),  # 518
         ("Non, je ne vois pas la lettre. Je veux pas lire. Tu as faim ?", "no", "Tu as faim ?"),  # 518
         ("Mon voisin a un dinosaure dans le jardin. Il mange la lettre !", "other", None),  # 518
         ("Non, je ne partage pas la pizza… tu a menti à Margaux", "no", None),  # 620
@@ -163,7 +168,7 @@ def test_a_turn_that_only_asks_leaves_the_characters_question_open():
     ledger = scene_ledger.build(opening_line_fr="Tu as vu la lettre ?", history=[], learner_text=said)
     assert ledger["open_for_learner"] == "Tu as vu la lettre ?"
     assert ledger["asked"][0]["answered_at"] is None
-    assert ledger["learner_asked"] == "Margaux, ça va ?"
+    assert ledger["learner_asked"] == said, "#1167: the turn's two questions, both"
     refused = scene_ledger.build(opening_line_fr="Tu as vu la lettre ?", history=[], learner_text="Non. Pourquoi ?")
     assert refused["asked"][0]["answered_at"] == 0, "a no that also asks has answered"
 

@@ -122,16 +122,21 @@ def character_question(text: Any) -> str | None:
 
 
 def learner_question(text: Any) -> str | None:
-    """The question in the learner's turn, or ``None``: a sentence ending in «?»,
-    or one that opens like a French question."""
+    """The learner's questions in their turn, together, or ``None``: every sentence ending
+    in «?», or opening like a French question.
 
+    #1167: a turn may ask two things («Mais pourquoi la carte de Gus est sous le sucrier ?
+    Cest toi qui as cache la carte ?»). Keeping only the first told the voice lane to answer
+    that one, and the second was dropped; the record keeps every question the turn asks."""
+
+    asked: list[str] = []
     for part in sentences(text):
         bare = part.strip("«»\"' ")
         if _SOFT_YES_QUESTION.match(bare):
             continue
         if bare.endswith("?") or _INTERROGATIVE.match(bare):
-            return part[:QUESTION_CHARS]
-    return None
+            asked.append(part)
+    return " ".join(asked)[:QUESTION_CHARS] if asked else None
 
 
 def _yes_or_no(text: Any) -> str | None:
@@ -172,7 +177,9 @@ def for_writer(ledger: Any) -> dict[str, Any]:
     surfaces that close the scene."""
 
     ledger = ledger if isinstance(ledger, dict) else {}
-    return {key: ledger.get(key) for key in ("exchanges", "asked", "last_turn", "stands", "established")}
+    kept = {key: ledger.get(key) for key in ("exchanges", "asked", "last_turn", "stands", "established")}
+    # #1167: the words on the scene's things, when it has shown any, so a reading keeps them.
+    return {**kept, "written": ledger["written"]} if ledger.get("written") else kept
 
 
 def read_turn(text: Any, *, heard: Any = None) -> dict[str, Any]:
@@ -214,6 +221,181 @@ def room_of(scene: Any) -> list[str]:
             if isinstance(line, dict):
                 people.append(line.get("character_id"))
     return list(dict.fromkeys(str(person) for person in people if person))
+
+
+def page_texts(scene: Any, previously: Any = None) -> list[str]:
+    """#1167: what the learner read before answering: the «Précédemment» box, then the
+    scene's title, premise, opening line and panels. :func:`build` takes it as ``read_in``."""
+
+    texts = [str(line) for line in previously or [] if line] if isinstance(previously, list) else []
+    if isinstance(scene, dict):
+        texts.extend(str(scene.get(key) or "") for key in ("title_fr", "premise_fr", "opening_line_fr"))
+        for panel in scene.get("panels") or []:
+            if not isinstance(panel, dict):
+                continue
+            texts.append(str(panel.get("narration_fr") or ""))
+            texts.extend(
+                str(line.get("text_fr") or "") for line in panel.get("dialogue") or [] if isinstance(line, dict)
+            )
+    return [text for text in texts if text.strip()]
+
+
+#: What a text can be written on, folded (#1167): «la carte « Règle n°1 : rester »», «une
+#: fiche gravée « … »», «Sur la lettre, il y a : « … »». Not «mot» on its own: in a language
+#: app «le mot « pain »» is a word (review of #1174); «un petit mot» and «le mot de Gus» are
+#: notes (:func:`_thing_at`).
+_WRITTEN_ON = frozenset(
+    {
+        "carte", "fiche", "lettre", "billet", "note", "etiquette", "panneau", "affiche",
+        "enveloppe", "message", "inscription", "plaque", "carton", "papier", "dedicace", "texto",
+        "pancarte", "ardoise", "carnet", "cahier",
+    }
+)
+#: A quotation: «…» or “…”.
+_QUOTATION = re.compile(r"[«“]\s*([^«»“”]+?)\s*[»”]")
+#: How many words may stand between the thing and its words («la carte de ta grand-mère
+#: dit : « … »», folded: «de ta grand mere dit»).
+_WRITTEN_GAP_WORDS = 6
+#: A word that speaks («Gus montre la carte et dit : « … »»): the words are the speaker's,
+#: unless the speaker is the thing itself («La carte de Gus dit : « … »»). Folded words.
+_SPEAKS = re.compile(
+    r"^(?:dis|dit|disent|disons|dites|demand\w*|repond\w*|cri\w*|murmur\w*|ajout\w*|expliqu\w*|"
+    r"lanc\w*|soupir\w*|chuchot\w*)$"
+)
+#: What opens a complement of the thing: whose it is or where it is («de Gus», «d'Odile»,
+#: «sur la porte»). The complement tells two things of one kind apart (review of #1174).
+_COMPLEMENT = frozenset({"de", "d", "du", "des", "sur", "pour", "a", "au", "aux", "dans", "contre", "sous"})
+#: A determiner that brings in another thing of the kind («un autre message», «une nouvelle
+#: carte»): a reply's reading of it is not held to the ones the scene has shown.
+_ANOTHER = frozenset(
+    {"un", "une", "autre", "autres", "nouveau", "nouvel", "nouvelle", "deuxieme", "second", "seconde"}
+)
+#: A line that reads aloud without naming the thing, right before the quotation: «Je lis :
+#: « … »», «C'est écrit : « … »», «Il y a marqué « … »», «Gus a écrit : « … »» (folded text).
+_READS_ALOUD = re.compile(
+    r"(?:\b(?:lis|lit|lisons|lisez)|"
+    r"\b(?:c\s?est|il\s+est|il\s+y\s+a|y\s+a)\s+(?:\w+\s+)?(?:ecrit|ecrite|marque|marquee|grave|gravee|inscrit|inscrite)|"
+    r"\b(?:a|ont|avait|avaient)\s+(?:\w+\s+)?(?:ecrit|marque|grave|note|inscrit)|"
+    r"\bca\s+dit)(?:\s+\w+){0,2}$"
+)
+
+
+def _thing_at(words: list[str]) -> dict[str, Any] | None:
+    """The written thing whose words follow ``words`` (a sentence up to a quotation,
+    folded), or ``None``: ``{"thing", "of", "another"}``.
+
+    The thing is named at most :data:`_WRITTEN_GAP_WORDS` words back. Between it and the
+    quotation may stand its complement («de Gus», ``of``) and a word by which the thing
+    itself speaks («La carte de Gus dit»); a speech verb after anything else is a person
+    speaking («Gus montre la carte et dit»), and the words are theirs (review of #1174:
+    the card's own «dit» after «de Gus» was read as Gus speaking). ``another`` marks a
+    thing brought in as a new one («un autre message»)."""
+
+    for back in range(1, min(len(words), _WRITTEN_GAP_WORDS + 1) + 1):
+        at = len(words) - back
+        word = words[at]
+        noun = word[:-1] if word.endswith("s") and word[:-1] in _WRITTEN_ON else word
+        gap = words[at + 1 :]
+        if noun == "mot" and ((at and words[at - 1] == "petit") or (gap and gap[0] in {"de", "d"})):
+            noun = "note"
+        if noun not in _WRITTEN_ON:
+            continue
+        speaks = next((index for index, item in enumerate(gap) if _SPEAKS.match(item)), None)
+        lead = gap if speaks is None else gap[:speaks]
+        if lead and lead[0] not in _COMPLEMENT:
+            if speaks is not None:
+                return None
+            lead = []
+        return {
+            "thing": noun,
+            "of": " ".join(lead) or None,
+            "another": bool(set(words[max(0, at - 2) : at]) & _ANOTHER),
+            # Nothing after the thing but its complement: the words end on it.
+            "ends": lead == gap,
+        }
+    return None
+
+
+def _spoken_after(rest: str) -> bool:
+    """Whether the words after a quotation say who spoke it («« Je reste », dit-il.»)."""
+
+    words = _folded(rest).split()
+    return bool(words) and bool(_SPEAKS.match(words[0]))
+
+
+def writings(text: Any, *, reading: bool = False) -> list[dict[str, Any]]:
+    """#1167: the words a line gives a written thing, ``{"thing", "text_fr"}``, with ``of``,
+    the thing's complement, when it has one («la carte de Gus»).
+
+    «La carte « Règle n°1 : rester » est sous le sucrier.» gives the card those words. With
+    ``reading`` (a character's reply), a line also reads aloud without naming the thing
+    («Je lis : « … »», «Gus a écrit : « … »»: ``thing`` ``None``) or reads the thing it has
+    just shown («Voilà la carte. « … »»); and a thing brought in as another one («Un autre
+    message arrive : « … »») gives nothing, since nothing the scene showed holds it."""
+
+    found: list[dict[str, Any]] = []
+    shown: dict[str, Any] | None = None
+    for sentence in sentences(text):
+        for match in _QUOTATION.finditer(sentence):
+            words = match.group(1).strip()
+            if not _folded(words) or _spoken_after(sentence[match.end() :]):
+                continue
+            before = _folded(sentence[: match.start()]).split()
+            named = _thing_at(before)
+            if named is None and reading and not before and not words.rstrip(" .!").endswith("?"):
+                named = shown
+            if named is not None:
+                if reading and named["another"]:
+                    continue
+                row = {"thing": named["thing"], "text_fr": words}
+                found.append({**row, "of": named["of"]} if named["of"] else row)
+            elif reading and _READS_ALOUD.search(" ".join(before)):
+                found.append({"thing": None, "text_fr": words})
+        # A sentence that ends on a thing shows it to the next one («Voilà la carte.»).
+        folded = _folded(sentence).split()
+        last = None if _QUOTATION.search(sentence) or not folded else _thing_at(folded)
+        shown = last if last is not None and last["ends"] else None
+    return found
+
+
+def same_writing(said: Any, established: Any) -> bool:
+    """Whether a reading keeps the established words: the same words or a part of them
+    («Règle n°1» of «Règle n°1 : rester»), up to case, accents and punctuation."""
+
+    left, right = _folded(said), _folded(established)
+    return bool(left) and bool(right) and (left in right or right in left)
+
+
+def held_to(read: dict[str, Any], written: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The established writings a reading must keep (review of #1174), or none.
+
+    None when its words are any of them: a right reading is never vetoed. A reading that
+    names no thing («Je lis : « … »») is held to every row. One that names a thing is held to
+    that thing's rows, narrowed to the ones with its complement («la carte de Gus») when the
+    scene gave any; when every row of that thing has another complement, it is another
+    thing (the note «sur la vitrine» is not the one «sur la porte») and is held to none."""
+
+    if any(same_writing(read["text_fr"], row.get("text_fr")) for row in written):
+        return []
+    if read.get("thing") is None:
+        return list(written)
+    rows = [row for row in written if row.get("thing") == read["thing"]]
+    if not read.get("of"):
+        return rows
+    return [row for row in rows if row.get("of") == read["of"]] or [row for row in rows if not row.get("of")]
+
+
+def _written(texts: list[Any]) -> list[dict[str, Any]]:
+    """What the scene has shown written on things, in order, each once: every card of the
+    scene, not one per noun (review of #1174: «Ta carte dit : « Paris, novembre. »» came
+    first, and Gus's card was lost)."""
+
+    kept: list[dict[str, Any]] = []
+    for text in texts:
+        for row in writings(text):
+            if not any(row["thing"] == old["thing"] and same_writing(row["text_fr"], old["text_fr"]) for old in kept):
+                kept.append(row)
+    return kept
 
 
 def _established(exchanges: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -303,6 +485,7 @@ def build(
     history: list[Any] | None,
     learner_text: Any = None,
     in_the_room: list[Any] | None = None,
+    read_in: list[Any] | None = None,
 ) -> dict[str, Any]:
     """The ledger of a scene so far.
 
@@ -324,7 +507,12 @@ def build(
       ``refused``, ``agreed`` or ``None`` while unanswered or unclear;
     * ``established``: what the learner established (:func:`_established`);
     * ``still_open``: every question nobody has answered, and every refused proposal;
-    * ``in_the_room``: who may speak; empty when the caller does not know.
+    * ``in_the_room``: who may speak; empty when the caller does not know;
+    * ``written``, only when there is some: what the scene has shown written on things
+      (:func:`writings`), from
+      ``read_in`` (what the learner read before and around the scene: its page, the
+      «Précédemment» box), the opening line and the characters' lines so far. #1167: Gus's
+      card is «Règle n°1 : rester» in the box, and Margaux read it as «À Odile, avec amour.»
     """
 
     from app.services import scene_record
@@ -398,6 +586,12 @@ def build(
               for row in stands if row["stance"] == "refused"),
         ],
         "in_the_room": [str(person) for person in in_the_room or [] if person],
+        # Only when the scene has put words on a thing: a scene without any reads as before.
+        **(
+            {"written": written}
+            if (written := _written([*(read_in or []), opening_line_fr, *(row.get("character") for row in exchanges)]))
+            else {}
+        ),
         "addressed": addressed(learner_text if str(learner_text or "").strip() else (turns[-1][0] if turns else ""),
                                in_the_room),
     }
