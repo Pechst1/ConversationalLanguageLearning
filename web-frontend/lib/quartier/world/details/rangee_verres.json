@@ -1,0 +1,20 @@
+{
+  "id": "rangee_verres",
+  "version": 1,
+  "kind": "detail",
+  "in": "quai_de_valmy",
+  "title": { "fr": "La rangée de verres", "en": "The row of glasses", "de": "Die Reihe Gläser" },
+  "moment": "a page of the learner's own story left «la rangée de verres» at Le Mistral: a short row of unwrapped glasses set apart at the end of the shelf behind the zinc",
+  "mark": { "name_fr": "la rangée de verres", "location_id": "le_mistral" },
+  "things": [
+    { "kind": "glassrow", "at": [-37.44, 1.725, -17.06], "rot": 1.5708 }
+  ],
+  "provenance": {
+    "canon": "docs/story/season-1/10-lieux-et-images.md",
+    "scenes": [
+      "the story order «la rangée de verres» at le_mistral (1 life): «A short row of unwrapped glasses set apart at the end of the shelf behind the zinc.»",
+      "gap 6 (09-entre-les-episodes.md): with the plan `last_service`, Margaux starts giving her glasses away; day 47 «Les verres»: the café's glasses are on the shelf, then the café is being given away glass by glass, and the learner has Odile's",
+      "Le Mistral: two shelves of bottles on the long mirror behind the zinc (mistral.ts `SHELVES`); the bottles start half a metre in from the zinc's north end, by the till, so the lower shelf's end there is bare"
+    ]
+  }
+}

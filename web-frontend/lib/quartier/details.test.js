@@ -662,3 +662,28 @@ test("Gus's card «Règle n°1 : rester» lies under the sugar bowl at your end 
   assert.ok(Math.hypot(MARKS.zincTop.x - card.at[0], MARKS.zincTop.z - card.at[2]) > 0.5, "clear of the key's place");
   assert.ok(Math.abs(card.at[2] - TILL.z) > 1, 'far from the till');
 });
+
+test('the row of glasses stands apart at the bare end of the lower shelf behind the zinc', () => {
+  const spec = details.find(({ spec }) => spec.id === 'rangee_verres').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: 'la rangée de verres', location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'La rangée de verres', location_id: 'le_mistral' }]), ['rangee_verres']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'la rangée de verres', location_id: 'odile_flat' }]), []);
+  assert.equal(spec.things.length, 1);
+  const row = spec.things[0];
+  assert.equal(row.kind, 'glassrow');
+  // on the lower shelf's top, within its depth, facing the room
+  assert.ok(Math.abs(row.at[1] - (ROOM.floor + SHELVES.rows[0] + 0.015)) < 0.005, 'on the lower shelf');
+  assert.ok(Math.abs(row.at[0] - SHELVES.x) < SHELVES.depth / 2 - 0.035, 'within the shelf');
+  assert.ok(Math.abs(row.rot - Math.PI / 2) < 0.01, 'facing the room');
+  // the row runs along the shelf: a ballon reaching 0.1 m toward the bottles, a small glass
+  // 0.09 m toward the shelf's end. It stays on the shelf and apart from the first bottle.
+  const shelfEnd = ZINC.north + 0.25;
+  const firstBottle = ZINC.north + 0.5;
+  assert.ok(row.at[2] - 0.09 >= shelfEnd - 0.005, 'on the shelf, not past its end');
+  assert.ok(firstBottle - SHELVES.bottle - (row.at[2] + 0.1) > 0.02, 'set apart from the bottles');
+  // clear of Lila's painting on the same shelf
+  const sketch = details.find(({ spec: d }) => d.id === 'tableau_omelette').spec.things[0];
+  assert.ok(Math.abs(sketch.at[2] - row.at[2]) > 1, "clear of Lila's painting");
+});
