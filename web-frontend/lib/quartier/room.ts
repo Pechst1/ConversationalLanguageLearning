@@ -224,7 +224,8 @@ export type ThingKind =
   | 'opensuitcase'
   | 'glass'
   | 'indexcard'
-  | 'sucrier';
+  | 'sucrier'
+  | 'glassrow';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -2379,6 +2380,43 @@ function thing(B: Build, t: RoomThing, i: number) {
         D.box(0, 0.06, 0.035, 0.012, 0.006, 0.008, zoned(mix(INKS.card, INKS.ink, 0.35), z));
         D.bar(new Vector3(0, 0.045, 0.026), new Vector3(0.002, 0.082, 0.05), 0.0022, steel);
         D.ball(0.002, 0.083, 0.051, 0.005, 0.0025, 0.007, steel, 0);
+      });
+      return;
+    }
+    case 'glassrow': {
+      // a short row of the café's glasses stood apart on a shelf, upright, empty and bare, not
+      // yet wrapped: a wine ballon on its stem, a plain tumbler and a small pastis glass, a
+      // finger's width between them (`at` the shelf's top under the row's middle, the row
+      // running across (sin rot, cos rot), which faces the room)
+      const clear = { color: TONES.glass, id: 61 } as Paint;
+      const rim = zoned(mix(INKS.card, 0xffffff, 0.6), z, { wet: 1 });
+      const shine = zoned(0xffffff, z, { wet: 1 });
+      const thick = zoned(mix(mix(INKS.card, INKS.green, 0.15), INKS.cobalt, 0.08), z, { wet: 1 });
+      const glasses: Array<{ dx: number; r: number; h: number; body: Array<[number, number]>; foot?: number }> = [
+        // the ballon: a round foot, a stem, the bowl swelling then closing a little at the rim
+        { dx: -0.065, r: 0.03, h: 0.15, foot: 0.07, body: [[0.028, 0], [0.006, 0.004], [0.004, 0.065], [0.024, 0.08], [0.034, 0.11], [0.03, 0.15], [0, 0.15]] },
+        // the tumbler, straight and a little wider at the top
+        { dx: 0, r: 0.032, h: 0.095, body: [[0.027, 0], [0.028, 0.012], [0.032, 0.095], [0, 0.095]] },
+        // the pastis glass: small, thick-bottomed, flared
+        { dx: 0.062, r: 0.028, h: 0.08, body: [[0.02, 0], [0.021, 0.018], [0.028, 0.08], [0, 0.08]] },
+      ];
+      B.glass.at(x, y, zz, rot, () => {
+        for (const g of glasses) B.glass.lathe(g.dx, 0, 0, g.body, 14, clear, {}, 61);
+      });
+      D.at(x, y, zz, rot, () => {
+        for (const g of glasses) {
+          // the glass where it is thick, a little greener: the foot, or the heavy bottom
+          if (g.foot) D.lathe(g.dx, 0, 0, [[0.028, 0], [0.026, 0.004], [0, 0.005]], 14, thick, { flat: true });
+          else D.lathe(g.dx, 0, 0, [[g.body[0][0], 0], [g.body[1][0], g.body[1][1]], [0, g.body[1][1] + 0.001]], 14, thick, { flat: true });
+          if (g.foot) D.bar(new Vector3(g.dx, 0.004, 0), new Vector3(g.dx, g.foot, 0), 0.0035, thick);
+          // the rim, a thin bright band, and a stroke of light down the side toward the room
+          D.lathe(g.dx, g.h - 0.0035, 0, [[g.r + 0.0008, 0], [g.r + 0.0008, 0.0035]], 18, rim);
+          const top = g.foot ? 0.11 : g.h - 0.012;
+          const bot = g.foot ? 0.082 : 0.02;
+          const rt = g.foot ? 0.034 : g.r;
+          const rb = g.foot ? 0.026 : g.body[1][0];
+          D.bar(new Vector3(g.dx - rb * 0.45, bot, rb * 0.9), new Vector3(g.dx - rt * 0.45, top, rt * 0.9), 0.0016, shine);
+        }
       });
       return;
     }
