@@ -92,13 +92,63 @@ def _ending(learner: str, target: str) -> tuple[str, str] | None:
     return None
 
 
+def _spelling(learner: str, target: str) -> dict[str, str] | None:
+    """The right form misspelt — one slip of the finger — or ``None`` when it is not.
+
+    #1179: «somes» for «sommes» shares «som» with its key, and ``_ending`` read the
+    shared prefix as «same stem, other ending», though both words end in -es and the
+    stem lost an m. The diff had its own reading of a word pair while the acceptance
+    contract already tells a slip of the finger from another form
+    (:func:`answer_acceptance.is_typo_of`: one letter added, dropped, changed or two
+    swapped, never another ending, never a word of its own); the diff asks it first.
+
+    With a doubled letter made single (or a single one doubled), ``letter`` and
+    ``count`` (``2`` or ``1``: how often the key writes it) say which, so the note
+    names the letter («sommes» is written with two m)."""
+
+    from app.services.answer_acceptance import is_typo_of
+
+    if not is_typo_of(learner, target):
+        return None
+    a, b = strip_accents(learner).casefold(), strip_accents(target).casefold()
+    if abs(len(a) - len(b)) != 1:
+        return {}
+    longer, shorter = (a, b) if len(a) > len(b) else (b, a)
+    at = 0
+    while at < len(shorter) and longer[at] == shorter[at]:
+        at += 1
+    letter = longer[at]
+    if not letter.isalpha() or letter not in (longer[at - 1:at] + longer[at + 1:at + 2]):
+        return {}
+    # How often the key writes the letter there: «sommes» two m, «aller» (for «alller») two l.
+    start = at
+    while start > 0 and b[start - 1] == letter:
+        start -= 1
+    end = start
+    while end < len(b) and b[end] == letter:
+        end += 1
+    count = end - start
+    return {"letter": letter, "count": str(count)} if count in {1, 2} else {}
+
+
+def _word_kind(learner: str, target: str) -> tuple[str, dict[str, str]]:
+    """One word for another: ``spelling``, ``ending`` or ``word``, and what the kind names."""
+
+    spelling = _spelling(learner, target)
+    if spelling is not None:
+        return "spelling", spelling
+    return ("ending" if _ending(learner, target) else "word"), {}
+
+
 def token_diff(learner: Any, target: Any, *, positions: bool = False) -> list[dict[str, Any]]:
     """What separates the learner's line from the key, one operation per difference.
 
-    Kinds: ``ending`` (same stem), ``accent``, ``word`` (a different word),
-    ``missing``, ``extra`` and ``order`` (same words, other order — reported alone).
-    With ``positions``, a ``word`` or ``ending`` op also carries ``at``: the index of
-    its target word in the key, so its neighbours are read at that place (#596).
+    Kinds: ``spelling`` (the right form misspelt inside the word, #1179: with
+    ``letter`` and ``count`` when a doubled letter is the slip), ``ending`` (same
+    stem), ``accent``, ``word`` (a different word), ``missing``, ``extra`` and
+    ``order`` (same words, other order — reported alone).
+    With ``positions``, a ``word``, ``spelling`` or ``ending`` op also carries ``at``:
+    the index of its target word in the key, so its neighbours are read at that place (#596).
     """
 
     from app.services.answer_acceptance import in_key_spelling
@@ -129,8 +179,8 @@ def token_diff(learner: Any, target: Any, *, positions: bool = False) -> list[di
         # replace: pair the words up in order; any surplus is missing / extra.
         pairs = list(zip(left[i1:i2], right[j1:j2], strict=False))
         for offset, (learner_word, target_word) in enumerate(pairs):
-            kind = "ending" if _ending(learner_word, target_word) else "word"
-            op: dict[str, Any] = {"kind": kind, "learner": learner_word, "target": target_word}
+            kind, named = _word_kind(learner_word, target_word)
+            op: dict[str, Any] = {"kind": kind, "learner": learner_word, "target": target_word, **named}
             if positions:
                 op["at"] = j1 + offset
             ops.append(op)
@@ -164,8 +214,15 @@ def describe_diff(ops: list[dict[str, str]], language: Any) -> str:
             continue
         if kind == "order":
             sentences.append(_copy("forge.diff.order", language))
-        elif kind in {"ending", "word"} and op.get("given"):
+        elif kind in {"ending", "word", "spelling"} and op.get("given"):
             sentences.append(_copy("forge.diff.left", language, learner=op["learner"], target=op["target"]))
+        elif kind == "spelling":
+            # #1179: the form is right, its spelling is not. The first clause says so
+            # without the answer, so it is what stays while the solution waits.
+            key = f"forge.diff.spelling.{'double' if op.get('count') == '2' else 'single'}" if op.get("letter") else "forge.diff.spelling"
+            sentences.append(
+                _copy(key, language, learner=op["learner"], target=op["target"], letter=op.get("letter") or "")
+            )
         elif kind == "ending":
             sentences.append(_copy("forge.diff.ending", language, learner=op["learner"], target=op["target"]))
         elif kind == "word":

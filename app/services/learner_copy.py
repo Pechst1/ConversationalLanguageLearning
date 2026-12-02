@@ -644,6 +644,24 @@ LEARNER_COPY: dict[str, dict[str, str]] = {
         "de": "Die Endung stimmt nicht: Du hast «{learner}» geschrieben, hier steht «{target}».",
         "fr": "La terminaison ne va pas : tu as écrit « {learner} », la forme attendue est « {target} ».",
     },
+    # #1179: the right form misspelt inside the word («somes» for «sommes») is no
+    # ending slip. The clause before the colon names no French word: it is what the
+    # card keeps while the solution waits (``solution_gate.scrub_hint``).
+    "forge.diff.spelling": {
+        "en": "The form is right, check the spelling: you wrote «{learner}», it is spelt «{target}».",
+        "de": "Die Form stimmt, prüf die Schreibweise: Du hast «{learner}» geschrieben, richtig ist «{target}».",
+        "fr": "La forme est juste, vérifie l’orthographe : tu as écrit « {learner} », ça s’écrit « {target} ».",
+    },
+    "forge.diff.spelling.double": {
+        "en": "The form is right, check the spelling: «{target}» is spelt with a double {letter}.",
+        "de": "Die Form stimmt, prüf die Schreibweise: «{target}» schreibt sich mit zwei {letter}.",
+        "fr": "La forme est juste, vérifie l’orthographe : « {target} » s’écrit avec deux {letter}.",
+    },
+    "forge.diff.spelling.single": {
+        "en": "The form is right, check the spelling: «{target}» is spelt with a single {letter}.",
+        "de": "Die Form stimmt, prüf die Schreibweise: «{target}» schreibt sich mit einem {letter}.",
+        "fr": "La forme est juste, vérifie l’orthographe : « {target} » s’écrit avec un seul {letter}.",
+    },
     "forge.diff.word": {
         "en": "You wrote «{learner}»; here it is «{target}».",
         "de": "Du hast «{learner}» geschrieben; hier steht «{target}».",
