@@ -38,7 +38,7 @@ def _canon_ages() -> dict[str, tuple[int, int] | None]:
     return ages
 
 
-def test_the_canon_states_the_ages_its_prose_gives():
+def test_canon_states_prose_ages():
     """Margaux «in her late fifties», M. Marchand «74», Camille «about thirty»."""
 
     ages = _canon_ages()
@@ -51,7 +51,7 @@ def test_the_canon_states_the_ages_its_prose_gives():
     assert camille is not None and camille[0] <= 30 <= camille[1] and camille[1] - camille[0] <= 4, camille
 
 
-def test_every_age_lexicon_json_gives_the_cast_lies_in_the_canon():
+def test_lexicon_ages_in_canon():
     """The guard: a cast entry of the drill bank with an ``age`` may not leave the canon's band."""
 
     ages = _canon_ages()
@@ -67,7 +67,7 @@ def test_every_age_lexicon_json_gives_the_cast_lies_in_the_canon():
     assert drifted == [], f"the drill bank keeps cast ages the canon does not state: {drifted}"
 
 
-def test_the_bank_cast_takes_its_ages_from_the_canon():
+def test_bank_ages_are_canon():
     """Every person the age frames can bind carries the canon's band, or none at all."""
 
     ages = _canon_ages()
@@ -80,7 +80,7 @@ def test_the_bank_cast_takes_its_ages_from_the_canon():
     assert wrong == [], f"the bank's cast ages are not the canon's: {wrong}"
 
 
-def test_a_cast_member_without_a_canon_age_is_given_none():
+def test_ageless_cast_no_age():
     """``num:age@C`` never invents an age for a person whose canon fixes none."""
 
     margaux = next(entry for entry in ib.lexicon().pool("cast") if entry["id"] == "margaux")
@@ -92,7 +92,7 @@ def test_a_cast_member_without_a_canon_age_is_given_none():
     assert semantics.link_clash(noun, forty) is None
 
 
-def test_sampled_age_items_never_make_margaux_younger_than_her_canon():
+def test_margaux_never_under_55():
     """The walk's séance, over seeds: no «Elle a quarante-sept ans» about Margaux."""
 
     bank = ib.default_bank()
