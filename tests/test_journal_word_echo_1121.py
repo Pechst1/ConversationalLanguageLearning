@@ -94,14 +94,14 @@ def _verres(*, praise: str = "Tu l'as bien retenu.", marked: bool = True):
     )
 
 
-def test_the_praise_half_of_the_reaction_is_not_what_the_scene_kept():
+def test_praise_half_not_kept():
     """The 2 Dec walk: the retell was held to «Tu l'as bien retenu.»."""
     held = _held(_verres())
     assert "Tu l'as bien retenu." not in held, f"the retell is held to Margaux's praise of the learner's word: {held}"
     assert "Je garde les verres d'Odile ici, au Mistral." in held, held
 
 
-def test_a_marked_reaction_is_dropped_whatever_words_it_praises_with():
+def test_marked_reaction_dropped():
     """The mark, not a phrase list: praise in words no rule knows is still the reaction."""
     held = _held(_verres(praise="Ça, c'est quelqu'un qui écoute."))
     assert "Ça, c'est quelqu'un qui écoute." not in held, (
@@ -167,7 +167,7 @@ def test_a_line_that_says_something_happened_stays_a_detail(event):
     assert reads_as_detail(event), f"«{event}» tells something that happened and was dropped as praise"
 
 
-def test_an_entry_stored_with_the_praise_never_prints_it():
+def test_stored_praise_dropped():
     """An entry offered before the fix keeps its stored targets; they are read again."""
     stored = [
         {"key": "scene:1:1:0", "kind": "scene", "text_fr": "Tu l'as bien retenu.", "cues": ["retenu"], "speaker_name": "Margaux"},
@@ -185,7 +185,7 @@ def test_an_entry_stored_with_the_praise_never_prints_it():
 WEEK_LATER_1_DEC = "Margaux a gardé les verres d'Odile au Mistral."
 
 
-def test_the_week_later_answer_is_credited_with_what_the_scene_established():
+def test_week_later_credited():
     journey = _verres()
     facts = [fact.as_dict() for fact in scene_facts_for(journey, story_context={})]
     recall = score_content_recall(WEEK_LATER_1_DEC, facts, scene=scene_lines(journey), given=_given(journey))
@@ -207,7 +207,7 @@ def _missed(text: str, *, kind: str = "scene", speaker: str | None = None) -> di
     return {"status": "scored", "matched": [], "missed": [item]}
 
 
-def test_the_3_dec_stitched_line_is_never_printed():
+def test_3_dec_not_stitched():
     recall = _missed("Je crois que Lila veut que tu restes avec nous.", speaker="Marin Lévêque")
     line = character_reaction(character_name="Marin Lévêque", recall=recall) or ""
     assert line != STITCHED_3_DEC, f"the card pasted the scene's line into Marin's sentence: {line}"
@@ -215,13 +215,13 @@ def test_the_3_dec_stitched_line_is_never_printed():
     assert "Je t’ai dit" in line, line
 
 
-def test_another_persons_line_is_quoted_as_theirs():
+def test_other_line_quoted():
     recall = _missed("Je crois que Marin a peur.", speaker="Lila Bonnet")
     line = character_reaction(character_name="Marin Lévêque", recall=recall) or ""
     assert "Lila Bonnet a dit : “Je crois que Marin a peur.”" in line, line
 
 
-def test_the_learners_own_sentence_is_quoted_as_theirs():
+def test_learner_line_quoted():
     """A checked reply of the learner («said») is theirs: «Je veux garder le cahier» is not
     Marchand's sentence."""
     recall = _missed("Je veux garder le cahier.", kind="said")
