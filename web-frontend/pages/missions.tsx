@@ -7,7 +7,7 @@ import { useRouter } from 'next/router';
 import { atelierChrome } from '@/lib/atelier-v2-copy';
 import { useChromeLanguage } from '@/lib/learner-language';
 import { errorToastText, errorToState, isRecheckLimit } from '@/lib/app-errors';
-import { checkState, checkedSince, isUnread, oneNotePerSlip, type CheckLike, type FixLine } from '@/lib/verdict';
+import { checkState, checkedSince, isUnread, type CheckLike, type FixLine } from '@/lib/verdict';
 import { pickByLanguage } from '@/lib/language-rule';
 import { castIdFor } from '@/lib/cast-faces';
 import { messageClock } from '@/lib/clock-time';
@@ -267,7 +267,7 @@ function missionCadenceLabel(mission: RealWorldMission | null, t: CourrierCopy):
 // notes and vocabulary nudges; keep corrections that carry a fix or a reason.
 function repairLines(correction: Record<string, any> | undefined): FixLine[] {
   if (!correction) return [];
-  const errata = oneNotePerSlip(Array.isArray(correction.errata) ? correction.errata : []).filter((item: any) => {
+  const errata = (Array.isArray(correction.errata) ? correction.errata : []).filter((item: any) => {
     const kind = String(item?.task_error_type || '');
     if (kind === 'task_compliance' || kind.startsWith('vocabulary')) return false;
     return Boolean(item?.corrected_target || item?.why_wrong);
@@ -277,6 +277,8 @@ function repairLines(correction: Record<string, any> | undefined): FixLine[] {
     wrong: item.learner_text ? String(item.learner_text) : undefined,
     fixed: item.corrected_target ? String(item.corrected_target) : undefined,
     why: item.why_wrong ? String(item.why_wrong) : undefined,
+    // #1169: the server marks a fix that repeats an earlier slip («Jai … je ai»: one «J'ai»).
+    repeat: Boolean(item.repeat_of),
   }));
 }
 

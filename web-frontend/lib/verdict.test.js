@@ -123,16 +123,18 @@ test('#133 · two or more mechanical fixes share one line, where the first of th
   ]);
 });
 
-test('#1169 · a fix the server marks as a repeat of an earlier slip prints no note of its own', () => {
-  const { oneNotePerSlip } = require('./verdict.ts');
-  const errata = [
-    { learner_text: 'Jai', corrected_target: "J'ai", why_wrong: 'apostrophe' },
-    { learner_text: 'je ai', corrected_target: "j'ai", why_wrong: 'elision', repeat_of: 'Jai' },
-    { learner_text: 'tres', corrected_target: 'très', why_wrong: 'accent' },
-  ];
-  assert.deepEqual(oneNotePerSlip(errata).map((item) => item.learner_text), ['Jai', 'tres']);
+test('#1169 · «Jai … je ai bu» is one note: a fix that repeats an earlier slip prints nothing of its own', () => {
+  const rows = fixRows([
+    { wrong: 'Jai', fixed: "J'ai", why: 'The passé composé auxiliary needs an apostrophe.' },
+    { wrong: 'je ai', fixed: "j'ai", why: "Before a vowel, je contracts to j'.", repeat: true },
+    { wrong: 'tres', fixed: 'très', why: 'accent' },
+  ]);
+  assert.deepEqual(rows, [
+    { kind: 'one', fixed: "J'ai", why: 'The passé composé auxiliary needs an apostrophe.' },
+    { kind: 'one', fixed: 'très', why: 'accent' },
+  ]);
   const page = read('pages', 'missions.tsx');
-  assert.match(page, /oneNotePerSlip\(Array\.isArray\(correction\.errata\)/, 'the Courrier card counts one note per slip');
+  assert.match(page, /repeat: Boolean\(item\.repeat_of\)/, 'the Courrier reads the server\'s repeat mark');
 });
 
 test('#133 · one mechanical fix keeps its own reason, and a real fix never joins a group', () => {

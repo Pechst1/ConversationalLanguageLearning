@@ -88,7 +88,8 @@ export const CHECK_COPY = {
 } as const;
 
 /** One line of the fixes list: a fix with its reason, or several mechanical fixes of one kind. */
-export type FixLine = { wrong?: string; fixed?: string; why?: string };
+/** `repeat`: the fix repeats an earlier slip (#1169, the server's `repeat_of`); it is in the line, not a note. */
+export type FixLine = { wrong?: string; fixed?: string; why?: string; repeat?: boolean };
 export type FixRow =
   | { kind: 'one'; fixed?: string; why?: string }
   | { kind: 'apostrophes' | 'accents'; fixes: string[] };
@@ -110,9 +111,11 @@ function mechanicalKind(line: FixLine): 'apostrophes' | 'accents' | null {
 
 /**
  * The fixes as the card lists them (#133): every fix once, with two or more of one mechanical
- * kind on one line («3 apostrophes»), where the first of them stood.
+ * kind on one line («3 apostrophes»), where the first of them stood, and a repeated slip once.
  */
-export function fixRows(lines: FixLine[]): FixRow[] {
+export function fixRows(all: FixLine[]): FixRow[] {
+  // #1169: one slip, one note: «Jai … je ai bu» prints one «J'ai».
+  const lines = all.filter((line) => !line.repeat);
   const groups: Record<'apostrophes' | 'accents', FixLine[]> = {
     apostrophes: lines.filter((line) => mechanicalKind(line) === 'apostrophes'),
     accents: lines.filter((line) => mechanicalKind(line) === 'accents'),
@@ -129,14 +132,6 @@ export function fixRows(lines: FixLine[]): FixRow[] {
     }
   }
   return rows;
-}
-
-/**
- * #1169: the fixes a card prints a note for. The server lists every fix (the line is built from
- * them) and marks one that repeats an earlier slip with `repeat_of` («Jai … je ai bu»: one «J'ai»).
- */
-export function oneNotePerSlip<T extends { repeat_of?: unknown }>(errata: T[]): T[] {
-  return errata.filter((item) => !item?.repeat_of);
 }
 
 /** How many rows the card opens with; «N more» opens the rest. */
