@@ -831,6 +831,8 @@ def _with_basic_check(kept: list[TutorCorrection], text: str, *, language: str |
             break
         if any(edit.start < end and start < edit.end for start, end in taken):
             continue
+        if any(correction_contract.same_slip(c.span_fr, c.corrected_fr, edit.span, edit.replacement) for c in out):
+            continue  # #1169: «Jai … je ai» is one «J'ai», one card
         taken.append((edit.start, edit.end))
         out.append(TutorCorrection(span_fr=edit.span, corrected_fr=edit.replacement, note_native=edit.note_for(language)))
     return out
@@ -838,7 +840,8 @@ def _with_basic_check(kept: list[TutorCorrection], text: str, *, language: str |
 
 def _apart(corrections: list[TutorCorrection], text: str) -> list[TutorCorrection]:
     """P3: one correction per stretch of the learner's words. A later correction that
-    repeats an earlier one, or touches its words, collapses into it."""
+    repeats an earlier one, or the same slip elsewhere (#1169), or touches its words,
+    collapses into it."""
 
     taken: list[tuple[int, int]] = []
     out: list[TutorCorrection] = []
@@ -849,6 +852,7 @@ def _apart(corrections: list[TutorCorrection], text: str) -> list[TutorCorrectio
         if any(
             (item.span_fr.casefold(), item.corrected_fr.casefold())
             == (other.span_fr.casefold(), other.corrected_fr.casefold())
+            or correction_contract.same_slip(other.span_fr, other.corrected_fr, item.span_fr, item.corrected_fr)
             for other in out
         ):
             continue

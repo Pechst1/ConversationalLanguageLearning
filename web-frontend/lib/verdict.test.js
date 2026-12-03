@@ -123,6 +123,18 @@ test('#133 · two or more mechanical fixes share one line, where the first of th
   ]);
 });
 
+test('#1169 · a fix the server marks as a repeat of an earlier slip prints no note of its own', () => {
+  const { oneNotePerSlip } = require('./verdict.ts');
+  const errata = [
+    { learner_text: 'Jai', corrected_target: "J'ai", why_wrong: 'apostrophe' },
+    { learner_text: 'je ai', corrected_target: "j'ai", why_wrong: 'elision', repeat_of: 'Jai' },
+    { learner_text: 'tres', corrected_target: 'très', why_wrong: 'accent' },
+  ];
+  assert.deepEqual(oneNotePerSlip(errata).map((item) => item.learner_text), ['Jai', 'tres']);
+  const page = read('pages', 'missions.tsx');
+  assert.match(page, /oneNotePerSlip\(Array\.isArray\(correction\.errata\)/, 'the Courrier card counts one note per slip');
+});
+
 test('#133 · one mechanical fix keeps its own reason, and a real fix never joins a group', () => {
   assert.deepEqual(fixRows([{ wrong: 'tres', fixed: 'très', why: 'accent' }]), [
     { kind: 'one', fixed: 'très', why: 'accent' },

@@ -1972,6 +1972,38 @@ def _state_after_etre(source: str, tokens: list[Tok], index: int) -> str | None:
     return right
 
 
+#: #1169: the present endings of an «-er» verb after each plain subject.
+_PRESENT_ENDING_AFTER = {"je": "e", "tu": "es", "il": "e", "elle": "e", "on": "e"}
+
+
+def _present_after_subject(source: str, tokens: list[Tok], index: int) -> str | None:
+    """«écoute» for «ecoute» in «Je ecoute», or ``None`` (#1169).
+
+    :func:`_accent_folds` leaves «ecoute» alone: alone it is «écoute» or «écouté». Right after
+    a plain subject in its clause it can only be the present. The word is written in lower
+    case, is no lexicon word or form and reads as no verb as written, and its «-er» verb, with
+    the accent, is the one the lexicon holds. The elision in front («Je écoute» -> «J'écoute»)
+    follows when the line is read again."""
+
+    if index < 1:
+        return None
+    word, subject = tokens[index], tokens[index - 1]
+    ending = _PRESENT_ENDING_AFTER.get(subject.low)
+    written = source[word.start : word.end]
+    if ending is None or written != word.low or not word.low.endswith(ending) or len(word.low) < 4:
+        return None
+    if not (_joined(source, subject, word) and _same_clause(source, subject, word)):
+        return None
+    if _lemma(word.low) is not None or word.low in _forms() or _could_be_verb(word.low):
+        return None
+    stem = word.low[: -len(ending)]
+    infinitive = _er_verbs_by_fold().get(stem + "er")
+    if infinitive is None or infinitive == stem + "er":
+        return None
+    right = infinitive[:-2] + ending
+    return right if _strip_marks(right) == word.low else None
+
+
 def _accent_fold(word: str) -> str | None:
     """The accented word ``word`` must be, its plural too («cles» -> «clés»), or ``None``."""
 
@@ -3565,6 +3597,11 @@ def _raw_edits(source: str, cast: Mapping[str, str]) -> list[Edit]:
         if right is not None and not acronym and written.islower() and not _in_another_language(source, tokens, i):
             add(_edit("FR_ACCENT", source, tok.start, tok.end, right, right=right))
             continue
+        # «Je ecoute» -> «J'écoute» (#1169): after a plain subject the word is the present
+        right = _present_after_subject(source, tokens, i)
+        if right is not None and not _in_another_language(source, tokens, i):
+            add(_edit("FR_ACCENT", source, tok.start, tok.end, right, right=right))
+            continue
 
     _phrase_edits(source, tokens, add)
     _tense_edits(source, tokens, cast, add)
@@ -3688,25 +3725,52 @@ def _er_verbs_by_fold() -> Mapping[str, str]:  # pragma: no cover - thin cache
     return {bare: next(iter(words)) for bare, words in found.items() if len(words) == 1}
 
 
+@lru_cache(maxsize=1)
+def _participles_by_fold() -> Mapping[str, str]:  # pragma: no cover - thin cache
+    """#1169: an irregular participle written without its mark -> the participle («ecrit» ->
+    «écrit», «recu» -> «reçu»), from the closed list the passé composé rules already vouch
+    for, with its agreements. A spelling that is a word itself is no slip."""
+
+    found: dict[str, str] = {}
+    for participle in _PC_PARTICIPLES:
+        for ending in ("",) if participle.endswith("é") else ("", "e", "s", "es"):
+            form = participle + ending
+            bare = _strip_marks(form)
+            if bare != form and _lemma(bare) is None and bare not in _forms():
+                found[bare] = form
+    return found
+
+
+def _avoir_participle(low: str) -> str | None:
+    """The participle ``low`` is with its accent missing, read after avoir, or ``None``."""
+
+    if len(low) >= 4 and low.endswith("e") and low[-2] not in "éèêe":
+        if low in _AVOIR_BARE_WORDS or _pos(low) in {"function", "adverb", "number"}:
+            return None
+        infinitive = _er_verbs_by_fold().get(_strip_marks(low[:-1] + "er"))
+        return None if infinitive is None else infinitive[:-2] + "é"
+    return _participles_by_fold().get(low)
+
+
 def _avoir_participle_edits(source: str, tokens: list[Tok], add) -> None:
     """«Nous avons visite la gérance» -> «visité» (#1062): after avoir, an «-er» verb
-    written like its present is its participle with the accent missing.
+    written like its present is its participle with the accent missing. #1169: so is an
+    irregular participle written without its mark («Odile a ecrit» -> «écrit»).
 
     Closed on every side: the word follows a form of avoir in its clause (only a negation
     or an adverb between), it is written in lower case, it is no function word and no noun
-    avoir takes bare («j'ai envie», «il a hâte»), and its «-er» verb is in the lexicon. A
-    bare «a» counts only after a subject («il a», «Marchand a»): «c'est a cause» is «à».
+    avoir takes bare («j'ai envie», «il a hâte»), and its «-er» verb is in the lexicon (or it
+    is one of the closed irregular participles). A bare «a» counts only after a subject
+    («il a», «Marchand a»): «c'est a cause» is «à».
     «il y a classe» and «l'as» are left as written."""
 
     for i, tok in enumerate(tokens):
         written = source[tok.start : tok.end]
         low = tok.low
-        if written != low or len(low) < 4 or not low.endswith("e") or low[-2] in "éèêe":
+        if written != low:
             continue
-        if low in _AVOIR_BARE_WORDS or _pos(low) in {"function", "adverb", "number"}:
-            continue
-        infinitive = _er_verbs_by_fold().get(_strip_marks(low[:-1] + "er"))
-        if infinitive is None:
+        right = _avoir_participle(low)
+        if right is None:
             continue
         j = i - 1
         while j >= 0 and i - j <= 3 and tokens[j].low in _BEFORE_PARTICIPLE:
@@ -3729,7 +3793,6 @@ def _avoir_participle_edits(source: str, tokens: list[Tok], add) -> None:
             }
             if subject.low not in _A_SUBJECTS and not named:
                 continue
-        right = infinitive[:-2] + "é"
         add(_edit("FR_ACCENT", source, tok.start, tok.end, right, right=right))
 
 
@@ -4629,6 +4692,76 @@ def apply_gaps(line: str, gaps: Iterable[SentenceGap]) -> str:
     return out
 
 
+def _changed_words(span: object, fix: object) -> tuple[str, str]:
+    """``(wrong, right)``: ``span`` and ``fix`` cut to the words that differ, casefolded.
+    «je ai bu» -> «j'ai bu» is «je ai» -> «j'ai»; «Jai» -> «J'ai» is «jai» -> «j'ai»."""
+
+    wrong, right = _norm(span).casefold().split(), _norm(fix).casefold().split()
+    while wrong and right and wrong[0] == right[0]:
+        wrong, right = wrong[1:], right[1:]
+    while wrong and right and wrong[-1] == right[-1]:
+        wrong, right = wrong[:-1], right[:-1]
+    return " ".join(wrong), " ".join(right)
+
+
+def _letters(value: str) -> str:
+    return "".join(c for c in _strip_marks(value) if c.isalpha())
+
+
+def _spelling_only(wrong: str, right: str) -> bool:
+    """The same word written right: an apostrophe, a space, an accent, or the vowel an
+    elision drops («jai», «je ai» -> «j'ai»). «est» -> «a» is another word."""
+
+    have, want = _letters(wrong), _letters(right)
+    if have == want:
+        return True
+    return len(have) == len(want) + 1 and any(
+        have[i] in "aeiou" and have[:i] + have[i + 1 :] == want for i in range(len(have))
+    )
+
+
+def same_slip(span: object, fix: object, other_span: object, other_fix: object) -> bool:
+    """Whether two fixes teach the one slip (#1169): both write the same word right, and each
+    only by its spelling. «Jai» -> «J'ai» and «je ai bu» -> «j'ai bu» are one note; «est
+    faim» -> «a faim» and «il à» -> «il a» end on the same word for two reasons."""
+
+    wrong, right = _changed_words(span, fix)
+    other_wrong, other_right = _changed_words(other_span, other_fix)
+    return (
+        bool(right)
+        and right == other_right
+        and _spelling_only(wrong, right)
+        and _spelling_only(other_wrong, other_right)
+    )
+
+
+def one_note_per_slip(errata: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """``errata`` with each fix that repeats an earlier one marked ``repeat_of`` (#1169).
+
+    The line is built from every listed fix and the error memory counts each, so a repeat
+    stays on the list; a screen prints one note for it («Jai … je ai bu»: one «J'ai»)."""
+
+    out: list[dict[str, Any]] = []
+    for raw in errata:
+        item = dict(raw)
+        if is_about_the_line(item) and not item.get("repeat_of"):
+            span, fix = item.get("learner_text"), item.get("corrected_target")
+            first = next(
+                (
+                    other
+                    for other in out
+                    if is_about_the_line(other)
+                    and not other.get("repeat_of")
+                    and same_slip(other.get("learner_text"), other.get("corrected_target"), span, fix)
+                ),
+                None,
+            )
+            if first is not None:
+                item["repeat_of"] = str(first.get("learner_text") or "")
+        out.append(item)
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class CheckedCorrection:
     """A correction a screen may print: ``corrected`` is the line with the listed fixes in it."""
@@ -4759,7 +4892,9 @@ def verify_correction(
     settled = repair_text(built, people=people)
     if settled != built:
         built = derive(built, settled, by_rules=True)
-    return CheckedCorrection(corrected=built, errata=kept, refused=refused)
+    # #1169: every fix stays listed (the line and the error memory read each); a fix that
+    # repeats an earlier one is marked, so the card prints one note per slip.
+    return CheckedCorrection(corrected=built, errata=one_note_per_slip(kept), refused=refused)
 
 
 def _changed_part(edit: Edit) -> Edit:
@@ -4868,6 +5003,8 @@ __all__ = [
     "note_for_form",
     "note_from_form",
     "note_matches_form",
+    "one_note_per_slip",
+    "same_slip",
     "object_pronoun_at",
     "reconcile_notes",
     "to_erratum",
