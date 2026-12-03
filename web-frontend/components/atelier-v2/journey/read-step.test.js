@@ -360,6 +360,57 @@ test('#473 a review card whose example is the page’s own line prints that line
   assert.match(html, /class="rc-scene__who">Camille</, 'the speaker is named once, by the registry');
 });
 
+// --- 6. #1189: a bank example on the day's rule card is nobody's line ------------------
+
+// Live walk 3 Dec 2026, day 51: «Au, aux, du, des» is not in the scene, so the card
+// fell back to its bank sentence, and printed it under Marin's face and name, as if
+// he had said it today. Only a line of the page is said by someone on a day's card.
+const BANK_LINE = 'Il rentre [du] bureau et va [au] café avec les amis [du] quartier.';
+const BANK_CARD = {
+  speaker: 'marin_leveque',
+  example: { fr: BANK_LINE },
+  rule: { en: 'à + le = au, de + le = du.', de: 'à + le = au, de + le = du.', fr: 'à + le = au, de + le = du.' },
+};
+
+function chromeOf(html, line) {
+  // Everything drawn before the bank sentence: its source row (face, name).
+  const at = html.indexOf(line);
+  assert.ok(at > 0, 'the bank sentence is printed');
+  return html.slice(0, at);
+}
+
+test('#1189 a rule absent from the scene: its bank sentence carries no speaker name or face', () => {
+  const plain = 'Il rentre du bureau et va au café avec les amis du quartier.';
+  const html = renderRule(ruleStep({ rule_card: BANK_CARD, scene_example_fr: null, scene_example_speaker: null }));
+  const text = html.replace(/<[^>]+>/g, '');
+  assert.ok(text.includes(plain), 'the bank sentence is still the card’s example');
+  assert.doesNotMatch(text, /Marin/, 'no speaker name on a sentence nobody said today');
+  const chrome = chromeOf(html, 'Il rentre ');
+  assert.doesNotMatch(chrome, /rc-source__name/, 'no name caption above the bank sentence');
+  assert.doesNotMatch(chrome, /data-character|marin_leveque|portrait/i, 'no face above the bank sentence');
+  assert.doesNotMatch(text, /in today’s scene/, 'nothing says it is from the scene');
+});
+
+test('#1189 beside today’s line, the bank sentence that follows it is unattributed too', () => {
+  const html = renderRule(
+    ruleStep({ rule_card: BANK_CARD, scene_example_fr: 'On a [deux] chaînes.', scene_example_speaker: 'augustin_de_roncourt' }),
+  );
+  assert.match(html, /class="rc-scene__who">Gus</, 'the page’s line keeps its speaker');
+  assert.doesNotMatch(html.replace(/<[^>]+>/g, ''), /Marin/, 'the bank sentence names nobody');
+});
+
+test('#1189 a card whose example IS the scene’s line keeps its speaker', () => {
+  const line = 'Je [suis] en retard, pardon !';
+  const html = renderRule(
+    ruleStep({
+      rule_card: { ...CARD, speaker: 'marin_leveque', example: { fr: line }, from_scene: true },
+      scene_example_fr: line,
+      scene_example_speaker: 'marin_leveque',
+    }),
+  );
+  assert.match(html, /class="rc-scene__who">Marin</);
+});
+
 test('a read step names a cast member as the cast does', () => {
   assert.deepEqual(
     readModel.readStepSpeaker({ character_id: 'augustin_de_roncourt', character_name: 'Augustin « Gus » de Roncourt' }),

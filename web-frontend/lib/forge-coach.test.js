@@ -56,7 +56,9 @@ test('a free-use scene has the coach line and the reply', () => {
 test('the rule card shows the coach when the card has no speaker of its own', () => {
   const card = read('components/atelier-v2/rule/RuleCard.tsx');
   assert.match(card, /coach\?: \{ id: string; name: string \} \| null;/);
-  assert.match(card, /const speakerId = card\.speaker \|\| coach\?\.id \|\| null;/);
+  // #1189: the card's own speaker is `exampleSpeaker(card)` (none on a day's bank sentence).
+  assert.match(card, /const speaker = exampleSpeaker\(card, \{ sceneDay \}\);/);
+  assert.match(card, /const speakerId = speaker \|\| coach\?\.id \|\| null;/);
   assert.match(card, /<CastPortrait characterId=\{speakerId\} name=\{speakerName\} mood=\{speakerMood\}/);
 });
 

@@ -1507,6 +1507,7 @@ export function RuleStepView({
         language={language}
         variant="intro"
         review={review}
+        sceneDay
         conceptId={step.prompt.concept_id}
         onDone={() => {
           // R2: today's card was read — La Forge from the day opens on its first item.
