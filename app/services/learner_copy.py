@@ -662,6 +662,31 @@ LEARNER_COPY: dict[str, dict[str, str]] = {
         "de": "Die Form stimmt, prüf die Schreibweise: «{target}» schreibt sich mit einem {letter}.",
         "fr": "La forme est juste, vérifie l’orthographe : « {target} » s’écrit avec un seul {letter}.",
     },
+    # #1192: the same note where the slip is named by its category (``slip_note``): the
+    # line before it already quotes what the learner gave, so this one does not again.
+    "forge.slip.spelling.why": {
+        "en": "The form is right, check the spelling: it is spelt «{target}».",
+        "de": "Die Form stimmt, prüf die Schreibweise: Richtig ist «{target}».",
+        "fr": "La forme est juste, vérifie l’orthographe : ça s’écrit « {target} ».",
+    },
+    "forge.slip.spelling.repair": {
+        "en": "Keep this form; only its letters need fixing.",
+        "de": "Die Form bleibt; nur die Buchstaben stimmen noch nicht.",
+        "fr": "Garde cette forme ; seules ses lettres sont à corriger.",
+    },
+    # #1187: «de le musée» is told as de + le, never with the à half of the rule. The
+    # clause before the colon names no answer: it is what the card keeps while the
+    # solution waits.
+    "forge.slip.contraction.why": {
+        "en": "Here «{prep}» meets «{article}», and {prep} + {article} always make one word: «{target}».",
+        "de": "Hier trifft «{prep}» auf «{article}», und {prep} + {article} werden immer zu einem Wort: «{target}».",
+        "fr": "Ici, « {prep} » rencontre « {article} », et {prep} + {article} font toujours un seul mot : « {target} ».",
+    },
+    "forge.slip.contraction.repair": {
+        "en": "Write «{target}», never «{prep} {article}»; only la and l' stay apart: {prep} la, {prep} l'.",
+        "de": "Schreib «{target}», nie «{prep} {article}»; nur la und l' bleiben getrennt: {prep} la, {prep} l'.",
+        "fr": "Écris « {target} », jamais « {prep} {article} » ; seuls la et l' restent séparés : {prep} la, {prep} l'.",
+    },
     "forge.diff.word": {
         "en": "You wrote «{learner}»; here it is «{target}».",
         "de": "Du hast «{learner}» geschrieben; hier steht «{target}».",

@@ -246,14 +246,20 @@ def _damerau_one(left: str, right: str) -> int | None:
     return prefix if left[prefix + 1:] == right[prefix:] else None
 
 
-def _inflection_change(learner: str, target: str) -> bool:
-    """Do the two words differ only by an inflectional ending on a shared stem?"""
+def inflection_change(learner: str, target: str, *, min_stem: int = 1) -> bool:
+    """Do the two words differ only by an inflectional ending on a shared stem?
+
+    Both sides of the cut must be a known ending (``INFLECTION_ENDINGS``), so two
+    words that part inside the stem («goutte» / «goute», «finni» / «fini») are
+    no other form, however many letters they share. Words are compared as given
+    (callers fold accents). ``min_stem``: the shortest stem a split may leave
+    («le» / «la» share one letter, which is no stem)."""
 
     prefix = 0
     while prefix < min(len(learner), len(target)) and learner[prefix] == target[prefix]:
         prefix += 1
     # Back off into the stem so «parle|s» and «vend|ons/ions» both split on the ending.
-    for cut in range(prefix, max(prefix - 3, 1) - 1, -1):
+    for cut in range(prefix, max(prefix - 3, min_stem) - 1, -1):
         if learner[cut:] in INFLECTION_ENDINGS and target[cut:] in INFLECTION_ENDINGS:
             return True
     return False
@@ -271,7 +277,7 @@ def is_typo_of(learner_word: str, target_word: str) -> bool:
         return False
     if _damerau_one(learner, target) is None:
         return False
-    if _inflection_change(learner, target):
+    if inflection_change(learner, target):
         return False
     if learner in known_forms():
         return False
@@ -510,7 +516,7 @@ def _compare(
                     learner_word=got,
                     expected_word=want,
                 )
-            note = "form" if _inflection_change(strip_accents(got), strip_accents(want)) else None
+            note = "form" if inflection_change(strip_accents(got), strip_accents(want)) else None
             return Verdict(correct=False, note=note, learner_word=got, expected_word=want)
     if _elision_slip(learner_tokens, target_tokens):
         return Verdict(correct=False, note="elision")

@@ -79,17 +79,19 @@ def same_answer(learner: Any, target: Any) -> tuple[bool, bool]:
 
 
 def _ending(learner: str, target: str) -> tuple[str, str] | None:
-    """Same stem, different ending: ``("arrive", "arrivera")`` -> the two words."""
+    """Same stem, different ending: ``("arrive", "arrivera")`` -> the two words.
 
-    prefix = 0
-    for left, right in zip(strip_accents(learner), strip_accents(target), strict=False):
-        if left != right:
-            break
-        prefix += 1
-    stem = min(len(learner), len(target))
-    if prefix >= 3 or (stem and prefix >= stem - 1 and prefix >= 2):
-        return learner, target
-    return None
+    #1179: the diff read any three shared letters as «same stem, other ending», so
+    «goûtté» for «goûté» (one t too many) and «finni» for «fini» were told «the ending
+    is off» though both end alike. Whether two words are two forms of one stem is the
+    acceptance contract's reading (:func:`answer_acceptance.inflection_change`, which
+    already keeps another form from passing as a typo): they differ only after a
+    shared stem of two letters at least, with a known ending on each side."""
+
+    from app.services.answer_acceptance import inflection_change
+
+    a, b = strip_accents(learner).casefold(), strip_accents(target).casefold()
+    return (learner, target) if inflection_change(a, b, min_stem=2) else None
 
 
 def _spelling(learner: str, target: str) -> dict[str, str] | None:
@@ -439,6 +441,20 @@ def slip_category(ops: list[dict[str, str]], sentence: Any = None, line: Any = N
     """
 
     slips = [op for op in ops if op.get("kind") != "accent"]
+    contraction = _contraction(slips)
+    if contraction:
+        return contraction
+    if len(slips) == 1 and slips[0].get("kind") == "spelling" and not slips[0].get("given"):
+        # #1192: the typed gap asked this classifier and fell back to the rule's gloss
+        # («avoir + the -é/-i/-u form») for «écoté», whose ending is right; the diff
+        # already knew the slip is the spelling (#1179). Every path reads it here.
+        return {
+            "category": "spelling",
+            "learner": slips[0].get("learner") or "",
+            "target": slips[0].get("target") or "",
+            "letter": slips[0].get("letter") or "",
+            "count": slips[0].get("count") or "",
+        }
     if len(slips) != 1 or slips[0].get("kind") not in {"word", "ending"} or slips[0].get("given"):
         return None
     learner = strip_accents(slips[0].get("learner") or "")
@@ -496,6 +512,37 @@ def slip_category(ops: list[dict[str, str]], sentence: Any = None, line: Any = N
     return None
 
 
+#: À and de before le / les make one word (#1187), keyed by the two words, accents folded.
+_CONTRACTIONS: dict[tuple[str, str], str] = {("de", "le"): "du", ("de", "les"): "des", ("a", "le"): "au", ("a", "les"): "aux"}
+
+
+def _contraction(slips: list[dict[str, Any]]) -> dict[str, str] | None:
+    """«de le» where the line has «du» (and à + le, à + les, de + les): one slip the
+    diff writes as two (``de`` → ``du`` and an extra ``le``).
+
+    #1187: «de le musée» was told «À + le becomes au, à + les aux», the unit's
+    one-line rule, because only a lone difference was named. The pair the learner
+    left apart decides the note, so de + le is never explained with à + le."""
+
+    if len(slips) != 2:
+        return None
+    first, second = slips
+    if first.get("kind") not in {"word", "ending"} or second.get("kind") != "extra":
+        return None
+    if first.get("given") or second.get("given"):
+        return None
+    prep = strip_accents(first.get("learner") or "").casefold()
+    article = strip_accents(second.get("learner") or "").casefold()
+    if _CONTRACTIONS.get((prep, article)) != strip_accents(first.get("target") or "").casefold():
+        return None
+    return {
+        "category": "contraction",
+        "prep": "à" if prep == "a" else prep,
+        "article": article,
+        "target": first.get("target") or "",
+    }
+
+
 def slip_note(
     ops: list[dict[str, str]], language: Any, target: Any = None, line: Any = None
 ) -> tuple[str, str] | None:
@@ -509,6 +556,16 @@ def slip_note(
     if slip is None:
         return None
     fields = {key: value for key, value in slip.items() if key != "category"}
+    if slip["category"] == "spelling":
+        # The clause before the colon names no French word: it is what the card keeps
+        # while the solution waits. With a doubled letter, the letter is named.
+        key = f"forge.diff.spelling.{'double' if slip['count'] == '2' else 'single'}" if slip["letter"] else "forge.slip.spelling.why"
+        return _copy(key, language, **fields), _copy("forge.slip.spelling.repair", language)
+    if slip["category"] == "contraction":
+        return (
+            _copy("forge.slip.contraction.why", language, **fields),
+            _copy("forge.slip.contraction.repair", language, **fields),
+        )
     if slip["category"] in {"gender", "number"}:
         gender = _copy(f"forge.slip.gender.{slip['gender']}", language)
         plural = strip_accents(slip["target"]) in _PLURAL_DETERMINERS

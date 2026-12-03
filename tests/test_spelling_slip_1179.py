@@ -102,3 +102,50 @@ def test_walk(language: str) -> None:
     shown = after["why_wrong"]
     assert ENDING_WORDS[language] not in shown, f"after the solution: {shown}"
     assert DOUBLE[language].format(letter="m") in shown, f"after the solution: {shown}"
+
+
+# Re-test of 3 Dec (`a2-en`, after #1183): «goûtté» for «goûté» (one t too many) and
+# «finni» for «fini» are no slips of the finger to ``is_typo_of`` («goutte» is a word;
+# «fini» is under five letters), and ``_ending`` still read any three shared letters
+# as «same stem, other ending», without checking where the two words differ.
+
+
+@pytest.mark.parametrize(("learner", "target"), [("goûtté", "goûté"), ("finni", "fini")], ids=["goutte", "finni"])
+@pytest.mark.parametrize("language", ["de", "en", "fr"])
+def test_stem_slip_is_no_ending(learner, target, language) -> None:
+    """Words that differ inside the stem, not after it, are never an ending slip."""
+
+    ops = token_diff(learner, target)
+    assert [op["kind"] for op in ops] != ["ending"], f"«{learner}» for «{target}» classed as {ops}"
+    assert ENDING_WORDS[language].casefold() not in describe_diff(ops, language).casefold()
+
+
+def _goute(language: str) -> tuple[dict, dict]:
+    service = AtelierCorrectionService(None)
+    service.explanation_language = language
+    item = {
+        "id": "t2",
+        "type": "error_correction",
+        "source": "L'été dernier, vous êtes goûtés la tarte de Margaux.",
+        "expected_answer": "L'été dernier, vous avez goûté la tarte de Margaux.",
+    }
+    answers = {"answers": {"t2": "L'été dernier, vous avez goûtté la tarte de Margaux."}}
+    concept = GrammarConcept(
+        id=21, external_id="FR2_A21_PC_AVOIR", name="Passé composé with avoir", level="A2", category="Tenses"
+    )
+    result = service._correct_transform_rule_based(concept, {"items": [item]}, answers)
+    [after] = result["errata"]
+    view = solution_gate.learner_view(
+        solution_gate.mark(result, chance=True, language=language), answer_payload=answers, context=item["source"]
+    )
+    [before] = view["errata"]
+    return before, after
+
+
+@pytest.mark.parametrize("language", ["de", "en", "fr"])
+def test_walk_goute(language: str) -> None:
+    """The re-test's item never says the ending is off, before or after the solution."""
+
+    before, after = _goute(language)
+    assert ENDING_WORDS[language].casefold() not in before["hint"].casefold(), f"before the solution: {before['hint']}"
+    assert ENDING_WORDS[language].casefold() not in after["why_wrong"].casefold(), f"after: {after['why_wrong']}"
