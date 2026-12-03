@@ -131,5 +131,13 @@ export function fixRows(lines: FixLine[]): FixRow[] {
   return rows;
 }
 
+/**
+ * #1169: the fixes a card prints a note for. The server lists every fix (the line is built from
+ * them) and marks one that repeats an earlier slip with `repeat_of` («Jai … je ai bu»: one «J'ai»).
+ */
+export function oneNotePerSlip<T extends { repeat_of?: unknown }>(errata: T[]): T[] {
+  return errata.filter((item) => !item?.repeat_of);
+}
+
 /** How many rows the card opens with; «N more» opens the rest. */
 export const FIX_ROWS_SHOWN = 3;
