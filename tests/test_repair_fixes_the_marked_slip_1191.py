@@ -85,8 +85,9 @@ def _outcome(db, task, typed: str) -> TaskOutcome:
         # The part alone.
         "parlé",
     ],
+    ids=["walk-line", "elided-too", "curly-no-stop", "key-itself", "part-alone"],
 )
-def test_a_line_that_fixes_the_marked_slip_is_right(db_session, typed) -> None:
+def test_fixes_slip_right(db_session, typed) -> None:
     outcome = _outcome(db_session, _task(), typed)
     assert outcome is TaskOutcome.MET, (
         f"«{typed}» fixes the marked «parle» → «parlé» and was {outcome.value}: "
@@ -109,13 +110,14 @@ def test_a_line_that_fixes_the_marked_slip_is_right(db_session, typed) -> None:
         # The marked slip fixed, a right word of the line made wrong: not a correction.
         "Gus a parlé de un duc et tout la monde a regardé mes chaussures.",
     ],
+    ids=["slip-kept", "slip-kept-elided", "as-written", "parler", "other-sentence", "right-word-broken"],
 )
-def test_a_line_that_keeps_the_marked_slip_is_not_yet(db_session, typed) -> None:
+def test_keeps_slip_not_yet(db_session, typed) -> None:
     outcome = _outcome(db_session, _task(), typed)
     assert outcome is not TaskOutcome.MET, f"«{typed}» does not fix the marked «parle» and was marked right"
 
 
-def test_a_contraction_of_the_line_put_right_with_the_marked_slip_is_right(db_session) -> None:
+def test_contraction_too(db_session) -> None:
     # «à le marché» → «au marché» is a correction a fold can see, as «de un» → «d'un» is.
     task = _task("allé", "allée", "Hier je suis allé à le marché avec Odile.")
     typed = "Hier je suis allée au marché avec Odile."
