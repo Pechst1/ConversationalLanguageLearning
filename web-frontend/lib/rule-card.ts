@@ -33,6 +33,8 @@ export type RuleCardData = {
   speaker?: string | null;
   /** #1049: the met gate withheld the speaker (their line is about them): no face, not even the coach's. */
   unvoiced?: boolean | null;
+  /** The example is a line of today's scene (the server put it there), not the bank's sentence. */
+  from_scene?: boolean | null;
   example: RuleCardExample;
   rule: Localized;
   pattern?: RuleCardPattern | null;
@@ -481,4 +483,30 @@ export function ruleSceneAnchor(
   // the cast keeps the name they came with; a bare id is not a name, so the card then shows none.
   const name = castDisplayName(speaker, null) ?? (/^[a-z0-9_]+$/.test(speaker) ? '' : speaker);
   return { fr, castId, name };
+}
+
+/**
+ * #1189: who the card's example is said by, or `null` when it is nobody's line.
+ *
+ * The bank's examples are authored with a speaker, and away from a day (the Cahier,
+ * the forge) that face is the card's voice. On a day's card (`sceneDay`) the learner
+ * has just read a page, so a face and a name over a sentence read as a quote from it:
+ * only the page's own line (`from_scene`) is someone's. A bank sentence there is an
+ * example, printed with no face and no name (live walk 3 Dec 2026: «Il rentre du
+ * bureau et va au café…» under Marin, who said nothing like it). An `unvoiced` card
+ * (#1049) names nobody anywhere.
+ */
+export function exampleVoiced(
+  card: Pick<RuleCardData, 'unvoiced' | 'from_scene'>,
+  { sceneDay = false }: { sceneDay?: boolean } = {},
+): boolean {
+  return !card.unvoiced && !(sceneDay && !card.from_scene);
+}
+
+/** The example's speaker, when it has one (see {@link exampleVoiced}). */
+export function exampleSpeaker(
+  card: Pick<RuleCardData, 'speaker' | 'unvoiced' | 'from_scene'>,
+  options: { sceneDay?: boolean } = {},
+): string | null {
+  return exampleVoiced(card, options) ? card.speaker || null : null;
 }

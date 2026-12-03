@@ -32,6 +32,8 @@ import {
   cardHasDepth,
   cardPartners,
   cardTraps,
+  exampleSpeaker,
+  exampleVoiced,
   howSteps,
   markupTones,
   parseMarked,
@@ -221,6 +223,12 @@ export type RuleCardProps = {
    * introduced and nothing is asked.
    */
   review?: boolean;
+  /**
+   * #1189: the card stands in a day, after its page. Only the page's own line
+   * (`card.from_scene`) is said by someone; a bank sentence is printed with no
+   * face and no name, so it never reads as a quote from the scene.
+   */
+  sceneDay?: boolean;
 };
 
 function ListenButton({ label, busy, onClick }: { label: string; busy: boolean; onClick: () => void }) {
@@ -310,6 +318,7 @@ export function RuleCard({
   sceneListenLabel,
   defaultOpen = false,
   review = false,
+  sceneDay = false,
 }: RuleCardProps) {
   const copy = RULE_CARD_COPY[language] ?? RULE_CARD_COPY.en;
   // R4: the chrome is `language`; what the card explains is in the learner's own language.
@@ -324,12 +333,14 @@ export function RuleCard({
   const rule = pick(card.rule, say);
   const more = pick(card.more, say);
   // #1049: an `unvoiced` card names nobody — its line is about a speaker the learner has
-  // not met, and the coach standing in for them is not who it is about.
-  const coach = card.unvoiced ? null : ruleCoach;
-  const speakerId = card.speaker || coach?.id || null;
+  // not met, and the coach standing in for them is not who it is about. #1189: nor does a
+  // bank sentence on a day's card, which nobody said on the page.
+  const coach = exampleVoiced(card, { sceneDay }) ? ruleCoach : null;
+  const speaker = exampleSpeaker(card, { sceneDay });
+  const speakerId = speaker || coach?.id || null;
   // The cast registry's name (#147); a coach outside the drawn cast keeps their own.
-  const speakerName = card.speaker
-    ? castDisplayName(card.speaker, null)
+  const speakerName = speaker
+    ? castDisplayName(speaker, null)
     : coach
       ? castDisplayName(coach.id, null) ?? coach.name
       : null;
