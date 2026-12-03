@@ -1826,11 +1826,15 @@ def _agency_details(payload: dict, voice: VoiceReply, learner_text: str) -> dict
     return agency.acts_for_details(contract, list(voice.acts), text=text)
 
 
-def _heard_of(voice: VoiceReply, learner_text: str) -> dict:
+def _heard_of(voice: VoiceReply, learner_text: str, *, noticed_word: str | None = None) -> dict:
     """What the voice lane read in this turn, kept with the exchange: the next turn's
-    ledger believes its reading, and a fact stays only with a quote from these words."""
+    ledger believes its reading, and a fact stays only with a quote from these words.
 
-    heard: dict = {"meant": voice.understood_intent}
+    #1121: ``noticed_word`` is the reviewed word the reply was asked to react to
+    (``turn_plan.noticed_word``). The reaction is in the reply's words with nothing else
+    to tell it from the scene's events, so the turn keeps the word it reacted to."""
+
+    heard: dict = {"meant": voice.understood_intent, **scene_ledger.noticed(noticed_word)}
     if not scene_record.enabled():
         return heard
     if voice.learner_intent:
@@ -1983,7 +1987,7 @@ def evaluate_turn_lanes(
             question_open=question_open,
             # A vetoed reply's authored line is labelled authored, never as a live answer.
             failure_reason="reply_source:authored" if lanes.vetoed else "reply_source:model",
-            heard=_heard_of(voice, answer.text),
+            heard=_heard_of(voice, answer.text, noticed_word=payload["turn_plan"].get("noticed_word")),
         )
     except engine.StoryUnavailable as exc:
         if str(exc) in engine.NO_FALLBACK_REASONS or answer.is_blank:

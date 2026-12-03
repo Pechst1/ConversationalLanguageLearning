@@ -247,6 +247,7 @@ def on_screen(step: Any) -> dict[str, list[dict[str, Any]]]:
         if not isinstance(row, dict):
             continue
         correction = row.get("correction") if isinstance(row.get("correction"), dict) else {}
+        heard = row.get("heard") if isinstance(row.get("heard"), dict) else {}
         turns.append(
             {
                 "learner": str(row.get("learner") or ""),
@@ -256,11 +257,22 @@ def on_screen(step: Any) -> dict[str, list[dict[str, Any]]]:
                 "checked": not row.get("check_failure"),
                 "stock_exit": bool(row.get("stock_exit")),
                 "lines": spoken_lines(row),
+                # #1121: the reviewed word the reply was asked to react to («Tiens, « clé » !
+                # Tu l'as retenu.»), so a reader can tell that reaction from the scene's events.
+                "noticed_word": str(heard.get("noticed_word") or "").strip() or None,
             }
         )
     ledger = private.get("ledger") if isinstance(private.get("ledger"), dict) else {}
     established = [fact for fact in ledger.get("established") or [] if isinstance(fact, dict)]
     return {"turns": turns, "established": established}
+
+
+def noticed(word: Any) -> dict[str, str]:
+    """What a turn keeps of the word its reply was asked to react to (#1121): the turn's
+    ``heard["noticed_word"]``, read back by :func:`on_screen`. Empty when there was none."""
+
+    word = str(word or "").strip()
+    return {"noticed_word": word} if word else {}
 
 
 #: The speaker of a line nobody says: a caption the page moves on with (``season.turns``).

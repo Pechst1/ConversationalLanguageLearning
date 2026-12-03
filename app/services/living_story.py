@@ -11940,7 +11940,7 @@ def evaluate_turn(
             needs_repair=needs_repair,
             question_open=question_open,
             failure_reason="reply_source:model",
-            heard={"meant": turn.understood_intent},
+            heard={"meant": turn.understood_intent, **scene_ledger.noticed(payload["turn_plan"].get("noticed_word"))},
         )
     except StoryUnavailable as exc:
         if str(exc) in NO_FALLBACK_REASONS or answer.is_blank:

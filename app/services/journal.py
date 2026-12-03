@@ -61,7 +61,12 @@ from app.services import correction_contract, scene_ledger, scene_record, verdic
 from app.services.atelier import AtelierCorrectionService
 from app.services.atelier_correction_cost import bound_learner_answer
 from app.services.chrome_language import user_mother_tongue
-from app.services.closing_filler import is_closing_filler, is_stock_exit_reply, scene_fact
+from app.services.closing_filler import (
+    is_closing_filler,
+    is_memory_praise,
+    is_stock_exit_reply,
+    scene_fact,
+)
 from app.services.daily_journey import asked_line, local_date_for
 from app.services.error_memory import ErrorMemoryService
 from app.services.journey_contracts import Correction, JourneyStatus, StepKind
@@ -298,10 +303,13 @@ def _said_in_scene(journey: DailyJourney) -> list[tuple[str, str, str, str | Non
                 continue
             count = 0
             for spoken in turn["lines"]:
-                for sentence in scene_ledger.sentences(spoken["text_fr"]):
+                said_lines = scene_ledger.sentences(spoken["text_fr"])
+                reaction = _reaction_to(turn.get("noticed_word"), said_lines)
+                for at, sentence in enumerate(said_lines):
                     folded = _fold_line(sentence)
                     if (
-                        sentence.endswith("?")
+                        at in reaction
+                        or sentence.endswith("?")
                         or folded in seen
                         or not reads_as_sentence(sentence)
                         or not reads_as_detail(sentence)
@@ -314,6 +322,26 @@ def _said_in_scene(journey: DailyJourney) -> list[tuple[str, str, str, str | Non
                     )
                     count += 1
     return said[-_SAID_FACTS:] + _from_different_turns(lines, _SCENE_LINES)
+
+
+def _reaction_to(word: Any, said: list[str]) -> set[int]:
+    """Which of a line's sentences are its reaction to the reviewed word the turn noticed
+    (#1121): the first sentence that quotes the word back and the one right after it
+    («Tiens, « carte » ! Tu l'as bien retenu.»), whatever words the praise is in.
+
+    The reaction is marked on the turn (``scene_ledger.on_screen``, ``noticed_word``), not
+    recognised by its words. A line that names the word without quoting it («Odile a cassé
+    un verre hier.») reacted to nothing, and keeps every sentence."""
+
+    cues = content_cues(str(word or "")) or _tokens(str(word or ""))
+    if not cues:
+        return set()
+    for at, sentence in enumerate(said):
+        quoted = " ".join(re.findall(r"[«“\"„‹]([^»”\"‹›]*)[»”\"›]", sentence))
+        tokens = _tokens(quoted)
+        if quoted and all(any(cue_matches(cue, token) for token in tokens) for cue in cues):
+            return {at, at + 1}
+    return set()
 
 
 def _from_different_turns(
@@ -877,7 +905,9 @@ def reads_as_detail(text: Any) -> bool:
         return False
     if line[0].isalpha() and line[0].islower():
         return False
-    return not any(mark in line for mark in _QUOTE_MARKS)
+    # #1121 (2 Dec walk): nor the praise half of a reaction to the learner's word («Tu l'as
+    # bien retenu.»), in a turn stored before the reaction was marked on it.
+    return not any(mark in line for mark in _QUOTE_MARKS) and not is_memory_praise(line)
 
 
 def recall_targets(
@@ -996,10 +1026,14 @@ _REACTION_FORMS = {
     "tu": {
         "remembered": "Tu n’as pas oublié",
         "looks": "te regarde",
+        "i_said": "Je t’ai dit",
+        "you_said": "Tu m’as dit",
     },
     "vous": {
         "remembered": "Vous n’avez pas oublié",
         "looks": "vous regarde",
+        "i_said": "Je vous ai dit",
+        "you_said": "Vous m’avez dit",
     },
 }
 
@@ -1050,13 +1084,31 @@ def character_reaction(
     if matched and not missed and vouches:
         return f"{name} sourit. « Oui, c’est bien comme ça que ça s’est passé. »"
     if missed:
-        detail = short(missed[0])
-        # #1081: a line someone else said is theirs, not the character's own words.
-        speaker = str(missed[0].get("speaker_name") or "").strip()
-        if speaker and speaker.casefold() not in name.casefold() and name.casefold() not in speaker.casefold():
-            detail = f"ce que {speaker} a dit, “{detail}”"
-        return f"{name} {forms['looks']}. « Il manque quelque chose : {detail}. »"
+        said_by = _whose_words(missed[0], name=name, forms=forms)
+        if said_by is None:
+            return f"{name} {forms['looks']}. « Il manque quelque chose : {short(missed[0])}. »"
+        # #1121: a line said in the scene is quoted as said, never pasted after «:» as the
+        # character's new sentence («Il manque quelque chose : Je crois que Lila veut…»).
+        line = french_only(missed[0].get("text_fr"))[:90].rstrip()
+        line = line if line.endswith(("!", "?", ".", "…")) else f"{line}."
+        return f"{name} {forms['looks']}. « Il manque quelque chose. {said_by} : “{line}” »"
     return None
+
+
+def _whose_words(fact: dict[str, Any], *, name: str, forms: dict[str, str]) -> str | None:
+    """Who said a missed detail, as the character names them: themself («Je t’ai dit»),
+    the learner («Tu m’as dit», a checked reply of theirs) or another person («Lila Bonnet
+    a dit», #1081). ``None`` for what nobody said (the hook, a commitment, the setup)."""
+
+    kind = fact.get("kind")
+    if kind == "said":
+        return forms["you_said"]
+    if kind != "scene":
+        return None
+    speaker = str(fact.get("speaker_name") or "").strip()
+    if not speaker or speaker.casefold() in name.casefold() or name.casefold() in speaker.casefold():
+        return forms["i_said"]
+    return f"{speaker} a dit"
 
 
 #: What the checker is told the retell was (the Séance corrector's ``prompt``).

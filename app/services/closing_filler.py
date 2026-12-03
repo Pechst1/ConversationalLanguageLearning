@@ -19,6 +19,7 @@ the readers and fails when one is added without the rule.
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 from app.services.story_memory import address_placeholder
@@ -48,6 +49,41 @@ def is_closing_filler(text: Any) -> bool:
     if not line:
         return False
     return bool(_TO_BE_CONTINUED.search(line) or _EXIT_STUB.match(line))
+
+
+#: #1121: words that praise the learner's memory of a word, and the words such a line is
+#: built with (folded: no accents, no case). A sentence made only of these says nothing
+#: happened: «Tu l'as bien retenu.», «Bien joué, tu t'en souviens !», «Tu as bonne mémoire».
+_PRAISE_WORDS = frozenset(
+    """
+    retenu retenue retenus retenues retiens retient souviens souvient souvenu souvenue
+    rappelles rappelle rappelez memoire oublie oubliee oublies oubliez appris
+    bien bon bonne joue bravo super parfait parfaite excellent genial chapeau
+    """.split()
+)
+_PRAISE_FRAME = frozenset(
+    """
+    tu t te toi vous v je j me m moi l le la les en y n ne pas jamais as a avez ai es etes
+    est c ce ca que qu si oh ah eh tiens hein alors et donc tres vraiment encore deja
+    toujours tout quelle quel une un de d
+    """.split()
+)
+
+
+def is_memory_praise(text: Any) -> bool:
+    """Whether a sentence only praises the learner's memory: no object of its own.
+
+    ROOT CAUSE #145/#1121. A character who notices a word the learner reviewed reacts to it
+    («Tiens, « carte » ! Tu l'as bien retenu.», the voice prompt's ``noticed_word``), and
+    the reaction goes into the reply text. A turn stored since #1121 marks it
+    (``heard.noticed_word``); a turn stored before has only its words, so this reads them:
+    praise is a sentence made of praise and nothing it is about. «Tu as appris la vérité»
+    and «Tu as retenu la leçon de Gus» name a thing, and stay events."""
+
+    bare = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode()
+    words = re.findall(r"[a-z]+", bare.casefold())
+    praise = [word for word in words if word in _PRAISE_WORDS]
+    return bool(praise) and all(word in _PRAISE_WORDS or word in _PRAISE_FRAME for word in words)
 
 
 def scene_fact(*candidates: Any, fallback: Any = "") -> str:
@@ -83,4 +119,4 @@ def what_happened(turn: Any, fallback: Any = "") -> str:
     return scene_fact(turn.callback_fr, turn.resolution_fr, fallback=fallback)
 
 
-__all__ = ["is_closing_filler", "is_stock_exit_reply", "scene_fact", "what_happened"]
+__all__ = ["is_closing_filler", "is_memory_praise", "is_stock_exit_reply", "scene_fact", "what_happened"]
