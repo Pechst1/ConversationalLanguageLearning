@@ -19,4 +19,5 @@ export const DETAIL_FILES: Record<string, () => Promise<DetailSpec>> = {
   tasse_habituelle: () => import('./tasse_habituelle.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   tuque_romy: () => import('./tuque_romy.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   verre_odile: () => import('./verre_odile.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
+  voeu_reveillon: () => import('./voeu_reveillon.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
 };

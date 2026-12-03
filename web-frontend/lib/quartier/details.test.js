@@ -687,3 +687,33 @@ test('the row of glasses stands apart at the bare end of the lower shelf behind 
   const sketch = details.find(({ spec: d }) => d.id === 'tableau_omelette').spec.things[0];
   assert.ok(Math.abs(sketch.at[2] - row.at[2]) > 1, "clear of Lila's painting");
 });
+
+test("the learner's New Year's wish card leans on a clean glass at the zinc's far end, seen past the till", () => {
+  const spec = details.find(({ spec }) => spec.id === 'voeu_reveillon').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.deepEqual(spec.mark, { name_fr: 'la carte de vœux du réveillon', location_id: 'le_mistral' });
+  const laid = (marks) => setBy([spec], { flags: {}, marks }).map((d) => d.spec.id);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'La carte de vœux du réveillon', location_id: 'le_mistral' }]), ['voeu_reveillon']);
+  assert.deepEqual(laid([{ kind: 'thing', name_fr: 'la carte de vœux du réveillon', location_id: 'user_apartment' }]), []);
+  assert.equal(spec.things.length, 1);
+  const t = spec.things[0];
+  assert.equal(t.kind, 'wishcard');
+  // the wish is the learner's own: only its first words are written out, and no name
+  assert.deepEqual(t.text, ['Mon vœu :']);
+  // the glass stands on the zinc's top, at its far end beyond the till
+  assert.ok(Math.abs(t.at[1] - ZINC.top) < 0.005, 'on the zinc');
+  assert.ok(t.at[0] < ZINC.front - 0.15 && t.at[0] > ZINC.front - 0.7, 'within the zinc top');
+  assert.ok(t.at[2] > ZINC.north + 0.1 && t.at[2] < TILL.z - TILL.half - 0.1, 'at the far end, past the till');
+  // the card stands in front of the glass, toward the room, and the stools see it past the till's front
+  const off = 0.062;
+  const card = { x: t.at[0] + Math.sin(t.rot) * off, z: t.at[2] + Math.cos(t.rot) * off };
+  assert.ok(card.x < ZINC.front - 0.1, 'the card on the zinc, off its edge');
+  for (const s of STOOLS) {
+    const k = (TILL.z + TILL.half - s.z) / (card.z - s.z);
+    assert.ok(s.x + (card.x - s.x) * k > TILL.front + 0.05, 'seen past the till');
+  }
+  // clear of M. Marchand's reply on the till's front
+  for (const r of details.find(({ spec: d }) => d.id === 'carte_marchand').spec.things) {
+    assert.ok(Math.hypot(r.at[0] - card.x, r.at[2] - card.z) > 0.25, "clear of M. Marchand's reply");
+  }
+});
