@@ -225,7 +225,8 @@ export type ThingKind =
   | 'glass'
   | 'indexcard'
   | 'sucrier'
-  | 'glassrow';
+  | 'glassrow'
+  | 'wishcard';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -2420,6 +2421,40 @@ function thing(B: Build, t: RoomThing, i: number) {
       });
       return;
     }
+    case 'wishcard': {
+      // a clean tumbler on a counter with a small white card stood in front of it and leaned
+      // back against it: on the card «Mon vœu» and a few lines in a quick ballpoint hand, too
+      // small and too quick to read from a stool, the wish being the learner's own (`text` its
+      // first words; `at` the glass's foot, the card's face toward (sin rot, cos rot))
+      const r = 0.035;
+      const gh = 0.1;
+      const [w, h] = t.size ?? [0.1, 0.07];
+      const lean = 0.36;
+      const clear = { color: TONES.glass, id: 61 } as Paint;
+      const rim = zoned(mix(INKS.card, 0xffffff, 0.6), z, { wet: 1 });
+      const shine = zoned(0xffffff, z, { wet: 1 });
+      const thick = zoned(mix(mix(INKS.card, INKS.green, 0.12), INKS.cobalt, 0.06), z, { wet: 1 });
+      const paper = zoned(mix(INKS.card, 0xffffff, 0.6), z);
+      const off = r + h * Math.sin(lean) + 0.002;
+      B.glass.at(x, y, zz, rot, () => {
+        B.glass.lathe(0, 0, 0, [[r * 0.84, 0], [r * 0.86, 0.012], [r, gh], [0, gh]], 16, clear, {}, 61);
+      });
+      D.at(x, y, zz, rot, () => {
+        D.lathe(0, 0, 0, [[r * 0.84, 0], [r * 0.86, 0.012], [0, 0.013]], 16, thick, { flat: true });
+        D.lathe(0, gh - 0.0035, 0, [[r + 0.0008, 0], [r + 0.0008, 0.0035]], 18, rim);
+        D.bar(new Vector3(r * 0.6, 0.02, r * 0.78), new Vector3(r * 0.66, gh - 0.012, r * 0.72), 0.0016, shine);
+        // the card, its foot in front of the glass, its top resting on the glass's side
+        D.push(new Matrix4().makeTranslation(0, 0, off).multiply(new Matrix4().makeRotationX(-lean)));
+        D.box(0, h / 2, -0.0008, w, h, 0.0016, paper);
+        D.pop();
+      });
+      const f = new Vector3(x + Math.sin(rot) * off, y, zz + Math.cos(rot) * off);
+      const up = new Vector3(-Math.sin(rot) * Math.sin(lean), Math.cos(lean), -Math.cos(rot) * Math.sin(lean));
+      const n = new Vector3(Math.sin(rot) * Math.cos(lean), Math.sin(lean), Math.cos(rot) * Math.cos(lean));
+      const center = f.clone().addScaledVector(up, h / 2).addScaledVector(n, 0.0012);
+      B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 3200, draw: wishCardArt(t.text ?? []), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
     case 'opensuitcase': {
       // a soft suitcase lying open on the floor, its lid up and leaned back past upright on its
       // hinge, a few clothes folded in the tray (the ochre scarf on top, its end hanging over the front), an elastic band across
@@ -4209,6 +4244,59 @@ function indexCardArt(lines: string[]) {
       ctx.fillText(line, w / 2 + 1, yy + 1);
       ctx.fillStyle = css(mix(INKS.ink, INKS.cobalt, 0.08));
       ctx.fillText(line, w / 2, yy);
+    });
+  };
+}
+
+function wishCardArt(lines: string[]) {
+  // the learner's New Year's wish: a small white card, a little paper star drawn in its corner,
+  // the first words in blue ballpoint and the rest of the wish in a quick hand that runs on in
+  // loops, legible only to whoever holds it; no name under it
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = css(mix(INKS.card, 0xffffff, 0.6));
+    ctx.fillRect(0, 0, w, h);
+    // the star, gold, in the top right corner
+    ctx.fillStyle = css(mix(INKS.sunflower, INKS.ochre, 0.3));
+    const sx = w * 0.86;
+    const sy = h * 0.2;
+    const R = h * 0.1;
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      const rr = k % 2 ? R * 0.45 : R;
+      ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    const ink = css(mix(INKS.cobalt, INKS.ink, 0.35));
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    const s = Math.round(h * 0.16);
+    ctx.font = SERIF(s, 600);
+    ctx.save();
+    ctx.translate(w * 0.08, h * 0.27);
+    ctx.rotate(-0.03);
+    ctx.fillText(lines[0] ?? '', 0, 0);
+    ctx.restore();
+    // the wish itself: three lines of running loops, each a little shorter, slightly crooked
+    ctx.lineWidth = Math.max(1, h * 0.012);
+    const rows = [[0.48, 0.82], [0.66, 0.76], [0.84, 0.5]];
+    rows.forEach(([yy, len], i) => {
+      ctx.beginPath();
+      const x0 = w * 0.08;
+      const x1 = w * (0.08 + len);
+      const amp = h * 0.035;
+      const step = w * 0.018;
+      ctx.moveTo(x0, h * yy);
+      for (let xx = x0, k = 0; xx < x1; xx += step, k++) {
+        const gap = (k + i * 3) % 9 === 0;
+        const yv = h * yy - (xx - x0) * 0.03 - (k % 2 ? amp : 0) * (k % 5 === 2 ? 1.6 : 1);
+        if (gap) ctx.moveTo(xx + step, h * yy - (xx - x0) * 0.03);
+        else ctx.lineTo(xx, yv);
+      }
+      ctx.stroke();
     });
   };
 }

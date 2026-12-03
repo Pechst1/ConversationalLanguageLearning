@@ -364,7 +364,11 @@ the steps above with these differences.
      its lid's notch and the spoon's handle toward (sin rot, cos rot); `at` its foot),
      `glassrow` (three of a café's glasses stood apart in a row, empty and unwrapped: a ballon on
      its stem, a tumbler, a small pastis glass; `at` the shelf's top under the row's middle, the
-     row running across (sin rot, cos rot), the ballon on the left as you face it);
+     row running across (sin rot, cos rot), the ballon on the left as you face it), `wishcard`
+     (a clean tumbler with a small white card leaned back against it, a gold paper star in its
+     corner, `text[0]` its first words in ballpoint and the rest of the wish in quick loops no
+     one can read from a stool; `at` the glass's foot, the card in front of it facing (sin rot,
+     cos rot); `size` [w, h], 10 by 7 cm);
      a room's cards share one sign atlas (2048 px square): keep what they ask under about 0.6 of
      it, or the last ones print blank; in a
      street, `intercom` (a plate on the wall by a door, `text` its names from the top floor down,
@@ -474,7 +478,9 @@ One a run, in this order:
   RESTER» flat on the zinc past your stool, its far edge under a porcelain sugar bowl
   (`regle_rester`), and a short row of three bare glasses, a ballon, a tumbler and a pastis
   glass, set apart at the north end of the lower bottle shelf behind the zinc, between the shelf's
-  end and the first bottle (`rangee_verres`).
+  end and the first bottle (`rangee_verres`), and the learner's New Year's wish, a small white card
+  «Mon vœu :» leaned against a clean glass at the zinc's far end, past the till, turned so the
+  stools see it (`voeu_reveillon`).
 - **The plan's ladder** (`docs/story/season-1/09-entre-les-episodes.md` and the episodes): the
   learner's usual cup on the zinc after «La même chose ?» (done), M. Marchand's reply «J'y serai.
   M.» propped against the till once he was invited (`s1.marchand_invited`, `carte_marchand`,
