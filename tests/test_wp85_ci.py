@@ -54,6 +54,42 @@ def test_the_workflow_parses_and_every_job_can_fail_the_run() -> None:
             assert not step.get("continue-on-error"), (name, step.get("name"))
 
 
+DRAFT_ONLY = "github.event_name == 'pull_request' && github.event.pull_request.draft"
+NOT_ON_A_DRAFT = "github.event_name != 'pull_request' || !github.event.pull_request.draft"
+
+
+def test_a_draft_plays_the_quick_checks_and_ready_plays_everything() -> None:
+    """A draft gets two jobs (about five minutes); marking it ready starts the full run.
+    Nothing merges on the quick checks alone: GitHub refuses to merge a draft, and the
+    run that `ready_for_review` starts is the full one."""
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    assert "ready_for_review" in triggers["pull_request"]["types"]
+    assert {"opened", "synchronize", "reopened"} <= set(triggers["pull_request"]["types"])
+    jobs = workflow["jobs"]
+    quick = {name for name, job in jobs.items() if job.get("if") == DRAFT_ONLY}
+    assert quick == {"quick-backend", "quick-frontend"}
+    for name, job in jobs.items():
+        if name in quick or name == "publish":  # publish: a tag only
+            continue
+        assert NOT_ON_A_DRAFT in " ".join(job["if"].split()), name
+    # A push to main is no pull request, so every full job still gates the deploy.
+    assert "push" in triggers and triggers["push"]["branches"] == ["main"]
+
+
+def test_the_quick_backend_job_runs_the_selection_and_the_free_gates() -> None:
+    job = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["quick-backend"]
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+    for command in ("ruff check .", "scripts/gold_transcripts.py check", "scripts/ci_affected_tests.py --stdin"):
+        assert command in runs, command
+    # The merge commit's first parent is the base branch: two commits must be fetched.
+    assert job["steps"][0]["with"]["fetch-depth"] == 2
+    frontend = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["quick-frontend"]
+    checks = "\n".join(step.get("run", "") for step in frontend["steps"])
+    for command in ("npx tsc --noEmit -p .", "npm run lint", "npm run types:check", "npm run cast:check", "npm test"):
+        assert command in checks, command
+
+
 def test_ci_runs_the_suites_and_the_type_check() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "npm test" in text

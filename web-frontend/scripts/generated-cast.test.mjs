@@ -8,8 +8,8 @@ test('a changed name in the registry makes the committed cast stale until regene
   try {
     cast = exportCast();
   } catch (error) {
-    // The frontend CI job has no backend Python; the generated-types job runs this
-    // freshness check there with the real environment.
+    // A machine without the backend's Python skips this; CI's frontend jobs have it
+    // and also run `npm run cast:check`.
     if (/ModuleNotFoundError|ENOENT|No module named/.test(String(error?.message ?? error))) {
       t.skip(`no backend Python here (${String(error?.message ?? error).split('\n')[0]})`);
       return;

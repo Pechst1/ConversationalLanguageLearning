@@ -15,7 +15,9 @@ def _workflow(name):
 def test_publishing_is_only_callable_after_all_release_checks():
     ci = _workflow("ci.yml")
     publish = ci["jobs"]["publish"]
-    assert set(publish["needs"]) == set(ci["jobs"]) - {"publish"}
+    # Every job of the full run. The two quick jobs play on a draft only, and a job that
+    # waits for a skipped job is skipped itself.
+    assert set(publish["needs"]) == set(ci["jobs"]) - {"publish", "quick-backend", "quick-frontend"}
     # CI publishes a tag; on main it skips the walks, so it publishes nothing there.
     assert publish["if"] == "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')"
     assert publish["uses"] == "./.github/workflows/publish-image.yml"
