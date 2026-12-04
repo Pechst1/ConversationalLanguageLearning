@@ -103,6 +103,8 @@ _FR_ABBR = (
     "déc.",
 )
 FORMATS = ("fr", "fr-cap", "fr-dm", "fr-abbr", "en", "en-dm", "de", "de-dm")
+#: The French month and weekday names: words that only date something (#1202).
+CALENDAR_WORDS_FR = frozenset(_MONTHS["fr"] + _WEEKDAYS["fr"])
 
 
 def format_date(day: date, fmt: str = "fr") -> str:
