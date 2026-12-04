@@ -60,6 +60,7 @@ from app.services.answer_acceptance import (
     person_swaps_hold,
 )
 from app.services.chrome_language import mother_tongue
+from app.services.er_stems import stem_before_mute_ending
 from app.services.journey_contracts import normalize_answer_text
 from app.services.spelling_variants import is_variant_edit
 
@@ -1983,16 +1984,20 @@ def _present_after_subject(source: str, tokens: list[Tok], index: int) -> str | 
     a plain subject in its clause it can only be the present. The word is written in lower
     case, is no lexicon word or form and reads as no verb as written, and its «-er» verb, with
     the accent, is the one the lexicon holds. The elision in front («Je écoute» -> «J'écoute»)
-    follows when the line is read again."""
+    follows when the line is read again. A «ne» may stand between («Je ne ecoute pas»). The
+    stem before the ending comes from :func:`stem_before_mute_ending`: «Je prefere» is
+    «préfère», and a verb whose stem it cannot tell («Je eleve») is left as written."""
 
     if index < 1:
         return None
     word, subject = tokens[index], tokens[index - 1]
+    if subject.low == "ne" and index >= 2 and _joined(source, tokens[index - 2], subject):
+        subject = tokens[index - 2]  # «Je ne ecoute pas»: the negation leaves the present
     ending = _PRESENT_ENDING_AFTER.get(subject.low)
     written = source[word.start : word.end]
     if ending is None or written != word.low or not word.low.endswith(ending) or len(word.low) < 4:
         return None
-    if not (_joined(source, subject, word) and _same_clause(source, subject, word)):
+    if not (_joined(source, tokens[index - 1], word) and _same_clause(source, subject, word)):
         return None
     if _lemma(word.low) is not None or word.low in _forms() or _could_be_verb(word.low):
         return None
@@ -2000,7 +2005,10 @@ def _present_after_subject(source: str, tokens: list[Tok], index: int) -> str | 
     infinitive = _er_verbs_by_fold().get(stem + "er")
     if infinitive is None or infinitive == stem + "er":
         return None
-    right = infinitive[:-2] + ending
+    stem = stem_before_mute_ending(infinitive)  # «préférer» -> «préfèr», never «préfére»
+    if stem is None:
+        return None
+    right = stem + ending
     return right if _strip_marks(right) == word.low else None
 
 
@@ -4710,14 +4718,18 @@ def _letters(value: str) -> str:
 
 def _spelling_only(wrong: str, right: str) -> bool:
     """The same word written right: an apostrophe, a space, an accent, or the vowel an
-    elision drops («jai», «je ai» -> «j'ai»). «est» -> «a» is another word."""
+    elision drops («jai», «je ai» -> «j'ai»). «est» -> «a» is another word.
+
+    A dropped vowel is an elision only where the right form writes an apostrophe in its
+    place («je ai» -> «j'ai»). «une» -> «un» (gender) and «grande» -> «grand» (agreement)
+    drop a vowel too, but they are grammar about one noun each: two nouns, two notes (#1199
+    review)."""
 
     have, want = _letters(wrong), _letters(right)
     if have == want:
         return True
-    return len(have) == len(want) + 1 and any(
-        have[i] in "aeiou" and have[:i] + have[i + 1 :] == want for i in range(len(have))
-    )
+    elided = "".join(c for c in _strip_marks(right) if c.isalpha() or c == "'")
+    return any(have[i] in "aeiou" and have[:i] + "'" + have[i + 1 :] == elided for i in range(len(have)))
 
 
 def same_slip(span: object, fix: object, other_span: object, other_fix: object) -> bool:

@@ -151,3 +151,102 @@ def test_two_different_slips_ending_on_the_same_word_stay_two_notes():
     checked = cc.verify_correction(line, None, listed, language="en")
 
     assert len(_notes(checked.errata)) == len(checked.errata) == 2, checked.errata
+
+
+# --- attempt 2 (#1199 review): è-stem verbs and two slips that only look alike -------------
+
+#: An «-er» verb whose stem ends in «é» + consonant(s) takes «è» before a mute ending
+#: (préférer: je préfère). Each line, and the fix the rules must write for it.
+E_GRAVE_STEMS = {
+    "Je prefere le thé.": ("prefere", "préfère"),
+    "Je espere que oui.": ("Je espere", "J'espère"),
+    "Tu preferes le café ?": ("preferes", "préfères"),
+    "Je repete la phrase.": ("repete", "répète"),
+    "Il complete la fiche.": ("complete", "complète"),
+    "Elle protege son frère.": ("protege", "protège"),
+    "Je celebre mon anniversaire.": ("celebre", "célèbre"),
+    "Je considere la question.": ("considere", "considère"),
+}
+
+#: Forms no fix may write: an «é» kept before a mute ending, or a guessed «-eler» present.
+WRONG_FORMS = {
+    "préfére", "préféres", "préférent", "espére", "répéte", "compléte", "protége", "célébre",
+    "considére", "céde", "séche", "éleve",
+}
+
+
+def test_an_e_grave_stem_verb_is_marked_with_its_e_grave():
+    """«Je prefere» -> «préfère», never «préfére» (#1199 review: the app taught a misspelling of
+    one of the most common A1 sentences)."""
+
+    for text, (span, right) in E_GRAVE_STEMS.items():
+        pairs = [(e.span, e.replacement) for e in cc.deterministic_edits(text)]
+        assert (span, right) in pairs, (text, pairs)
+
+
+def test_no_fix_writes_an_e_acute_before_a_mute_ending():
+    """The rule writes the right form or nothing."""
+
+    lines = [*E_GRAVE_STEMS, "Je eleve des poules.", "Je cede.", "Je seche mes cheveux.", "Ils preferent le thé."]
+    for text in lines:
+        for edit in cc.deterministic_edits(text):
+            written = {word.casefold() for word in edit.replacement.replace("'", " ").split()}
+            assert not written & WRONG_FORMS, (text, (edit.span, edit.replacement))
+    shown = _scene("Je prefere le thé et je espere te voir.")
+    assert ("prefere", "préfère") in shown and ("je espere", "j'espère") in shown, shown
+
+
+def test_je_ne_ecoute_is_marked():
+    """A negation between the subject and the verb leaves the verb the present."""
+
+    pairs = [(e.span, e.replacement) for e in cc.deterministic_edits("Je ne ecoute pas.")]
+
+    assert any("écoute" in right for _, right in pairs), pairs
+
+
+def test_two_gender_slips_stay_two_notes():
+    """«une livre» / «une stylo»: two nouns, two notes. A dropped vowel is the same slip only
+    when the fix writes an apostrophe where it was («je ai» -> «j'ai»)."""
+
+    line = "J'ai une livre et une stylo."
+    listed = [
+        {"learner_text": "une livre", "corrected_target": "un livre", "why_wrong": "livre (book) is masculine.",
+         "task_error_type": "grammar"},
+        {"learner_text": "une stylo", "corrected_target": "un stylo", "why_wrong": "stylo is masculine.",
+         "task_error_type": "grammar"},
+    ]
+
+    checked = cc.verify_correction(line, None, listed, language="en")
+
+    assert [item.get("repeat_of") for item in checked.errata] == [None, None], checked.errata
+    shown = _scene(
+        line,
+        {"span_fr": "une livre", "corrected_fr": "un livre", "note_native": "livre (book) is masculine."},
+        {"span_fr": "une stylo", "corrected_fr": "un stylo", "note_native": "stylo is masculine."},
+    )
+    # The scene names each noun's slip (the second where the rule pass reads it: «et une»).
+    assert len(shown) == 2 and ("une livre", "un livre") in shown, shown
+
+
+def test_a_dropped_vowel_is_one_slip_only_where_an_apostrophe_takes_its_place():
+    assert not cc.same_slip("une livre", "un livre", "une stylo", "un stylo")
+    assert not cc.same_slip("il est grande", "il est grand", "le grande livre", "le grand livre")
+    assert cc.same_slip("Jai", "J'ai", "je ai bu", "j'ai bu")
+    assert cc.same_slip("que Odile", "qu'Odile", "Que Odile", "Qu'Odile")
+    assert cc.same_slip("tres", "très", "tres", "très")
+
+
+def test_the_fallback_conjugation_table_writes_the_e_grave():
+    """The same flaw in the drill tables: the present glued an ending onto the infinitive's stem."""
+
+    from app.services.conjugation import fallback_conjugation_table
+
+    present = fallback_conjugation_table("préférer")["present"]
+    assert [present[p] for p in ("je", "tu", "il/elle", "nous", "vous", "ils/elles")] == [
+        "préfère", "préfères", "préfère", "préférons", "préférez", "préfèrent"
+    ], present
+    assert fallback_conjugation_table("espérer")["subjonctif_present"]["je"] == "espère"
+    assert fallback_conjugation_table("céder")["imperatif"]["tu"] == "cède"
+    assert fallback_conjugation_table("préférer")["imparfait"]["je"] == "préférais"
+    assert fallback_conjugation_table("écouter")["present"]["je"] == "écoute"
+    assert fallback_conjugation_table("créer")["present"]["je"] == "crée"
