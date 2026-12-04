@@ -49,6 +49,27 @@ const HEAD_LINE: Record<number, number> = { 1: 0.34, 2: 0.4, 3: 0.44 };
  */
 export const HEAD_LINE_DROPS = [0, 0.08, 0.16, -0.06, -0.12];
 
+/** The panel's floor (vertical-page-styles.tsx `min-height`): below it the page scrolls. */
+export const PANEL_MIN_HEIGHT = 380;
+
+/**
+ * #1205: the panel's height on this screen: from where the panel starts (its top in
+ * the page, px) to where the reader's pinned nav begins (its top on the screen).
+ *
+ * The stylesheet's height assumed the reader's bar was all that stood above the
+ * panel (`--vp-bar`) and that the nav was always 128 px tall at the very foot
+ * (`--vp-nav`). Neither holds everywhere: the journey's screen adds its padding,
+ * the archive's replay its masthead, and there the nav stands on the tab bar. The
+ * panel then ran under the nav, and so did its foot: the docked sheet and the
+ * learner's own line. Measured, the panel ends where the nav begins.
+ *
+ * Null when nothing could be measured: the stylesheet's height stands.
+ */
+export function panelScreenHeight({ top, navTop }: { top: number; navTop: number }): number | null {
+  if (!Number.isFinite(top) || !Number.isFinite(navTop)) return null;
+  return Math.max(PANEL_MIN_HEIGHT, Math.floor(navTop - top));
+}
+
 /** The heads keep this much of the panel's height clear of its bottom edge. */
 const FOOT_ROOM = 0.18;
 

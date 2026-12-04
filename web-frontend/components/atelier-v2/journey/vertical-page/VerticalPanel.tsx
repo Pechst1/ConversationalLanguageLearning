@@ -9,6 +9,10 @@
  * is still a word to tap for help, and nothing ever covers a face: what does not
  * fit goes to a sheet at the panel's foot, or under it (`balloon-layout.ts`).
  *
+ * #1205: the panel ends where the reader's pinned nav begins, measured, not assumed
+ * (`panelScreenHeight`); a docked sheet that hides part of a line says so with a
+ * «more» cue the learner can tap.
+ *
  * The reader around it (bar, dots, ← / Weiter, «Übersetzen», word help) is the
  * unchanged FeuilletonReader; this replaces only its PanelBody, behind the
  * `readerLayout` switch (`lib/reader-layout.ts`).
@@ -28,10 +32,11 @@ import { frenchSpacing } from '@/lib/french-typography';
 import { resolveMediaUrl } from '@/lib/media-url';
 import { voicesAloud } from '@/lib/voice-preference';
 
-import { layoutPanel, type LayoutItem, type LayoutKind, type PanelLayout } from './balloon-layout';
+import { betterLayout, layoutPanel, sheetHidesMore, type LayoutItem, type LayoutKind, type PanelLayout } from './balloon-layout';
 import {
   HEAD_LINE_DROPS,
   headIndexFor,
+  panelScreenHeight,
   plateFocus,
   pushInBounds,
   pushInOrigin,
@@ -203,6 +208,30 @@ export function VerticalPanel({
   // The push-in moves toward the lead speaker's face (the faces as drawn, not padded).
   const origin = panel ? pushInOrigin(panel, castCount ? stageFrame(panel, members, 0, drop)?.heads ?? [] : []) : null;
 
+  // #1205: the panel's height, from where it stands to the pinned nav. Read again when
+  // the screen, the page above it or the nav changes size; the layout follows (the
+  // panel's own ResizeObserver below).
+  const [fit, setFit] = useState<number | null>(null);
+  useIsoLayoutEffect(() => {
+    const node = panelRef.current;
+    if (!node) return undefined;
+    const nav = node.closest('.fr-reader')?.querySelector<HTMLElement>('.fr-nav') ?? null;
+    const read = () => {
+      const pinned = Boolean(nav) && window.getComputedStyle(nav as HTMLElement).position === 'fixed';
+      const navTop = pinned ? (nav as HTMLElement).getBoundingClientRect().top : window.innerHeight;
+      setFit(panelScreenHeight({ top: node.getBoundingClientRect().top + window.scrollY, navTop }));
+    };
+    read();
+    window.addEventListener('resize', read);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    if (nav) observer?.observe(nav);
+    observer?.observe(document.body);
+    return () => {
+      window.removeEventListener('resize', read);
+      observer?.disconnect();
+    };
+  }, []);
+
   useEffect(() => {
     const node = panelRef.current;
     if (!node || typeof ResizeObserver === 'undefined') return undefined;
@@ -246,11 +275,12 @@ export function VerticalPanel({
     if (key === signature.current) return;
     signature.current = key;
     // The highest head line whose layout keeps every line on the picture; else
-    // the one that keeps the most.
+    // the one that keeps the most, and of those one whose docked sheet holds its
+    // lines rather than scrolls (#1205).
     let best: { lower: number; layout: PanelLayout } | null = null;
     for (const lower of castCount ? HEAD_LINE_DROPS : [0]) {
       const next = layoutPanel(size, headsAt(lower), items, { topInset, unknownFaces });
-      if (!best || next.overflow.length < best.layout.overflow.length) best = { lower, layout: next };
+      if (betterLayout(next, best ? best.layout : null)) best = { lower, layout: next };
       if (!next.overflow.length) break;
     }
     setPanel(size);
@@ -392,6 +422,31 @@ export function VerticalPanel({
   const sheetMode = layout?.sheet.mode ?? 'none';
 
   const lineVisible = (entry: Entry) => entry.kind === 'caption' || entry.order < shownCount;
+
+  // #1205: a docked sheet shorter than its lines scrolls; while a line it shows runs
+  // past its foot, the «more» cue stands there. Read after each layout, each line
+  // that comes out, and each scroll of the sheet.
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const [more, setMore] = useState(false);
+  const readSheet = useCallback(() => {
+    const el = sheetRef.current;
+    if (!el || el.dataset.sheet !== 'dock') {
+      setMore(false);
+      return;
+    }
+    const rows = el.querySelectorAll<HTMLElement>('.vp-sheet__row[data-shown="true"]');
+    const last = rows[rows.length - 1];
+    setMore(Boolean(last) && sheetHidesMore({ shownBottom: last.offsetTop + last.offsetHeight, scrollTop: el.scrollTop, clientHeight: el.clientHeight }));
+  }, []);
+  useIsoLayoutEffect(() => {
+    readSheet();
+  }, [readSheet, layout, shownCount, allOut, showTranslation, fit, tick]);
+  const sheetId = `vp-sheet-${stage.panelId}`;
+  const readOn = useCallback(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.scrollBy({ top: Math.max(40, el.clientHeight - 56), behavior: motion ? 'smooth' : 'auto' });
+  }, [motion]);
   const lineChars = (entry: Entry) =>
     !allOut && entry.kind !== 'caption' && plan.words && chars && chars.index === entry.order && reveal.speaking === entry.order ? chars.count : null;
 
@@ -497,10 +552,14 @@ export function VerticalPanel({
   const sheetEntries = entries.filter((entry) => overflow.has(entry.key));
   const sheet = sheetEntries.length ? (
     <section
+      ref={sheetRef}
+      id={sheetId}
       className={sheetMode === 'dock' ? `vp-sheet ${PAPER}` : 'vp-sheet'}
       data-sheet={sheetMode}
+      data-more={sheetMode === 'dock' && more ? 'true' : undefined}
       aria-label={t.sheet_label}
       style={sheetMode === 'dock' ? { maxHeight: layout?.sheet.maxHeight } : undefined}
+      onScroll={sheetMode === 'dock' ? readSheet : undefined}
     >
       {sheetEntries.map((entry) => (
         <div
@@ -535,6 +594,7 @@ export function VerticalPanel({
         data-laid-out={layout ? 'true' : undefined}
         data-silent={stage.silent ? 'true' : undefined}
         data-art={src ? (drawn ? 'drawn' : 'painted') : 'none'}
+        style={fit ? { height: fit } : undefined}
         onClick={showAll}
       >
         <div
@@ -608,6 +668,14 @@ export function VerticalPanel({
         })}
 
         {sheetMode === 'dock' && sheet}
+        {sheetMode === 'dock' && sheet && more && (
+          <div className={`vp-sheet-more ${PAPER}`} data-sheet-more="">
+            <button type="button" className="vp-sheet-more__btn" aria-controls={sheetId} onClick={readOn}>
+              {t.sheet_more}
+              <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+        )}
 
         {/* Every entry at its natural size, invisible, for the layout to measure. */}
         <div className="vp-measure" ref={measureRef} aria-hidden="true">

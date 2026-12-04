@@ -206,6 +206,35 @@ export const SNAPSHOT_FN = ({ typeable, wordBankTile }) => {
         scroll: (q('.ep-feedback[data-verdict="wrong"]')[0] || { getAttribute: () => null }).getAttribute('data-scroll'),
       };
     })(),
+    // #1205: the vertical page's foot, for the clip checks (e2e/lib/reader-clip.mjs).
+    readerClip: (() => {
+      const panel = document.querySelector('.vp-panel[data-laid-out="true"]');
+      if (!panel) return null;
+      const nav = document.querySelector('.fr-reader[data-story] .fr-nav');
+      const pinned = nav && getComputedStyle(nav).position === 'fixed';
+      const p = panel.getBoundingClientRect();
+      const sheet = panel.querySelector('.vp-sheet[data-sheet="dock"]');
+      let dock = null;
+      if (sheet) {
+        const rows = [...sheet.querySelectorAll('.vp-sheet__row[data-shown="true"]')];
+        const last = rows[rows.length - 1];
+        const cue = panel.querySelector('[data-sheet-more]');
+        dock = {
+          clientHeight: sheet.clientHeight,
+          scrollTop: Math.round(sheet.scrollTop),
+          shownBottom: last ? last.offsetTop + last.offsetHeight : 0,
+          cue: Boolean(cue && vis(cue)),
+          lastText: last ? (last.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 140) : '',
+        };
+      }
+      return {
+        panel: { top: Math.round(p.top), bottom: Math.round(p.bottom), height: Math.round(p.height) },
+        minHeight: parseFloat(getComputedStyle(panel).minHeight) || 0,
+        navTop: pinned ? Math.round(nav.getBoundingClientRect().top) : null,
+        navText: pinned ? (nav.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '',
+        dock,
+      };
+    })(),
     theme: document.documentElement.getAttribute('data-theme'),
     scrollW: document.documentElement.scrollWidth,
     innerW: window.innerWidth,
