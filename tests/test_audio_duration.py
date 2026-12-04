@@ -139,4 +139,7 @@ def test_mutated_recordings_never_raise_and_stay_fast():
             started = time.perf_counter()
             result = audio_seconds(bytes(data))
             assert result is None or 0 <= result < 86400
-            assert time.perf_counter() - started < 0.5, path.name
+            # The bound is against a parser that loops on a forged length, not a
+            # stopwatch: a clean parse takes microseconds, a looping one never ends.
+            # At 0.5 s a busy CI runner failed it once (0.82 s, run 45131044587).
+            assert time.perf_counter() - started < 5.0, path.name

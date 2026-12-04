@@ -12,9 +12,11 @@ const workflow = (name) => readFileSync(path.join(REPO_ROOT, '.github/workflows'
 test('on a push to main CI skips the walk, so the deploy waits only for the fast checks', () => {
   const ci = workflow('ci.yml');
   const job = ci.slice(ci.indexOf('  browser-walk:'), ci.indexOf('  publish:'));
-  assert.match(job, /if: github\.event_name != 'push' \|\| github\.ref != 'refs\/heads\/main'/);
+  assert.match(job, /\(github\.event_name != 'push' \|\| github\.ref != 'refs\/heads\/main'\)/);
+  // Nor does a draft pull request play it: the walk waits for «ready for review».
+  assert.match(job, /&& \(github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft\)/);
   // CI publishes only a tag's image; main's is published after its walks (below).
-  const publish = ci.slice(ci.indexOf('  publish:'), ci.indexOf('  generated-types:'));
+  const publish = ci.slice(ci.indexOf('  publish:'), ci.indexOf('  quick-backend:'));
   assert.match(publish, /startsWith\(github\.ref, 'refs\/tags\/'\)/);
 });
 

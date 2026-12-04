@@ -1,7 +1,15 @@
 name: CI
 
+# Two speeds (4 Dec 2026). A draft pull request plays the quick checks only: lint, the
+# gold gate, the frontend suites, and the backend tests its change touches
+# (scripts/ci_affected_tests.py), two jobs and about five minutes. Marking it ready for
+# review plays everything, as a push to main does. Nothing merges on the quick checks
+# alone: GitHub does not merge a draft, and Render deploys main only after the full run.
+# Before, every push played 11 to 15 jobs for a quarter of an hour, and on days with two
+# dozen pull requests open they queued for up to two and a half hours.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
     tags: ["v*"]
@@ -26,13 +34,18 @@ jobs:
     # done in 8. On main the job is skipped (Render counts a skipped check as passed), and
     # .github/workflows/walk-main.yml plays the same four walks once this run is
     # finished, filing a walk-finding issue when one fails.
+    # A draft does not play it either: the walk is the slowest check of a pull request.
     name: Browser release checks
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: >-
+      (github.event_name != 'push' || github.ref != 'refs/heads/main')
+      && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     uses: ./.github/workflows/walk.yml
 
   publish:
     name: Publish verified image
-    needs: [generated-types, backend, learner-walk, postgres, frontend, docker, browser-walk]
+    # The two quick jobs are not listed: they run on a draft only, and a job that waits
+    # for a skipped job is skipped itself.
+    needs: [backend, learner-walk, postgres, frontend, docker, browser-walk]
     # A tag's image, after every check of its run, the walks included. A commit on main
     # is published by walk-main.yml once its walks have passed too: here they are skipped.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -41,36 +54,135 @@ jobs:
       packages: write
     uses: ./.github/workflows/publish-image.yml
 
-  generated-types:
-    name: OpenAPI · generated types are current
+  quick-backend:
+    # A draft's backend answer in about four minutes: lint, the gold gate (free, and
+    # the check that failed most runs in November), and the test files the change
+    # touches. Replayed over the failed runs of 20 Nov to 3 Dec, this selection went
+    # red on 24 of the 27 that had a failing backend test; the other three were the
+    # season played through (three minutes on its own), which the full run keeps.
+    name: Quick · ruff, gold gate, the tests this change touches
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      # As in the backend job: nothing that reaches for the configured URLs may find
+      # a closed port where the full run finds a server.
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: atelier_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/atelier_ci
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/1
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      SECRET_KEY: ci-secret-key
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+        with:
+          # A pull request's checkout is its merge commit: HEAD^1 is the base branch,
+          # so `HEAD^1 HEAD` is what merging would change.
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
-      - uses: actions/setup-node@v4
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -c constraints.txt -e .[dev]
+          python -m spacy download fr_core_news_sm
+
+      - name: Check Python with Ruff
+        run: ruff check .
+
+      - name: Gold gate (prompts and models of the gold surfaces)
+        run: python scripts/gold_transcripts.py check
+
+      - name: Run the backend tests this change touches
+        # No `-q`: the run is short, and the file names say what was played.
+        run: |
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          files=$(python scripts/ci_affected_tests.py --stdin --explain < "$RUNNER_TEMP/changed.txt" 2> "$RUNNER_TEMP/why.txt")
+          {
+            echo "### Quick backend check"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/why.txt"
+            echo '```'
+            echo
+            echo "The full suite runs when this pull request is marked ready for review."
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/why.txt"
+          if [ -z "$files" ]; then
+            echo "This change touches no backend test."
+            exit 0
+          fi
+          pytest -n auto --dist loadfile -p randomly --randomly-seed=${{ github.run_id }} --durations=10 $files
+
+  quick-frontend:
+    # A draft's frontend answer: types, lint, the generated files and every node suite
+    # (about 90 seconds). The two Next builds and the mobile smoke wait for «ready».
+    name: Quick · types, lint, generated files, node tests
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
+          cache: 'npm'
           cache-dependency-path: web-frontend/package-lock.json
-      - run: pip install -c constraints.txt -e .
-      - run: npm ci
+
+      - name: Install frontend dependencies
         working-directory: web-frontend
-      - name: Reject stale generated types
-        run: npm run types:check
+        run: npm ci
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install the backend (for the OpenAPI export)
+        run: pip install -c constraints.txt -e .
+
+      - name: Check frontend
         working-directory: web-frontend
-      - name: Reject a stale generated cast
-        run: npm run cast:check
-        working-directory: web-frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://api.example.com/api/v1
+          ALLOW_PLACEHOLDER_NATIVE_API: "true"
+        run: |
+          npx tsc --noEmit -p .
+          npm run lint
+          npm run types:check
+          npm run cast:check
+          npm test
 
   backend:
     # The suite outgrew one 2-core runner (cancelled at 30 minutes, 80 % done):
     # four shards, dealt by scripts/ci_test_shard.py. `needs: backend` waits
     # for all of them.
     name: Backend · ruff + pytest (${{ matrix.shard }}/4)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -187,6 +299,7 @@ jobs:
 
   learner-walk:
     name: Backend · learner walk (30 days × 5 personas)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     # EXERCISE-QA 2026-10-03: the long tier of tests/test_learner_walk.py, which the
     # default run skips. Same environment as the backend job (in-memory SQLite).
     runs-on: ubuntu-latest
@@ -230,6 +343,7 @@ jobs:
 
   postgres:
     name: PostgreSQL · migrations + row locks
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     # SQLite serialises every writer, so the row-lock paths (the story writer's
     # FOR UPDATE, the journey finish race, the drain) only mean something here.
     # Pinned image: on 18 Nov 2026 ubuntu-latest became 26.04, whose client tools
@@ -353,6 +467,7 @@ jobs:
 
   frontend:
     name: Frontend · types, lint, node tests, builds
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -397,6 +512,10 @@ jobs:
         run: |
           npx tsc --noEmit -p .
           npm run lint
+          # Stale generated types or a stale generated cast (once a job of their own,
+          # which installed both toolchains a second time for these two commands).
+          npm run types:check
+          npm run cast:check
           # Every *.test.js / *.test.mjs under lib, components and scripts —
           # a new suite is picked up without editing this file.
           npm test
@@ -431,6 +550,7 @@ jobs:
 
   docker:
     name: Docker image · boots in production memory
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # #134: the pre-deploy check. Render deploys main only once every check is

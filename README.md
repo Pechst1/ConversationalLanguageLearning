@@ -59,11 +59,25 @@ Celery, seeding, the older API) is in [docs/dev/backend.md](docs/dev/backend.md)
 ## Tests
 
 ```bash
-TZ=UTC venv/bin/pytest            # backend; test order is shuffled on every run
-cd web-frontend && npm test       # client unit tests
+venv/bin/python scripts/check.py  # what your change touches, in about a minute
+TZ=UTC venv/bin/pytest            # the whole backend; test order is shuffled on every run
+cd web-frontend && npm test       # every client unit test
 ```
 
-CI runs both, plus migrations up and down and a Docker build: `.github/workflows/ci.yml`.
+`scripts/check.py` lints the changed Python files, runs the backend tests the change
+touches (`scripts/ci_affected_tests.py` says which, and why with `--explain`) and, when
+the client changed, `tsc` and the node suites beside or naming the changed files.
+
+CI has two speeds (`.github/workflows/ci.yml`):
+
+- A **draft** pull request plays the quick checks: lint, the gold gate, the client suites
+  and the same selection of backend tests. Two jobs, about five minutes.
+- A pull request **marked ready for review**, and every commit on main, plays everything:
+  the whole backend suite in four shards, the 30-day learner walk, migrations up and down
+  on PostgreSQL, both client builds, the Docker boot and the browser walk.
+
+Work on a draft, and mark it ready once when it is done. GitHub does not merge a draft,
+so nothing lands on the quick checks alone.
 
 ## Walks
 
