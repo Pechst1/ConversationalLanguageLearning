@@ -246,36 +246,80 @@ def _damerau_one(left: str, right: str) -> int | None:
     return prefix if left[prefix + 1:] == right[prefix:] else None
 
 
-def inflection_change(learner: str, target: str, *, min_stem: int = 1) -> bool:
+def inflection_change(learner: str, target: str, *, min_stem: int = 1, lemmas: Iterable[str] | None = None) -> bool:
     """Do the two words differ only by an inflectional ending on a shared stem?
 
     Both sides of the cut must be a known ending (``INFLECTION_ENDINGS``), so two
     words that part inside the stem («goutte» / «goute», «finni» / «fini») are
     no other form, however many letters they share. Words are compared as given
     (callers fold accents). ``min_stem``: the shortest stem a split may leave
-    («le» / «la» share one letter, which is no stem)."""
+    («le» / «la» share one letter, which is no stem). ``lemmas`` (#1207): the target's
+    lemmas, when the lexicon knows them; the stem must then begin one of them, so an
+    irregular form is not read as a stem and an ending («sui|s» is no stem of être)."""
 
+    stems = None if lemmas is None else tuple(lemmas)
     prefix = 0
     while prefix < min(len(learner), len(target)) and learner[prefix] == target[prefix]:
         prefix += 1
     # Back off into the stem so «parle|s» and «vend|ons/ions» both split on the ending.
     for cut in range(prefix, max(prefix - 3, min_stem) - 1, -1):
         if learner[cut:] in INFLECTION_ENDINGS and target[cut:] in INFLECTION_ENDINGS:
-            return True
+            if stems is None or any(lemma.startswith(learner[:cut]) for lemma in stems):
+                return True
     return False
 
 
-def is_typo_of(learner_word: str, target_word: str) -> bool:
-    """One slip of the finger on one word — never another form, never another word.
+def _one_slip(learner: str, target: str) -> bool:
+    """One letter added, dropped, changed or two swapped, in a key word that is no
+    elision or compound: what both readings of a slip of the finger start from."""
+
+    return learner != target and "'" not in target and "-" not in target and _damerau_one(learner, target) is not None
+
+
+def misspelling_of(learner_word: str, target_word: str) -> bool:
+    """Is ``learner_word`` the key's word misspelt — what a miss is *called*?
+
+    #1207: the diff named a slip «spelling» only when :func:`is_typo_of` would *accept*
+    it, so the guards that keep a short word or another form from passing as a typo
+    (keys under five letters, any pair cut into two endings) decided what a miss is
+    called too: «sui» for «suis», «ond» for «ont», «avont» for «avons» were told «the
+    ending is off», and the typed gap fell back to the rule's gloss. Naming asks less:
+    one letter added, dropped, changed or two swapped, leaving two letters at least,
+    and the slip is no word that could stand where the key does. A word the lexicon
+    does not know is the key misspelt unless it is the key's lemma with another
+    regular ending («noire» for «noir»); an irregular form has no stem to end
+    («sui» for «suis», «ond» for «ont»). A word of its own is a misspelling only when
+    it is no other form of the key's stem and of another word class («et» for «est»,
+    never «es» for «as», «vent» for «vend» or «lit» for «lait»).
 
     Both words are compared accent-folded (accents are judged separately).
     """
 
     learner = strip_accents(learner_word)
     target = strip_accents(target_word)
-    if learner == target or len(target) < 5 or "'" in target or "-" in target:
+    if min(len(learner), len(target)) < 2 or "'" in learner or "-" in learner or not _one_slip(learner, target):
+        # «d'» for «de» is an elision, never a slip of the finger.
         return False
-    if _damerau_one(learner, target) is None:
+    if learner not in known_forms():
+        lemmas = lemmas_of(target)
+        return not inflection_change(learner, target, lemmas=lemmas or None)
+    if inflection_change(learner, target):
+        return False
+    learner_classes, target_classes = word_classes(learner), word_classes(target)
+    return bool(learner_classes and target_classes) and not learner_classes & target_classes
+
+
+def is_typo_of(learner_word: str, target_word: str) -> bool:
+    """One slip of the finger on one word — never another form, never another word.
+
+    The slip :func:`misspelling_of` names, read strictly enough to *pass*: the key has
+    five letters at least, and the slip is neither another ending nor a word of its own.
+    Both words are compared accent-folded (accents are judged separately).
+    """
+
+    learner = strip_accents(learner_word)
+    target = strip_accents(target_word)
+    if len(target) < 5 or not _one_slip(learner, target):
         return False
     if inflection_change(learner, target):
         return False
@@ -342,6 +386,44 @@ def _lexicon_entry(word: str) -> dict[str, Any] | None:
         return load_lexicon().lemmas.get(word)
     except Exception:  # pragma: no cover - the lexicon is optional context
         return None
+
+
+@lru_cache(maxsize=1)
+def _lexicon_readings() -> tuple[dict[str, frozenset[str]], dict[str, frozenset[str]]]:
+    """Accent-folded word -> its word classes, and word -> its lemmas (core lexicon)."""
+
+    path = Path(__file__).resolve().parents[1] / "data" / "lexical" / "fr_core_lexicon.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # pragma: no cover
+        return {}, {}
+    entries = data.get("lemmas") or {}
+    classes: dict[str, set[str]] = {}
+    lemmas: dict[str, set[str]] = {}
+    pairs = [(lemma, lemma) for lemma in entries] + list((data.get("forms") or {}).items())
+    for word, lemma in pairs:
+        folded = fold_all(word)
+        lemmas.setdefault(folded, set()).add(fold_all(lemma))
+        entry = entries.get(lemma)
+        if isinstance(entry, dict) and entry.get("pos"):
+            classes.setdefault(folded, set()).add(str(entry["pos"]))
+    return (
+        {word: frozenset(pos) for word, pos in classes.items()},
+        {word: frozenset(found) for word, found in lemmas.items()},
+    )
+
+
+def word_classes(word: str) -> frozenset[str]:
+    """The word classes (``verb``, ``noun``, ``function`` …) an accent-folded word
+    can be in the core lexicon, as a lemma or a form of one; empty when unknown."""
+
+    return _lexicon_readings()[0].get(word, frozenset())
+
+
+def lemmas_of(word: str) -> frozenset[str]:
+    """The lemmas an accent-folded word is (a form of) in the core lexicon; empty when unknown."""
+
+    return _lexicon_readings()[1].get(word, frozenset())
 
 
 @lru_cache(maxsize=1)

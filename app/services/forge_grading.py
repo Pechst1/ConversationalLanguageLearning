@@ -104,13 +104,18 @@ def _spelling(learner: str, target: str) -> dict[str, str] | None:
     (:func:`answer_acceptance.is_typo_of`: one letter added, dropped, changed or two
     swapped, never another ending, never a word of its own); the diff asks it first.
 
+    #1207: it asks the contract's *naming* reading (:func:`answer_acceptance.misspelling_of`),
+    not the acceptance one: the floor that keeps «sui» from passing as «suis» (keys
+    under five letters, pairs cut into two endings) is no reason to call it «the
+    ending is off».
+
     With a doubled letter made single (or a single one doubled), ``letter`` and
     ``count`` (``2`` or ``1``: how often the key writes it) say which, so the note
     names the letter («sommes» is written with two m)."""
 
-    from app.services.answer_acceptance import is_typo_of
+    from app.services.answer_acceptance import misspelling_of
 
-    if not is_typo_of(learner, target):
+    if not misspelling_of(learner, target):
         return None
     a, b = strip_accents(learner).casefold(), strip_accents(target).casefold()
     if abs(len(a) - len(b)) != 1:
