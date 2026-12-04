@@ -103,4 +103,8 @@ def test_rule_in_progress_keeps_a_full_seance(db_session: Session) -> None:
     user, _etre, il_y_a = _passed_exam(db_session, review_in=timedelta(days=2))
 
     assert not forge_picker.short_review_anchor(db_session, user, il_y_a.id)
+    # 4 Dec 2026: the day's séance fits its rhythm (five items on Régulier); a
+    # rule in progress still gets all of them, a learned one the short review.
+    assert day_seance_max_items(db_session, user, il_y_a.id) == core.DAY_SEANCE_ITEMS_BY_RHYTHM["regulier"]
+    user.daily_goal_minutes = 20
     assert day_seance_max_items(db_session, user, il_y_a.id) == core.PACE_MAX_SEANCE_ITEMS
