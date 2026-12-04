@@ -226,7 +226,8 @@ export type ThingKind =
   | 'indexcard'
   | 'sucrier'
   | 'glassrow'
-  | 'wishcard';
+  | 'wishcard'
+  | 'bunting';
 
 export interface RoomThing {
   kind: ThingKind;
@@ -2453,6 +2454,48 @@ function thing(B: Build, t: RoomThing, i: number) {
       const n = new Vector3(Math.sin(rot) * Math.cos(lean), Math.sin(lean), Math.cos(rot) * Math.cos(lean));
       const center = f.clone().addScaledVector(up, h / 2).addScaledVector(n, 0.0012);
       B.signs.push({ key, center, normal: n, width: w - 0.002, height: h - 0.002, density: 3200, draw: wishCardArt(t.text ?? []), indoor: (z ?? 'room') === 'room' });
+      return;
+    }
+    case 'bunting': {
+      // a party garland left up: a string of small paper pennants, cut by hand and not quite
+      // alike, in the painter's colours, tied at both ends and sagging a little between them
+      // (`at` the tied end it starts from, running along (sin rot, cos rot); `size` [its length,
+      // its sag]; the pennants face across the run, both sides painted)
+      const [len, sag] = t.size ?? [2, 0.08];
+      const ux = Math.sin(rot);
+      const uz = Math.cos(rot);
+      const nx = uz;
+      const nz = -ux;
+      const string = zoned(mix(INKS.ink, INKS.paper, 0.25), z);
+      const tones = [INKS.sunflower, INKS.vermilion, INKS.cobalt, INKS.green, INKS.ochre, mix(INKS.card, 0xffffff, 0.4)];
+      const point = (u: number) => new Vector3(x + ux * u * len, y - 4 * sag * u * (1 - u), zz + uz * u * len);
+      const seg = Math.max(6, Math.round(len / 0.12));
+      for (let k = 0; k < seg; k++) D.bar(point(k / seg), point((k + 1) / seg), 0.0022, string);
+      // the knots at either end
+      for (const u of [0, 1]) {
+        const p0 = point(u);
+        D.ball(p0.x, p0.y, p0.z, 0.012, 0.01, 0.012, string, 0);
+      }
+      const pw = 0.13;
+      const ph = 0.15;
+      const n = Math.floor((len - 0.1) / 0.19);
+      const start = (len - (n - 1) * 0.19) / 2;
+      for (let i = 0; i < n; i++) {
+        const u0 = (start + i * 0.19 - pw / 2) / len;
+        const u1 = (start + i * 0.19 + pw / 2) / len;
+        const a = point(u0);
+        const b = point(u1);
+        // hand cut: each tip a little off the middle, a little longer or shorter
+        const jit = ((i * 37) % 7) / 7 - 0.5;
+        const mid = point((u0 + u1) / 2 + (jit * 0.02) / len);
+        const tip = new Vector3(mid.x, mid.y - ph * (0.9 + 0.15 * (((i * 53) % 5) / 4)), mid.z);
+        // a breath of tilt across the run, as paper hangs
+        tip.x += nx * 0.012 * jit;
+        tip.z += nz * 0.012 * jit;
+        const paint = zoned(tones[(i * 5) % tones.length], z);
+        D.quadXYZ([a.x, a.y, a.z, b.x, b.y, b.z, tip.x, tip.y, tip.z, tip.x, tip.y, tip.z], paint);
+        D.quadXYZ([b.x, b.y, b.z, a.x, a.y, a.z, tip.x, tip.y, tip.z, tip.x, tip.y, tip.z], paint);
+      }
       return;
     }
     case 'opensuitcase': {

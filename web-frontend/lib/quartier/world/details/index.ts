@@ -9,6 +9,7 @@ export const DETAIL_FILES: Record<string, () => Promise<DetailSpec>> = {
   carte_nom_odile: () => import('./carte_nom_odile.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   carte_valise_lila: () => import('./carte_valise_lila.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   dessin_maitresse: () => import('./dessin_maitresse.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
+  guirlandes_fete: () => import('./guirlandes_fete.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   manteau_mistral: () => import('./manteau_mistral.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   mur_odile: () => import('./mur_odile.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
   mot_noel_marchand: () => import('./mot_noel_marchand.json').then((m) => (m.default ?? m) as unknown as DetailSpec),
