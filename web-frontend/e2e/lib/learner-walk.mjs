@@ -6,6 +6,7 @@ import path from 'node:path';
 import { FORGE_FOLLOW, FORGE_REPAIR, FORGE_SHEET, FORGE_SPOT, LEXIQUE_DECK, snapshot, sleep, TYPEABLE_FIELD, WORD_BANK_TILE } from './driver.mjs';
 import { forgeVisitEnd } from '../../lib/forge-walk.mjs';
 import { missLayoutChecks, readingIsSteady } from './miss-layout.mjs';
+import { readerClipChecks } from './reader-clip.mjs';
 import { reversed, trackKey, trackVerdicts } from './verdict-timeline.mjs';
 import { HAND_ON } from './day-plan.mjs';
 import { bannersOn, englishOnFrenchScreen, serverBanner } from './assertions.mjs';
@@ -254,6 +255,10 @@ export class LearnerWalk {
     const b0 = state.readerBox;
     const moved = ['x', 'y', 'w', 'h'].some((k) => Math.abs(b0[k] - btn[k]) > 1);
     this.findings.check('reader-next-never-moves', !moved, `Next moved from ${JSON.stringify(b0)} to ${JSON.stringify(btn)} («${btn.text}»)`, this.where({ kind: 'reader' }));
+    // #1205: no line of the vertical page is cut under the nav, or in a sheet that does not say it scrolls.
+    for (const check of readerClipChecks(s.readerClip)) {
+      this.findings.check(check.name, check.ok, check.detail, this.where({ kind: 'reader' }));
+    }
   }
 
   /** WP-116 phase 4: tap a speaking face once and count the drawn mouth's shapes while it talks. */
