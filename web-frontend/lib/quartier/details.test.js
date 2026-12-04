@@ -717,3 +717,34 @@ test("the learner's New Year's wish card leans on a clean glass at the zinc's fa
     assert.ok(Math.hypot(r.at[0] - card.x, r.at[2] - card.z) > 0.25, "clear of M. Marchand's reply");
   }
 });
+
+test("the party's garlands stay up along the mirror once the party is over, either side of «L.»'s painting", () => {
+  const spec = details.find(({ spec }) => spec.id === 'guirlandes_fete').spec;
+  assert.equal(spec.in, 'quai_de_valmy');
+  assert.equal(spec.flag.key, 's1.fire_photo');
+  // the party's end sets the flag, whichever way the photo went; before it, no garlands
+  for (const v of ['wall', 'margaux']) {
+    assert.deepEqual(setBy([spec], { flags: { 's1.fire_photo': v } }).map((d) => d.spec.id), ['guirlandes_fete']);
+  }
+  assert.deepEqual(setBy([spec], { flags: {} }), []);
+  const runs = spec.things;
+  assert.equal(runs.length, 2);
+  const zN = ZINC.north + 0.2;
+  const zS = ZINC.south - 0.2;
+  const p = MARKS.painting;
+  for (const r of runs) {
+    assert.equal(r.kind, 'bunting');
+    const [len, sag] = r.size;
+    // running along the mirror (+z), within its frame's length
+    assert.ok(Math.abs(r.rot) < 0.01, 'along the mirror');
+    assert.ok(r.at[2] >= zN && r.at[2] + len <= zS, 'within the mirror');
+    // in front of the bottles, not through them, and over the upper shelf
+    assert.ok(r.at[0] > SHELVES.x + SHELVES.bottle + 0.02, 'in front of the bottles');
+    assert.ok(r.at[0] < SHELVES.x + SHELVES.depth / 2 + 0.05, 'close to the mirror');
+    assert.ok(r.at[1] - sag - 0.18 > ROOM.floor + SHELVES.rows[1] + 0.2, 'above the upper shelf');
+    // the painting stays clear: no garland runs across it
+    assert.ok(r.at[2] + len < p.z - 0.4 || r.at[2] > p.z + 0.4, "clear of «L.»'s painting");
+    // a garland, not a line: it sags a little
+    assert.ok(sag > 0 && sag < 0.15);
+  }
+});

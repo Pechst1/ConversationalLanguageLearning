@@ -368,7 +368,9 @@ the steps above with these differences.
      (a clean tumbler with a small white card leaned back against it, a gold paper star in its
      corner, `text[0]` its first words in ballpoint and the rest of the wish in quick loops no
      one can read from a stool; `at` the glass's foot, the card in front of it facing (sin rot,
-     cos rot); `size` [w, h], 10 by 7 cm);
+     cos rot); `size` [w, h], 10 by 7 cm), `bunting` (a string of hand-cut paper pennants in
+     the painter's colours, tied at both ends; `at` the end it starts from, running along (sin
+     rot, cos rot); `size` [length, sag]);
      a room's cards share one sign atlas (2048 px square): keep what they ask under about 0.6 of
      it, or the last ones print blank; in a
      street, `intercom` (a plate on the wall by a door, `text` its names from the top floor down,
@@ -484,9 +486,9 @@ One a run, in this order:
 - **The plan's ladder** (`docs/story/season-1/09-entre-les-episodes.md` and the episodes): the
   learner's usual cup on the zinc after «La même chose ?» (done), M. Marchand's reply «J'y serai.
   M.» propped against the till once he was invited (`s1.marchand_invited`, `carte_marchand`,
-  done), then the next line of the
-  ladder that leaves a thing in Le Mistral (the party's garlands…). It waits on the season flag
-  the moment sets. What T1 already stages (the key, Odile's café crème) is not a detail.
+  done), the party's paper garlands left up along the mirror either side of «L.»'s painting once
+  T4 B has set `s1.fire_photo` (`guirlandes_fete`, done), then the next line of the ladder that
+  leaves a thing in Le Mistral. It waits on the season flag the moment sets. What T1 already stages (the key, Odile's café crème) is not a detail.
 
 1. **Canon.** For a story order: the order's line (its name, its place, its `look`, how many
    lives left it) and the canon of the place it stands in (`docs/story/season-1/10-lieux-et-images.md`);
