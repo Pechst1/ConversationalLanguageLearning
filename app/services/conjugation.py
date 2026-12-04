@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models.user import User
 from app.db.models.vocabulary import UserConjugationProgress, VerbConjugation, VocabularyWord
+from app.services.er_stems import stem_before_mute_ending
 from app.services.srs import FSRSScheduler, SchedulerState
 
 CORE_TENSES = [
@@ -211,7 +212,10 @@ def auxiliary_for(lemma: str) -> str:
 def _regular_present(lemma: str) -> list[str]:
     if lemma.endswith("er"):
         stem = lemma[:-2]
-        return [f"{stem}e", f"{stem}es", f"{stem}e", f"{stem}ons", f"{stem}ez", f"{stem}ent"]
+        # #1169: «préférer» -> «je préfère», «nous préférons». A plain «e» stem (lever,
+        # appeler) keeps the old regular forms: the letters cannot tell «è» from «ll».
+        mute = stem_before_mute_ending(lemma) or stem
+        return [f"{mute}e", f"{mute}es", f"{mute}e", f"{stem}ons", f"{stem}ez", f"{mute}ent"]
     if lemma.endswith("ir"):
         stem = lemma[:-2]
         return [f"{stem}is", f"{stem}is", f"{stem}it", f"{stem}issons", f"{stem}issez", f"{stem}issent"]

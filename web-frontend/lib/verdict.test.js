@@ -123,6 +123,20 @@ test('#133 · two or more mechanical fixes share one line, where the first of th
   ]);
 });
 
+test('#1169 · «Jai … je ai bu» is one note: a fix that repeats an earlier slip prints nothing of its own', () => {
+  const rows = fixRows([
+    { wrong: 'Jai', fixed: "J'ai", why: 'The passé composé auxiliary needs an apostrophe.' },
+    { wrong: 'je ai', fixed: "j'ai", why: "Before a vowel, je contracts to j'.", repeat: true },
+    { wrong: 'tres', fixed: 'très', why: 'accent' },
+  ]);
+  assert.deepEqual(rows, [
+    { kind: 'one', fixed: "J'ai", why: 'The passé composé auxiliary needs an apostrophe.' },
+    { kind: 'one', fixed: 'très', why: 'accent' },
+  ]);
+  const page = read('pages', 'missions.tsx');
+  assert.match(page, /repeat: Boolean\(item\.repeat_of\)/, 'the Courrier reads the server\'s repeat mark');
+});
+
 test('#133 · one mechanical fix keeps its own reason, and a real fix never joins a group', () => {
   assert.deepEqual(fixRows([{ wrong: 'tres', fixed: 'très', why: 'accent' }]), [
     { kind: 'one', fixed: 'très', why: 'accent' },

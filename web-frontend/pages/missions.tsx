@@ -277,6 +277,8 @@ function repairLines(correction: Record<string, any> | undefined): FixLine[] {
     wrong: item.learner_text ? String(item.learner_text) : undefined,
     fixed: item.corrected_target ? String(item.corrected_target) : undefined,
     why: item.why_wrong ? String(item.why_wrong) : undefined,
+    // #1169: the server marks a fix that repeats an earlier slip («Jai … je ai»: one «J'ai»).
+    repeat: Boolean(item.repeat_of),
   }));
 }
 

@@ -272,7 +272,8 @@ export function CrRepair({
   const t = useCrCopy();
   const [open, setOpen] = useState(false);
   if (!correctedAnswer && !lines.length) return null;
-  const count = Math.max(lines.length, correctedAnswer ? 1 : 0);
+  // #1169: a fix that repeats an earlier slip is in the line, not one more note.
+  const count = Math.max(lines.filter((line) => !line.repeat).length, correctedAnswer ? 1 : 0);
   const rows = fixRows(lines);
   const shown = open ? rows : rows.slice(0, FIX_ROWS_SHOWN);
   const hidden = rows.length - shown.length;
