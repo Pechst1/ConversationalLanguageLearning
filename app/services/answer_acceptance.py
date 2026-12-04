@@ -804,6 +804,7 @@ def judge_repair(
     accents: AccentPolicy = "lenient",
     typo: bool = True,
     article_optional: bool = False,
+    marked: tuple[object, object] | None = None,
 ) -> Verdict:
     """A «correct this sentence» answer: the whole sentence, or only the corrected part.
 
@@ -812,8 +813,31 @@ def judge_repair(
     same contract, so typography, accents and typos count exactly as they do for
     a whole sentence. A verdict reached through a part carries ``read_as`` and
     ``expected_part``; so does a miss written as a part, for the correction line.
+
+    #1191: ``marked`` is ``(slip, fix)`` when the item marks one slip in ``source``
+    (the learner's own line) and asks for that slip: its key line is the raw line with
+    only that slip replaced, so a line that also puts the line's other slips right is
+    as right as the key (:func:`judge_marked_slip`).
     """
 
+    verdict = _judge_repair(
+        answer, source, accepted, accents=accents, typo=typo, article_optional=article_optional
+    )
+    if verdict.correct or marked is None:
+        return verdict
+    fixed = judge_marked_slip(answer, source, marked[0], marked[1], accents=accents, typo=typo)
+    return fixed if fixed is not None and fixed.correct else verdict
+
+
+def _judge_repair(
+    answer: object,
+    source: object,
+    accepted: Iterable[object],
+    *,
+    accents: AccentPolicy,
+    typo: bool,
+    article_optional: bool,
+) -> Verdict:
     keys = [str(item) for item in accepted if item and str(item).strip()]
     best = judge(answer, keys, accents=accents, typo=typo, article_optional=article_optional)
     if not str(source or "").strip():
@@ -863,6 +887,164 @@ def judge_repair(
     if aligned is None:
         return best
     return replace(best, read_as=aligned[0], expected_part=aligned[1])
+
+
+#: #1191: the elisions a learner may make of two words of their own line and have them
+#: read as a correction: the ones French always makes («de un» is never right, «d'un»
+#: always is). Review of #1195: a contraction («de le» → «du») or an elision before «h»
+#: depends on the sentence («en train de le faire», «le héros»), so it is not read as one.
+_ALWAYS_ELIDED: dict[str, frozenset[str]] = {
+    "de": frozenset({"un", "une"}),
+    "que": frozenset({"un", "une", "il", "ils", "elle", "elles", "on"}),
+    "si": frozenset({"il", "ils"}),
+}
+
+
+def _joined(words: list[str]) -> list[str]:
+    """``words`` with every elision French always makes of them made (:data:`_ALWAYS_ELIDED`).
+
+    «de un» → «d'un», «que il» → «qu'il», «si il» → «s'il». Read accents aside, as the
+    alignment that hands the words over is."""
+
+    out: list[str] = []
+    for word in words:
+        before = strip_accents(out[-1]) if out else None
+        if before in _ALWAYS_ELIDED and strip_accents(word) in _ALWAYS_ELIDED[before]:
+            out[-1] = before[:-1] + "'" + word
+            continue
+        out.append(word)
+    return out
+
+
+#: The auxiliaries a participle follows (avoir, être), and the words that may stand
+#: between them («n'a pas regardé», «est déjà allé»).
+_AUXILIARIES = frozenset(
+    {
+        "ai", "as", "a", "avons", "avez", "ont", "avais", "avait", "avions", "aviez", "avaient",
+        "suis", "es", "est", "sommes", "êtes", "sont", "étais", "était", "étions", "étiez", "étaient",
+        "avoir", "être",
+    }
+)
+_BETWEEN_AUXILIARY = frozenset(
+    {"pas", "jamais", "rien", "plus", "bien", "déjà", "toujours", "tout", "beaucoup", "trop", "mal", "encore", "souvent"}
+)
+_PARTICIPLE_ENDINGS = (("ees", "ées"), ("es", "és"), ("ee", "ée"), ("e", "é"))
+
+
+def _participle_put_right(line: list[str], index: int, said_word: str) -> bool:
+    """#1191: is ``said_word`` the participle ``line[index]`` was meant to be?
+
+    The slip of the passé composé the marked one usually is («a regarde» → «a
+    regardé»): the learner's word with its «-e» ending made «-é», of an «-er» verb,
+    right after an auxiliary (one adverb may stand between). Review of #1195: any
+    other accent put on is not read as a correction, since it may make another word
+    («a» → «à», «ou» → «où», «la» → «là»)."""
+
+    plain = line[index]
+    if plain in ACCENT_HOMOGRAPHS:
+        return False
+    for bare, accented in _PARTICIPLE_ENDINGS:
+        if not plain.endswith(bare) or said_word != plain[: -len(bare)] + accented:
+            continue
+        if strip_accents(plain[: -len(bare)]) + "er" not in known_lemmas():
+            return False
+        before = [word.rsplit("'", 1)[-1] for word in line[max(0, index - 2) : index]]
+        if before and before[-1] in _AUXILIARIES:
+            return True
+        return len(before) == 2 and before[0] in _AUXILIARIES and before[1] in _BETWEEN_AUXILIARY
+    return False
+
+
+def _puts_right(line: list[str], index: int, said_word: str, *, accents: AccentPolicy) -> bool:
+    """Does ``said_word``, standing for ``line[index]`` of the learner's own line, keep
+    or correct it? A participle's «-é» put on after an auxiliary is a correction
+    (:func:`_participle_put_right`); an accent taken off is only forgiven where the
+    one contract forgives it (a spelling accent, never «à» → «a»)."""
+
+    line_word = line[index]
+    if said_word == line_word or _participle_put_right(line, index, said_word):
+        return True
+    return judge(said_word, [line_word], accents=accents, typo=False).correct
+
+
+def judge_marked_slip(
+    answer: object,
+    source: object,
+    slip: object,
+    fix: object,
+    *,
+    accents: AccentPolicy = "lenient",
+    typo: bool = True,
+) -> Verdict | None:
+    """#1191: a line that fixes the slip marked in ``source``, judged on that slip.
+
+    A repair of the learner's own line marks one slip («parle» in «Gus a parle de un
+    duc et tout le monde a regarde mes chaussures.») and asks for it. The line is the
+    learner's, so it may hold other slips the card does not mark («regarde», «de un»);
+    a learner who puts those right too has not answered worse, though the key line
+    (the raw line with only the marked slip replaced) keeps them. The answer is read
+    against that key line word by word, accents and apostrophes aside:
+
+    * the words standing where the fix stands are judged against the fix by the one
+      contract (:func:`judge`): «parle» there is still the slip (a final «-é» is
+      grammar), «parler» is not the fix, and the slip retyped is never right (#1098);
+    * every other word keeps the learner's own or puts it right in a way French
+      grammar vouches for: a participle's «-é» after an auxiliary («a regarde» → «a
+      regardé»), an elision French always makes («de un» → «d'un», «que il» →
+      «qu'il»), typography. A word changed any other way («le» → «la»), an accent put
+      on elsewhere («a» → «à», «ou» → «où»), a contraction («de le faire» → «du
+      faire») or an accent taken off («à» → «a», #595) is not read as a correction:
+      the fold cannot tell it from a new slip.
+
+    Returns the verdict on the fixed stretch, or ``None`` when the answer is not the
+    learner's line put right (a part, another sentence) or the fix has no place in it.
+    """
+
+    said = fold_typography(answer).split()
+    shown = fold_typography(source).split()
+    wrong = fold_typography(slip).split()
+    right = fold_typography(fix).split()
+    if not said or not shown or not wrong or not right:
+        return None
+    start = next(
+        (index for index in range(len(shown) - len(wrong) + 1) if shown[index : index + len(wrong)] == wrong),
+        None,
+    )
+    if start is None:
+        return None
+    line = [*shown[:start], *right, *shown[start + len(wrong) :]]
+    fixed = range(start, start + len(right))
+    loose = difflib.SequenceMatcher(
+        a=[strip_accents(word) for word in line], b=[strip_accents(word) for word in said], autojunk=False
+    )
+    placed: dict[int, int] = {}
+    for tag, a_start, a_end, b_start, b_end in loose.get_opcodes():
+        if tag == "equal":
+            for offset in range(a_end - a_start):
+                placed[a_start + offset] = b_start + offset
+                if a_start + offset not in fixed and not _puts_right(
+                    line, a_start + offset, said[b_start + offset], accents=accents
+                ):
+                    return None
+            continue
+        if tag != "replace" or any(index in fixed for index in range(a_start, a_end)):
+            return None
+        ours, theirs = line[a_start:a_end], said[b_start:b_end]
+        joined = _joined(ours)
+        made = len(joined) == len(theirs) and all(
+            strip_accents(mine) == strip_accents(typed) and _puts_right([mine], 0, typed, accents=accents)
+            for mine, typed in zip(joined, theirs, strict=True)
+        )
+        if not made and not judge(" ".join(theirs), [" ".join(ours)], accents=accents, typo=False).correct:
+            return None
+    if any(index not in placed for index in fixed):
+        return None
+    stretch = " ".join(said[placed[index]] for index in fixed)
+    if stretch == " ".join(wrong):
+        return Verdict(correct=False, kept_slip=True, expected=" ".join(line))
+    return _refuse_a_kept_slip(
+        judge(stretch, [str(fix)], accents=accents, typo=typo), stretch, " ".join(wrong), [str(fix)]
+    )
 
 
 def judge_in_line(answer: object, accepted: Iterable[object], *, lemma: object) -> Verdict:

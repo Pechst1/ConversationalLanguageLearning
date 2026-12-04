@@ -100,6 +100,7 @@ from app.services.journey_day_shapes import (
 from app.services.no_address import unaddressed_task
 from app.services.repair_context import (
     RepairContext,
+    accent_homograph_rule,
     clean_text,
     corrected_sentence,
     find_slip,
@@ -1247,14 +1248,21 @@ def build_recall_task(
             fixed_sentence = corrected_sentence(sentence, learner, label_fr)
             if fixed_sentence:
                 sentence_answers.append(fixed_sentence)
-        rule = repair.rule_in(language) if repair else ""
+        # #1204: the rule named is the one that explains the slip. An accent that makes
+        # one word another («a» → «à») is explained by that accent, not by the concept
+        # the mistake was stored under (avoir, since «a» is an avoir form by homograph).
+        rule = accent_homograph_rule(learner, label_fr, language) or (repair.rule_in(language) if repair else "")
         if rule:
             rule_line = recall_goal("repair_rule", language, rule=rule)
             goal = f"{goal} {rule_line}"
             # R5: the goal is interface (the chrome); the same rule closing a miss note
             # explains, so it is in the mother tongue from B1 (``explain_language``).
             explain = repair.explain_language if repair and repair.explain_language else None
-            explain_rule = repair.rule_in(explain) if repair and explain else ""
+            explain_rule = (
+                (accent_homograph_rule(learner, label_fr, explain) or (repair.rule_in(explain) if repair else ""))
+                if explain
+                else ""
+            )
             rule_native = (
                 recall_goal("repair_rule", explain, rule=explain_rule)
                 if explain and explain_rule

@@ -103,6 +103,67 @@ def corrected_sentence(sentence: object, slip: object, fix: object) -> str | Non
     return text[: match.start()] + replacement + text[match.end() :]
 
 
+#: #1204: what each side of the commonest accent homographs is, so the rule line can
+#: say why the accent matters («à» (to, at), not «a» (has)). A pair not listed is
+#: named without the gloss.
+_HOMOGRAPH_SENSES: dict[str, dict[str, str]] = {
+    "à": {"en": "to, at", "de": "zu, nach, in", "fr": "préposition"},
+    "a": {"en": "has", "de": "hat", "fr": "verbe avoir"},
+    "où": {"en": "where", "de": "wo", "fr": "lieu"},
+    "ou": {"en": "or", "de": "oder", "fr": "ou bien"},
+    "là": {"en": "there", "de": "da, dort", "fr": "lieu"},
+    "la": {"en": "the, her", "de": "die, sie", "fr": "article, pronom"},
+}
+
+_HOMOGRAPH_RULE: dict[str, str] = {
+    "en": "{meant}, not {written}: the accent makes it another word",
+    "de": "{meant}, nicht {written}: Der Akzent macht ein anderes Wort daraus",
+    "fr": "{meant} et non {written} : l'accent en fait un autre mot",
+}
+
+
+def accent_homograph_swap(slip: object, fix: object) -> tuple[str, str] | None:
+    """#1204: ``(written, meant)`` when the only change from ``slip`` to ``fix`` is the
+    accent that makes one word another («a» → «à», «ou» → «où»), else ``None``.
+
+    Such a slip is explained by the accent, not by the concept its mistake was stored
+    under: «a cette rencontre» was tagged avoir because «a» is an avoir form by
+    homograph. A participle's «-é» («parle» → «parlé», «marche» → «marché») is verb
+    grammar, which the stored rule does explain, so it is not a swap here."""
+
+    from app.services.answer_acceptance import ACCENT_HOMOGRAPHS, fold_typography, strip_accents
+
+    said, meant = fold_typography(slip).split(), fold_typography(fix).split()
+    if not said or len(said) != len(meant):
+        return None
+    changed = [(written, right) for written, right in zip(said, meant, strict=True) if written != right]
+    if len(changed) != 1:
+        return None
+    written, right = changed[0]
+    if strip_accents(written) != strip_accents(right) or right.endswith(("é", "ée", "és", "ées")):
+        return None
+    if written not in ACCENT_HOMOGRAPHS or right not in ACCENT_HOMOGRAPHS:
+        return None
+    return written, right
+
+
+def accent_homograph_rule(slip: object, fix: object, language: object) -> str | None:
+    """#1204: the rule line's title for an accent homograph slip, in ``language``, or
+    ``None`` when the slip is not one (:func:`accent_homograph_swap`)."""
+
+    swap = accent_homograph_swap(slip, fix)
+    if swap is None:
+        return None
+    locale = mother_tongue(language)
+
+    def named(word: str) -> str:
+        sense = _HOMOGRAPH_SENSES.get(word, {}).get(locale)
+        return f"«{word}» ({sense})" if sense else f"«{word}»"
+
+    template = _HOMOGRAPH_RULE.get(locale) or _HOMOGRAPH_RULE["en"]
+    return template.format(meant=named(swap[1]), written=named(swap[0]))
+
+
 @dataclass(frozen=True, slots=True)
 class RepairContext:
     """What a repair card knows beyond the wrong fragment: the sentence it sat in

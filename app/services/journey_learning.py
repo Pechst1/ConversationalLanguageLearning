@@ -2581,6 +2581,9 @@ def evaluate_recall(
                 [whole_key] if whole_key else _accepted_answers(task),
                 article_optional=recall_article_optional,
                 accents=accents,
+                # #1191: the card marks one slip of the learner's own line and asks
+                # for it; a line that fixes it is right, whatever else it corrects.
+                marked=(task.slip_fr, task.solution_fr) if task.slip_fr and task.solution_fr else None,
             )
             # #1098: an answer that keeps the slip it repairs («c est» for «c'est») is
             # never right, though the plain fold reads it as the key.
