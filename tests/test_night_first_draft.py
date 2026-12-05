@@ -172,3 +172,38 @@ def test_the_prompts_say_the_checks_come_first():
     assert author.index("today lists what this page is checked for") < author.index("THE PAGE")
     # The concept line no longer reads as optional («if a line … can carry it»).
     assert "if a line the situation needs can carry it" not in author
+
+
+# --------------------------------------------------------------------------- #
+# Independent review of 5 Dec 2026: guards that refused good French
+# --------------------------------------------------------------------------- #
+
+
+def test_one_question_that_opens_on_et_or_joins_two_question_words_is_one_ask():
+    from app.services import story_split
+    from app.services.season import director
+
+    for line in ("Et si tu venais avec nous ?", "Et où tu dors ce soir ?", "Lila asks when and where you meet.", "Lila fragt, wann und wo ihr euch trefft."):
+        assert story_split.two_asks(line) is None, line
+    for line in ("Tu restes, et pourquoi ?", "Lila asks what you want and why you stay."):
+        assert story_split.two_asks(line) == line
+    # A correctness refusal keeps the sentence that names the fault, hook words or not.
+    spoiler = "The page reveals tomorrow's visit by Camille before T3: cut it."
+    assert director.rewrite_issues([spoiler], correctness=True) == [spoiler]
+    assert director.rewrite_issues([spoiler]) == []
+    # New trouble about the same person and thing is still new trouble.
+    new = "Marin hides the key from Lila."
+    assert director.fresh_complication(new, "Lila needs the key before Friday.") == new
+
+
+def test_a_task_may_name_its_lead_second_or_by_a_possessive():
+    from app.services import story_split
+
+    context = {"world": {"cast": [
+        {"id": "lila_bonnet", "name": "Lila Bonnet"}, {"id": "gus", "name": "Augustin « Gus » de Roncourt"},
+        {"id": "clerk", "name": "l'employée"},
+    ]}}
+    assert story_split._named("With Gus listening, Lila asks why you stay.", context, ["lila_bonnet", "gus"]) == ["gus", "lila_bonnet"]
+    assert story_split._named("Lila's question: why do you stay?", context, ["lila_bonnet", "gus"]) == ["lila_bonnet"]
+    assert story_split._named("Lilas Frage: warum bleibst du?", context, ["lila_bonnet", "gus"]) == ["lila_bonnet"]
+    assert not story_split._has_proper_name(context, "clerk") and story_split._has_proper_name(context, "lila_bonnet")

@@ -1230,12 +1230,14 @@ HOOK_ISSUE = re.compile(
 )
 
 
-def rewrite_issues(issues: list[str] | None) -> list[str]:
+def rewrite_issues(issues: list[str] | None, *, correctness: bool = False) -> list[str]:
     """The critic's issues a rewrite is given: every one but those about the hook.
     ``hook`` is scored and stored with the reading, never refused for, so it never
-    sends a rewrite after something the page must not do."""
+    sends a rewrite after something the page must not do. A ``correctness`` refusal
+    keeps every issue: «the page reveals tomorrow's visit» is the fault itself."""
 
-    return [str(issue) for issue in issues or [] if str(issue).strip() and not HOOK_ISSUE.search(str(issue))]
+    kept = [str(issue) for issue in issues or [] if str(issue).strip()]
+    return kept if correctness else [issue for issue in kept if not HOOK_ISSUE.search(issue)]
 
 
 #: Words that say nothing about which trouble a clause is (``fresh_complication``).
@@ -1247,10 +1249,15 @@ _PLAIN_WORDS = frozenset(
 
 
 def _trouble_words(text: str) -> set[str]:
+    """The words that say which trouble ``text`` is. A name says who, not what: «Marin
+    hides the key from Lila» is new trouble beside «Lila needs the key» (a capitalised
+    word after the first is left out)."""
+
+    words = re.findall(r"[A-Za-zÀ-ÿ]+", unicodedata.normalize("NFC", text))
     return {
-        word
-        for word in re.findall(r"[a-zà-ÿ]+", unicodedata.normalize("NFC", text.casefold()))
-        if len(word) > 2 and word not in _PLAIN_WORDS
+        word.casefold()
+        for at, word in enumerate(words)
+        if len(word) > 2 and word.casefold() not in _PLAIN_WORDS and not (at and word[:1].isupper())
     }
 
 
@@ -1259,8 +1266,8 @@ def fresh_complication(complication: str, faced: str | None) -> str:
     today was briefed to face). An obstacle is faced once, the day after it appears:
     a writer told «yesterday's complication is still in the way» used to write it into
     today's complication again, and the dead radiator was demanded three days running
-    (first-week walk, 4 Dec). A clause of ``complication`` that is mostly ``faced``'s
-    words is dropped; what is new today stays. ``""`` when nothing new is left."""
+    (first-week walk, 4 Dec). A clause of ``complication`` more than half of whose
+    words are ``faced``'s is dropped; what is new today stays. ``""`` when nothing new is left."""
 
     text = " ".join(str(complication or "").split())
     if not text or not faced:
@@ -1272,7 +1279,7 @@ def fresh_complication(complication: str, faced: str | None) -> str:
     kept = []
     for clause in clauses:
         words = _trouble_words(clause)
-        if words and len(words & old) / len(words) >= 0.5:
+        if words and len(words & old) / len(words) > 0.5:
             continue
         kept.append(clause)
     if len(kept) == len(clauses):
