@@ -116,6 +116,14 @@ MAX_SEANCE_ITEMS = 24
 #: not twelve. A miss still earns its reprise inside the eight (``reprise_at`` is
 #: clamped to the length), and the séance never grows past it.
 PACE_MAX_SEANCE_ITEMS = 8
+#: 4 Dec 2026: the day's séance fits the day. On Léger and Régulier the grammar step
+#: comes after the scene and before fifteen words, and a default day was quoted at
+#: 22 minutes for a learner on «10 minutes»: the séance alone was 6 to 8 items. It is
+#: now at most this many. A new rule climbs recognise, tell apart, build, rewrite on
+#: its first day; the whole sentence of the learner's own comes when the rule returns
+#: (a fresh A1 was asked for one on the rule's first day, issue 1101). Soutenu and
+#: Intensif fold the forge into the day and keep the pace's eight.
+DAY_SEANCE_ITEMS_BY_RHYTHM: dict[str, int] = {"leger": 4, "regulier": 5}
 DEFAULT_SECONDS_PER_ITEM = 25.0
 SEANCE_SECONDS_BY_RHYTHM: dict[str, int] = {
     "leger": 240,
@@ -1097,6 +1105,7 @@ __all__ = [
     "TEST_OUT_RUNGS",
     "TEST_OUT_SHORT_RUNGS",
     "TOP_RUNG",
+    "DAY_SEANCE_ITEMS_BY_RHYTHM",
     "PACE_MAX_SEANCE_ITEMS",
     "EvidenceDecision",
     "ForgeState",

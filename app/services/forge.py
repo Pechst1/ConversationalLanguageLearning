@@ -1452,6 +1452,18 @@ def seance_max_items(user: User) -> int:
     return core.PACE_MAX_SEANCE_ITEMS if stored_pace(user) is not None else core.MAX_SEANCE_ITEMS
 
 
+def day_rhythm_max_items(user: User) -> int:
+    """The most items the day's grammar step deals this learner: the pace's cap, and
+    on Léger and Régulier the rhythm's (:data:`core.DAY_SEANCE_ITEMS_BY_RHYTHM`).
+    A séance the learner opens from La Forge itself keeps :func:`seance_max_items`."""
+
+    from app.services.journey_rhythm import rhythm_of
+
+    cap = seance_max_items(user)
+    by_rhythm = core.DAY_SEANCE_ITEMS_BY_RHYTHM.get(rhythm_of(user))
+    return cap if by_rhythm is None else min(cap, by_rhythm)
+
+
 def day_seance_max_items(db: Session, user: User, concept_id: int | None) -> int:
     """R2: the day's séance on ``concept_id`` — a short review when the rule is learned.
 
@@ -1462,7 +1474,7 @@ def day_seance_max_items(db: Session, user: User, concept_id: int | None) -> int
 
     from app.services.forge_picker import SHORT_REVIEW_ITEMS, short_review_anchor
 
-    cap = seance_max_items(user)
+    cap = day_rhythm_max_items(user)
     if short_review_anchor(db, user, concept_id):
         return min(cap, SHORT_REVIEW_ITEMS)
     return cap
