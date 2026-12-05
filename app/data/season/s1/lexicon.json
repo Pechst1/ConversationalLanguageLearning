@@ -1,7 +1,7 @@
 {
  "version": 1,
  "season_id": "s1",
- "source": "52c161d4e81b",
+ "source": "09c6f6649a74",
  "note": "Derived by scripts/build_season_lexicon.py from the tentpoles and level files; never edited by hand.",
  "days": {
   "e1.a@garder": {
