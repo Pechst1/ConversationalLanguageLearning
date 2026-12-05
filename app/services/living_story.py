@@ -2219,12 +2219,14 @@ def _approved(
                     raise
             if story_review is not None:
                 # WP-114 «La qualité du récit»: a generated day of a season must change
-                # something. One refusal buys one retry with the critic's own words; a
-                # second is accepted and logged — the critic never costs a learner a day.
+                # something. A storytelling refusal buys ``CRITIC_RETRIES`` rewrites (none
+                # since 5 Dec 2026) and is then served and logged; a correctness refusal is
+                # written again — the critic never costs a learner a day.
                 from app.services.season.director import CRITIC_RETRIES
 
-                # A later act is never served refused (it is written again or dropped),
-                # so it keeps its one rewrite.
+                # A later act is never served refused: it is written again on every
+                # attempt left, or dropped. ``rewrites`` only says which reading is
+                # logged as the final one.
                 rewrites = CRITIC_RETRIES if keep_refused else 1
                 verdict = story_review(proposal, deadline=deadline, record=record, final=critic_refusals >= rewrites)
                 if verdict is not None and not verdict.get("accepted", True):
@@ -10582,7 +10584,7 @@ def _season_story_review(context: dict, reviews: list[dict]):
         # sent after the hook, which belongs after the day's ending (``rewrite_issues``).
         return {
             "accepted": served,
-            "issues": rewrite_issues(verdict.issues),
+            "issues": rewrite_issues(verdict.issues, correctness=kind == CORRECTNESS),
             "class": kind,
             **({"failed": failed} if failed else {}),
         }
@@ -10619,7 +10621,7 @@ def _record_story_reviews(db: Session, user: User, context: dict, reviews: list[
         )
         if row.get("override"):
             logger.warning(
-                "living_story: story critic refused %s twice; accepted and logged (%s)",
+                "living_story: story critic refused %s for storytelling; served and logged (%s)",
                 position.get("key"),
                 "; ".join(row.get("issues") or [])[:300],
             )

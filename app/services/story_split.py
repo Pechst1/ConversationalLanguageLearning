@@ -500,8 +500,8 @@ lines up to 12 words. At most about 280 words.
 Words: everyday words only. A word an A2 learner would look up (succession, tribunal,
 palier, brûleur, bouillotte) becomes a common one («les papiers», «devant la porte»,
 «le feu») or is drawn and not named.
-From the bible: «Alors ? Pourquoi elle est partie, à ton avis ?» · «Vous allez vendre,
-non ? C'est plus simple pour tout le monde.» · «Mais arrête. C'est évident.»
+From the bible: «Elle est partie un mardi. Sans un mot.» · «Vous allez vendre. C'est
+plus simple pour tout le monde.» · «Mais arrête. C'est évident.»
 suggested_response_fr: one sentence («Odile, c'est ma grand-mère.»).""",
     "B1": """All past tenses, simple hypotheses with si, opinions with a reason; lines up to
 16 words and still short. At most about 300 words.
@@ -1088,11 +1088,21 @@ def staged_callback(context: dict, callback_id: str | None) -> dict | None:
 
 
 #: Two asks joined in one line: «… and what you think», «… und warum», «… et pourquoi».
+_ASK_WORD = (
+    r"(?:what|why|how|who|where|when|whether|if|was|warum|wieso|wie|wer|wo|wann|ob|"
+    r"pourquoi|comment|qui|où|quand|si|ce que|quoi)"
+)
+#: The second ask must follow something («…, et pourquoi»): «Et si tu venais ?» and «Et
+#: où ?» open ONE question. «when and where you meet» is one ask with two question words.
 _TWO_ASKS = re.compile(
-    r"\b(?:and|und|et)\s+(?:also\s+|auch\s+|aussi\s+)?(?:what|why|how|who|where|when|whether|if|"
-    r"was|warum|wieso|wie|wer|wo|wann|ob|pourquoi|comment|qui|où|quand|si|ce que|quoi)\b",
+    rf"(?P<before>[\w'’-]+)\s*,?\s+(?:and|und|et)\s+(?:also\s+|auch\s+|aussi\s+)?{_ASK_WORD}\b",
     re.IGNORECASE,
 )
+_ASK_WORD_ONLY = re.compile(rf"^{_ASK_WORD}$", re.IGNORECASE)
+
+
+def _joined_asks(line: str) -> bool:
+    return any(not _ASK_WORD_ONLY.match(match.group("before")) for match in _TWO_ASKS.finditer(line))
 
 
 def questions(text: str | None) -> int:
@@ -1109,7 +1119,7 @@ def two_asks(text: str | None, *, joined: bool = True) -> str | None:
     read without ``joined``: the task says what the lead asks, the question how."""
 
     line = " ".join(str(text or "").split())
-    if questions(line) > 1 or (joined and _TWO_ASKS.search(line)):
+    if questions(line) > 1 or (joined and _joined_asks(line)):
         return line
     return None
 
@@ -1128,13 +1138,29 @@ def cast_names(context: dict, member_id: str) -> set[str]:
     return {member_id.split("_")[0].casefold()}
 
 
-def _first_named(task: str, context: dict, ids: list[str]) -> str | None:
-    words = [word.casefold() for word in re.findall(r"[\w'’-]+", task)]
+def _has_proper_name(context: dict, member_id: str) -> bool:
+    """False for someone the bible names by a role («l'employée», «le brocanteur»): an
+    English or German task cannot name them."""
+
+    for member in (context.get("world") or {}).get("cast") or []:
+        if isinstance(member, dict) and member.get("id") == member_id:
+            name = str(member.get("name") or "").strip()
+            return bool(name) and not re.match(r"(?:l['’]|le |la |les |un |une )", name, re.IGNORECASE) and name[:1].isupper()
+    return True
+
+
+def _named(task: str, context: dict, ids: list[str]) -> list[str]:
+    """The cast members ``task`` names, in the order it names them («Lila's question»
+    and «Lilas Frage» name Lila)."""
+
+    words = [re.sub(r"['’]s$", "", word.casefold()) for word in re.findall(r"[\w'’-]+", task)]
+    found: list[str] = []
     for word in words:
         for member in ids:
-            if word in cast_names(context, member):
-                return member
-    return None
+            names = cast_names(context, member)
+            if (word in names or word.removesuffix("s") in names) and member not in found:
+                found.append(member)
+    return found
 
 
 def _cast_issue(plan: PagePlan, context: dict, today: dict) -> str | None:
@@ -1145,18 +1171,25 @@ def _cast_issue(plan: PagePlan, context: dict, today: dict) -> str | None:
     left the person of today's callback off the page (remembers). The plan is asked again before a word of French."""
 
     on_page = list(dict.fromkeys([plan.lead_id, *plan.cast]))
-    asker = _first_named(plan.task, context, _speakers(context) or on_page)
-    if asker != plan.lead_id:
+    # Refused only when the task names someone of the cast and not the lead: a lead the
+    # task calls by a role («The clerk asks …») or names second («With Gus listening,
+    # Lila asks …») is the lead's ask.
+    named = _named(plan.task, context, list(dict.fromkeys([*(_speakers(context) or []), *on_page])))
+    if plan.lead_id not in named and (named or _has_proper_name(context, plan.lead_id)):
         lead = next(iter(sorted(cast_names(context, plan.lead_id), key=len)), plan.lead_id)
-        named = f"names {asker} first" if asker else "names nobody of the cast"
+        who_named = f"names {named[0]} first" if named else "names nobody of the cast"
         return (
-            f"The task «{plan.task}» {named}: the task says who asks, and the one who asks the "
+            f"The task «{plan.task}» {who_named}: the task says who asks, and the one who asks the "
             f"learner is the lead, {plan.lead_id} («{lead.capitalize()} …»). Make the task the lead's "
             "ask, or make the one who asks the lead."
         )
     callback = today.get("callback") if isinstance(today.get("callback"), dict) else None
     who = (callback or {}).get("character")
-    if callback and who and (who not in on_page or plan.callback_id != callback.get("id")):
+    # A two-hander has no room for a second person and a stranger may not come on:
+    # there the callback is the critic's to read, not a demand the plan cannot meet.
+    speakers = _speakers(context)
+    reachable = who == plan.lead_id or (_shape(context) != "two_hander" and (not speakers or who in speakers))
+    if callback and who and reachable and (who not in on_page or plan.callback_id != callback.get("id")):
         return (
             f"brief.today.callback is the learner's earlier words, and the page shows them through {who}: "
             f"put {who} in cast, give them a beat that shows it still holds, and set callback_id "
@@ -1169,7 +1202,7 @@ def page_question_issue(text: PageText) -> str | None:
     """Why the page's question to the learner is not one question (``opening_line_fr``
     with two question marks), as a hint for the author's second try on the same plan."""
 
-    if questions(text.opening_line_fr) > 1 or _TWO_ASKS.search(str(text.opening_line_fr or "")):
+    if questions(text.opening_line_fr) > 1 or _joined_asks(str(text.opening_line_fr or "")):
         return (
             f"opening_line_fr «{text.opening_line_fr}» asks more than one thing: the lead asks the "
             "plan's ONE question, with one question mark."
@@ -1196,8 +1229,12 @@ def panel_question_issue(text: PageText, context: dict, plan: PagePlan) -> str |
         return None
     on_page = list(dict.fromkeys([plan.lead_id, *plan.cast]))
     for panel in text.panels:
-        for line in panel.dialogue:
-            if "?" not in line.text_fr:
+        for at, line in enumerate(panel.dialogue):
+            # «Ah bon ?», «Quoi ?» are reactions, and a question right after someone
+            # else's line in the same panel is put to them: people talk to each other.
+            if not any(len(re.findall(r"\w+", part)) > 2 for part in line.text_fr.split("?")[:-1]):
+                continue
+            if at and panel.dialogue[at - 1].character_id != line.character_id:
                 continue
             words = {word.casefold() for word in re.findall(r"[\w'’-]+", line.text_fr)}
             if not any(words & cast_names(context, member) for member in on_page if member != line.character_id):
