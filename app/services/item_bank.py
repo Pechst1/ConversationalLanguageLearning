@@ -4019,21 +4019,33 @@ def output_item(
     # ton âge. J'ai trente ans.» (since #1126 «… l'âge de Lila. Elle a trente ans.») asked «Ich bin 30 Jahre alt.» against «5–24 words»; the
     # quoted reply alone (:func:`answer_scope`) is three.
     scope = answer_scope(item)
-    words = min(len(answer.split()) for answer in (item.sentence, *(item.accepted or ()), *((scope.sentence,) if scope else ())))
+    # Walk of 4 Dec 2026: «Gus fragt, wie alt Romy ist. Sie ist 30 Jahre alt.» stood whole
+    # inside the quotation marks and «Elle a trente ans.» was refused for lacking the
+    # first sentence. As in a build (#296), the context is said before the quote and the
+    # quote, the example and the key are the answer sentence alone.
+    asked, context = item, {}
+    if scope is not None and scope.context and (scope.de or not item.de):
+        asked = replace(item, sentence=scope.sentence, accepted=scope.accepted, en=scope.en, de=scope.de)
+        context = scope.context
+    words = min(len(answer.split()) for answer in (asked.sentence, *(asked.accepted or ()), *((scope.sentence,) if scope else ())))
+    cues = _cue_l10n("say", asked)
+    for language, said in context.items():
+        if language in cues:
+            cues[language] = f"{said} {cues[language]}"
     return {
         "id": _item_id(item.unit, item, round_name),
         "type": kind,
         "instruction": _INSTRUCTIONS[f"forge.{round_name}"],
         "instruction_key": f"forge.{round_name}",
-        "prompt": production_prompt(item),
-        "prompt_l10n": _cue_l10n("say", item),
-        **_meaning_l10n(item),
-        **_goal("say", item.en, item.de),
-        "example_answer": item.sentence,
+        "prompt": " ".join(filter(None, [context.get("en"), production_prompt(asked)])),
+        "prompt_l10n": cues,
+        **_meaning_l10n(asked),
+        **_goal("say", asked.en, asked.de, context),
+        "example_answer": asked.sentence,
         "requirements": [dict(requirement)],
         "min_words": max(2, min(words - 2, 5)),
         "max_words": max(24, words + 12),
-        **_answer_key(item),
+        **_answer_key(item, asked.accepted),
     }
 
 

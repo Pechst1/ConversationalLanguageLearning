@@ -6152,11 +6152,17 @@ _MASCULINE_AGREEMENT = (
     "content", "prêt", "sûr", "heureux", "fatigué", "désolé", "seul", "inquiet",
     "curieux", "doué", "gentil", "perdu", "surpris", "satisfait", "occupé", "certain",
     "attentif", "sérieux", "nouveau", "bienvenu",
+    # Walk of 4 Dec 2026: «Vous êtes venu» and «un vrai habitué» to a learner who gave
+    # no gender. The participles of the «être» verbs agree as an adjective does.
+    "venu", "revenu", "devenu", "arrivé", "parti", "resté", "monté", "descendu",
+    "entré", "rentré", "tombé", "allé", "né", "habitué",
 )
 _FEMININE_AGREEMENT = (
     "contente", "prête", "sûre", "heureuse", "fatiguée", "désolée", "seule", "inquiète",
     "curieuse", "douée", "gentille", "perdue", "surprise", "satisfaite", "occupée",
     "certaine", "attentive", "sérieuse", "nouvelle", "bienvenue",
+    "venue", "revenue", "devenue", "arrivée", "partie", "restée", "montée", "descendue",
+    "entrée", "rentrée", "tombée", "allée", "née", "habituée",
 )
 # "tu es", "t'es", "vous êtes", with at most one adverb in between.
 # Matched against `_folded` text, where "n'es" reads "n es" and "t'es" reads "t es".
@@ -6173,8 +6179,8 @@ _SECOND_PERSON = (
 # purpose: only these nouns, only after «tu es / vous êtes / c'est toi / c'est vous»
 # (an adverb at most), only with a singular determiner — «il est l'héritier», «chez la
 # voisine» and «les nouveaux voisins» are not about the learner.
-_MASCULINE_PERSON_NOUNS = ("héritier", "voisin", "nouveau venu", "étranger", "invité")
-_FEMININE_PERSON_NOUNS = ("héritière", "voisine", "nouvelle venue", "étrangère", "invitée")
+_MASCULINE_PERSON_NOUNS = ("héritier", "voisin", "nouveau venu", "étranger", "invité", "habitué")
+_FEMININE_PERSON_NOUNS = ("héritière", "voisine", "nouvelle venue", "étrangère", "invitée", "habituée")
 _YOU_ARE = (
     r"(?:tu (?:n )?es|t es|vous (?:n )?êtes|tu (?:n )?étais|vous (?:n )?étiez"
     r"|c est (?:toi|vous)|ce n est pas (?:toi|vous))\s+"
