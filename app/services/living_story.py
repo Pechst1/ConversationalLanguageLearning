@@ -11766,10 +11766,36 @@ def _noticed_word(db: Session, user: User, task: Any, answer: Any) -> str | None
             found = transfer_words(
                 db, user=user, text=getattr(answer, "text", "") or "", exclude_ids=_transfer_target_ids(task)
             )
-        return found[0]["lemma"] if found else None
+        if not found or _noticed_this_week(db, user):
+            return None
+        return found[0]["lemma"]
     except Exception:  # pragma: no cover - a reaction is not a turn
         logger.exception("living_story: transfer word unavailable")
         return None
+
+
+#: First-week walk, 4 Dec 2026: on real models a character praised a word inside the
+#: story five times in seven days («Tu as retenu « froid » !», «Oui, « mercredi » !»).
+#: Once is a person noticing; every day is a teacher. A reused word is still credited
+#: each time (:func:`credit_transfer`); a character remarks on one at most this often.
+NOTICED_WORD_EVERY_DAYS = 7
+
+
+def _noticed_this_week(db: Session, user: User) -> bool:
+    """A reused word was credited in the last :data:`NOTICED_WORD_EVERY_DAYS` days:
+    the turn that credited it was the one a character could remark on."""
+
+    from datetime import timedelta
+
+    from app.db.models.pilot_event import PilotEvent
+
+    since = datetime.now(UTC) - timedelta(days=NOTICED_WORD_EVERY_DAYS)
+    return (
+        db.query(PilotEvent.id)
+        .filter(PilotEvent.user_id == user.id, PilotEvent.event_type == "vocab_transfer", PilotEvent.occurred_at >= since)
+        .first()
+        is not None
+    )
 
 
 def credit_transfer(db: Session, *, user: User, task: Any, answer: Any) -> list[int]:
