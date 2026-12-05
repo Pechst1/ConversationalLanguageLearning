@@ -156,16 +156,21 @@ def test_a_page_written_ahead_of_time_is_planned_then_written_then_aided(assembl
     assert (season.get("position") or {}).get("key") == "g2.5"
 
 
-def test_a_page_the_story_critic_refuses_buys_a_new_plan(assembled_client, db_session, journey_enabled, clock, split_on):
+def test_a_page_the_story_critic_refuses_for_storytelling_is_served_without_a_rewrite(
+    assembled_client, db_session, journey_enabled, clock, split_on
+):
+    """5 Dec 2026: of 12 rewrites sent back with the critic's words none was accepted,
+    and the night then served the first draft. The first draft is served at once; the
+    critic's reading is still made and stored."""
+
     assert split_on.critic_refusals_left == 1, "the fake critic refuses the first page"
     user = _learner_on_gap_day(assembled_client, db_session)
     with engine.written_ahead_of_time():
         brief = engine.generate_scene(db_session, user=user, input_mode=InputMode.TEXT)
     assert not isinstance(brief, engine.ContentUnavailable), brief
+    assert "StoryReview" in _schemas(split_on), "the critic still reads the page"
     schemas = [schema for schema in _schemas(split_on) if schema != "StoryReview"]
-    assert schemas == ["PagePlan", "PageText", "PageAids"] * 2
-    second = [payload for schema, payload in split_on.calls if schema == "PagePlan"][1]
-    assert "Nothing changes by the end of the day." in second["previous_rejections"]
+    assert schemas == ["PagePlan", "PageText", "PageAids"], "one plan, one page: no rewrite is bought"
 
 
 def test_the_author_never_reads_a_secret_or_the_gap_s_forbidden_list(assembled_client, db_session, journey_enabled, clock, split_on):

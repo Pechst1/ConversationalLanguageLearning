@@ -44,8 +44,14 @@ from app.services.season.format import DayBeat, Forbidden, Gap, Season
 
 logger = logging.getLogger(__name__)
 
-#: How many generated days a critic refusal may cost: one retry, then accept + log.
-CRITIC_RETRIES = 1
+#: How many rewrites a storytelling refusal buys before the draft is served and logged.
+#: It was one. Measured on 5 Dec 2026 over the first-week walks: 1 of 30 first drafts
+#: was accepted, and of 12 rewrites sent back with the critic's words none was accepted
+#: on the second reading. A night spent two to three drafts (21 to 37 cents, 75 to 160
+#: seconds) and then served the first one. The critic still reads every page and its
+#: verdict is stored; a refusal for correctness (a spoiler, a contradicted choice) still
+#: sends the page back, because that one is never served.
+CRITIC_RETRIES = 0
 
 
 class SeasonChecklist(BaseModel):

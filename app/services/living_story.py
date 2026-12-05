@@ -2221,7 +2221,12 @@ def _approved(
                 # WP-114 «La qualité du récit»: a generated day of a season must change
                 # something. One refusal buys one retry with the critic's own words; a
                 # second is accepted and logged — the critic never costs a learner a day.
-                verdict = story_review(proposal, deadline=deadline, record=record, final=critic_refusals >= 1)
+                from app.services.season.director import CRITIC_RETRIES
+
+                # A later act is never served refused (it is written again or dropped),
+                # so it keeps its one rewrite.
+                rewrites = CRITIC_RETRIES if keep_refused else 1
+                verdict = story_review(proposal, deadline=deadline, record=record, final=critic_refusals >= rewrites)
                 if verdict is not None and not verdict.get("accepted", True):
                     critic_refusals += 1
                     feedback = list(dict.fromkeys([*feedback, *(verdict.get("issues") or ["story_critic_refused"])]))
@@ -2243,7 +2248,7 @@ def _approved(
                         # draft is served, else the day falls to the re-read (WP-124b).
                         # A later act (Phase 2) is written again or dropped.
                         continue
-                    if critic_refusals <= 1:
+                    if critic_refusals <= max(1, CRITIC_RETRIES):
                         if critic_kept is None:
                             critic_kept = proposal
                             critic_kept_note = _kept_note("critic_kept", attempt, verdict)
