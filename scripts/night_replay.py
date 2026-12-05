@@ -478,7 +478,11 @@ def page_text(draft: Any) -> list[str]:
     return rows
 
 
-def run_one(item: dict, client: Any) -> dict:
+def run_one(item: dict, client: Any, *, retry: bool = False) -> dict:
+    """One first attempt and its critic reading; with ``retry``, a refused first draft
+    is written again with the critic's issues (as ``living_story._approved`` does) and
+    read once more as the final reading."""
+
     from app.services import living_story as engine
     from app.services import story_split
     from tests.gold_transcripts.surfaces import _patched
@@ -496,41 +500,50 @@ def run_one(item: dict, client: Any) -> dict:
             raise engine.StoryUnavailable("aids_skipped_in_replay")
         return plain_call(system, payload, schema, record, **kwargs)
 
+    def attempt(feedback: list[str], *, final: bool, deadline: float) -> dict:
+        out: dict[str, Any] = {}
+        try:
+            draft = story_split.draw(writer)({"previous_rejections": feedback}, usage.append, deadline=deadline)
+        except engine.StoryUnavailable as exc:
+            return {"lost": str(exc), "hint": (exc.hint or "")[:300]}
+        try:
+            engine._validate_scene(draft, context)
+            out["guards"] = "passed"
+        except engine.SoftRejection as exc:
+            out["guards"] = f"soft: {exc}"
+            out["guard_hint"] = (exc.feedback or "")[:300]
+        except engine.StoryUnavailable as exc:
+            out["guards"] = f"refused: {exc}"
+            out["guard_hint"] = (exc.feedback or "")[:300]
+        except Exception as exc:  # noqa: BLE001 - a guard the replay cannot run is reported
+            out["guards"] = f"unavailable: {type(exc).__name__}"
+        review = engine._season_story_review(writer, reviews)
+        verdict = review(draft, deadline=deadline, record=usage.append, final=final) if review else None
+        reading = reviews[-1] if reviews else {}
+        out.update(
+            {
+                # The critic's own reading; on a final reading a storytelling refusal is
+                # still served (``served``), as the night serves it.
+                "accepted": bool(reading.get("accepted")) if reading else bool(verdict and verdict.get("accepted")),
+                "served": bool(verdict and verdict.get("accepted")),
+                "failed": list((verdict or {}).get("failed") or reading.get("failed") or []),
+                "class": (verdict or {}).get("class"),
+                "hook": reading.get("hook"),
+                "issues": list(reading.get("issues") or []),
+                "rewrite_issues": list((verdict or {}).get("issues") or []),
+                **page_stats(draft),
+                "page": page_text(draft),
+            }
+        )
+        return out
+
     row: dict[str, Any] = {"id": item["id"], "day": item["day"], "exact": item.get("exact", False)}
     with _patched(engine, "_client", lambda: client), _patched(engine, "_json_call", no_aids), engine.written_ahead_of_time():
-        deadline = time.monotonic() + 300
-        try:
-            draft = story_split.draw(writer)({"previous_rejections": []}, usage.append, deadline=deadline)
-        except engine.StoryUnavailable as exc:
-            row.update({"lost": str(exc), "hint": (exc.hint or "")[:300]})
-            draft = None
-        if draft is not None:
-            try:
-                engine._validate_scene(draft, context)
-                row["guards"] = "passed"
-            except engine.SoftRejection as exc:
-                row["guards"] = f"soft: {exc}"
-                row["guard_hint"] = (exc.feedback or "")[:300]
-            except engine.StoryUnavailable as exc:
-                row["guards"] = f"refused: {exc}"
-                row["guard_hint"] = (exc.feedback or "")[:300]
-            except Exception as exc:  # noqa: BLE001 - a guard the replay cannot run is reported
-                row["guards"] = f"unavailable: {type(exc).__name__}"
-            review = engine._season_story_review(writer, reviews)
-            verdict = review(draft, deadline=deadline, record=usage.append, final=False) if review else None
-            reading = reviews[-1] if reviews else {}
-            row.update(
-                {
-                    "accepted": bool(verdict and verdict.get("accepted")),
-                    "failed": list((verdict or {}).get("failed") or []),
-                    "class": (verdict or {}).get("class"),
-                    "hook": reading.get("hook"),
-                    "issues": list(reading.get("issues") or []),
-                    "rewrite_issues": list((verdict or {}).get("issues") or []),
-                    **page_stats(draft),
-                    "page": page_text(draft),
-                }
-            )
+        first = attempt([], final=False, deadline=time.monotonic() + 300)
+        row.update(first)
+        if retry and not first.get("lost") and not first.get("accepted") and not getattr(client, "exhausted", False):
+            feedback = first.get("rewrite_issues") or ["story_critic_refused"]
+            row["retry"] = attempt(list(feedback), final=True, deadline=time.monotonic() + 300)
     row["seconds"] = round(time.monotonic() - started, 1)
     after = float(getattr(client, "spent_usd", 0.0) or 0.0)
     row["cost_usd"] = round(after - before, 4) if after or before else round(engine.usage_cost_usd(usage), 4)
@@ -577,13 +590,15 @@ def run(args: argparse.Namespace) -> int:
                 continue
             spent = meter.spent_usd
             try:
-                row = run_one(item, meter)
+                row = run_one(item, meter, retry=args.retry)
             finally:
                 if ledger is not None:
                     with ledger.open("a", encoding="utf-8") as handle:
                         handle.write(f"{args.label} {item['id']} {meter.spent_usd - spent:.4f}\n")
             rows.append(row)
-            print(json.dumps({k: row.get(k) for k in ("id", "accepted", "failed", "words", "voices", "cost_usd", "seconds", "guards", "lost")}, ensure_ascii=False))
+            print(json.dumps({k: row.get(k) for k in ("id", "accepted", "failed", "words", "voices", "panels", "cost_usd", "seconds", "guards", "lost")}, ensure_ascii=False))
+            if row.get("retry"):
+                print("  retry:", json.dumps({k: row["retry"].get(k) for k in ("accepted", "served", "failed", "words", "lost")}, ensure_ascii=False))
     finally:
         R.restore_profile(applied)
     result = {
@@ -609,14 +624,15 @@ def table(result: dict) -> list[str]:
     rows = [row for row in result.get("rows") or [] if not row.get("not_run")]
     lines = [
         f"## {result.get('label')} ({result.get('head')}, US${result.get('spent_usd')})",
-        "| day | accepted | failed | words | voices | cents | seconds |",
-        "|---|---|---|---|---|---|---|",
+        "| day | accepted | failed | words | voices | panels | cents | seconds | retry |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
         failed = ", ".join(row.get("failed") or []) or ("lost: " + row["lost"] if row.get("lost") else "")
         lines.append(
             f"| {row['id']} | {'yes' if row.get('accepted') else 'no'} | {failed} | {row.get('words', '')} | "
-            f"{row.get('voices', '')} | {round(100 * float(row.get('cost_usd') or 0), 1)} | {row.get('seconds')} |"
+            f"{row.get('voices', '')} | {row.get('panels', '')} | {round(100 * float(row.get('cost_usd') or 0), 1)} | "
+            f"{row.get('seconds')} | {_retry_cell(row.get('retry'))} |"
         )
     done = len(rows)
     accepted = sum(1 for row in rows if row.get("accepted"))
@@ -625,10 +641,22 @@ def table(result: dict) -> list[str]:
         f"| **{done} days** | **{accepted}/{done}** | | "
         f"{round(sum(r['words'] for r in counted) / max(1, len(counted)))} | "
         f"{round(sum(r['voices'] for r in counted) / max(1, len(counted)), 1)} | "
+        f"{round(sum(r.get('panels') or 0 for r in counted) / max(1, len(counted)), 1)} | "
         f"{round(100 * sum(float(r.get('cost_usd') or 0) for r in rows) / max(1, done), 1)} | "
-        f"{round(sum(float(r.get('seconds') or 0) for r in rows) / max(1, done), 1)} |"
+        f"{round(sum(float(r.get('seconds') or 0) for r in rows) / max(1, done), 1)} | "
+        f"{sum(1 for r in rows if (r.get('retry') or {}).get('accepted'))}/{sum(1 for r in rows if r.get('retry'))} |"
     )
     return lines
+
+
+def _retry_cell(retry: dict | None) -> str:
+    if not retry:
+        return ""
+    if retry.get("lost"):
+        return "lost: " + retry["lost"]
+    if retry.get("accepted"):
+        return "accepted"
+    return ("served: " if retry.get("served") else "refused: ") + ", ".join(retry.get("failed") or [])
 
 
 def report(args: argparse.Namespace) -> int:
@@ -657,6 +685,7 @@ def main(argv: list[str] | None = None) -> int:
     go.add_argument("--label", default="run")
     go.add_argument("--only", help="comma-separated context ids")
     go.add_argument("--ledger", help="a file each day's spend is appended to")
+    go.add_argument("--retry", action="store_true", help="a refused first draft is written again with the critic's issues")
     go.add_argument("--out", required=True)
     rep = sub.add_parser("report", help="free: the table of one or more runs")
     rep.add_argument("results", nargs="+")

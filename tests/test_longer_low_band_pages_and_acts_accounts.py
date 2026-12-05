@@ -39,7 +39,7 @@ night = night_support.night
 
 def test_a1_and_a2_pages_have_one_panel_and_one_exchange_more_and_the_same_lines():
     assert {band: (shape["panels"], shape["exchanges"], shape["max_words_per_line"]) for band, shape in LEVEL_SHAPES.items()} == {
-        "A1": ("4-5", "2-3", 8),
+        "A1": ("5-6", "2-3", 8),  # first-week walk (5 Dec): the night page uses its room
         "A2": ("5-6", "3", 12),
         "B1": ("4-6", "2-3", 16),
         "B2": ("4-6", "2-3", 22),
@@ -47,7 +47,7 @@ def test_a1_and_a2_pages_have_one_panel_and_one_exchange_more_and_the_same_lines
     }
 
 
-@pytest.mark.parametrize(("band", "panels"), [("A1", "4-5"), ("A2", "5-6"), ("B1", "4-6")])
+@pytest.mark.parametrize(("band", "panels"), [("A1", "5-6"), ("A2", "5-6"), ("B1", "4-6")])
 def test_the_page_writer_is_asked_for_the_band_s_panels(band, panels):
     context = {"level": band, "season_script": {"brief": {"level": level_shape(band)}}}
     assert f"- {panels} panels." in story_split.author_system(context)

@@ -141,7 +141,7 @@ def test_the_planner_reads_the_critic_s_rules_with_today_s_values():
     assert "A date, a weekday or an hour is on the page only as the brief gives it" in text
     assert "nobody announces their age, lists what is in the room" in text
     assert "«The radiator is still dead.»" in text and "is not today's complication again" in text
-    assert "lila_bonnet is on the page and shows it" in text and "(callback_id «cb_ev_1»)" in text
+    assert "lila_bonnet is on the page and shows, by what they do today, that it still holds" in text and "(callback_id «cb_ev_1»)" in text
     assert "The learner went along with what Lila asked of them." in text
     author = " ".join(story_split.author_payload(context, _plan(callback_id="cb_ev_1"), [])["today"])
     assert "lila_bonnet asks the learner one plain question" in author
@@ -291,3 +291,116 @@ def test_a_page_whose_question_asks_two_things_is_written_again_on_the_same_plan
     assert "ONE question" in story_split.page_question_issue(page)
     assert story_split.page_question_issue(page.model_copy(update={"opening_line_fr": "Tu es qui, toi ?"})) is None
     assert story_split.page_question_issue(page.model_copy(update={"opening_line_fr": "Alors ? Et ton avion ?"})) is None
+
+
+# ---------------------------------------------------------------------------
+# Second round (5 Dec): who asks, the callback's person, and a page that uses its room
+# ---------------------------------------------------------------------------
+
+
+def test_the_task_is_the_lead_s_ask():
+    """check-g1.3: the task had the airline agent ask while Lila led (one_plain_question)."""
+
+    agent = _plan(task="Der Mann von der Fluglinie fragt, warum du dein Ticket änderst.")
+    issue = story_split.plan_issue(agent, _context())
+    assert issue and "names nobody of the cast" in issue and "lila_bonnet" in issue
+    marin = _plan(task="Marin möchte wissen, warum du bleibst.")
+    assert "names marin_leveque first" in story_split.plan_issue(marin, _context())
+    assert story_split.plan_issue(_plan(task="Lila möchte wissen, warum du bleibst."), _context()) is None
+    # The last plan a draw may spend is written all the same.
+    assert story_split.plan_issue(agent, _context(), task_grace=story_split.TASK_WORDS_GRACE) is None
+    assert story_split.cast_names({"world": {"cast": [{"id": "gus", "name": "Augustin « Gus » de Roncourt"}]}}, "gus") == {
+        "augustin",
+        "gus",
+        "roncourt",
+    }
+
+
+def test_today_s_callback_puts_its_person_on_the_page():
+    callback = {"id": "cb_ev_1", "character": "marin_leveque", "instruction": "Show that this still holds."}
+    context = _context(callback=callback)
+    issue = story_split.plan_issue(_plan(), context)
+    assert issue and "put marin_leveque in cast" in issue and "«cb_ev_1»" in issue
+    staged = _plan(cast=["lila_bonnet", "marin_leveque"], callback_id="cb_ev_1")
+    assert story_split.plan_issue(staged, context) is None
+
+
+def test_the_author_is_told_the_page_s_room_and_the_day_s_second_thing():
+    a1 = story_split.author_system({"level": "A1", "season_script": {"brief": {"level": director.level_shape("A1")}}})
+    assert "- 5-6 panels." in a1 and "about 130 to 170 words" in a1 and "up to three lines of dialogue" in a1
+    assert "everyone in plan.cast speaks, at least twice" in a1 and "«Ça me fait plaisir»" in a1
+    # Fuller pages put more questions in the panels; the critic read them as the learner's.
+    assert "a question names the person on the page it is put to" in a1
+    assert "answers something on the page just before it, or it stays out" in a1
+    a2 = story_split.author_system({"level": "A2", "season_script": {"brief": {"level": director.level_shape("A2")}}})
+    assert "about 180 to 250 words" in a2
+    context = _context(beat={"before": "b", "after": "a", "also": "Lila grades the call: «Douze sur vingt.»"})
+    plan = story_split.author_payload(context, _plan(), [])["plan"]
+    assert plan["also"] == "Lila grades the call: «Douze sur vingt.»"
+    assert "also" not in story_split.author_payload(_context(), _plan(), [])["plan"]
+    assert "11. A day is full." in story_split.PLANNER and "3 or 4 at le_mistral" in story_split.PLANNER
+
+
+def test_a_page_that_leaves_out_the_new_chapter_is_written_again():
+    page = story_split.PageText.model_validate(
+        {
+            "title_fr": "Lila au téléphone",
+            "premise_fr": "Lila appelle.",
+            "panels": [{"visual_direction": "Lila.", "dialogue": []}, {"visual_direction": "Lila.", "dialogue": []}],
+            "opening_line_fr": "Pourquoi tu changes la date ?",
+            "suggested_response_fr": "Pour les papiers.",
+        }
+    )
+    opening = _plan(chapter={"question": "Le billet va-t-il changer ?", "developments": ["Oui.", "Non."]})
+    assert "chapter_question_fr" in story_split.chapter_text_issue(opening, page)
+    assert story_split.chapter_text_issue(_plan(), page) is None
+    titled = page.model_copy(update={"chapter_title_fr": "Le billet", "chapter_question_fr": "Le billet change ?"})
+    assert story_split.chapter_text_issue(opening, titled) is None
+
+
+def _page(*lines: tuple[str, str], opening: str = "Pourquoi tu changes la date ?", **extra) -> story_split.PageText:
+    return story_split.PageText.model_validate(
+        {
+            "title_fr": "Lila au téléphone",
+            "premise_fr": "Lila appelle.",
+            "panels": [
+                {"visual_direction": "Lila.", "dialogue": [{"character_id": who, "text_fr": said} for who, said in lines]},
+                {"visual_direction": "Lila.", "dialogue": []},
+            ],
+            "opening_line_fr": opening,
+            "suggested_response_fr": "Pour les papiers.",
+            **extra,
+        }
+    )
+
+
+def test_a_panel_question_that_names_nobody_is_written_again_at_a1_and_a2():
+    """r2-b (5 Dec): «Qui veut une soupe ?», «La même chose ?», «Tu es au chaud ?» were read
+    as second questions to the learner on 9 of 11 days."""
+
+    plan = _plan(cast=["lila_bonnet", "marin_leveque"])
+    context = {**_context(), "level": "A1"}
+    issue = story_split.panel_question_issue(_page(("marin_leveque", "Qui veut une soupe ?")), context, plan)
+    assert issue and "names nobody on the page" in issue
+    named = _page(("lila_bonnet", "Marin, tu goûtes ?"), ("marin_leveque", "Une soupe. Pour tout le monde."))
+    assert story_split.panel_question_issue(named, context, plan) is None
+    # Naming oneself is not naming whom it is put to.
+    assert story_split.panel_question_issue(_page(("lila_bonnet", "Lila, elle a raison ?")), context, plan)
+    # From B1 the rewrite is not measured yet.
+    b1 = {**context, "level": "B1"}
+    assert story_split.panel_question_issue(_page(("marin_leveque", "Qui veut une soupe ?")), b1, plan) is None
+
+
+def test_the_question_to_the_learner_is_not_two_joined_by_et():
+    assert "ONE question" in story_split.page_question_issue(_page(opening="Qu'est-ce que tu bois, et pourquoi tu restes ?"))
+    assert story_split.page_question_issue(_page(opening="Qu'est-ce que tu bois ?")) is None
+
+
+def test_a_page_written_again_keeps_the_chapter_the_first_one_named():
+    opening = _plan(chapter={"question": "Le billet va-t-il changer ?", "developments": ["Oui.", "Non."]})
+    first = _page(chapter_title_fr="Le billet", chapter_question_fr="Le billet change ?")
+    again = _page()
+    kept = story_split.kept_chapter(opening, first, again)
+    assert (kept.chapter_title_fr, kept.chapter_question_fr) == ("Le billet", "Le billet change ?")
+    assert story_split.kept_chapter(_plan(), first, again).chapter_title_fr is None, "no chapter in the plan"
+    assert story_split.kept_chapter(opening, None, again) is again

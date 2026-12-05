@@ -232,7 +232,7 @@ Write change_summary as «before → after» in one sentence. issues: one short 
 failed item that refuses the page (the items accepted needs, below), written as an
 instruction for a rewrite; none for an item that is only scored (hook, stakes, value_turn,
 advances_thread, and moves_on outside a later act), and never one that asks to put the
-hook, tomorrow or the learner's reply on the page. It calls the learner «the learner»,
+hook, tomorrow or the learner's reply on the page; it calls the learner «the learner»,
 never by their name and never «il» or «elle» (a rewrite copies its words). accepted is true only when
 meaningful_change, in_character, honours_choices, obstacle_faced, reads_like_people,
 one_plain_question and remembers are true and spoils_next_tentpole is false.
@@ -752,8 +752,10 @@ def must_not_rows(season: Season, gap_id: str, flags: dict[str, Any]) -> list[Fo
 #: one exchange longer (A1 3-4 → 4-5 panels, 1-2 → 2-3 exchanges; A2 4-5 → 5-6, 2 → 3;
 #: the planner's floor: ``journey_contracts.LOW_BAND_SCENE_EXCHANGES``). The words per
 #: line stay: at A1 the limit is how much French the learner can read.
+#: First-week walk (5 Dec, «thin, one or two voices»): an A1 night page used 5 panels and
+#: 80 of its 190 words; it is 5-6 panels, as A2 (the lines stay at 8 words).
 LEVEL_SHAPES: dict[str, dict[str, Any]] = {
-    "A1": {"panels": "4-5", "exchanges": "2-3", "max_words_per_line": 8,
+    "A1": {"panels": "5-6", "exchanges": "2-3", "max_words_per_line": 8,
            "texture": "present tense, futur proche and fixed chunks; one idea per line; "
                       "the learner's turn can be answered in 3-6 words"},
     "A2": {"panels": "5-6", "exchanges": "3", "max_words_per_line": 12,
