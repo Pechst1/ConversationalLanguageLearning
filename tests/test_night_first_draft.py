@@ -125,19 +125,24 @@ def _day(**extra) -> dict:
     return context
 
 
-def test_the_brief_for_a_day_with_a_new_rule_says_a_cast_member_says_it():
+def test_the_brief_for_a_day_with_a_new_rule_lets_a_needed_line_carry_it():
+    """First-week walk (4 Dec): the form rides a line the scene needs, or stays out."""
+
     from app.services.living_story import GRAMMAR_PLAN_KEY
 
     checked = story_split.planner_payload(_day(**{GRAMMAR_PLAN_KEY: NEW_RULE}), [])["brief"]["today"]["checked"]
-    assert checked == [
-        "Someone on the page says today's form «Le plus-que-parfait : le passé du passé» once, in "
-        "their own dialogue (as in «Quand Léa est arrivée, ses amis étaient déjà partis.»), before "
-        "the question to the learner."
-    ]
+    assert checked[-1] == (
+        "Today's form «Le plus-que-parfait : le passé du passé» (as in «Quand Léa est arrivée, ses amis "
+        "étaient déjà partis.»): when a line the scene needs anyway can carry it, someone on the page says "
+        "it there, once, before the question to the learner. No line exists only to carry it; if none "
+        "comes naturally, leave it out: the grammar step after the scene practises it."
+    )
     today = story_split.author_payload(_day(**{GRAMMAR_PLAN_KEY: NEW_RULE}), _plan(), [])["today"]
-    assert today[0].startswith("lila_bonnet says today's form «Le plus-que-parfait"), "the coach, when on the page"
-    # A day without a new rule adds nothing to the planner's brief.
-    assert "checked" not in story_split.planner_payload(_day(), [])["brief"]["today"]
+    form = next(line for line in today if line.startswith("Today's form"))
+    assert "lila_bonnet says it there" in form, "the coach, when on the page"
+    # A day without a new rule names no form.
+    plain = story_split.planner_payload(_day(), [])["brief"]["today"]["checked"]
+    assert not any("Today's form" in line for line in plain)
 
 
 def test_the_brief_for_a_tu_character_says_the_narration_s_register():

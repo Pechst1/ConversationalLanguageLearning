@@ -8744,8 +8744,13 @@ def _check_reading_aids(draft: SceneDraft, context: dict) -> None:
     untranslated = [line for line in lines if not line.text_native] if language else []
     undescribed = [panel for panel in draft.panels if not panel.alt_native]
     # WP-92: the day's new form, said once in the cast's dialogue, rides the same one
-    # retry — a grammar plan is never the reason a learner loses a day.
-    grammar = grammar_weave_gap(draft, context)
+    # retry — a grammar plan is never the reason a learner loses a day. First-week walk
+    # (4 Dec): never on the night's planned page, which carries the form only on a line
+    # the scene needs (``story_split.today_checks``); a page that leaves it out is
+    # measured (``grammar_outcome``: woven false), and the grammar step practises it.
+    from app.services import story_split
+
+    grammar = None if story_split.applies(context) else grammar_weave_gap(draft, context)
     # WP-94: the special edition's cast and host lines ride the same one retry, and the
     # accepted draft is completed (``complete_epreuve``) — an épreuve never loses a day.
     special = epreuve_gap(draft, context)
@@ -10511,6 +10516,7 @@ def _season_story_review(context: dict, reviews: list[dict]):
         StoryReview,
         critic_payload,
         review_verdict,
+        rewrite_issues,
         verdict_failures,
     )
     from app.services.story_split import ACT_KEY, _day_contract
@@ -10561,7 +10567,14 @@ def _season_story_review(context: dict, reviews: list[dict]):
                 **({"act": act.get("role")} if act else {}),
             }
         )
-        return {"accepted": served, "issues": list(verdict.issues), "class": kind, **({"failed": failed} if failed else {})}
+        # First-week walk (4 Dec): the reading keeps every issue; the rewrite is never
+        # sent after the hook, which belongs after the day's ending (``rewrite_issues``).
+        return {
+            "accepted": served,
+            "issues": rewrite_issues(verdict.issues),
+            "class": kind,
+            **({"failed": failed} if failed else {}),
+        }
 
     def override() -> None:
         """The refused draft is served after all: its reading is the override. Only a
