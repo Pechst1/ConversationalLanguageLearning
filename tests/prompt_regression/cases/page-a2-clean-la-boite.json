@@ -126,70 +126,140 @@
      "chapter_title_fr": "Les légendes d'Odile",
      "chapter_question_fr": "Qu'est-ce qu'Odile écrit sur le quartier ?"
     }
+   },
+   {
+    "origin": "live claude-sonnet-5-5 2026-12-05",
+    "prompt_digest": "sha256:1faae1fc3d441355c8845ddf0c24684cf323562aa128295017fb8c0fb31a48a3",
+    "content": {
+     "title_fr": "Lila ouvre la boîte d'Odile",
+     "premise_fr": "Après l'école, Lila monte dans l'appartement d'Odile avec toi. Sous le lit, il y a une vieille boîte pleine de photos.",
+     "panels": [
+      {
+       "visual_direction": "Door of Odile's flat, first floor. Lila stands on the landing, hand out flat, palm up, then points at the learner's pocket (the key). Behind the door: shutters, dust in bars of light, a green coat on its hook. Medium shot from the stairs.",
+       "narration_fr": "Après l'école. Devant l'appartement d'Odile.",
+       "dialogue": [
+        {
+         "character_id": "lila_bonnet",
+         "text_fr": "Je n'ai pas de clé, moi. Tu ouvres ?",
+         "mood": "neutral"
+        }
+       ]
+      },
+      {
+       "visual_direction": "Inside, low angle. Lila on her knees pulls a dusty shoebox-sized box from under the bed, an old Polaroid camera beside it. Felt slippers under a chair in the background.",
+       "narration_fr": "",
+       "dialogue": [
+        {
+         "character_id": "lila_bonnet",
+         "text_fr": "Oh, fan de chichourle ! Elle est pleine de photos !",
+         "mood": "happy"
+        }
+       ]
+      },
+      {
+       "visual_direction": "Top view. Lila and the learner (not shown, only hands) sit on the floor; sixty Polaroids spread in rows on the wooden floor. Lila holds one up to the light, reading the back.",
+       "narration_fr": "Soixante photos par terre. Au dos, Odile a écrit une phrase.",
+       "dialogue": [
+        {
+         "character_id": "lila_bonnet",
+         "text_fr": "«Gus, encore en retard. Il a raison, le café est bon.» Sept sur vingt, Odile !",
+         "mood": "happy"
+        }
+       ]
+      },
+      {
+       "visual_direction": "Close-up on Lila's hands holding a Polaroid: Marin at twenty, asleep on the booth at Le Mistral. Lila looks at it, then puts it face down apart from the others, next to the slippers. No words.",
+       "narration_fr": "",
+       "dialogue": []
+      },
+      {
+       "visual_direction": "Close on Lila turning toward the learner, the Polaroid face down under her fingers, a small knowing smile. The other photos are in neat rows behind her.",
+       "narration_fr": "Au dos de la photo : «Il dort toujours ici.»",
+       "dialogue": [
+        {
+         "character_id": "lila_bonnet",
+         "text_fr": "Celle-là, c'est pour plus tard.",
+         "mood": "neutral"
+        }
+       ]
+      }
+     ],
+     "opening_line_fr": "À ton avis, cette phrase d'Odile, elle parle de qui ?",
+     "suggested_response_fr": "Je pense que c'est Marin.",
+     "hook_fr": "À suivre… Lila a montré une page du carnet d'Odile à Marin, et Marin veut te poser une question."
+    }
    }
   ],
   "PageAids": [
    {
-    "origin": "hand-written",
-    "prompt_digest": "sha256:ee00ff0c3ddea1e33c7f712115dc669a00d6024a75e7807628161d40c5d422c3",
+    "origin": "live claude-sonnet-5-5 2026-12-05",
+    "prompt_digest": "sha256:50611330a54f24e0817c2d6c4d943aab4de1eedfd52d952eac6cd4ab0f0d215b",
     "content": {
-     "setup_native": "After school, at Odile's. Under the bed there is an old box.",
-     "translation_native": "Who is it, do you think?",
-     "hint_native": "Lila wants your guess about the person in the photo.",
+     "setup_native": "After school, Lila goes up to Odile's flat with you. Under the bed there is an old box full of photos.",
+     "translation_native": "What do you think, who is this sentence of Odile's about?",
+     "hint_native": "Think about the photos and the person Lila looked at, then say who you think Odile means.",
      "alt_native": [
-      "Lila pulls a box from under the bed.",
-      "Sixty photos on the floor.",
-      "Lila reads a caption and laughs.",
-      "A photo of a young man asleep; Lila pockets it.",
-      "Lila shows a photo with its caption."
+      "Lila stands on the landing outside Odile's door, hand held out, pointing at your pocket where the key is.",
+      "Lila kneels inside the flat and pulls a dusty box from under the bed, with an old Polaroid camera beside it.",
+      "Seen from above, Lila and you sit on the floor with sixty Polaroids laid out in rows; she holds one up to read the back.",
+      "Close on Lila's hands holding a photo of Marin at twenty, asleep in a booth; she puts it face down next to the slippers.",
+      "Lila turns to you with a small knowing smile, the photo face down under her fingers."
      ],
      "lines_native": [
       [
-       "It's heavy! How many photos are there?"
+       "I don't have a key, me. Will you open it?"
+      ],
+      [
+       "Oh, wow! It's full of photos!"
+      ],
+      [
+       "\"Gus, late again. He's right, the coffee is good.\" Seven out of twenty, Odile!"
       ],
       [],
       [
-       "\"He forgot his umbrella again.\" Ha!"
-      ],
-      [
-       "That one is for later."
-      ],
-      [
-       "And this one: \"Always the same coffee.\""
+       "That one, it's for later."
       ]
      ],
      "lexicon": [
       {
-       "surface_fr": "lourde",
-       "lemma": "lourd",
-       "gloss_native": "heavy",
-       "part_of_speech": "adjective",
-       "gender": null,
+       "surface_fr": "clé",
+       "lemma": "clé",
+       "gloss_native": "key",
+       "part_of_speech": "noun",
+       "gender": "f",
        "line_ref": "panel:0:line:0"
       },
       {
-       "surface_fr": "oublié",
-       "lemma": "oublier",
-       "gloss_native": "forgot",
-       "part_of_speech": "verb",
+       "surface_fr": "pleine",
+       "lemma": "plein",
+       "gloss_native": "full",
+       "part_of_speech": "adjective",
        "gender": null,
-       "line_ref": "panel:2:line:0"
+       "line_ref": "panel:1:line:0"
       },
       {
-       "surface_fr": "parapluie",
-       "lemma": "parapluie",
-       "gloss_native": "umbrella",
+       "surface_fr": "retard",
+       "lemma": "retard",
+       "gloss_native": "delay, lateness",
        "part_of_speech": "noun",
        "gender": "m",
        "line_ref": "panel:2:line:0"
       },
       {
-       "surface_fr": "poche",
-       "lemma": "poche",
-       "gloss_native": "pocket",
+       "surface_fr": "dos",
+       "lemma": "dos",
+       "gloss_native": "back",
        "part_of_speech": "noun",
-       "gender": "f",
-       "line_ref": "panel:3:narration"
+       "gender": "m",
+       "line_ref": "panel:2:narration"
+      },
+      {
+       "surface_fr": "plus tard",
+       "lemma": "plus tard",
+       "gloss_native": "later",
+       "part_of_speech": "adverb",
+       "gender": null,
+       "line_ref": "panel:4:line:0"
       }
      ],
      "can_do_id": null

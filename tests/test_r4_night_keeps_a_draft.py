@@ -103,20 +103,21 @@ def test_soft_refusals_on_every_draft_still_write_the_day_and_say_which(
     assert status == "prefetched"
     kept = outcome["kept"]
     assert isinstance(kept, dict), f"a served refused draft is named, got {kept!r}"
-    assert kept["as"] == "critic_override" and kept["attempt"] == 1
+    # 5 Dec 2026: a storytelling refusal buys no rewrite, the first draft is served.
+    assert kept["as"] == "critic_override" and kept["attempt"] == 0
     assert "reads_like_people" in kept["why"] and "storytelling" in kept["why"]
-    assert outcome["refusals"][0]["failed"] == ["reads_like_people", "one_plain_question"]
+    assert outcome["refusals"] == [], "the first reading is the final one: nothing is written again"
 
 
-def test_a_soft_first_draft_is_kept_when_every_later_draft_is_hard(
+def test_a_soft_first_draft_is_served_and_no_later_draft_is_paid_for(
     assembled_client, db_session, journey_enabled, clock, night, caplog  # noqa: F811
 ):
-    status, outcome, _ = _run(assembled_client, db_session, night, caplog, [SOFT_HOOK, HARD])
+    status, outcome, writer = _run(assembled_client, db_session, night, caplog, [SOFT_HOOK, HARD])
     assert status == "prefetched"
     kept = outcome["kept"]
-    assert isinstance(kept, dict) and kept["as"] == "critic_kept" and kept["attempt"] == 0, kept
+    assert isinstance(kept, dict) and kept["as"] == "critic_override" and kept["attempt"] == 0, kept
     assert "meaningful_change" in kept["why"] and "checklist" in kept["issue"]
-    assert [row["class"] for row in outcome["refusals"]][1:] == ["story_critic_correctness"] * (len(outcome["refusals"]) - 1)
+    assert writer.read == 1, "the critic read one draft"
 
 
 def test_a_hard_fault_on_every_draft_is_never_served(

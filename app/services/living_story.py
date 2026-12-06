@@ -2219,9 +2219,16 @@ def _approved(
                     raise
             if story_review is not None:
                 # WP-114 «La qualité du récit»: a generated day of a season must change
-                # something. One refusal buys one retry with the critic's own words; a
-                # second is accepted and logged — the critic never costs a learner a day.
-                verdict = story_review(proposal, deadline=deadline, record=record, final=critic_refusals >= 1)
+                # something. A storytelling refusal buys ``CRITIC_RETRIES`` rewrites (none
+                # since 5 Dec 2026) and is then served and logged; a correctness refusal is
+                # written again — the critic never costs a learner a day.
+                from app.services.season.director import CRITIC_RETRIES
+
+                # A later act is never served refused: it is written again on every
+                # attempt left, or dropped. ``rewrites`` only says which reading is
+                # logged as the final one.
+                rewrites = CRITIC_RETRIES if keep_refused else 1
+                verdict = story_review(proposal, deadline=deadline, record=record, final=critic_refusals >= rewrites)
                 if verdict is not None and not verdict.get("accepted", True):
                     critic_refusals += 1
                     feedback = list(dict.fromkeys([*feedback, *(verdict.get("issues") or ["story_critic_refused"])]))
@@ -2243,7 +2250,7 @@ def _approved(
                         # draft is served, else the day falls to the re-read (WP-124b).
                         # A later act (Phase 2) is written again or dropped.
                         continue
-                    if critic_refusals <= 1:
+                    if critic_refusals <= max(1, CRITIC_RETRIES):
                         if critic_kept is None:
                             critic_kept = proposal
                             critic_kept_note = _kept_note("critic_kept", attempt, verdict)
@@ -8744,8 +8751,13 @@ def _check_reading_aids(draft: SceneDraft, context: dict) -> None:
     untranslated = [line for line in lines if not line.text_native] if language else []
     undescribed = [panel for panel in draft.panels if not panel.alt_native]
     # WP-92: the day's new form, said once in the cast's dialogue, rides the same one
-    # retry — a grammar plan is never the reason a learner loses a day.
-    grammar = grammar_weave_gap(draft, context)
+    # retry — a grammar plan is never the reason a learner loses a day. First-week walk
+    # (4 Dec): never on the night's planned page, which carries the form only on a line
+    # the scene needs (``story_split.today_checks``); a page that leaves it out is
+    # measured (``grammar_outcome``: woven false), and the grammar step practises it.
+    from app.services import story_split
+
+    grammar = None if story_split.applies(context) else grammar_weave_gap(draft, context)
     # WP-94: the special edition's cast and host lines ride the same one retry, and the
     # accepted draft is completed (``complete_epreuve``) — an épreuve never loses a day.
     special = epreuve_gap(draft, context)
@@ -10511,6 +10523,7 @@ def _season_story_review(context: dict, reviews: list[dict]):
         StoryReview,
         critic_payload,
         review_verdict,
+        rewrite_issues,
         verdict_failures,
     )
     from app.services.story_split import ACT_KEY, _day_contract
@@ -10561,7 +10574,14 @@ def _season_story_review(context: dict, reviews: list[dict]):
                 **({"act": act.get("role")} if act else {}),
             }
         )
-        return {"accepted": served, "issues": list(verdict.issues), "class": kind, **({"failed": failed} if failed else {})}
+        # First-week walk (4 Dec): the reading keeps every issue; the rewrite is never
+        # sent after the hook, which belongs after the day's ending (``rewrite_issues``).
+        return {
+            "accepted": served,
+            "issues": rewrite_issues(verdict.issues, correctness=kind == CORRECTNESS),
+            "class": kind,
+            **({"failed": failed} if failed else {}),
+        }
 
     def override() -> None:
         """The refused draft is served after all: its reading is the override. Only a
@@ -10595,7 +10615,7 @@ def _record_story_reviews(db: Session, user: User, context: dict, reviews: list[
         )
         if row.get("override"):
             logger.warning(
-                "living_story: story critic refused %s twice; accepted and logged (%s)",
+                "living_story: story critic refused %s for storytelling; served and logged (%s)",
                 position.get("key"),
                 "; ".join(row.get("issues") or [])[:300],
             )

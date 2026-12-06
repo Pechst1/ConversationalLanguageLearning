@@ -455,8 +455,9 @@ def test_a_storytelling_only_critic_refusal_is_still_served_and_logged(
     assert not transcript["scenario"]["scenario_key"].startswith(REPRISE_SCENARIO_PREFIX), "the day is served"
     overrides = _review_events(db_session, user.id, "journey_story_critic_override")
     assert len(overrides) == 1 and overrides[0].payload["class"] == STORYTELLING
+    # 5 Dec 2026: the first reading is the served one; no refused reading comes before it.
     readings = _review_events(db_session, user.id, "journey_story_critic_review")
-    assert readings and all(row.payload["class"] == STORYTELLING for row in readings)
+    assert all(row.payload["class"] == STORYTELLING for row in readings)
 
 
 CONTINUITY = {
@@ -529,8 +530,9 @@ def test_a_reader_only_critic_refusal_is_served_and_logged_as_storytelling(
     overrides = _review_events(db_session, user.id, "journey_story_critic_override")
     assert len(overrides) == 1 and overrides[0].payload["class"] == STORYTELLING
     assert overrides[0].payload["reads_like_people"] is False and overrides[0].payload["moves_on"] is True
+    # 5 Dec 2026: the first reading is the served one; no refused reading comes before it.
     readings = _review_events(db_session, user.id, "journey_story_critic_review")
-    assert readings and all(row.payload["class"] == STORYTELLING for row in readings)
+    assert all(row.payload["class"] == STORYTELLING for row in readings)
     # The critic compared the page with the days before it (T1's two), as a reader would.
     assert read and all(1 <= len(row["recent_days"]) <= 3 for row in read)
     assert {key for row in read for day in row["recent_days"] for key in day} == {
