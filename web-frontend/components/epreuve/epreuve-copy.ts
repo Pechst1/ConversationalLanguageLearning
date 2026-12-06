@@ -106,6 +106,9 @@ export type EpreuveCopy = {
   skip_unscored: string;
   // WP-103: the goal's scene label, «Je relis…», and the follow-up after «À corriger»
   from_scene: string;
+  word_help: string;
+  word_help_masculine: string;
+  word_help_feminine: string;
   reading: string;
   follow_title: string;
   follow_wrong_label: string;
@@ -303,6 +306,9 @@ const FR: EpreuveCopy = {
   check_unavailable: CHECK_COPY.fr.unavailable,
   skip_unscored: 'Passer sans évaluation',
   from_scene: 'Dans la scène',
+  word_help: 'Mots utiles',
+  word_help_masculine: 'masculin',
+  word_help_feminine: 'féminin',
   reading: 'Je relis…',
   follow_title: 'Corrige la phrase',
   follow_wrong_label: 'La phrase à corriger :',
@@ -489,6 +495,9 @@ const EN: EpreuveCopy = {
   check_unavailable: CHECK_COPY.en.unavailable,
   skip_unscored: 'Skip without a check',
   from_scene: 'From the scene',
+  word_help: 'Words for this sentence',
+  word_help_masculine: 'masculine',
+  word_help_feminine: 'feminine',
   reading: 'Let me read it again…',
   follow_title: 'Correct the sentence',
   follow_wrong_label: 'The sentence to correct:',
@@ -675,6 +684,9 @@ const DE: EpreuveCopy = {
   check_unavailable: CHECK_COPY.de.unavailable,
   skip_unscored: 'Ohne Prüfung weiter',
   from_scene: 'Aus der Szene',
+  word_help: 'Wörter für diesen Satz',
+  word_help_masculine: 'maskulin',
+  word_help_feminine: 'feminin',
   reading: 'Ich lese es noch einmal …',
   follow_title: 'Korrigiere den Satz',
   follow_wrong_label: 'Der Satz zum Korrigieren:',

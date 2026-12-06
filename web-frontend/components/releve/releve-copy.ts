@@ -48,6 +48,7 @@ export type ReleveCopy = {
   rules_bar: string;
   // La Collection
   collection_title: string;
+  earned_today: string;
   collection_failed: string;
   collection_empty_title: string;
   collection_empty_body: string;
@@ -136,6 +137,7 @@ const FR: ReleveCopy = {
   rules_gap: 'Le compte des règles n’a pas suivi cette fois-ci.',
   rules_bar: 'Règles : {list}',
   collection_title: 'La collection',
+  earned_today: 'Nouveau dans la collection',
   collection_failed: 'La collection n’a pas pu être sortie de sa boîte.',
   collection_empty_title: 'Rien d’accroché encore',
   collection_empty_body: 'La collection commence avec la première édition bouclée.',
@@ -223,6 +225,7 @@ const EN: ReleveCopy = {
   rules_gap: 'The rule count did not load this time.',
   rules_bar: 'Rules: {list}',
   collection_title: 'Your collection',
+  earned_today: 'New in your collection',
   collection_failed: 'Your collection could not be loaded.',
   collection_empty_title: 'Nothing here yet',
   collection_empty_body: 'Your collection starts with your first finished edition.',
@@ -310,6 +313,7 @@ const DE: ReleveCopy = {
   rules_gap: 'Die Regelzahl wurde diesmal nicht geladen.',
   rules_bar: 'Regeln: {list}',
   collection_title: 'Deine Sammlung',
+  earned_today: 'Neu in deiner Sammlung',
   collection_failed: 'Deine Sammlung konnte nicht geladen werden.',
   collection_empty_title: 'Noch nichts hier',
   collection_empty_body: 'Deine Sammlung beginnt mit der ersten abgeschlossenen Ausgabe.',

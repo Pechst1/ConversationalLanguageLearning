@@ -50,6 +50,7 @@ import { NbSectionHead } from '@/components/cahiers/CahierV2';
 import LevelPlanCard from '@/components/releve/LevelPlanCard';
 import SealCollection from '@/components/releve/SealCollection';
 import { RvReleveSection } from '@/components/revue/RvReleveSection';
+import { ACHIEVEMENT_COPY, ACHIEVEMENT_TITLE_FALLBACK, TIER_LABEL } from '@/components/releve/achievement-copy';
 import { fill, plural, releveCopy, type ReleveCopy } from '@/components/releve/releve-copy';
 import { targetLines, targetView } from '@/lib/continue-learning';
 import { stageWord, type VisibleStage } from '@/lib/grammar-stages';
@@ -104,29 +105,6 @@ const COLLECTIBLE_ORDER = [
   'plate_chapter',
   'colophon',
 ];
-
-/* WP-79: the one catalogue (`app/services/achievement.py::CATALOGUE`). Every
-   entry is earned from a row the app really writes; a retired key is never
-   sent, and an unknown one falls back to a neutral line below.
-   The title is the keepsake's name and stays French (WP-82: keepsake titles
-   are content); the note under it is chrome and comes from the copy table. */
-const ACHIEVEMENT_COPY: Record<string, { title: string; note: keyof ReleveCopy }> = {
-  first_scene: { title: 'Première scène', note: 'note_first_scene' },
-  scenes_10: { title: 'Dix scènes', note: 'note_scenes_10' },
-  session_streak_3: { title: 'Trois jours de suite', note: 'note_session_streak_3' },
-  session_streak_7: { title: 'Une semaine de suite', note: 'note_session_streak_7' },
-  session_streak_30: { title: 'Trente jours de suite', note: 'note_session_streak_30' },
-  first_letter: { title: 'Première lettre', note: 'note_first_letter' },
-  helps_10: { title: 'Un coup de main', note: 'note_helps_10' },
-  helps_50: { title: 'L’entraide', note: 'note_helps_50' },
-  helps_100: { title: 'Le cœur sur la main', note: 'note_helps_100' },
-  words_kept_50: { title: 'Cinquante mots gardés', note: 'note_words_kept_50' },
-  first_chapter: { title: 'Premier chapitre bouclé', note: 'note_first_chapter' },
-};
-const ACHIEVEMENT_TITLE_FALLBACK = 'Distinction de l’Atelier';
-
-/* The tier is printed as a word beside the reward token — never colour alone. */
-const TIER_LABEL: Record<string, keyof ReleveCopy> = { gold: 'tier_gold', silver: 'tier_silver', bronze: 'tier_bronze' };
 
 /* ---------- helpers ---------- */
 

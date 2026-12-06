@@ -29,6 +29,9 @@ import { emitCameo } from '@/lib/cameo';
 import { castIdFor } from '@/lib/cast-faces';
 import { daySessionCopy, sessionNextAction, storyReadLine, tallyStory } from '@/lib/day-session';
 import { useChromeLanguage } from '@/lib/learner-language';
+import { ACHIEVEMENT_COPY, ACHIEVEMENT_TITLE_FALLBACK, TIER_LABEL, earnedToday } from '@/components/releve/achievement-copy';
+import { releveCopy } from '@/components/releve/releve-copy';
+import apiService, { type UserAchievementProgress } from '@/services/api';
 import { dailyJourneyService } from '@/services/daily-journey';
 import type { TodayEnvelope } from '@/types/daily-journey';
 
@@ -56,7 +59,24 @@ export default function FertigPage() {
     };
   }, []);
 
+  // #1102: what the day earned is shown when it is earned («Une semaine de suite» on
+  // day 7), not found later in the Cahier. Reading the collection is what unlocks it.
+  const dayDone = Boolean(envelope?.session?.done);
+  const [earned, setEarned] = useState<UserAchievementProgress[]>([]);
+  useEffect(() => {
+    if (!dayDone) return undefined;
+    let live = true;
+    apiService
+      .getUserAchievements()
+      .then((items) => live && setEarned(earnedToday(items)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [dayDone]);
+
   const language = envelope?.control_language ?? fallbackLanguage;
+  const collection = releveCopy(language);
   const copy = daySessionCopy(language);
   const session = envelope?.session ?? null;
   const journey = envelope?.journey ?? null;
@@ -158,6 +178,28 @@ export default function FertigPage() {
             <p className="av2-body av2-tally__story" data-story-words="">
               {storyRead}
             </p>
+          )}
+          {earned.length > 0 && (
+            <div className="av2-earned" data-earned-today="" role="status">
+              <p className="av2-label">{collection.earned_today}</p>
+              <ul className="av2-earned__list">
+                {earned.map((item) => {
+                  const entry = ACHIEVEMENT_COPY[item.achievement_key];
+                  const tier = TIER_LABEL[item.tier] ? collection[TIER_LABEL[item.tier]] : null;
+                  return (
+                    <li className="av2-earned__item" key={item.achievement_id}>
+                      <ShapeToken kind="reward" size="sm" />
+                      <span className="av2-earned__main">
+                        <span className="av2-fr av2-earned__title" lang="fr">{entry?.title || ACHIEVEMENT_TITLE_FALLBACK}</span>
+                        <span className="av2-earned__note">
+                          {entry ? collection[entry.note] : collection.achievement_note_fallback}{tier ? ` · ${tier}` : ''}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
           <TomorrowLine line={tomorrow} language={language} />
           {session?.done && journey && (
