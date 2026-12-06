@@ -196,6 +196,9 @@ test('the digest line «question → résolution»', () => {
   assert.deepEqual(model.digestParts('A -> B'), { question: 'A', resolution: 'B' });
   assert.deepEqual(model.digestParts('Une seule phrase.'), { question: 'Une seule phrase.', resolution: '' });
   assert.equal(model.digestParts(''), null);
+  // A half the reader model wrote in English is never printed as French.
+  assert.equal(model.digestParts('Jonas moves the ticket and stays for the papers.'), null);
+  assert.deepEqual(model.digestParts('Tu restes ? → Jonas moves the ticket and stays for the papers.'), { question: 'Tu restes ?', resolution: '' });
   assert.equal(model.digestParts(null), null);
 });
 

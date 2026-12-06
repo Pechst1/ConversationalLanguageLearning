@@ -247,6 +247,19 @@ def test_a_free_card_quotes_and_accepts_the_answer_sentence_alone():
     assert set(card["meaning_l10n"].values()).isdisjoint({item.en, item.de})
 
 
+def test_the_grader_reads_the_task_in_the_words_the_screen_used():
+    """Walk of 4 Dec 2026: «…das Adjektiv für „expensive“» in a German hint. The grader was
+    handed the stored English «Say in French: …» while the screen showed the German."""
+
+    item = next(i for i in ib.default_bank().generate("FR2_A11_AVOIR", 40, seed="r2-de") if i.de and "." not in i.sentence[:-1])
+    card = ib.output_item(item, round_name="sentence", requirement={"label": "avoir"})
+    asked = _service("de")._compact_llm_task({"items": [card]})["items"][0]
+    assert item.de in asked["prompt"] and item.en not in asked["prompt"], asked["prompt"]
+    assert not asked.get("own_sentence")
+    english = _service("en")._compact_llm_task({"items": [card]})["items"][0]
+    assert item.en in english["prompt"]
+
+
 def test_a_stored_card_is_served_with_a_floor_that_fits_its_answer():
     stored = {"id": "x", "type": "short_sentence", "prompt": 'Say in French: "I am 30."', "example_answer": "J'ai trente ans.", "min_words": 5}
     assert ib.public_item(dict(stored), "de")["min_words"] <= 3
