@@ -29,6 +29,25 @@ def day_review_cap(user: Any) -> int:
     return max(0, int(planned_new_words(user)))
 
 
+def new_words_beside(user: Any, quota: int, reviews: int, scene: int = 0) -> int:
+    """The day's new words when ``reviews`` are due beside them (owner, 5 Dec 2026).
+
+    First-week walk of 4 Dec: days 6 and 7 dealt 21 to 24 cards, the dose's new words
+    on top of fifteen reviews. New words now give way: the deck aims at the dose plus
+    a fifth (18 cards at «Normal»), and a day never has fewer new words than a fifth
+    of the dose (3), so a review-heavy day still brings something new. A day with few
+    reviews keeps its whole ``quota``. ``scene``: the scene's words the deck holds anyway
+    (met today, or still to come); they are cards and they are new, so they count toward
+    both the deck's size and the day's something new."""
+
+    from app.services.vocabulary_pace import planned_new_words
+
+    dose = max(0, int(planned_new_words(user)))
+    floor = max(2, dose // 5)
+    scene = max(0, int(scene))
+    return max(0, min(int(quota), max(floor - scene, dose + floor - max(0, int(reviews)) - scene)))
+
+
 def _due_of(row: Any) -> datetime:
     for value in (getattr(row, "due_at", None), getattr(row, "next_review_date", None)):
         if value is not None:
@@ -58,4 +77,4 @@ def cap_day_reviews(db: Session, user: Any, word_ids: list[int]) -> list[int]:
     return ordered[:cap]
 
 
-__all__ = ["cap_day_reviews", "day_review_cap"]
+__all__ = ["cap_day_reviews", "day_review_cap", "new_words_beside"]

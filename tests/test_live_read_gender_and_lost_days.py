@@ -37,6 +37,23 @@ def test_what_the_learner_said_about_themselves_can_be_said_back():
 
 
 @pytest.mark.parametrize(
+    "line",
+    ["Vous êtes venu pour le dossier ?", "Tu es un vrai habitué !", "Tu es déjà montée ?", "Tu n'es pas restée longtemps."],
+)
+def test_a_participle_or_a_regular_s_noun_never_genders_a_neutral_learner(line):
+    """Walk of 4 Dec 2026 (Emma, no gender given): «Vous êtes venu», «un vrai habitué»."""
+
+    with pytest.raises(engine.StoryUnavailable, match="gendered_(?:agreement|learner_noun)"):
+        engine._check_address([line], "neutral")
+    engine._check_address(["Tu es là depuis hier ?", "Vous venez pour le dossier ?", "Il est venu hier."], "neutral")
+
+
+def test_a_learner_who_gave_a_gender_reads_its_participles():
+    engine._check_address(["Vous êtes venue pour le dossier ?"], "feminine")
+    engine._check_address(["Tu es monté ?"], "neutral", own=frozenset({"monté"}))
+
+
+@pytest.mark.parametrize(
     ("span", "corrected", "gender_only"),
     [
         ("Je suis un peu perdu ici.", "Je suis un peu perdu(e) ici.", True),

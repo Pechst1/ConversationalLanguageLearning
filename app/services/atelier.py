@@ -8022,7 +8022,14 @@ class AtelierCorrectionService:
             str(shown.get(key) or "") for key in ("goal_native", "prompt", "instruction")
         )
         if any(meaning in on_screen for meaning in meanings):
-            return item
+            # First-week walk, 4 Dec 2026: a German learner read «Er hat ein teures Bild.»
+            # and the hint said «das Adjektiv für „expensive“»: the grader had the stored
+            # English prompt. It reads the task in the words the screen used.
+            out = dict(item)
+            for key in ("prompt", "instruction"):
+                if str(shown.get(key) or "").strip() and key in out:
+                    out[key] = shown[key]
+            return out
         out = dict(item)
         asked = [str(shown.get(key) or "").strip() for key in ("prompt", "goal_native")]
         asked = [text for index, text in enumerate(asked) if text and text not in asked[:index]]

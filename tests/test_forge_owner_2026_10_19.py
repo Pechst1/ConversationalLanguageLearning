@@ -43,7 +43,8 @@ def test_a_screen_that_quoted_the_meaning_keeps_it_as_the_task():
     item, payload = _say_item()
     assert item.de
     german = _service("de")._compact_llm_task({"items": [payload]})["items"][0]
-    assert "own_sentence" not in german and german["prompt"] == payload["prompt"]
+    # 4 Dec 2026: the task is the meaning the screen quoted, in the screen's words.
+    assert "own_sentence" not in german and item.de in german["prompt"] and item.en not in german["prompt"]
     english = _service("en")._compact_llm_task({"items": [payload]})["items"][0]
     assert "own_sentence" not in english and english["prompt"] == f'Say in French: "{item.en}"'
 

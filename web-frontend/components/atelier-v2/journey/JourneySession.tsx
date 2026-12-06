@@ -582,6 +582,9 @@ export function JourneySession({
                   language={chromeLanguage}
                   onContinue={actions.continueJourney}
                   journeyId={journey?.id ?? null}
+                  practiceNext={['forge', 'recall'].includes(
+                    String(journey?.steps?.[(journey?.steps ?? []).findIndex((s) => s.id === step.id) + 1]?.kind ?? ''),
+                  )}
                 />
               )}
               {step.kind === 'read' && (

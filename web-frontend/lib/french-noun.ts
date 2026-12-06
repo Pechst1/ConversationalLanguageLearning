@@ -33,9 +33,11 @@ export function normalizeGender(value?: string | null): NounGender | null {
 /* Words whose h blocks elision (h aspiré). The default for h is elision
    (l’homme, l’heure, l’hôtel), so only the common aspirated ones are listed. */
 const H_ASPIRE = new Set([
-  'hache', 'haie', 'haine', 'hall', 'halte', 'hamac', 'hameau', 'hamster', 'hanche', 'handicap',
-  'hangar', 'hareng', 'haricot', 'harpe', 'hasard', 'hâte', 'hausse', 'haut', 'hauteur', 'héros',
-  'hibou', 'hockey', 'homard', 'honte', 'hors-d’œuvre', 'hotte', 'housse', 'huit', 'hurlement', 'hutte',
+  'hache', 'hachis', 'haie', 'haine', 'hall', 'halle', 'halte', 'hamac', 'hameau', 'hamburger',
+  'hamster', 'hanche', 'handball', 'handicap', 'hangar', 'hareng', 'haricot', 'harpe', 'hasard',
+  'hâte', 'hausse', 'haut', 'hauteur', 'hérisson', 'héron', 'héros', 'hêtre', 'hibou', 'hiérarchie',
+  'hockey', 'homard', 'honte', 'hoquet', 'hors', 'hotte', 'housse', 'houx', 'hublot', 'huit',
+  'hurlement', 'hutte',
 ]);
 
 function foldAccents(value: string): string {
@@ -51,7 +53,8 @@ function elides(text: string): boolean {
   if (!first) return false;
   // «y» is a consonant before a vowel: le yaourt, le yoga.
   if ('aeiouœæ'.includes(first)) return true;
-  return first === 'h' && !H_ASPIRE.has(text.split(/\s/)[0]);
+  // A compound keeps its first part's h: «le haut-parleur», «le hors-d’œuvre».
+  return first === 'h' && !H_ASPIRE.has(text.split(/[\s-]/)[0]);
 }
 
 /** The server's number for a noun: 'pl' for one used in the plural only. */

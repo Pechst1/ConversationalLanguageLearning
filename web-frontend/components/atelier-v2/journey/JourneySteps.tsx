@@ -1435,10 +1435,13 @@ export function RuleStepView({
   onContinue,
   journeyId = null,
   initialCheck = 'card',
+  practiceNext = true,
 }: {
   step: RuleStep;
   language: ControlLanguage;
   journeyId?: string | null;
+  /** Whether practice on this rule comes right after the card (else «Weiter», not «Ausprobieren»). */
+  practiceNext?: boolean;
   /** SPEED-3: where the step opens (`card` in the app; the tests open the others). */
   initialCheck?: RuleCheckPhase;
 } & Pick<StepViewCommonProps, 'copy' | 'busy' | 'onContinue'>) {
@@ -1508,6 +1511,7 @@ export function RuleStepView({
         variant="intro"
         review={review}
         sceneDay
+        doneLabel={practiceNext ? undefined : copy.scene_continue}
         conceptId={step.prompt.concept_id}
         onDone={() => {
           // R2: today's card was read — La Forge from the day opens on its first item.

@@ -16,6 +16,7 @@
 import type { StoryEpisode, StoryPanel } from '@/types/daily-journey';
 
 import type { SeasonPayload } from '../season/season-model';
+import { frenchOrNothing } from '../../../lib/line-language';
 
 export type ArchiveMarginNote = {
   /** The note's sentence, French: «Parce que vous avez dit à Marin « vas-y »». */
@@ -376,9 +377,14 @@ export function chapterIsCurrent(
 export function digestParts(digest: unknown): { question: string; resolution: string } | null {
   const line = text(digest);
   if (!line) return null;
+  // Walk of 4 Dec 2026: a German end card closed its chapter on «Jonas moves the ticket and
+  // stays for the papers.», the reader model's own note. The line is printed as French, so a
+  // half that is not French is left out.
   const match = line.split(/\s*(?:→|->)\s*/);
-  if (match.length < 2) return { question: line, resolution: '' };
-  return { question: match[0], resolution: match.slice(1).join(' → ') };
+  const question = frenchOrNothing(match[0]);
+  const resolution = frenchOrNothing(match.slice(1).join(' → '));
+  if (!question && !resolution) return null;
+  return question ? { question, resolution } : { question: resolution, resolution: '' };
 }
 
 /** The in-surface route of one filed day (and, on a day of acts, of one of its later acts). */
