@@ -3378,6 +3378,17 @@ def public_item(item: Any, language: Any = None, native: Any = None) -> Any:
     out = with_goal(without_frames(item), language, native)
     for key in _PRIVATE_ITEM_KEYS:
         out.pop(key, None)
+    if isinstance(out.get("word_help"), list):
+        # Issue 1101: each word's meaning in the learner's own language, or the word is left out.
+        own = mother_tongue(native if native is not None else language)
+        shown = [
+            {"fr": row["fr"], **({"gender": row["gender"]} if row.get("gender") else {}), "gloss": row["gloss"][own], "lang": own}
+            for row in out["word_help"]
+            if isinstance(row, dict) and isinstance(row.get("gloss"), dict) and row["gloss"].get(own)
+        ]
+        out.pop("word_help")
+        if shown:
+            out["word_help"] = shown
     return out
 
 
@@ -3986,6 +3997,57 @@ def transform_item(item: BankItem) -> dict[str, Any] | None:
     )
 
 
+@lru_cache(maxsize=1)
+def _lexicon_lemmas() -> dict[str, Any]:
+    path = Path(__file__).resolve().parents[1] / "data" / "lexical" / "fr_core_lexicon.json"
+    return dict(json.loads(path.read_text(encoding="utf-8")).get("lemmas") or {})
+
+
+#: The most words a «Say in French» card helps with.
+WORD_HELP_MAX = 4
+_HELP_POS = frozenset({"noun", "adjective", "adj", "adverb", "adv"})
+
+
+def word_help(item: BankItem, sentence: str | None = None) -> list[dict[str, Any]]:
+    """The content words a «Say in French: …» card asks for, each with its meaning.
+
+    Issue 1101 (walks of 26 Nov and 4 Dec 2026): from day 2 a beginner's Forge asked
+    «Bist du in der Apotheke?» with «pharmacie» never shown. The rule was easy; the
+    word blocked it. The card now offers the nouns, adjectives and adverbs of its own
+    answer that the lexicon can gloss (the dictionary form; a noun's gender beside it,
+    never its article). Never a word inside the rule's own target, never a name. The
+    Forge leaves out the ones this learner has met (``forge.unmet_word_help``)."""
+
+    lemmas = _lexicon_lemmas()
+    answer = normalize(sentence or item.sentence)
+    target = set(normalize(item.target).split())
+    found: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def offer(word: str) -> None:
+        key = unicodedata.normalize("NFC", word.strip().casefold())
+        entry = lemmas.get(key)
+        if not key or key in seen or not isinstance(entry, dict):
+            return
+        gloss = {code: str(text).strip() for code, text in (entry.get("gloss") or {}).items() if str(text or "").strip()}
+        if str(entry.get("pos") or "") not in _HELP_POS or not gloss:
+            return
+        seen.add(key)
+        found.append({"fr": key, **({"gender": entry["gender"]} if entry.get("gender") in {"m", "f"} else {}), "gloss": gloss})
+
+    for _slot, entry in item.bindings:
+        if entry.get("kind") == "person":
+            continue
+        words = [str(entry.get("lemma") or ""), *re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", str(entry.get("fr") or ""))]
+        for word in words:
+            folded = normalize(word)
+            # Only a word of this card's own answer, and never the rule's target.
+            if not folded or folded in target or folded[:4] not in answer:
+                continue
+            offer(word)
+    return found[:WORD_HELP_MAX]
+
+
 def production_prompt(item: BankItem) -> str:
     """WP-103 T11: a plain «Say in French: …». The pseudo-scene that wrapped it
     («Romy texts you from the newsroom…») came from nowhere in the learner's story;
@@ -4042,6 +4104,7 @@ def output_item(
         **_meaning_l10n(asked),
         **_goal("say", asked.en, asked.de, context),
         "example_answer": asked.sentence,
+        **({"word_help": help_words} if (help_words := word_help(item, asked.sentence)) else {}),
         "requirements": [dict(requirement)],
         "min_words": max(2, min(words - 2, 5)),
         "max_words": max(24, words + 12),

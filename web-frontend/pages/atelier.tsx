@@ -22,6 +22,8 @@ import {
   ForgeCorrectedLine,
   ForgeFollowUp,
   ForgeGoalLine,
+  ForgeWordHelp,
+  helpWords,
   ForgeReading,
   type FollowUpDraft,
 } from '@/components/epreuve/ForgeFollowUp';
@@ -5427,6 +5429,8 @@ export function OutputLadderPanel({
         } : null}
       />
       <ForgeGoalLine goal={itemGoal(item, item.instruction || instruction)} />
+      {/* #1101: the words this sentence asks for that the learner has not met. */}
+      {!submitted && <ForgeWordHelp words={helpWords(item.word_help)} />}
       {round === 'speak' && (
         <EpRecord
           status={isTranscribing ? 'transcribing' : isRecording ? 'recording' : 'idle'}

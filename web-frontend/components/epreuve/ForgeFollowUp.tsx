@@ -59,6 +59,45 @@ export function ForgeGoalLine({ goal }: { goal: DrillGoal | null }) {
   );
 }
 
+/* ---------- #1101 · the words a free sentence asks for ---------- */
+
+export type ForgeHelpWord = { fr: string; gender?: 'm' | 'f'; gloss: string; lang?: string };
+
+/** The server's `word_help`, read strictly: a row without its French or its meaning is no help. */
+export function helpWords(raw: unknown): ForgeHelpWord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((row) => row && typeof row === 'object' && String(row.fr || '').trim() && String(row.gloss || '').trim())
+    .map((row) => ({
+      fr: String(row.fr).trim(),
+      gender: row.gender === 'm' || row.gender === 'f' ? row.gender : undefined,
+      gloss: String(row.gloss).trim(),
+      lang: row.lang ? String(row.lang) : undefined,
+    }));
+}
+
+/** «Say in French: …» asked for words the learner never met (walks of 26 Nov and
+    4 Dec 2026). The card names them: the French word, its gender, its meaning in the
+    learner's own language. The sentence stays theirs to build. */
+export function ForgeWordHelp({ words }: { words: ForgeHelpWord[] }) {
+  const t = useEpCopy();
+  if (!words.length) return null;
+  return (
+    <div className="ep-word-help" data-word-help="true">
+      <p className="av2-label">{t.word_help}</p>
+      <ul className="ep-word-help__list">
+        {words.map((word) => (
+          <li key={word.fr} className="ep-word-help__word">
+            <span className="av2-fr" lang="fr">{word.fr}</span>
+            {word.gender && <abbr className="ep-word-help__gender" title={word.gender === 'm' ? t.word_help_masculine : t.word_help_feminine}>{word.gender}</abbr>}
+            <span className="ep-word-help__gloss" lang={word.lang}>{word.gloss}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /* ---------- T9 · «Je relis…» ---------- */
 
 /** After this long the wait offers a way on: a wait is never a wall. */

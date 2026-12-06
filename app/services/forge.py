@@ -238,6 +238,38 @@ class ItemProvider(Protocol):
         """
 
 
+def unmet_word_help(db: Session, user: User | None, item: dict[str, Any]) -> dict[str, Any]:
+    """``item`` with its word help cut to the words this learner has not met (issue 1101).
+
+    A word with a row in the learner's vocabulary was shown to them: a card, the scene,
+    a letter. Asking for it is recall, and it gets no help."""
+
+    help_words = item.get("word_help")
+    if not isinstance(help_words, list) or not help_words or user is None:
+        return item
+    from sqlalchemy import select
+
+    from app.db.models.progress import UserVocabularyProgress
+    from app.db.models.vocabulary import VocabularyWord
+
+    wanted = [str(row.get("fr") or "") for row in help_words if isinstance(row, dict)]
+    met = {
+        str(word).casefold()
+        for word in db.scalars(
+            select(VocabularyWord.normalized_word)
+            .join(UserVocabularyProgress, UserVocabularyProgress.word_id == VocabularyWord.id)
+            .where(UserVocabularyProgress.user_id == user.id, VocabularyWord.normalized_word.in_(wanted))
+        )
+    }
+    left = [row for row in help_words if isinstance(row, dict) and str(row.get("fr") or "").casefold() not in met]
+    out = dict(item)
+    if left:
+        out["word_help"] = left
+    else:
+        out.pop("word_help", None)
+    return out
+
+
 def _public_item(payload: dict[str, Any], user: User | None) -> dict[str, Any]:
     """An item as the Forge serves it (WP-103 T3/T8/T11): ``goal_native`` in the
     learner's language, ``source_fr`` on a repair, no pseudo-scene frame, and no
@@ -1778,7 +1810,11 @@ class ForgeService:
                     # set the client loaded at the start. WP-103: its goal in the
                     # learner's language, no retired frame, no server-only key.
                     # #147: a shared scene is said by this learner's coach.
-                    "item": recast_scene(_public_item(dict(item.payload or {}), user), self.coach_for(slot.concept_id, user)),
+                    "item": unmet_word_help(
+                        self.db,
+                        user,
+                        recast_scene(_public_item(dict(item.payload or {}), user), self.coach_for(slot.concept_id, user)),
+                    ),
                     # WP-S5: who teaches this rule.
                     "coach": self.coach_for(slot.concept_id, user),
                 }

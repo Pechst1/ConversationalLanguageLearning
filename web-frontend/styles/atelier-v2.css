@@ -3689,6 +3689,13 @@
    =========================================================================== */
 .av2 .ep-goal { margin: 0; }
 
+/* Issue 1101. The words a free sentence asks for: a quiet list under the goal. */
+.av2 .ep-word-help { display: grid; gap: 4px; min-width: 0; }
+.av2 .ep-word-help__list { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.av2 .ep-word-help__word { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--av2-ink); }
+.av2 .ep-word-help__gender { font-size: var(--av2-t-meta); color: var(--av2-muted); text-decoration: none; }
+.av2 .ep-word-help__gloss { font-size: var(--av2-t-meta); color: var(--av2-muted); overflow-wrap: anywhere; }
+
 /* T9. The grading character's face and one line, while the model reads. */
 .av2 .ep-reading { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .av2 .ep-reading__face { flex: none; display: inline-flex; }

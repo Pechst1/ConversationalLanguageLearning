@@ -141,7 +141,8 @@ def test_no_authored_pair_or_anchor_is_said_to_someone() -> None:
 def _served_texts(payload: dict) -> list[str]:
     """Every string the learner reads or that is the key, except a character's own line."""
 
-    keep_out = {"scene", "coach", "character", "id", "bank_frame", "bank_fingerprint", "rule_panel"}
+    # ``word_help`` (issue 1101) is dictionary glosses («schweizerisch, Schweizer»), never a sentence.
+    keep_out = {"scene", "coach", "character", "id", "bank_frame", "bank_fingerprint", "rule_panel", "word_help"}
     texts: list[str] = []
 
     def walk(node: object) -> None:
