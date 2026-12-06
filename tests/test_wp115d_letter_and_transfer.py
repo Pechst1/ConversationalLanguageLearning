@@ -65,6 +65,10 @@ def test_a_reviewed_word_used_unprompted_is_noticed_and_credited(db_session):
     log = db_session.query(ReviewLog).filter(ReviewLog.progress_id == progress.id).one()
     assert (log.rating, log.format) == (2, "transfer"), "recalled unprompted: a production review"
     assert db_session.query(PilotEvent).filter_by(user_id=user.id, event_type="vocab_transfer").count() == 1
+    # First-week walk, 4 Dec 2026: a character remarks on a reused word once a week,
+    # not at every one; the word is still credited.
+    again = SimpleNamespace(text="La serrure est neuve.")
+    assert engine._noticed_word(db_session, user, task, again) is None
 
 
 def test_the_retention_report_counts_transfer(db_session):
