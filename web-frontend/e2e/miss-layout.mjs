@@ -137,7 +137,8 @@ async function repairUnderTaskNote(page) {
   await gaps.nth(0).fill('café');
   await gaps.nth(1).fill("s'il");
   await gaps.nth(2).fill('plaît');
-  await page.locator('.ep-repair__submit').first().click();
+  // A line fixed in place is checked from the band's one button (design review, 19 Nov).
+  await page.locator('.ep-feedback[data-in-place="true"] .ep-foot .ep-bar[data-icon="check"]').first().click();
   await page.waitForSelector('.ep-repair[data-status="ok"]', { timeout: 10000 });
   await sleep(500);
   await page.screenshot({ path: path.join(outDir, 'repair-381-task-fixed.png') });
