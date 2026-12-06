@@ -144,10 +144,11 @@ def test_a_day_with_due_cards_promises_the_decks_length(
     step = _promise(db_session, user)
     deck = _deck_length(client, headers)
 
-    # 10 words a day, 3 met in the scene: 7 new and the 8 reviews due.
-    assert deck == 15
+    # 10 words a day, 3 met in the scene: 7 new would be left, and the 8 reviews due.
+    # Owner, 5 Dec 2026: new words give way to reviews (a deck of the dose plus a fifth).
+    assert deck == 12
     assert step["count"] == deck, f"Home promises {step['count']} cards, the review opens with {deck}"
-    assert (step["new_left"], step["reviews"]) == (7, 8)
+    assert (step["new_left"], step["reviews"]) == (4, 8)
 
 
 def test_the_promise_keeps_the_learners_review_cap(

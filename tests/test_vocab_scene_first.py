@@ -240,7 +240,9 @@ def test_due_reviews_come_first_and_every_scene_word_takes_a_new_slot(
     # Every due review first, before any new word.
     assert set(order[: len(due)]) == set(due), order
     new_slots = order[len(due):]
-    assert len(new_slots) == 9, "the scene's share comes out of the nine new-word slots, never on top"
+    # Owner, 5 Dec 2026: with four reviews due, the nine new-word slots give way to
+    # seven (a deck of the dose plus a fifth: eleven cards).
+    assert len(new_slots) == 7, "the scene's share comes out of the new-word slots, never on top"
     scene_cards = [word_id for word_id in new_slots if cards[word_id]["scene_word"]]
     assert set(scene_cards) == set(reserved), (scene_cards, new_slots)
     # The scene's words open the new words; the scheduler's fill the rest.

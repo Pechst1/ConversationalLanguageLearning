@@ -89,3 +89,36 @@ def test_the_plan_s_reviews_are_capped(db_session: Session, monkeypatch: pytest.
     reviews = day_words._due_review_ids(db_session, user, room=85, now=NOW)
     assert len(reviews) == planned_new_words(user)
     assert planned_new_words(user) + len(reviews) <= 2 * planned_new_words(user)
+
+
+def test_new_words_give_way_to_the_day_s_reviews(db_session: Session) -> None:
+    """Owner, 5 Dec 2026 (walk of 4 Dec: 21 to 24 cards on days 6 and 7)."""
+
+    from app.services.day_review_cap import new_words_beside
+    from app.services.vocabulary_pace import planned_new_words
+
+    user = _learner(db_session)
+    dose = planned_new_words(user)
+    assert dose == 15
+    assert new_words_beside(user, dose, 0) == 15 and new_words_beside(user, dose, 3) == 15
+    assert new_words_beside(user, dose, 10) == 8
+    assert new_words_beside(user, dose, 15) == 3, "a review-heavy day still brings something new"
+    assert all(new_words_beside(user, dose, reviews) + reviews <= 18 for reviews in range(16))
+    assert new_words_beside(user, 2, 0) == 2, "never more than the day's own room"
+    # The scene's own words are cards too, and they are the day's something new.
+    assert new_words_beside(user, dose, 15, scene=4) == 0 and new_words_beside(user, dose, 6, scene=4) == 8
+
+
+def test_the_plan_s_dose_gives_way_to_its_reviews(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import day_words
+    from app.services.progress import ProgressService
+
+    user = _learner(db_session)
+    ids = _due_words(db_session, user, 27)
+    monkeypatch.setattr(
+        ProgressService, "get_vocabulary_due_context", lambda self, **kwargs: {"due_words": [{"word_id": i} for i in ids]}
+    )
+    plan = day_words.make_plan(db_session, user, now=NOW)
+    assert len(plan["reviews"]) == 15
+    split = day_words.new_word_split(db_session, user, plan, now=NOW, release=True)
+    assert split.scheduler == 3, "fifteen reviews leave room for three new words"
