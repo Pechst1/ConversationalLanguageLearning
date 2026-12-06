@@ -349,7 +349,9 @@ test('WP-115d: a word to recall shows its meaning until the reply uses it', () =
       h(Cr.CrRibbon, { words: [{ t: 'la serrure', recall: 'the lock' }, { t: 'le palier', recall: 'the landing', used: true }] }),
     ),
   );
-  assert.match(html, /data-recall="true">the lock</, 'the meaning, not the French, while it is to be recalled');
+  // Walk «en + B1», 6 Dec 2026: «to demand, call for; to complain» read as English chrome on a
+  // French screen. A meaning is marked with the learner's own language.
+  assert.match(html, /data-recall="true" lang="en">the lock</, 'the meaning, not the French, while it is to be recalled');
   assert.doesNotMatch(html, /la serrure/, 'the French is not handed over');
   assert.match(html, /lang="fr">le palier</, 'a used word shows its French');
 });

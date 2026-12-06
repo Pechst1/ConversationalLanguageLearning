@@ -35,6 +35,7 @@ import { SpeakingPortrait } from '@/components/atelier-v2/journey/SpeakingPortra
 import { useLineVoice } from '@/components/atelier-v2/journey/useLineVoice';
 import { listenLabel } from '@/components/atelier-v2/journey/useStepVoice';
 import { pickByLanguage } from '@/lib/language-rule';
+import { useLearnerLanguage } from '@/lib/learner-language';
 
 import { courrierCopy, crFill, crPlural, useCrCopy } from './courrier-copy';
 
@@ -202,6 +203,9 @@ export function CrPS({ text, ps = false }: { text?: string | null; ps?: boolean 
    out loud so the state is never colour alone. */
 export function CrRibbon({ words = [] }: { words?: { t: string; used?: boolean; recall?: string }[] }) {
   const t = useCrCopy();
+  // A meaning is in the learner's own language and says so (`lang`): on a French screen
+  // from B1 it is the one thing that is not French.
+  const own = useLearnerLanguage();
   if (!words.length) return null;
   return (
     <div className="cr-ribbon" role="list" aria-label={t.ribbon_aria}>
@@ -211,7 +215,7 @@ export function CrRibbon({ words = [] }: { words?: { t: string; used?: boolean; 
           <Chip tone={w.used ? 'plain' : 'reward'} icon={<ShapeToken kind={w.used ? 'done' : 'reward'} size="sm" />}>
             {/* WP-115d: a word to recall shows its meaning until the reply uses it. */}
             {w.recall && !w.used ? (
-              <span data-recall="true">{w.recall}</span>
+              <span data-recall="true" lang={own}>{w.recall}</span>
             ) : (
               <span lang="fr">{w.t}</span>
             )}
