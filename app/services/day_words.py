@@ -171,6 +171,18 @@ def new_word_split(
     released = [card for card in scene if card[0] not in due_ids and card[1] != SCENE_LIST]
     intake = int(plan.get("quota") or 0) - len(introduced_today(db, user, now=now)) - pending
     allowance = min(DAY_DECK_NEW_WORDS, max(0, intake))
+    # Owner, 5 Dec 2026: new words give way to the day's reviews, so the deck stays near
+    # the dose (``day_review_cap.new_words_beside``).
+    from app.services.day_review_cap import new_words_beside
+
+    room = min(DAY_DECK_NEW_WORDS, max(0, intake + pending))
+    # ``total``: the new cards the deck may hold in all, the scene's still to come included.
+    total = new_words_beside(user, room, len(due_ids), len(met))
+    if release or not scene_words(db, user, plan, now=now)[0]:
+        # No journey planned yet: the share kept free for it is a count, and gives way too,
+        # so Home's number does not move when the scene is planned.
+        pending = min(pending, total)
+    allowance = min(allowance, max(0, total - pending))
     kept_new = max(0, int(kept_new))
     if not release and not scene_words(db, user, plan, now=now)[0]:
         # No journey planned yet: the share the dose keeps free for it is a count,

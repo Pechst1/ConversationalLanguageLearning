@@ -229,6 +229,11 @@ export type RuleCardProps = {
    * face and no name, so it never reads as a quote from the scene.
    */
   sceneDay?: boolean;
+  /**
+   * Walk of 4 Dec 2026: «Ausprobieren» on the day's card opened the scene. Where no
+   * practice follows the card, its action says what it does («Weiter»).
+   */
+  doneLabel?: string;
 };
 
 function ListenButton({ label, busy, onClick }: { label: string; busy: boolean; onClick: () => void }) {
@@ -319,6 +324,7 @@ export function RuleCard({
   defaultOpen = false,
   review = false,
   sceneDay = false,
+  doneLabel,
 }: RuleCardProps) {
   const copy = RULE_CARD_COPY[language] ?? RULE_CARD_COPY.en;
   // R4: the chrome is `language`; what the card explains is in the learner's own language.
@@ -589,7 +595,7 @@ export function RuleCard({
 
       {variant === 'intro' && onDone && (
         <button type="button" className="av2-btn av2-btn--primary rc-done" onClick={onDone}>
-          {review ? copy.reviewDone : copy.tryIt}
+          {review ? copy.reviewDone : doneLabel || copy.tryIt}
         </button>
       )}
     </section>

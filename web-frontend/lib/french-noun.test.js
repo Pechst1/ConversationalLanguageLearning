@@ -16,6 +16,9 @@ test('a noun with a known gender carries le / la', () => {
   assert.equal(noun('grenier', 'm'), 'le grenier');
   assert.equal(noun('haricot', 'm'), 'le haricot'); // h aspiré: no elision
   assert.equal(noun('honte', 'f'), 'la honte');
+  // Walk of 4 Dec: the card read «l’haut-parleur (m.)». A compound keeps its first part's h.
+  assert.equal(noun('haut-parleur', 'm'), 'le haut-parleur');
+  assert.equal(noun('hors-d’œuvre', 'm'), 'le hors-d’œuvre');
   assert.equal(noun('yaourt', 'm'), 'le yaourt'); // y before a vowel is a consonant
 });
 

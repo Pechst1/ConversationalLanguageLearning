@@ -88,6 +88,17 @@ test('the rule card is the intro variant, in the learner’s language, with one 
   assert.match(html, />Ausprobieren</, 'the one primary advances to the guided items');
 });
 
+test('where no practice follows the card, its action is «Weiter», never «Ausprobieren»', () => {
+  // Walk of 4 Dec 2026: «Ausprobieren» opened the scene on days 1 and 3.
+  const html = renderToStaticMarkup(
+    h(RuleStepView, {
+      step: ruleStep(CARD), copy: journeyCopy('de'), busy: false, language: 'de', onContinue: () => {}, practiceNext: false,
+    }),
+  );
+  assert.doesNotMatch(html, />Ausprobieren</);
+  assert.match(html, /rc-done[^>]*>Weiter</);
+});
+
 test('a card the client cannot draw still lets the learner through', () => {
   const html = render(ruleStep({ rule: {} }), 'en');
   assert.match(html, /les pronoms et être/);

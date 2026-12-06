@@ -232,6 +232,34 @@ def test_a_free_card_never_asks_for_more_words_than_its_own_answer():
         assert card["min_words"] <= shortest <= 4, (round_name, card["min_words"], item.sentence)
 
 
+def test_a_free_card_quotes_and_accepts_the_answer_sentence_alone():
+    """Walk of 4 Dec 2026, A1 day 7: «Gus fragt, wie alt Romy ist. Sie ist 30 Jahre alt.» was the
+    quote, and «Elle a trente ans.» was refused («Die Aufgabe verlangt zwei Informationen.»)."""
+
+    item = _age_ask_item()
+    card = ib.output_item(item, round_name="sentence", requirement={"label": "avoir"})
+    answer = item.sentence.split(". ")[-1]
+    assert card["example_answer"] == answer and "demande" not in " ".join(card["accepted_answers"])
+    assert card["prompt"].index("asks how old") < card["prompt"].index('"'), "the context is said before the quote"
+    assert "asks" not in card["prompt"].split('"')[1]
+    german = card["prompt_l10n"]["de"]
+    assert "fragt" in german.split("„")[0] and "fragt" not in german.split("„")[1], german
+    assert set(card["meaning_l10n"].values()).isdisjoint({item.en, item.de})
+
+
+def test_the_grader_reads_the_task_in_the_words_the_screen_used():
+    """Walk of 4 Dec 2026: «…das Adjektiv für „expensive“» in a German hint. The grader was
+    handed the stored English «Say in French: …» while the screen showed the German."""
+
+    item = next(i for i in ib.default_bank().generate("FR2_A11_AVOIR", 40, seed="r2-de") if i.de and "." not in i.sentence[:-1])
+    card = ib.output_item(item, round_name="sentence", requirement={"label": "avoir"})
+    asked = _service("de")._compact_llm_task({"items": [card]})["items"][0]
+    assert item.de in asked["prompt"] and item.en not in asked["prompt"], asked["prompt"]
+    assert not asked.get("own_sentence")
+    english = _service("en")._compact_llm_task({"items": [card]})["items"][0]
+    assert item.en in english["prompt"]
+
+
 def test_a_stored_card_is_served_with_a_floor_that_fits_its_answer():
     stored = {"id": "x", "type": "short_sentence", "prompt": 'Say in French: "I am 30."', "example_answer": "J'ai trente ans.", "min_words": 5}
     assert ib.public_item(dict(stored), "de")["min_words"] <= 3

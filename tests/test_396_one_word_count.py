@@ -186,8 +186,9 @@ def test_396_one_number_from_home_before_the_scene_to_the_done_screen(
 
     # Home, before the scene: no journey planned, its share of the 10 kept free.
     home = _words_step(_session(db_session, user))
-    assert home["count"] == 10 + 4, home
-    assert (home["new_left"], home["reviews"]) == (10, 4)
+    # Owner, 5 Dec 2026: with four reviews due the ten new words give way to eight.
+    assert home["count"] == 8 + 4, home
+    assert (home["new_left"], home["reviews"]) == (8, 4)
 
     # The learner starts the scene: the journey is planned with three new words.
     reservation.update(planned=True, ids=set(supply[:3]))
