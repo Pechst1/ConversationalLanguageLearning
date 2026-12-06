@@ -106,5 +106,6 @@ test('the Relevé files read their chrome from the table', () => {
     assert.ok(!model.includes(phrase), `inline chrome in seal-collection-model.ts: ${phrase}`);
   }
   // A keepsake's title is content: it stays French whatever the chrome.
-  assert.ok(releve.includes("title: 'Première scène'"));
+  // (#1102: the titles live in achievement-copy.ts, shared with the Done screen.)
+  assert.ok(code('achievement-copy.ts').includes("title: 'Première scène'"));
 });

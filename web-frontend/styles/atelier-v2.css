@@ -3689,6 +3689,14 @@
    =========================================================================== */
 .av2 .ep-goal { margin: 0; }
 
+/* Issue 1102. Done: the keepsakes the day earned, shown when they are earned. */
+.av2 .av2-earned { display: grid; gap: 8px; min-width: 0; }
+.av2 .av2-earned__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.av2 .av2-earned__item { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.av2 .av2-earned__main { display: grid; gap: 2px; min-width: 0; }
+.av2 .av2-earned__title { color: var(--av2-ink); }
+.av2 .av2-earned__note { font-size: var(--av2-t-meta); color: var(--av2-muted); overflow-wrap: anywhere; }
+
 /* Issue 1101. The words a free sentence asks for: a quiet list under the goal. */
 .av2 .ep-word-help { display: grid; gap: 4px; min-width: 0; }
 .av2 .ep-word-help__list { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
