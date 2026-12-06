@@ -158,6 +158,7 @@ import {
   drawsEachVoice,
   exchangeFromResult,
   exchangeProgress,
+  headerSpeaker,
   parseLocalThread,
   recordExchange,
   serializeLocalThread,
@@ -1151,6 +1152,8 @@ export function RespondStepView({
   );
   const progress = exchangeProgress(step.prompt, closing);
   // The tokens carry exchange progress; the thread itself shows whose turn it is.
+  // #1203: the header names whoever says the line on screen, not the next beat's cast.
+  const heading = headerSpeaker(bubbles, replier);
 
   // WP-113 «Le choix»: when the question offers cards, the answer is a tap.
   const cards = graded ? [] : step.prompt.choices ?? [];
@@ -1381,7 +1384,7 @@ export function RespondStepView({
     <section className="av2-stack av2-step av2-step--thread">
       <div className="av2-thread__head">
         <p className="av2-label av2-label--story">
-          {replier ? replier.name : <Byline name={step.prompt.character_name} />}
+          {heading ? heading.name : <Byline name={step.prompt.character_name} />}
         </p>
         <ExchangeTokens progress={progress} copy={copy} />
       </div>
