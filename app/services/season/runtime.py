@@ -40,6 +40,7 @@ from app.services.season.director import (
     beat_hook,
     beats_for,
     dropped_beats,
+    fresh_complication,
     gap_brief,
     learner_pick,
     must_not_rows,
@@ -1908,7 +1909,10 @@ def _settle_gap(season: Season, state: dict, season_ctx: dict, details: dict, *,
             state = apply_sets(season, state, settled, source=f"{gap.id}/{premise}/settled")
     # WP-113: today's complication card is tomorrow's obstacle (faced today, it is
     # replaced by today's own, or cleared).
-    complication = str(checklist.get("complication") or "").strip()
+    # First-week walk (4 Dec): an obstacle is faced once, the day after it appears;
+    # what today's complication carries over from it is not tomorrow's again.
+    faced = (state.get("obstacle") or {}).get("text") if isinstance(state.get("obstacle"), dict) else None
+    complication = fresh_complication(str(checklist.get("complication") or "").strip(), faced)
     if complication:
         state["obstacle"] = {"gap": gap.id, "text": complication[:240], "day": int(day), "event_id": event_id}
     else:

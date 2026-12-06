@@ -1219,10 +1219,11 @@ def test_a_director_that_skips_the_scheduled_moment_never_costs_the_day(assemble
     assert (brief["today"]["required_premise"] or {}).get("id") == "la_boite", "the owed day is still owed"
 
 
-def test_a_critic_refusal_whose_retry_fails_the_guards_never_costs_the_day(assembled_client, db_session, journey_enabled, clock, season_on):
+def test_a_critic_refusal_for_storytelling_never_costs_the_day_nor_a_rewrite(assembled_client, db_session, journey_enabled, clock, season_on):
     """Live read 2026-09-30: the critic refused g1.3, the retry it bought was refused by
     a guard, and the learner lost the day to the café fallback. The refused draft had
-    passed every guard: it is served, and the reading is logged as an override."""
+    passed every guard: it is served, and the reading is logged as an override.
+    Since 5 Dec 2026 (``CRITIC_RETRIES = 0``) it is served without the retry."""
 
     from app.db.models.pilot_event import PilotEvent
     from app.db.models.user import User
@@ -1247,7 +1248,7 @@ def test_a_critic_refusal_whose_retry_fails_the_guards_never_costs_the_day(assem
     scene = _latest_scene(db_session, _user_id_of(db_session, journey))
     assert (scene.script_payload or {}).get("season", {}).get("key") == "g1.1", "the day was served, not lost"
     assert "Berlin" not in " ".join(str(p.overlay_payload) for p in scene.panels), "the served draft is the clean one"
-    assert drafts["n"] >= 2, "the critic's refusal bought a retry"
+    assert drafts["n"] == 1, "a storytelling refusal buys no rewrite"
     kinds = [
         row.event_type
         for row in db_session.scalars(select(PilotEvent).where(PilotEvent.user_id == user.id))

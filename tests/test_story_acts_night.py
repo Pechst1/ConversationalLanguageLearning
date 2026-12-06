@@ -79,7 +79,8 @@ class ActProvider(SplitProvider):
             "beats": ["Marin tunes the old radio.", "A song from Odile's youth plays.", "Marin turns it down."],
             "change": {"before": "The radio is silent.", "after": "The radio plays Odile's song."},
             "question": "Which song should Marin play tonight?",
-            "task": "Marin asks which song to play tonight.",
+            # The task names who asks: the lead (``story_split.today_checks``).
+            "task": f"{lead.split('_')[0].capitalize()} asks which song to play tonight.",
             "replies": [{"gist": "a song", "intent": "other", "then": "Marin plays it"}],
             "hook": "Odile hears the song through the wall." if act["role"] == "soir" else "",
             "chapter": None,
@@ -105,7 +106,7 @@ class ActProvider(SplitProvider):
                 {"visual_direction": "An old radio on the zinc.", "narration_fr": "Le soir tombe sur le café.", "dialogue": []},
                 {"visual_direction": "Marin turns the dial.", "narration_fr": "", "dialogue": [{"character_id": lead, "text_fr": "Elle marche encore !", "mood": "happy"}]},
                 {"visual_direction": "A song fills the room.", "narration_fr": "Une vieille chanson.", "dialogue": []},
-                {"visual_direction": "Marin turns to Toi.", "narration_fr": "", "dialogue": [{"character_id": lead, "text_fr": "On écoute laquelle ?", "mood": "neutral"}]},
+                {"visual_direction": "Marin turns to Toi.", "narration_fr": "", "dialogue": [{"character_id": lead, "text_fr": "Il y a trois chansons.", "mood": "neutral"}]},
             ],
             "opening_line_fr": "Tu veux écouter quelle chanson ?",
             "suggested_response_fr": "Une chanson triste.",

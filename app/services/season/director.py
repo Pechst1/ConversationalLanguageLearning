@@ -44,8 +44,14 @@ from app.services.season.format import DayBeat, Forbidden, Gap, Season
 
 logger = logging.getLogger(__name__)
 
-#: How many generated days a critic refusal may cost: one retry, then accept + log.
-CRITIC_RETRIES = 1
+#: How many rewrites a storytelling refusal buys before the draft is served and logged.
+#: It was one. Measured on 5 Dec 2026 over the first-week walks: 1 of 30 first drafts
+#: was accepted, and of 12 rewrites sent back with the critic's words none was accepted
+#: on the second reading. A night spent two to three drafts (21 to 37 cents, 75 to 160
+#: seconds) and then served the first one. The critic still reads every page and its
+#: verdict is stored; a refusal for correctness (a spoiler, a contradicted choice) still
+#: sends the page back, because that one is never served.
+CRITIC_RETRIES = 0
 
 
 class SeasonChecklist(BaseModel):
@@ -158,7 +164,9 @@ You read ONE proposed generated day (a page of 4-6 panels, the learner's turn, t
 director's checklist) against the season's rules for this gap. Return only the JSON
 schema. Judge the story, not the French level and not the grammar.
 Score each rubric item true or false:
-- hook: the page ends on a reason to come back tomorrow («À suivre…»), grounded in what happened.
+- hook: the day leaves a reason to come back tomorrow, grounded in what happened: the
+  checklist's hook_fr, the «À suivre…» line the learner reads after the day's ending. The
+  page itself ends on the lead's question, so the hook is never staged in the panels.
 - stakes: someone wants something today, and it matters to them personally.
 - value_turn: something turns — a hope meets a setback, a secret shifts, a relationship moves.
 - meaningful_change: the day ends with something DIFFERENT from how it began, visible to
@@ -180,9 +188,8 @@ Score each rubric item true or false:
   choices made true. False if it contradicts one: a character knows what they were never
   told (who saw the letter, who kept the key), an object is where the learner did not put
   it, a relationship ignores what the learner chose, or it breaks one of today.agreements
-  (what the learner agreed with a character, in their own words). When today.callback is
-  set, the page stages it. When today.heading is set (where the learner stands on going
-  home or staying, in their own words), false also if the page argues them out of it: a
+  (what the learner agreed with a character, in their own words).
+  When today.heading is set (where the learner stands on going home or staying, in their own words), false also if the page argues them out of it: a
   character pleads with a learner who means to leave to stay, presses one who wants to
   stay to go, or takes the opposite for granted («pourquoi tu restes ?» to a learner who
   means to leave).
@@ -196,7 +203,9 @@ Then read the page as its reader will:
   talks about the learner's answer, a decision, a turn or anyone waiting.
 - one_plain_question: the lead (the character the learner answers) asks the learner one
   plain question they can answer in their own words, and learner_turn.task says the same
-  thing in at most 12 words.
+  thing in at most 12 words. That question is learner_turn.character_asks_fr, asked after
+  the last panel, never inside one; false also when a panel line asks the learner
+  something too (a second question, a «…, non ?» to confirm).
 - moves_on: the change happens on the page, and nothing from recent_days (the learner's
   last days, each with its place, lead, premise and task) is staged again: the same
   place, the same lead, the same question.
@@ -204,7 +213,10 @@ Then read the page as its reader will:
   own words, and who heard it). False if someone asks the learner again what memory.facts
   settles or what the learner already told that person (memory.said), if someone knows a
   row they are not listed on (known_by, heard_by), or if a line brings back something the
-  learner never said. True when memory is absent.
+  learner never said. When today.callback is set (something the learner said or agreed
+  earlier, and who carries it), false also if the page does not show, through that
+  person, that it still holds and changes something today. True when memory and
+  today.callback are absent.
 The page is not the whole day (learner_turn). It ends where the learner answers: the
 learner never has a line on the page, and their reply, the character's answer and the
 day's ending come after the last panel. learner_turn.planned_change is the change that
@@ -223,7 +235,10 @@ two-hander its lead, so that alone is no repeat. It may never assume how the lea
 (act.first_act.replies lists the ways it may go): honours_choices is false if it does. For
 «Le soir», hook means it ends on the reason to come back tomorrow (act.day_hook, when set).
 Write change_summary as «before → after» in one sentence. issues: one short sentence per
-failed item, written as an instruction for a rewrite; it calls the learner «the learner»,
+failed item that refuses the page (the items accepted needs, below), written as an
+instruction for a rewrite; none for an item that is only scored (hook, stakes, value_turn,
+advances_thread, and moves_on outside a later act), and never one that asks to put the
+hook, tomorrow or the learner's reply on the page; it calls the learner «the learner»,
 never by their name and never «il» or «elle» (a rewrite copies its words). accepted is true only when
 meaningful_change, in_character, honours_choices, obstacle_faced, reads_like_people,
 one_plain_question and remembers are true and spoils_next_tentpole is false.
@@ -743,8 +758,10 @@ def must_not_rows(season: Season, gap_id: str, flags: dict[str, Any]) -> list[Fo
 #: one exchange longer (A1 3-4 → 4-5 panels, 1-2 → 2-3 exchanges; A2 4-5 → 5-6, 2 → 3;
 #: the planner's floor: ``journey_contracts.LOW_BAND_SCENE_EXCHANGES``). The words per
 #: line stay: at A1 the limit is how much French the learner can read.
+#: First-week walk (5 Dec, «thin, one or two voices»): an A1 night page used 5 panels and
+#: 80 of its 190 words; it is 5-6 panels, as A2 (the lines stay at 8 words).
 LEVEL_SHAPES: dict[str, dict[str, Any]] = {
-    "A1": {"panels": "4-5", "exchanges": "2-3", "max_words_per_line": 8,
+    "A1": {"panels": "5-6", "exchanges": "2-3", "max_words_per_line": 8,
            "texture": "present tense, futur proche and fixed chunks; one idea per line; "
                       "the learner's turn can be answered in 3-6 words"},
     "A2": {"panels": "5-6", "exchanges": "3", "max_words_per_line": 12,
@@ -968,10 +985,47 @@ def gap_brief(
         "registers": address.season_registers(season, flags),
         "flags": {
             key: value
-            for key, value in flags.items()
+            for key, value in brief_flags(season, gap.id, flags, state).items()
             if value not in (None, "", [], False) and not key.startswith(("s1.promise_", "register."))
         },
     }, shift_for(state))
+
+
+#: The first segment a flag's ``set_where`` names («T8», «T1 B (Le choix)», «Gap 1»).
+_SET_WHERE = re.compile(r"\b(?:(T)|(?:gaps?|G)\s?)(\d+)\b", re.IGNORECASE)
+
+
+def _first_set(season: Season, spec: Any) -> int | None:
+    order = {seg.id: index for index, seg in enumerate(season.segments)}
+    found = [
+        order[key]
+        for tee, number in _SET_WHERE.findall(str(getattr(spec, "set_where", "") or ""))
+        if (key := f"{'t' if tee else 'g'}{number}") in order
+    ]
+    return min(found) if found else None
+
+
+def brief_flags(season: Season, gap_id: str, flags: dict[str, Any], state: dict | None) -> dict[str, Any]:
+    """The flags a gap day's page is held to: every flag but those a later segment sets
+    and nobody has set yet. A default or a derived value of the season's end
+    (``s1.painting`` «lost», ``s1.ending``, ``s1.flat_decision``) is not true on day 3:
+    on the first-week walk (4 Dec) the critic refused three ticket-day pages for
+    Odile's painting above the zinc, «flagged as lost», as a contradiction of the
+    learner's choices."""
+
+    order = {seg.id: index for index, seg in enumerate(season.segments)}
+    now = order.get(gap_id)
+    stored = dict((state or {}).get("flags") or {})
+    specs = {spec.id: spec for spec in season.flags}
+    if now is None:
+        return dict(flags)
+    out = {}
+    for key, value in flags.items():
+        first = _first_set(season, specs[key]) if key in specs else None
+        if key not in stored and first is not None and first > now:
+            continue
+        out[key] = value
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1158,3 +1212,79 @@ def verdict_failures(review: StoryReview, *, act: bool = False) -> list[str]:
     if act and not review.moves_on:
         failed.append("moves_on")
     return failed
+
+
+# ---------------------------------------------------------------------------
+# What a rewrite is told, and what tomorrow must face
+# ---------------------------------------------------------------------------
+
+#: An issue sentence that asks for the hook (or tomorrow) on the page. The hook is the
+#: «À suivre…» line shown after the day's ending, and the page ends on the lead's
+#: question: a rewrite told to stage it contradicts the page's own rule (first-week
+#: walk, 4 Dec: «Stage tomorrow's journalist visit … not only in the checklist» on
+#: every night of the ticket day, and the night ended with nothing).
+HOOK_ISSUE = re.compile(
+    r"\bhook\b|à suivre|reason to (?:come back|return)|(?:come back|return)(?:ing)? tomorrow"
+    r"|tomorrow[’']s (?:visit|hook|reason)|revenir demain|raison de revenir",
+    re.IGNORECASE,
+)
+
+
+def rewrite_issues(issues: list[str] | None, *, correctness: bool = False) -> list[str]:
+    """The critic's issues a rewrite is given: every one but those about the hook.
+    ``hook`` is scored and stored with the reading, never refused for, so it never
+    sends a rewrite after something the page must not do. A ``correctness`` refusal
+    keeps every issue: «the page reveals tomorrow's visit» is the fault itself."""
+
+    kept = [str(issue) for issue in issues or [] if str(issue).strip()]
+    return kept if correctness else [issue for issue in kept if not HOOK_ISSUE.search(issue)]
+
+
+#: Words that say nothing about which trouble a clause is (``fresh_complication``).
+_PLAIN_WORDS = frozenset(
+    "the a an and but still is are was were has have had stays stay remains remain must be "
+    "been not no yet again with for to of in on at by from that this it its their his her "
+    "someone something now today tomorrow before after needs need".split()
+)
+
+
+def _trouble_words(text: str) -> set[str]:
+    """The words that say which trouble ``text`` is. A name says who, not what: «Marin
+    hides the key from Lila» is new trouble beside «Lila needs the key» (a capitalised
+    word after the first is left out)."""
+
+    words = re.findall(r"[A-Za-zÀ-ÿ]+", unicodedata.normalize("NFC", text))
+    return {
+        word.casefold()
+        for at, word in enumerate(words)
+        if len(word) > 2 and word.casefold() not in _PLAIN_WORDS and not (at and word[:1].isupper())
+    }
+
+
+def fresh_complication(complication: str, faced: str | None) -> str:
+    """Today's complication without what it carries over from ``faced`` (the obstacle
+    today was briefed to face). An obstacle is faced once, the day after it appears:
+    a writer told «yesterday's complication is still in the way» used to write it into
+    today's complication again, and the dead radiator was demanded three days running
+    (first-week walk, 4 Dec). A clause of ``complication`` more than half of whose
+    words are ``faced``'s is dropped; what is new today stays. ``""`` when nothing new is left."""
+
+    text = " ".join(str(complication or "").split())
+    if not text or not faced:
+        return text
+    old = _trouble_words(faced)
+    if not old:
+        return text
+    clauses = [part.strip(" ,;.") for part in re.split(r"[;,]\s*|\s+(?:and|but|while)\s+", text) if part.strip(" ,;.")]
+    kept = []
+    for clause in clauses:
+        words = _trouble_words(clause)
+        if words and len(words & old) / len(words) > 0.5:
+            continue
+        kept.append(clause)
+    if len(kept) == len(clauses):
+        return text
+    if not kept:
+        return ""
+    joined = ", and ".join(kept) if len(kept) > 1 else kept[0]
+    return joined[:1].upper() + joined[1:] + "."
