@@ -133,7 +133,10 @@ def test_a_day_about_yesterday_s_hook_may_come_back_to_yesterday_s_question():
 
     context = _with_hook(_context())
     yesterday = context["recent_situations"][-1]["objective_native"]
-    assert story_split.plan_issue(_plan(task=yesterday), context) is None
+    # The fixture's lead is Lila and yesterday's task names Marin: that is refused by the
+    # lead's-ask rule (5 Dec), never as a question already asked.
+    assert "already asked" not in (story_split.plan_issue(_plan(task=yesterday), context) or "")
+    assert story_split.plan_issue(_plan(task=yesterday.replace("Marin asks if he", "Lila asks if Marin")), context) is None
     assert "already asked" in (story_split.plan_issue(_plan(task=yesterday), _context()) or "")
     assert "takes_up_hook" not in story_split.PagePlan.model_fields
 
@@ -258,7 +261,8 @@ def _night_calls(assembled_client, db_session, split_on, *, hook: bool, refusals
 #: The writer and critic calls of a night run on ``origin/main`` (d1486e6c), measured with
 #: this fake provider on a day without a hook: a critic that accepts, and one that refuses
 #: every page it reads.
-MAIN_NIGHT_CALLS = {0: 4, 99: 8}
+# 5 Dec 2026: a storytelling refusal buys no rewrite, so both nights cost one draft.
+MAIN_NIGHT_CALLS = {0: 4, 99: 4}
 
 
 @pytest.mark.parametrize("refusals", [0, 99], ids=["critic-accepts", "critic-refuses-everything"])

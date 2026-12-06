@@ -188,8 +188,8 @@ Score each rubric item true or false:
   choices made true. False if it contradicts one: a character knows what they were never
   told (who saw the letter, who kept the key), an object is where the learner did not put
   it, a relationship ignores what the learner chose, or it breaks one of today.agreements
-  (what the learner agreed with a character, in their own words). When today.heading is
-  set (where the learner stands on going home or staying, in their own words), false also if the page argues them out of it: a
+  (what the learner agreed with a character, in their own words).
+  When today.heading is set (where the learner stands on going home or staying, in their own words), false also if the page argues them out of it: a
   character pleads with a learner who means to leave to stay, presses one who wants to
   stay to go, or takes the opposite for granted («pourquoi tu restes ?» to a learner who
   means to leave).
