@@ -308,3 +308,13 @@ test('the Cahier opens «Moi» from the learner’s disc, and sign-up makes the 
   const editor = fs.readFileSync(path.join(ROOT, 'pages/personnage.tsx'), 'utf8');
   assert.ok(editor.includes('sanitizeAuthCallbackUrl(router.query.next'), 'the way out is a same-site path');
 });
+
+test('the first character screen asks how the story addresses the learner, and saves it', () => {
+  // Walk of 4 Dec 2026: the question existed only in Réglages; a new learner was never asked.
+  const page = fs.readFileSync(path.join(ROOT, 'pages/personnage.tsx'), 'utf8');
+  assert.match(page, /if \(first\) \{[^}]*updateSettings\(\{ address_preference: address \}\)/s);
+  assert.match(page, /address=\{\s*first\s*\?/);
+  const editor = fs.readFileSync(path.join(ROOT, 'components/avatar/AvatarEditor.tsx'), 'utf8');
+  assert.match(editor, /role="radiogroup" aria-labelledby="pe-address-label"/);
+  assert.match(editor, /aria-checked=\{option\.value === address\.value\}/);
+});

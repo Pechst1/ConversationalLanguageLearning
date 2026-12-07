@@ -203,7 +203,17 @@ export interface AvatarEditorProps {
   onClose?: () => void;
   /** called once the signature jump has played after a save */
   onDone: () => void;
+  /** onboarding: how the story addresses the learner, asked beside the character (walk of 4 Dec 2026) */
+  address?: EditorAddress;
 }
+
+export type EditorAddress = {
+  label: string;
+  hint: string;
+  options: Array<{ value: string; label: string }>;
+  value: string;
+  onChange: (next: string) => void;
+};
 
 type Beat = { n: number; expression: ExpressionId; gesture: GestureId | null };
 
@@ -225,6 +235,7 @@ export function AvatarEditor({
   onSave,
   onClose,
   onDone,
+  address,
 }: AvatarEditorProps) {
   const [config, setConfig] = useState<AvatarConfig | null>(initial);
   const [tab, setTab] = useState<EditorTab>(initialTab);
@@ -461,6 +472,27 @@ export function AvatarEditor({
           <span className="pe-stage__wait" aria-hidden="true" />
         )}
       </div>
+
+      {address ? (
+        <div className="pe-address" data-address="true">
+          <p className="av2-label" id="pe-address-label">{address.label}</p>
+          <div className="pe-address__options" role="radiogroup" aria-labelledby="pe-address-label">
+            {address.options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={option.value === address.value}
+                className="pe-tab pe-address__btn"
+                onClick={() => address.onChange(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p className="pe-address__hint">{address.hint}</p>
+        </div>
+      ) : null}
 
       <div className="pe-tabs" role="tablist" aria-label={copy.tabs_label}>
         {EDITOR_TABS.map((entry) => (
