@@ -136,7 +136,11 @@ export function AvatarStyles() {
         font: 600 var(--av2-t-label) / 1 var(--av2-sans);
         cursor: pointer;
       }
-      .av2 .pe-tab[aria-selected='true'] { background: var(--av2-ink); color: var(--av2-on-ink); box-shadow: none; }
+      .av2 .pe-tab[aria-selected='true'],
+      .av2 .pe-tab[aria-checked='true'] { background: var(--av2-ink); color: var(--av2-on-ink); box-shadow: none; }
+      .av2 .pe-address { flex: none; display: grid; gap: 6px; padding: 12px var(--av2-gutter) 0; }
+      .av2 .pe-address__options { display: flex; flex-wrap: wrap; gap: 6px; }
+      .av2 .pe-address__hint { margin: 0; font-size: var(--av2-t-meta); color: var(--av2-muted); }
       .av2 .pe-tab:focus-visible,
       .av2 .pe-tile:focus-visible,
       .av2 .pe-swatch:focus-visible,

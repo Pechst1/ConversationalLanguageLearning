@@ -23,6 +23,8 @@ import { normalizeAvatar, randomAvatar } from '@/lib/avatar';
 import { sanitizeAuthCallbackUrl } from '@/lib/app-auth';
 import { saveLearnerAvatar, useLearnerAvatar } from '@/lib/learner-avatar';
 import { useChromeLanguage } from '@/lib/learner-language';
+import { settingsCopy } from '@/lib/settings-copy';
+import apiService, { type AddressPreference } from '@/services/api';
 
 /** Where the editor goes when it closes, unless `next` says otherwise. */
 const AFTER_EDIT = '/notebook?mode=moi';
@@ -39,6 +41,11 @@ export default function PersonnagePage() {
   const copy = avatarCopy(language);
   const { avatar, unlocked, rewards, load } = useLearnerAvatar();
   const [initial, setInitial] = useState<AvatarConfig | null>(null);
+  // Walk of 4 Dec 2026: sign-up never asked how the story addresses the learner, so a woman
+  // read «tu es prêt» until she found Réglages. Asked here, where the learner makes
+  // «you in the stories»; the same three answers as Réglages, which can change it later.
+  const [address, setAddress] = useState<AddressPreference>('neutral');
+  const settings = settingsCopy(language);
 
   const first = firstValue(router.query.first) === '1';
   const next = sanitizeAuthCallbackUrl(router.query.next, first ? AFTER_FIRST : AFTER_EDIT);
@@ -54,12 +61,16 @@ export default function PersonnagePage() {
 
   const onSave = useCallback(
     async (config: AvatarConfig) => {
+      if (first) {
+        // Best effort: the character is what this screen must save; the address stays neutral otherwise.
+        await apiService.updateSettings({ address_preference: address }).catch(() => undefined);
+      }
       const result = await saveLearnerAvatar(config);
       if (result.ok) return { error: null };
       if (result.reason === 'locked') return { error: copy.save_locked, config: normalizeAvatar(config, unlocked) };
       return { error: copy.save_failed };
     },
-    [copy, unlocked],
+    [address, copy, first, unlocked],
   );
 
   const leave = useCallback(() => {
@@ -84,6 +95,26 @@ export default function PersonnagePage() {
             onSave={onSave}
             onClose={leave}
             onDone={leave}
+            address={
+              first
+                ? {
+                    label: settings.row_address,
+                    hint:
+                      address === 'feminine'
+                        ? settings.address_feminine_hint
+                        : address === 'masculine'
+                          ? settings.address_masculine_hint
+                          : settings.address_neutral_hint,
+                    options: [
+                      { value: 'feminine', label: settings.address_feminine },
+                      { value: 'masculine', label: settings.address_masculine },
+                      { value: 'neutral', label: settings.address_neutral },
+                    ],
+                    value: address,
+                    onChange: (next) => setAddress(next as AddressPreference),
+                  }
+                : undefined
+            }
           />
         ) : null}
       </AtelierV2Root>

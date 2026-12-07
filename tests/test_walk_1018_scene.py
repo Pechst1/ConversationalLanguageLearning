@@ -225,9 +225,9 @@ def test_scene_keeps_its_title(
 def test_place_in_apps_register():
     """The app says tu to the learner (#144); the header's place said «Votre»."""
 
-    assert engine.LOCATION_NAMES_FR["user_apartment"] == "Ton appartement"
+    assert engine.LOCATION_NAMES_FR["user_apartment"] == "Ton studio"
     stored = {"id": "user_apartment", "name": "Your apartment", "name_fr": "Votre appartement"}
-    assert engine.location_display_name(stored) == "Ton appartement"
+    assert engine.location_display_name(stored) == "Ton studio"
 
 
 def test_brief_never_a_taken_title():

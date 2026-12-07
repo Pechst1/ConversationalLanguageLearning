@@ -2384,8 +2384,10 @@ def manages_story(db: Session, user: User) -> bool:
 LOCATION_NAMES_FR: dict[str, str] = {
     "le_mistral": "Le Mistral",
     # The app says tu to the learner (#144), the place included: this is a caption the
-    # app writes, not a line a character says.
-    "user_apartment": "Ton appartement",
+    # app writes, not a line a character says. «Ton studio», not «Ton appartement»
+    # (walk of 4 Dec 2026): the story's «appartement» is Odile's flat above the Mistral;
+    # where the learner sleeps is the rented studio, and the pages say «ton studio».
+    "user_apartment": "Ton studio",
     "marin_lila_flat": "L’appartement de Marin et Lila",
     "newsroom": "La rédaction de Romy",
     "ngo_office": "Le bureau de l’ONG de Marin",
