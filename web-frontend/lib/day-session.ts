@@ -73,6 +73,9 @@ type Copy = {
   tally_exercises: string;
   /** The story's words read or heard today («1.030 Wörter Geschichte gelesen»). */
   story_read: (n: string) => string;
+  /** #1102: the Done screen of every seventh finished day. */
+  week_title: (n: number) => string;
+  week_line: (days: string, words: string) => string;
   back_home: string;
   scene_done: string;
   words_done: string;
@@ -114,6 +117,8 @@ const DE: Copy = {
   tally_words: 'Wörter',
   tally_exercises: 'Übungen',
   story_read: (n) => `${n} Wörter Geschichte gelesen`,
+  week_title: (n) => `Woche ${n} geschafft`,
+  week_line: (days, words) => `${days} Tage im Atelier · ${words} Wörter in deinem Wortschatz`,
   back_home: 'Zurück zu La Une',
   scene_done: 'Szene geschafft',
   words_done: 'Wörter geschafft',
@@ -155,6 +160,8 @@ const FR: Copy = {
   tally_words: 'Mots',
   tally_exercises: 'Exercices',
   story_read: (n) => `${n} mots d’histoire lus`,
+  week_title: (n) => `Semaine ${n} bouclée`,
+  week_line: (days, words) => `${days} jours à l’Atelier · ${words} mots dans ton vocabulaire`,
   back_home: 'Retour à La Une',
   scene_done: 'Scène terminée',
   words_done: 'Mots terminés',
@@ -196,6 +203,8 @@ const EN: Copy = {
   tally_words: 'Words',
   tally_exercises: 'Exercises',
   story_read: (n) => `${n} words of story read`,
+  week_title: (n) => `Week ${n} done`,
+  week_line: (days, words) => `${days} days in the Atelier · ${words} words in your vocabulary`,
   back_home: 'Back to La Une',
   scene_done: 'Scene done',
   words_done: 'Words done',
@@ -365,6 +374,15 @@ export function storyReadLine(tally: DaySession['tally'], language: ControlLangu
   if (!(words > 0)) return null;
   const formatted = new Intl.NumberFormat(chromeLocale(language)).format(words);
   return daySessionCopy(language).story_read(formatted);
+}
+
+/** #1102: «Woche 1 geschafft» and its line on every seventh finished day; `null` on any other. */
+export function weekDone(session: DaySession | null | undefined, language: ControlLanguage): { title: string; line: string } | null {
+  const week = session?.done ? session.week : null;
+  if (!week || !(Number(week.number) > 0)) return null;
+  const format = new Intl.NumberFormat(chromeLocale(language));
+  const copy = daySessionCopy(language);
+  return { title: copy.week_title(Number(week.number)), line: copy.week_line(format.format(Number(week.days) || 0), format.format(Number(week.words) || 0)) };
 }
 
 export function sessionStep(session: DaySession | null | undefined, kind: DaySessionStepKind): DaySessionStep | null {

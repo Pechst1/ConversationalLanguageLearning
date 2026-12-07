@@ -1463,6 +1463,17 @@ class DaySessionTally(JourneyModel):
     story_words: int = 0
 
 
+class DaySessionWeek(JourneyModel):
+    """Issue 1102: the Done screen of every seventh finished day says a week is done."""
+
+    #: The week just finished: 1 after seven finished days, 2 after fourteen.
+    number: int
+    #: Days finished so far.
+    days: int
+    #: Words the learner has met so far (their vocabulary's rows).
+    words: int = 0
+
+
 class DaySession(JourneyModel):
     """Round 3 (owner, 2026-10-14): the day as one sequence — Szene, Grammatik
     (La Forge), Wörter, Fertig (order: owner, 1 Nov 2026) — at the learner's pace. See ``app.services.daily_session``."""
@@ -1474,6 +1485,8 @@ class DaySession(JourneyModel):
     minutes_left: int = 0
     done: bool = False
     tally: DaySessionTally
+    #: Set on the Done screen of every seventh finished day (issue 1102), else ``None``.
+    week: DaySessionWeek | None = None
 
 
 class PaceOption(JourneyModel):

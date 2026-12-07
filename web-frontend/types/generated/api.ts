@@ -8348,6 +8348,7 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["DaySessionStep"][];
             tally: components["schemas"]["DaySessionTally"];
+            week: components["schemas"]["DaySessionWeek"] | null;
         };
         /**
          * DaySessionStep
@@ -8400,6 +8401,21 @@ export interface components {
              * @default 0
              */
             story_words: number;
+            /**
+             * Words
+             * @default 0
+             */
+            words: number;
+        };
+        /**
+         * DaySessionWeek
+         * @description Issue 1102: the Done screen of every seventh finished day says a week is done.
+         */
+        DaySessionWeek: {
+            /** Days */
+            days: number;
+            /** Number */
+            number: number;
             /**
              * Words
              * @default 0

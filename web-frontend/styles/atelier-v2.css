@@ -3689,6 +3689,9 @@
    =========================================================================== */
 .av2 .ep-goal { margin: 0; }
 
+/* Issue 1102. Done on every seventh finished day: the week's line under its headline. */
+.av2 .av2-finish__week { margin: 0; text-align: center; color: var(--av2-muted); }
+
 /* Issue 1102. Done: the keepsakes the day earned, shown when they are earned. */
 .av2 .av2-earned { display: grid; gap: 8px; min-width: 0; }
 .av2 .av2-earned__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
