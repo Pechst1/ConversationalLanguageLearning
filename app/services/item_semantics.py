@@ -299,6 +299,9 @@ def link_clash(head: dict[str, Any], dependent: dict[str, Any]) -> Clash | None:
     number = _number(dependent)
     if number is not None and head.get("age") and not (head["age"][0] <= number <= head["age"][1]):
         return Clash("cast_fact", f"{head.get('fr')} is not {number}")
+    if number is not None and head.get("bible") and "cast" in (head.get("tags") or []) and not head.get("age"):
+        # #1180: the canon fixes no age for this person; a drill may not invent one.
+        return Clash("cast_fact", f"{head.get('fr')} has no canon age")
     if head.get("dom") and dependent.get("dom") and not set(head["dom"]) & set(dependent["dom"]):
         # «La table est aussi jolie que le stylo»: compare like with like.
         return Clash("comparison", f"{head.get('fr')} vs {dependent.get('fr')}")
