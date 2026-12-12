@@ -27,7 +27,7 @@ import { useGold } from '@/lib/gold';
 import { rimFraction, tirageLine } from '@/lib/gold-model';
 import { emitCameo } from '@/lib/cameo';
 import { castIdFor } from '@/lib/cast-faces';
-import { daySessionCopy, sessionNextAction, storyReadLine, tallyStory } from '@/lib/day-session';
+import { daySessionCopy, sessionNextAction, storyReadLine, tallyStory, weekDone } from '@/lib/day-session';
 import { useChromeLanguage } from '@/lib/learner-language';
 import { ACHIEVEMENT_COPY, ACHIEVEMENT_TITLE_FALLBACK, TIER_LABEL, earnedToday } from '@/components/releve/achievement-copy';
 import { releveCopy } from '@/components/releve/releve-copy';
@@ -90,6 +90,8 @@ export default function FertigPage() {
   // Phase 2 «Folge in Akten»: «2 Akte» on a day of acts, and the story's words read.
   const story = session ? tallyStory(session.tally, language) : null;
   const storyRead = session ? storyReadLine(session.tally, language) : null;
+  // #1102: every seventh finished day says a week is done.
+  const week = weekDone(session, language);
   const home = () => void router.push('/atelier');
   // O-2: le tirage du jour, where the switch shows l'or.
   const gold = useGold();
@@ -146,7 +148,12 @@ export default function FertigPage() {
                 goldLabel={tirage}
               />
             )}
-            <h1 className="av2-headline av2-headline--screen">{copy.finish_title}</h1>
+            <h1 className="av2-headline av2-headline--screen">{week ? week.title : copy.finish_title}</h1>
+            {week && (
+              <p className="av2-body av2-finish__week" data-week-done="">
+                {week.line}
+              </p>
+            )}
             {tirage && (
               <div className="av2-gold-tirage" data-gold-tirage="">
                 <GoldGlyph size={16} />
