@@ -5495,8 +5495,12 @@ def recall_speaker(task: RecallTask, scenario: ScenarioBrief) -> str | None:
     whole, accents and punctuation folded; the first line it is cut from names the
     speaker. That person asks the item and smiles at a right answer, so a rebuilt
     line of Marin's is Marin's face and «Marin te sourit», never the day's
-    character's. ``None`` for an item that is not cut from a character's line (a
-    word on its own, the narration, a rule's own example): the device then keeps
+    character's. A word drill (one or two words, «How do you say "tiring"?») is cut
+    from a line too: its word, found whole in the lines of exactly one person and
+    nowhere in the narration, is that person's (live walk 2 Dec: «fatigant» from
+    Lila's line cheered «Marin smiles at you»). ``None`` for an item that is not cut
+    from one character's line (the narration, a rule's own example, a word several
+    people or the narrator say, a grammar or erratum item): the device then keeps
     the rule's coach or the day's character. Always ``None`` for «Qui a dit ça ?»,
     whose face would be its answer. A speaker the builder already knew (the voice
     a listen-and-tap phrase is heard in) is kept.
@@ -5506,11 +5510,12 @@ def recall_speaker(task: RecallTask, scenario: ScenarioBrief) -> str | None:
         return None
     if task.speaker_id:
         return task.speaker_id
+    heard = [line for line in scene_heard_lines(scenario) if line.character_id]
     lines = [
         (line.character_id, grammar_items._fold(line.text_fr).split(),
          [grammar_items._fold(sentence).split() for sentence in scene_sentences(line.text_fr)])
-        for line in scene_heard_lines(scenario)
-        if line.character_id and line.character_id != NARRATOR_ID
+        for line in heard
+        if line.character_id != NARRATOR_ID
     ]
     if not lines:
         return None
@@ -5527,7 +5532,42 @@ def recall_speaker(task: RecallTask, scenario: ScenarioBrief) -> str | None:
             for words in (whole, *sentences):
                 if (_runs_in(runs, words) and len(words) - sum(map(len, runs)) <= 4) if gapped else runs[0] == words:
                     return speaker
-    return None
+    return _word_speaker(task, heard)
+
+
+#: Drills over several words at once: no one word, so no one speaker.
+_MANY_WORD_FORMATS: frozenset[str] = frozenset({str(RecallFormat.MATCH_PAIRS), str(RecallFormat.CLASSIFY)})
+
+
+def _word_speaker(task: RecallTask, heard: list[HeardLine]) -> str | None:
+    """#155 — who gave today's scene the word a word drill asks for.
+
+    The drill's word (its answer, else its target's French) is looked up as a whole
+    run of words in every line the scene speaks, the narration included. Exactly one
+    character saying it names them; a word nobody says, several people say, or the
+    narration says is nobody's. Only a word drill: a grammar item's answer is the
+    rule's (its coach asks it), and an erratum is the learner's own words.
+    """
+
+    if task.target.kind is not TargetKind.VOCABULARY or task.task_type in _MANY_WORD_FORMATS:
+        return None
+    if task.options_kind == "sentences":
+        return None
+    # The answer the drill grades (its target's French when it has none): a drill
+    # whose answer is a sentence is not a word drill, whatever its target.
+    answer = next((text for text in (task.solution_fr, *task.accepted_answers[:1], task.target.label_fr) if text), None)
+    word = _line_runs(answer)
+    if len(word) != 1 or len(word[0]) >= _LINE_MIN_WORDS:
+        return None
+    owners = {
+        line.character_id
+        for line in heard
+        if _runs_in(word, grammar_items._fold(grammar_items.plain(line.text_fr)).split())
+    }
+    if len(owners) != 1:
+        return None
+    (owner,) = owners
+    return None if owner == NARRATOR_ID else owner
 
 
 def recall_speaker_prompt(task: RecallTask, scenario: ScenarioBrief | None) -> dict[str, Any]:
