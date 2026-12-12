@@ -17,8 +17,10 @@ lines the learner has not said. Pure: reads the scene's stored payload, no model
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
+from app.services.season.dates import CALENDAR_WORDS_FR
 from app.services.season.page import asked_after, option_by_id, reply_by_id
 from app.services.season.world import plate_for
 
@@ -66,6 +68,23 @@ def _inscription(text: str) -> str:
     return text if text.startswith("«") else f"«{text}»"
 
 
+_WORD = re.compile(r"[^\W\d_]{2,}")
+
+
+def reads_alone(text: str) -> bool:
+    """Whether an inscription says something without its picture.
+
+    ``diegetic`` is text drawn *in* the panel's art; the page draws the place's plate
+    instead, so the inscription is read under a picture that does not show it. A
+    Polaroid's caption or a sign still reads («Mardi. Marin pleure…», «Gérance
+    Marchand»); a mark on a prop does not: the calendars and the circled date of
+    Nº 51's last panel came out as a bubble «avril 2023» «janvier 2027» «8» (#1202).
+    A mark that is only numbers, initials, months and weekdays is left to the art.
+    """
+
+    return any(word.casefold() not in CALENDAR_WORDS_FR for word in _WORD.findall(text))
+
+
 def _captions(panel: dict[str, Any]) -> str:
     return " ".join(
         str(line.get("text_fr") or "").strip()
@@ -75,7 +94,11 @@ def _captions(panel: dict[str, Any]) -> str:
 
 
 def _narration(panel: dict[str, Any], *, captions: bool = True) -> str:
-    parts = [_inscription(str(text).strip()) for text in panel.get("diegetic") or [] if str(text).strip()]
+    parts = [
+        _inscription(text)
+        for text in (str(raw).strip() for raw in panel.get("diegetic") or [])
+        if text and reads_alone(text)
+    ]
     if captions and _captions(panel):
         parts.append(_captions(panel))
     return " ".join(parts)
@@ -107,7 +130,8 @@ class _Tentpole:
             )
         # The reader's «case finale» says the hook; the drawn ending does not repeat it.
         # #254: it keeps what is written in its picture, and only that, not glued to the
-        # hook («Lila. Elle part ou elle reste ? — juin 2021 Odile savait…»).
+        # hook («Lila. Elle part ou elle reste ? — juin 2021 Odile savait…»); #1202: of
+        # that, what reads without the drawing (``reads_alone``).
         repeats_hook = movement == "ending" and _captions(panel) == self.ending_fr
         narration = _narration(panel, captions=not repeats_hook)
         image = plate_for(self.location)
