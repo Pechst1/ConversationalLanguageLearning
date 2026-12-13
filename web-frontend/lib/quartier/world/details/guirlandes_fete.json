@@ -1,0 +1,22 @@
+{
+  "id": "guirlandes_fete",
+  "version": 1,
+  "kind": "detail",
+  "in": "quai_de_valmy",
+  "title": { "fr": "Les guirlandes de la fête", "en": "The party's garlands", "de": "Die Girlanden vom Fest" },
+  "moment": "T4 «La photographie»: after the 25th birthday party, the paper garlands Margaux bought while saying «pas de fête» stay up along the mirror behind the zinc, either side of «L.»'s painting",
+  "flag": { "key": "s1.fire_photo", "example": "wall" },
+  "things": [
+    { "kind": "bunting", "at": [-37.38, 2.86, -17.05], "rot": 0, "size": [2.95, 0.1] },
+    { "kind": "bunting", "at": [-37.38, 2.86, -13.1], "rot": 0, "size": [1.15, 0.05] }
+  ],
+  "provenance": {
+    "canon": "docs/story/season-1/04-la-photographie.md",
+    "scenes": [
+      "gap 3, day 18 (09-entre-les-episodes.md): Margaux buys garlands and says «pas de fête»",
+      "T4 P1: Le Mistral at night, packed wall to wall, Lila's banner across the mirror; R1: later, the chairs up on the tables, the banner half come unstuck (04-la-photographie.md)",
+      "T4 B Le choix sets `s1.fire_photo` (wall or margaux) at the party's end, so every learner past the party has it set",
+      "Le Mistral: the long mirror behind the zinc, its gilt frame, the two shelves of bottles, «L.»'s painting above the zinc (10-lieux-et-images.md, mistral.ts `MARKS.painting`)"
+    ]
+  }
+}
