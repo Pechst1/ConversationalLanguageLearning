@@ -12,7 +12,9 @@ export function VerticalPageStyles() {
     <style jsx global>{`
       /* The reader's chrome: the bar (44 px + 20 px + the notch) and the pinned nav
          (dots, ← / Weiter, its padding and the home indicator). The panel is the
-         screen between them. */
+         screen between them. #1205: this is only the first guess, before the panel
+         is measured; VerticalPanel then sets its height from where it stands to
+         where the nav begins (panelScreenHeight), whatever else is above it. */
       .av2 .fr-reader[data-layout='vertical'] {
         --vp-bar: calc(64px + env(safe-area-inset-top, 0px));
         --vp-nav: calc(128px + env(safe-area-inset-bottom, 0px));
@@ -248,6 +250,52 @@ export function VerticalPageStyles() {
         background: var(--fr-paper);
         box-shadow: 0 -2px 0 var(--fr-line-2);
       }
+      /* #1205: a docked sheet that hides the rest of a line: its foot fades to the
+         paper and «Lire la suite ↓» stands on it. The sheet keeps its scrollbar
+         while it has more, a second sign for a pointer. Gone at the sheet's end. */
+      .av2 .vp-sheet[data-more='true'] { scrollbar-width: thin; }
+      .av2 .vp-sheet-more {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 4;
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-end;
+        height: 48px;
+        padding: 0 12px 6px;
+        box-sizing: border-box;
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--fr-paper) 0%, transparent), var(--fr-paper) 55%);
+        pointer-events: none;
+      }
+      .av2 .vp-sheet-more__btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--fr-card);
+        color: var(--fr-ink);
+        font-family: var(--fr-sans);
+        font-size: 0.875rem;
+        font-weight: 700;
+        line-height: 1;
+        box-shadow: 0 var(--av2-press-sm) 0 var(--fr-line-2);
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      /* a 44 px target around the pill */
+      .av2 .vp-sheet-more__btn::after {
+        content: '';
+        position: absolute;
+        inset: -4px -2px;
+      }
+      .av2 .vp-sheet-more__btn:focus-visible { outline: 2px solid var(--fr-focus); outline-offset: 2px; }
+
       .av2 .vp-sheet[data-sheet='below'],
       .av2 .vp-fallback {
         display: flex;

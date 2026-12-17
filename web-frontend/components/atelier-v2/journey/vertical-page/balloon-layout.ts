@@ -22,6 +22,12 @@
  * covers a face; when it would, it goes to the sheet and the caller raises the
  * figures (`HEAD_LINE_DROPS`).
  *
+ * #1205: the docked sheet may only use the room under the lowest face. When its
+ * lines need more, it scrolls, and the layout says so (`sheet.scrolls`): the
+ * caller prefers a head line whose sheet holds its lines, and the reader draws a
+ * «more» cue on a sheet that still hides some (`sheetHidesMore`). A long line is
+ * never cut at the sheet's foot with nothing to say it goes on.
+ *
  * Pure: sizes in, positions out. The component measures the balloons (so text
  * scaling and «Traduire» are honoured), calls `layoutPanel`, and draws.
  */
@@ -48,7 +54,11 @@ export type PanelLayout = {
   placed: Placed[];
   /** Keys that did not fit, in reading order: the sheet's lines. */
   overflow: string[];
-  sheet: { mode: SheetMode; maxHeight: number };
+  /**
+   * `scrolls` (#1205): a docked sheet whose lines need more than `maxHeight`, by
+   * the balloons' measure. It scrolls; the reader cues it.
+   */
+  sheet: { mode: SheetMode; maxHeight: number; scrolls: boolean };
 };
 
 export type LayoutOptions = {
@@ -358,7 +368,11 @@ export function layoutPanel(panel: Size, heads: HeadBox[], items: LayoutItem[], 
   let ctx = base;
   let forced = new Set<string>();
   let result = placeAll(items, ctx, forced);
-  let sheet: PanelLayout['sheet'] = { mode: 'none', maxHeight: 0 };
+  const NO_SHEET: PanelLayout['sheet'] = { mode: 'none', maxHeight: 0, scrolls: false };
+  let sheet: PanelLayout['sheet'] = NO_SHEET;
+  const sizes = new Map(items.map((item) => [item.key, item.size.h] as const));
+  // What the sheet's lines need: each line, the gap after it, the sheet's padding.
+  const need = (keys: string[]) => keys.reduce((sum, key) => sum + (sizes.get(key) ?? 0) + gap, 24);
 
   // Something did not fit: the sheet takes the rest. Docked over the panel's foot
   // when there is room under the lowest face; under the panel otherwise. A docked
@@ -366,13 +380,11 @@ export function layoutPanel(panel: Size, heads: HeadBox[], items: LayoutItem[], 
   for (let round = 0; round < 4 && result.overflow.length; round += 1) {
     const room = heads.length ? panel.h - (options.bottomInset ?? 0) - lowestFace(heads) - gap : panel.h * 0.5;
     if (unknownFaces || room < minSheet) {
-      sheet = { mode: 'below', maxHeight: 0 };
+      sheet = { mode: 'below', maxHeight: 0, scrolls: false };
       break;
     }
-    const sizes = new Map(items.map((item) => [item.key, item.size.h] as const));
-    const wanted = result.overflow.reduce((sum, key) => sum + (sizes.get(key) ?? 0) + gap, 24);
-    const height = Math.min(room, Math.max(minSheet, wanted));
-    sheet = { mode: 'dock', maxHeight: Math.floor(room) };
+    const height = Math.min(room, Math.max(minSheet, need(result.overflow)));
+    sheet = { mode: 'dock', maxHeight: Math.floor(room), scrolls: false };
     // The learner's balloon joins the sheet: one place at the foot, not two.
     forced = new Set(items.filter((item) => item.kind === 'you').map((item) => item.key));
     ctx = { ...base, bottom: Math.min(base.bottom, panel.h - height - gap) };
@@ -382,7 +394,32 @@ export function layoutPanel(panel: Size, heads: HeadBox[], items: LayoutItem[], 
     if (same) break;
   }
 
-  return { placed: result.placed, overflow: result.overflow, sheet: result.overflow.length ? sheet : { mode: 'none', maxHeight: 0 } };
+  if (!result.overflow.length) return { placed: result.placed, overflow: result.overflow, sheet: NO_SHEET };
+  // #1205: the lines the sheet ends up with, against the room it has.
+  const scrolls = sheet.mode === 'dock' && need(result.overflow) > sheet.maxHeight;
+  return { placed: result.placed, overflow: result.overflow, sheet: { ...sheet, scrolls } };
+}
+
+/**
+ * #1205: does a docked sheet hide some of a line it shows? `shownBottom` is the
+ * foot of its last line out (in the sheet's scrolled content, px), against the
+ * part of it on screen. A row not out yet is not «more»: it is there, invisible,
+ * until its turn.
+ */
+export function sheetHidesMore({ shownBottom, scrollTop, clientHeight }: { shownBottom: number; scrollTop: number; clientHeight: number }): boolean {
+  return shownBottom > scrollTop + clientHeight + 1;
+}
+
+/**
+ * #1205: of two layouts of the same beat (two head lines), is `next` better? Fewer
+ * lines off the picture first; then a docked sheet that holds its lines over one
+ * that scrolls.
+ */
+export function betterLayout(next: PanelLayout, best: PanelLayout | null): boolean {
+  if (!best) return true;
+  if (next.overflow.length !== best.overflow.length) return next.overflow.length < best.overflow.length;
+  const holds = (layout: PanelLayout) => layout.sheet.mode === 'dock' && !layout.sheet.scrolls;
+  return holds(next) && !holds(best);
 }
 
 /** For tests and QA: does any placed box, or any tail short of its tip, touch a face? */

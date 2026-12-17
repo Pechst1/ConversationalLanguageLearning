@@ -557,11 +557,14 @@ export const PLACES: Place[] = [
     ['/mobile-visual-qa', 'public'],
     ['/dev/miss-layout', 'public'],
     ['/dev/forge-reading', 'public'],
+    // #1205: the story reader as the journey draws it, without the app masthead.
+    ['/dev/reader-clip', 'public', true],
     ['/dev/styleguide', 'signed_in'],
-  ] as const).map(([route, access]): Place => ({
+  ] as ReadonlyArray<readonly [string, PlaceAccess, boolean?]>).map(([route, access, ownShell]): Place => ({
     route,
     name: same(route.slice(1)),
     kind: 'dev',
+    ...(ownShell ? { ownShell } : {}),
     access,
     gate: DEV,
     entries: [],
