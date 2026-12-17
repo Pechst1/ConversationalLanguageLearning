@@ -85,10 +85,58 @@ def test_each_scene_format_names_the_line_it_is_cut_from():
 def test_items_not_cut_from_a_characters_line_name_nobody():
     scenario = _scenario()
     narration = _task("dictation", solution_fr="Le Mistral, un mardi.")
-    word = _task(prompt_fr=None, solution_fr="visiter", accepted_answers=["visiter"])
+    unseen = _task(prompt_fr=None, solution_fr="pizza", accepted_answers=["pizza"])
+    shared = _task(prompt_fr=None, solution_fr="vous", accepted_answers=["vous"])
+    told = _task(prompt_fr=None, solution_fr="canal", accepted_answers=["canal"])
     elsewhere = _task("transform", prompt_fr="Hier, j'ai mangé une pizza.", solution_fr="Hier, nous avons mangé une pizza.")
-    for task in (narration, word, elsewhere):
+    rule = _task(
+        solution_fr="chaussures",
+        target=TargetRef(kind=TargetKind.GRAMMAR, id="7", label_fr="le pluriel", label_native="plurals"),
+    )
+    for task in (narration, unseen, shared, told, elsewhere, rule):
         assert planner.recall_speaker(task, scenario) is None, task
+
+
+LILA_LINE = "Tu m'as dit : Berlin, c'est fatigant."
+#: Live walk 2 Dec: the day is Marin's, and Marin also has the scene's last word.
+WORD_PANELS = [
+    {
+        "narration_fr": "Au Mistral, le soir.",
+        "dialogue": [
+            {"character_id": "marin_leveque", "text_fr": "Alors, cette semaine ?"},
+            {"character_id": "lila_bonnet", "text_fr": LILA_LINE},
+            {"character_id": "marin_leveque", "text_fr": "Tu connais Odile depuis deux ans."},
+        ],
+    }
+]
+
+
+def test_lilas_word_is_asked_by_lila():
+    """Live walk 2 Dec (#155): «How do you say "tiring" in French?» is «fatigant» from
+    Lila's line, but the drill cheered «Marin smiles at you ↑» beside Marin's face.
+    A word the scene gave one person is that person's: their face, their name."""
+
+    scenario = _brief(
+        character_id="marin_leveque", character_name="Marin Lévêque",
+        panels=WORD_PANELS, opening_line_fr="Alors, cette semaine ?",
+    )
+    word = _task(
+        instruction_native='How do you say "tiring" in French?', solution_fr="fatigant", accepted_answers=["fatigant"],
+        target=TargetRef(kind=TargetKind.VOCABULARY, id="v9", label_fr="fatigant", label_native="tiring"),
+    )
+    entry = planner.SelectedTarget(
+        candidate=planner.LearningCandidate(
+            target=word.target, priority_score=1.0, due_since_days=0, estimated_seconds=30, is_new=True,
+            source_item_type="vocabulary", metadata={},
+        ),
+        fit=1.0,
+        demonstrated=False,
+    )
+    step = planner._recall_step(2, planner.PracticeItem(slot="post", position=0, entry=entry, task=word, cost=20), scenario)
+    assert step.public_prompt.get("speaker") == {"id": "lila_bonnet", "name": "Lila"}, (
+        f"«fatigant» is Lila's word, but the drill is asked by {step.public_prompt.get('speaker') or 'the day’s character (Marin)'}"
+    )
+    assert step.private_task.speaker_id == "lila_bonnet"
 
 
 def test_who_said_and_sentence_picks_never_show_the_answers_face():
@@ -113,7 +161,7 @@ def test_the_prompt_names_the_cast_short_name_and_survives_storage():
     assert planner.recall_speaker_prompt(task, scenario) == {
         "speaker": {"id": "augustin_de_roncourt", "name": "Gus"}
     }
-    assert planner.recall_speaker_prompt(_task(solution_fr="visiter"), scenario) == {}
+    assert planner.recall_speaker_prompt(_task(solution_fr="pizza"), scenario) == {}
     stored = replace(task, speaker_id="augustin_de_roncourt")
     assert _recall_task_from_json(_recall_task_to_json(stored)).speaker_id == "augustin_de_roncourt"
     legacy = _recall_task_to_json(task)
@@ -148,4 +196,30 @@ def test_a_planned_step_carries_its_lines_speaker():
     assert step.public_prompt["speaker"] == {"id": "augustin_de_roncourt", "name": "Gus"}
     assert step.private_task.speaker_id == "augustin_de_roncourt"
     word = planner._recall_step(4, replace(item, task=_task(solution_fr="visiter")), scenario)
-    assert "speaker" not in word.public_prompt
+    assert word.public_prompt.get("speaker") == {"id": "marin_leveque", "name": "Marin"}, "«visiter» is Marin's word"
+    unseen = planner._recall_step(5, replace(item, task=_task(solution_fr="pizza")), scenario)
+    assert "speaker" not in unseen.public_prompt
+
+
+def test_walk_check_judges_word_drills():
+    from tests.walk_checks_155 import check_recall_speakers
+
+    def transcript(speaker, word="fatigant"):
+        prompt = {
+            "task_type": "short_answer", "prompt_fr": None, "source_fr": None,
+            "target": {"kind": "vocabulary", "id": "v9", "label_fr": word},
+            **({"speaker": speaker} if speaker else {}),
+        }
+        return {
+            "persona": "a2-en", "day": 50,
+            "events": [
+                {"step": {"kind": "scene"}, "page": WORD_PANELS},
+                {"step": {"kind": "recall", "prompt": prompt}, "key": {"solution_fr": word, "accepted_answers": [word]}},
+            ],
+        }
+
+    assert check_recall_speakers(transcript({"id": "lila_bonnet", "name": "Lila"})) == []
+    problems = check_recall_speakers(transcript(None))
+    assert len(problems) == 1 and "lila_bonnet's line" in problems[0], "a drill of Lila's word asked by the day's character"
+    assert check_recall_speakers(transcript(None, word="Odile")) != [], "only Marin says «Odile»"
+    assert check_recall_speakers(transcript(None, word="soir")) == [], "the narration's word is nobody's"
