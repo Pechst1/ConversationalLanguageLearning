@@ -377,6 +377,68 @@ test('#948: five replies in a scene planned for three never read «Exchange 3 of
   assert.equal(replies[4].answered, 'Exchange 5');
 });
 
+// #1203 (root causes #147, #145): an authored scene of two beats, a typed reply to
+// Margaux and then a three-card choice whose question is Lila's. The snapshot moves
+// to the choice the moment Margaux's reply lands, so the prompt's character (Lila,
+// the next beat's cast) headed Margaux's lines, and the choice was counted as
+// «Exchange 2 of 2» although the learner writes nothing there.
+test('#1203: the scene header names the speaker on screen and a choice is not called an exchange', () => {
+  const margaux = (text) => ({ speaker_id: 'margaux_barman', speaker_name: 'Margaux', text_fr: text });
+  const lines = [
+    margaux('Tu refuses que Solvel achète l’appartement de ta grand-mère.'),
+    margaux('C’est courageux.'),
+    margaux('Choisis quand même.'),
+  ];
+  const joined = lines.map((row) => row.text_fr).join('\n');
+  const offer = 'Solvel veut acheter l’appartement. Tu es d’accord ?';
+  const choiceStep = step({
+    turn_index: 1,
+    max_turns: 2,
+    character_id: 'lila_bonnet',
+    character_name: 'Lila',
+    character_line_fr: joined,
+    thread: [{
+      learner_fr: 'Non, je ne veux pas que Solvel achète l’appartement de ma grand-mère.',
+      character_fr: joined,
+      correction: null,
+      character_lines: lines,
+      prompt_line: margaux(offer),
+    }],
+    choices: [
+      { id: 'keep', label_fr: 'Garder l’appartement' },
+      { id: 'coop', label_fr: 'La coop achète' },
+      { id: 'solvel', label_fr: 'Solvel achète' },
+    ],
+  });
+  const answered = result({
+    character_reply_fr: joined,
+    character_lines: lines,
+    next_turn: { step_id: choiceStep.id, prompt: choiceStep.prompt },
+  });
+  const header = (html) => {
+    const found = html.match(/<div class="av2-thread__head"><p class="av2-label av2-label--story">([^<]*)<\/p>/);
+    return found ? found[1] : null;
+  };
+  const counter = (html) => {
+    const found = html.match(/<p class="av2-thread__tokens">.*?<span class="av2-sr">([^<]*)<\/span>/);
+    return found ? found[1] : null;
+  };
+  for (const [moment, feedback] of [['the reply landing', replying(answered)], ['the choice open', { kind: 'idle' }]]) {
+    const html = renderToStaticMarkup(h(steps.RespondStepView, props(choiceStep, feedback)));
+    assert.ok(html.includes('Choisis quand même.'), `${moment}: Margaux's line is on screen`);
+    assert.equal(header(html), 'Margaux', `${moment}: the header names who speaks, not the next beat's Lila`);
+    assert.notEqual(counter(html), 'Exchange 2 of 2', `${moment}: a three-card choice is not a typed exchange`);
+    assert.ok(!/Exchange \d+ of/.test(counter(html) || ''), `${moment}: counter reads ${counter(html)}`);
+  }
+  const french = renderToStaticMarkup(h(steps.RespondStepView, props(choiceStep, { kind: 'idle' }, { copy: FR })));
+  assert.ok(!/Échange \d+ sur/.test(counter(french) || ''), `fr: counter reads ${counter(french)}`);
+  // The typed reply before it is still an exchange, and its header is Margaux's.
+  const typed = step({ turn_index: 0, max_turns: 2, character_line_fr: offer });
+  const opening = renderToStaticMarkup(h(steps.RespondStepView, props(typed)));
+  assert.equal(header(opening), 'Margaux');
+  assert.equal(counter(opening), 'Exchange 1 of 2');
+});
+
 test('a four-exchange Intensif conversation shows four tokens and one verdict', () => {
   const s = step({ turn_index: 3, max_turns: 4 });
   const html = renderToStaticMarkup(h(steps.RespondStepView, props(s, graded(result(), 'correct'))));
