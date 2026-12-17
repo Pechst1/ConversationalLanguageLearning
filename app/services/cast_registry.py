@@ -25,6 +25,8 @@ voice, first day), and every surface reads it **by id**:
 * the pronoun the story uses for a person (:func:`pronoun_for`) comes from the same
   row, and for the one person whose gender the learner picks (Camille) from that
   life's own choice — every story prompt reads it here (#147, Phase 3);
+* ``age`` is the canon's age band (world bible ``cast[].age``): La Forge's age items
+  («Margaux a cinquante-sept ans») read it by id and keep no copy of their own (#1180);
 * ``address`` is how the person opens with the learner (the season's cast row), and
   ``relation_to_learner`` / ``relations`` what they are to the learner and to each
   other (``cast_relations.json``, from the season bible);
@@ -167,6 +169,9 @@ class CastMember:
     address: str | None = None
     relation_to_learner: LearnerRelation | None = None
     relations: tuple[Relation, ...] = ()
+    # The canon's age band ``(youngest, oldest)`` (world bible ``cast[].age``), or ``None``
+    # where the canon fixes no age. La Forge's age items read it here, never a copy (#1180).
+    age: tuple[int, int] | None = None
 
     @property
     def pronoun_fr(self) -> str:
@@ -233,8 +238,18 @@ def _registry() -> dict[str, CastMember]:
             address=addresses.get(cast_id),
             relation_to_learner=to_learner.get(cast_id),
             relations=between.get(cast_id, ()),
+            age=_age_band(row.get("age")),
         )
     return members
+
+
+def _age_band(value: Any) -> tuple[int, int] | None:
+    """The world bible's ``age`` (``[youngest, oldest]``) as a band, or ``None``."""
+
+    if not value:
+        return None
+    low, high = (int(value[0]), int(value[-1]))
+    return (low, high) if low <= high else None
 
 
 @lru_cache(maxsize=1)
@@ -283,6 +298,13 @@ def aliases() -> dict[str, str]:
 def member(character_id: str | None) -> CastMember | None:
     cast_id = resolve_id(character_id)
     return _registry().get(cast_id) if cast_id else None
+
+
+def canon_age(character_id: str | None) -> tuple[int, int] | None:
+    """The canon's age band for a person, or ``None`` when the canon fixes none (#1180)."""
+
+    found = member(character_id)
+    return found.age if found else None
 
 
 def display_name(character_id: str | None, default: str = "") -> str:
