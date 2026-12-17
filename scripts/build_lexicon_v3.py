@@ -597,6 +597,21 @@ def build(base: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
             raise SystemExit(f"sub_band/band mismatch: {lemma!r}")
         final[lemma] = out
 
+    # An interjection that is an inflected form of a listed verb and heads a
+    # listed chunk is that chunk cut short («excusez» of «excusez-moi», #1152):
+    # the form generator below skips it silently because it is a lemma, so it
+    # would be taught as a word of its own. Remove it (remove_lemmas).
+    from app.services.core_lexicon import chunk_fragment
+
+    fragment_resolver = Resolver()
+    for lemma, row in final.items():
+        chunk = chunk_fragment(lemma, row, final, fragment_resolver.candidates)
+        if chunk:
+            raise SystemExit(
+                f"lemma {lemma!r} is an inflected verb form cut off the listed chunk {chunk!r}: "
+                "add it to remove_lemmas"
+            )
+
     # --- 5. forms -----------------------------------------------------------
     forms = {key: value for key, value in base_forms.items() if value in final}
     dropped_forms = sorted(key for key, value in base_forms.items() if value not in final)
