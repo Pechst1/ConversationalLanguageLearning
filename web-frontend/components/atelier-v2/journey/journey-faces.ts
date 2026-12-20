@@ -65,7 +65,7 @@ export function journeySpeaker(
  * La troupe vivante: who asks a drill and reacts to its answer. A drill cut from a line of
  * today's scene belongs to whoever says that line (#155: the server names them in
  * `prompt.speaker`, so a rebuilt line of Marin's is Marin's face and «Marin te sourit», not the
- * day's character's). Otherwise a grammar drill on a rule the day introduces belongs to that
+ * day's character's; a word only Lila says, «fatigant», is Lila's). Otherwise a grammar drill on a rule the day introduces belongs to that
  * rule's coach (the card's speaker, as in La Forge), and anything else stays with the scene's
  * character. `null` when nobody is known.
  */
