@@ -535,7 +535,7 @@ class ProgressService:
         # Content program 2026-10-03: the core list (A1 → C1) is the planned
         # supply of new words, synced into the catalogue at deploy time
         # (scripts/sync_core_lexicon.py). Its rows have no direction, like the story's.
-        from app.services.core_lexicon import CORE_DECK, band_level
+        from app.services.core_lexicon import CORE_DECK, RETIRED_MARKER, band_level
         from app.services.journey_content import learner_level_band
 
         core_word = VocabularyWord.deck_name == CORE_DECK
@@ -652,6 +652,9 @@ class ProgressService:
         core_new = and_(
             core_word,
             VocabularyWord.difficulty_level >= band_level(learner_level_band(user)),
+            # A lemma the list dropped keeps its row for the learners who have the
+            # card, but is never introduced again (#1152: the bare «excusez»).
+            or_(VocabularyWord.card_id.is_(None), VocabularyWord.card_id != RETIRED_MARKER),
             # Grammar words (mais, donc, avec…) are taught by the grammar units.
             or_(VocabularyWord.part_of_speech.is_(None), VocabularyWord.part_of_speech != "function"),
         )

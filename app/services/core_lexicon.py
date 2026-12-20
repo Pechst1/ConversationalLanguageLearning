@@ -15,7 +15,14 @@ A1.1 … C1.2, with POS, gender and en/de glosses) into shared catalogue rows:
 * ``difficulty_level`` is the band (A1 = 1 … C1 = 5) and ``topic_tags`` carry the
   band and sub-band, which is how the drill starts a learner at their own band;
 * ``card_id`` holds the marker of the lexicon build the row was written from, so
-  :func:`ensure_core_lexicon` is one count query once the table is current.
+  :func:`ensure_core_lexicon` is one count query once the table is current;
+* a lemma the list no longer has keeps its row (a learner's card and progress
+  point at it) with ``card_id`` :data:`RETIRED_MARKER`, and the drill never
+  introduces it as a new word again (#1152: «excusez» outlived its removal).
+
+The loader rejects an inflected verb form cut off its chunk (:func:`chunk_fragment`):
+«excusez · interjection · excuse (me)» was a new word beside «excusez-moi» and
+«pardon» (#1152), the vous-imperative of «excuser» with no infinitive and no «moi».
 
 Compound numerals are not seeded: numbers are taught by the NUMBERS units.
 """
@@ -24,6 +31,7 @@ from __future__ import annotations
 
 import hashlib
 import threading
+from collections.abc import Callable, Mapping, Sequence
 from functools import lru_cache
 from typing import Any
 
@@ -32,7 +40,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models.vocabulary import VocabularyWord
-from app.services.lexical_coverage import BAND_ORDER, LEXICON_PATH, fold, load_lexicon
+from app.services.lexical_coverage import (
+    BAND_ORDER,
+    LEXICON_PATH,
+    CuratedResolver,
+    fold,
+    load_lexicon,
+)
 
 CORE_DECK = "Lexique de base"
 CORE_TAG = "core_lexicon"
@@ -43,6 +57,8 @@ CORE_TAG = "core_lexicon"
 CORPUS_TAG = "core_corpus"
 #: Bumped when the row fields change shape, so deployed catalogues re-sync once.
 FIELDS_VERSION = "f2"
+#: ``card_id`` of a core row whose lemma left the list: kept, never a new word.
+RETIRED_MARKER = "core:retired"
 LANGUAGE = "fr"
 
 _lock = threading.Lock()
@@ -77,8 +93,34 @@ def band_level(band: str | None) -> int:
 SUB_BANDS = ("A1.1", "A1.2", "A2.1", "A2.2", "B1.1", "B1.2", "B2.1", "B2.2", "C1.1", "C1.2")
 
 
+def chunk_fragment(
+    lemma: str,
+    entry: Mapping[str, Any],
+    lemmas: Mapping[str, Mapping[str, Any]],
+    candidates: Callable[[str], Sequence[str]] | None = None,
+) -> str | None:
+    """The listed chunk an «interjection» lemma is a bare inflected verb form of, or None.
+
+    «excusez» is the vous-imperative of the listed verb «excuser» and the head of
+    the listed «excusez-moi»: as a card of its own it teaches an inflected form
+    with no infinitive and no «moi», next to the chunk that is the word. A real
+    interjection («salut», «pardon») heads no listed chunk and is kept.
+    ``candidates`` is the lemma resolver (default: the curated suffix rules).
+    """
+
+    if entry.get("pos") != "interjection":
+        return None
+    resolve = candidates or CuratedResolver().candidates
+    if not any((lemmas.get(c) or {}).get("pos") == "verb" for c in resolve(lemma)[1:]):
+        return None
+    return next((other for other in sorted(lemmas) if other.startswith(lemma + "-")), None)
+
+
 def _entries() -> list[tuple[str, dict[str, Any]]]:
-    """Non-numeral lemmas in learning order: sub-band first, then the list's rank."""
+    """Non-numeral lemmas in learning order: sub-band first, then the list's rank.
+
+    A bare inflected verb form cut off its chunk (:func:`chunk_fragment`) is no entry.
+    """
 
     def order(item: tuple[str, dict[str, Any]]) -> tuple[int, int, str]:
         lemma, entry = item
@@ -86,11 +128,12 @@ def _entries() -> list[tuple[str, dict[str, Any]]]:
         return (SUB_BANDS.index(sub_band) if sub_band in SUB_BANDS else len(SUB_BANDS),
                 int(entry.get("rank") or 0), lemma)
 
+    lemmas = load_lexicon().lemmas
     return sorted(
         (
             (lemma, entry)
-            for lemma, entry in load_lexicon().lemmas.items()
-            if not entry.get("numeral") and lemma.strip()
+            for lemma, entry in lemmas.items()
+            if not entry.get("numeral") and lemma.strip() and not chunk_fragment(lemma, entry, lemmas)
         ),
         key=order,
     )
@@ -128,7 +171,11 @@ def _fields(lemma: str, entry: dict[str, Any], marker: str, position: int) -> di
 
 
 def sync_core_lexicon(db: Session) -> int:
-    """Upsert the core rows from the lexicon file; returns the rows written. Idempotent."""
+    """Upsert the core rows from the lexicon file; returns the rows written. Idempotent.
+
+    A row whose lemma left the list is retired (:data:`RETIRED_MARKER`), not deleted:
+    learners who have its card keep it, and no one is introduced to it again.
+    """
 
     marker = core_marker()
     existing = {
@@ -141,8 +188,10 @@ def sync_core_lexicon(db: Session) -> int:
         )
     }
     written = 0
+    current: set[str] = set()
     for position, (lemma, entry) in enumerate(_entries(), start=1):
         fields = _fields(lemma, entry, marker, position)
+        current.add(fields["normalized_word"])
         row = existing.get(fields["normalized_word"])
         if row is None:
             db.add(VocabularyWord(language=LANGUAGE, **fields))
@@ -154,6 +203,10 @@ def sync_core_lexicon(db: Session) -> int:
                 setattr(row, name, value)
                 changed = True
         written += int(changed)
+    for key, row in existing.items():
+        if key not in current and row.card_id != RETIRED_MARKER:
+            row.card_id = RETIRED_MARKER
+            written += 1
     db.flush()
     return written
 
@@ -190,7 +243,9 @@ __all__ = [
     "CORE_DECK",
     "CORE_TAG",
     "CORPUS_TAG",
+    "RETIRED_MARKER",
     "band_level",
+    "chunk_fragment",
     "core_marker",
     "ensure_core_lexicon",
     "sync_core_lexicon",
