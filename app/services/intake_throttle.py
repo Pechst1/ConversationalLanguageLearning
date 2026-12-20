@@ -18,7 +18,9 @@ until they catch up. Two signals, both read from what the learner really did:
   drill, §5.1); a unit, an erratum and a conjugation cost their Rappel item
   (``RAPPEL_ITEM_SECONDS``: 40 / 25 / 20 s).
 * **7-day review accuracy** — the share of word reviews over the last seven
-  days not rated *Again* (``review_logs``: 0 is Again on both schedulers).
+  days not rated *Again* (``review_logs``: 0 is Again on both schedulers),
+  reviews of words first seen on an earlier day only: a new word's first
+  rating and its same-session repeats are learning, not a lapse (#1193).
   Grammar keeps no per-review log, so it enters through the backlog (a lapse
   makes the unit due tomorrow). Fewer than :data:`ACCURACY_MIN_REVIEWS`
   reviews say nothing.
@@ -169,18 +171,50 @@ def due_backlog(db: Session, user: Any, *, now: datetime) -> tuple[int, dict[str
 
 
 def review_accuracy(db: Session, user: Any, *, now: datetime) -> tuple[float | None, int]:
-    """``(accuracy, reviews)`` over the last :data:`ACCURACY_WINDOW_DAYS`."""
+    """``(accuracy, reviews)`` over the last :data:`ACCURACY_WINDOW_DAYS`.
+
+    #1193: a ``review_logs`` row is every rating, not every memory test. The
+    word drill logs a new word's first rating and each repeat in the same
+    session; not knowing a word met for the first time is not a lapse. So only
+    the reviews of words first seen on an *earlier* local day count: «first
+    seen» is the progress row's creation (what :func:`~app.services.
+    vocabulary_pace.introduced_today` counts as the day's intake) or its first
+    logged review, whichever came first (an imported history predates its row).
+    """
+
+    from sqlalchemy import func
+
+    from app.services.streak import local_today
 
     since = now - timedelta(days=ACCURACY_WINDOW_DAYS)
-    ratings = db.execute(
-        select(ReviewLog.rating)
+    first_review = (
+        select(ReviewLog.progress_id, func.min(ReviewLog.review_date).label("first_at"))
         .join(UserVocabularyProgress, ReviewLog.progress_id == UserVocabularyProgress.id)
+        .where(UserVocabularyProgress.user_id == user.id)
+        .group_by(ReviewLog.progress_id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(
+            ReviewLog.rating,
+            ReviewLog.review_date,
+            UserVocabularyProgress.created_at,
+            first_review.c.first_at,
+        )
+        .join(UserVocabularyProgress, ReviewLog.progress_id == UserVocabularyProgress.id)
+        .join(first_review, first_review.c.progress_id == ReviewLog.progress_id)
         .where(
             UserVocabularyProgress.user_id == user.id,
             ReviewLog.review_date > since,
             ReviewLog.review_date <= now,
         )
-    ).scalars().all()
+    ).all()
+    ratings = []
+    for rating, reviewed_at, created_at, first_at in rows:
+        seen = [stamp for stamp in (_aware(created_at), _aware(first_at)) if stamp is not None]
+        if seen and local_today(user, min(seen)) >= local_today(user, _aware(reviewed_at)):
+            continue  # first sight, or a repeat on the day the word was met
+        ratings.append(rating)
     total = len(ratings)
     if total < ACCURACY_MIN_REVIEWS:
         return None, total

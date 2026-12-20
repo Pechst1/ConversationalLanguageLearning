@@ -255,3 +255,65 @@ def test_the_notice_payload(db_session: Session) -> None:
     assert notice["consolidating"] is True and notice["factor"] == 0.5
     assert notice["due_counts"]["vocab"] == 300
     assert notice["backlog_days"] > 1.5
+
+
+def _fresh_words(db: Session, user: User, count: int, *, seen: datetime) -> list[UserVocabularyProgress]:
+    """``count`` new words met for the first time at ``seen`` (the drill's new cards)."""
+
+    rows = _words(db, user, count, due=seen + timedelta(days=4))
+    for row in rows:
+        row.created_at = seen
+        row.reps = 0
+        row.state = "new"
+    db.flush()
+    return rows
+
+
+def test_first_sight_no_lapse(db_session: Session) -> None:
+    """#1193: day 1's 15 new words, 5 rated Again at first sight and shown again
+    a minute later, are 20 ``review_logs`` rows — but not knowing a word you meet
+    for the first time is not a lapse. Day 2 is planned at full intake."""
+
+    user = _learner(db_session, quota=15, minutes=10)
+    day1 = datetime(2026, 10, 5, 9, 0, tzinfo=UTC)  # 11:00 in Paris
+    rows = _fresh_words(db_session, user, 15, seen=day1)
+    for index, row in enumerate(rows):
+        again = index % 3 == 0  # every third card: 5 of 15
+        db_session.add(
+            ReviewLog(progress_id=row.id, rating=0 if again else 2, review_date=day1 + timedelta(seconds=index))
+        )
+        if again:  # the same session shows it again a minute later
+            db_session.add(
+                ReviewLog(progress_id=row.id, rating=2, review_date=day1 + timedelta(minutes=1, seconds=index))
+            )
+    db_session.flush()
+    day2 = day1 + timedelta(days=1)
+    accuracy, reviews = intake_throttle.review_accuracy(db_session, user, now=day2)
+    assert (accuracy, reviews) == (None, 0), (
+        f"first sight and same-session repeats read as review accuracy: {reviews} reviews at {accuracy}"
+    )
+    status = intake_throttle.throttle_status(db_session, user, now=day2)
+    assert not status.active and status.factor == 1.0, status.reasons
+    assert _events(db_session, user) == []
+
+    # A learner whose earlier-day words lapse below 80 % still engages it: the
+    # same 15 words, reviewed on day 3, 20 times with 5 Again (75 %).
+    day3 = day1 + timedelta(days=2)
+    _reviews(db_session, rows, right=15, wrong=5, at=day3)
+    accuracy, reviews = intake_throttle.review_accuracy(db_session, user, now=day3 + timedelta(hours=1))
+    assert (accuracy, reviews) == (0.75, 20)
+    status = intake_throttle.throttle_status(db_session, user, now=day3 + timedelta(hours=1))
+    assert status.active and status.reasons == ("accuracy",)
+
+
+def test_new_until_local_midnight(db_session: Session) -> None:
+    """The day is the learner's local day: a word first met at 23:30 in Paris and
+    rated again at 00:10 the next local morning was seen on an earlier day."""
+
+    user = _learner(db_session, quota=15, minutes=10)
+    evening = datetime(2026, 10, 5, 21, 30, tzinfo=UTC)  # 23:30 in Paris
+    rows = _fresh_words(db_session, user, 20, seen=evening)
+    _reviews(db_session, rows, right=10, wrong=10, at=evening + timedelta(minutes=5))  # same local day
+    assert intake_throttle.review_accuracy(db_session, user, now=evening + timedelta(hours=1)) == (None, 0)
+    _reviews(db_session, rows, right=10, wrong=10, at=evening + timedelta(minutes=40))  # 00:10, next local day
+    assert intake_throttle.review_accuracy(db_session, user, now=evening + timedelta(hours=1)) == (0.5, 20)
