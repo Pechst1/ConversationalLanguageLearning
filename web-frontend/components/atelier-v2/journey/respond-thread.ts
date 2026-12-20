@@ -533,6 +533,22 @@ export function threadBubbles(input: {
   return bubbles;
 }
 
+/**
+ * #1203 (root cause #147): who the thread's header names — whoever says the line on
+ * screen. The prompt's character is the person the open question is put to, and the
+ * snapshot moves to the next beat the moment a reply lands: read straight from it, the
+ * header named the next beat's cast («Lila») above three lines Margaux was saying. The
+ * latest character bubble carries its own speaker whenever it has one; a bubble without
+ * one is the open question, said by the prompt's character (`fallback`).
+ */
+export function headerSpeaker(bubbles: ThreadBubble[], fallback: LineSpeaker | null): LineSpeaker | null {
+  const latest = bubbles.find(
+    (bubble): bubble is CharacterBubble => bubble.kind === 'character' && bubble.latest,
+  );
+  const own = latest?.speaker;
+  return own && (own.id || own.name) ? own : fallback;
+}
+
 // ---------------------------------------------------------------------------
 // The exchange tokens
 // ---------------------------------------------------------------------------
@@ -547,6 +563,12 @@ export type ExchangeProgress = {
    * one, which is past `total` when the scene plays past its plan.
    */
   position: number;
+  /**
+   * #1203 (root cause #145): the learner answers this turn by tapping a card, not by
+   * writing. It keeps its token (it is a step of the scene) but is never called an
+   * exchange: «Exchange 2 of 2» over three buttons promised a second reply to write.
+   */
+  choice?: true;
 };
 
 /**
@@ -563,7 +585,8 @@ export function exchangeProgress(prompt: RespondPrompt, closed: boolean): Exchan
   const index = Math.max(0, Math.floor(Number(prompt.turn_index) || 0));
   const total = Math.max(1, Math.floor(Number(prompt.max_turns) || 1));
   const played = Math.min(total, closed ? index + 1 : index);
-  return { total, played, position: index + 1 };
+  const choice = Array.isArray(prompt.choices) && prompt.choices.length > 0;
+  return { total, played, position: index + 1, ...(choice ? { choice: true as const } : {}) };
 }
 
 /** The exchange is past the planned total: there is no total left to promise. */
@@ -576,13 +599,15 @@ export function exchangeLabel(template: string, progress: ExchangeProgress): str
   return template.replace('{n}', String(progress.position)).replace('{total}', String(progress.total));
 }
 
-type CountCopy = { exchange_of: string; exchange_past: string };
+type CountCopy = { exchange_of: string; exchange_past: string; exchange_choice: string };
 
 /**
  * What the counter says: «Échange 2 sur 3» inside the plan, «Échange 4» past
  * it — never «4 sur 3», and never the last promised exchange a second time.
+ * A choice is «Ton choix», never an exchange (#1203).
  */
 export function exchangeCount(copy: CountCopy, progress: ExchangeProgress): string {
+  if (progress.choice) return copy.exchange_choice;
   return pastThePlan(progress)
     ? copy.exchange_past.replace('{n}', String(progress.position))
     : exchangeLabel(copy.exchange_of, progress);
@@ -681,7 +706,8 @@ export function exchangeCue(input: {
   // #948: «last» is the promised last exchange only; past the plan it was
   // already said once, so it is not said again.
   const last = progress.total >= 2 && progress.position === progress.total;
-  const part = progress.total < 2 ? null : last ? copy.exchange_last : exchangeCount(copy, progress);
+  const part =
+    progress.total < 2 ? null : last && !progress.choice ? copy.exchange_last : exchangeCount(copy, progress);
   return { lead, part, last, text: part ? `${lead} · ${part}` : lead };
 }
 
