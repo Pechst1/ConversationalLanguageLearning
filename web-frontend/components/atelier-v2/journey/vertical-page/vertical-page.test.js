@@ -359,6 +359,100 @@ test('the learner’s line joins a docked sheet rather than sitting on it', () =
   if (result.sheet.mode === 'dock') assert.ok(result.overflow.includes('you'));
 });
 
+/** What the lines a docked sheet holds need, by the balloons' measure (its padding included). */
+function sheetNeed(result, items) {
+  const sizes = new Map(items.map((item) => [item.key, item.size.h]));
+  return result.overflow.reduce((sum, key) => sum + sizes.get(key) + 8, 24);
+}
+
+// #1205 (live walk, 4 Dec, 375×812): «Huit heures», panel 4. Margaux's long line
+// («Marchand part, Solvel achète… Propre.», 160 px as a balloon) went to the docked sheet,
+// which had 182 px under her face: it stopped after three lines, with no cue that it scrolls.
+const HUIT_HEURES_P4 = [
+  { key: 'je-signe', kind: 'speech', size: { w: 305, h: 136 }, anchor: 0 },
+  { key: 'solvel-achete', kind: 'speech', size: { w: 305, h: 160 }, anchor: 0 },
+];
+
+test('#1205: a docked sheet shorter than its lines says so, and the reader cues it', () => {
+  const panel = { w: 375, h: 560 };
+  const heads = headsFor(panel, 1);
+  const result = layoutPanel(panel, heads, HUIT_HEURES_P4);
+  assert.equal(result.sheet.mode, 'dock');
+  assert.deepEqual(result.overflow, ['solvel-achete']);
+  assert.ok(result.sheet.maxHeight < sheetNeed(result, HUIT_HEURES_P4), 'the walk’s case: the line is taller than the room under the face');
+  assert.equal(result.sheet.scrolls, true, `the dock (${result.sheet.maxHeight} px) cuts «Marchand part… Propre.» (${sheetNeed(result, HUIT_HEURES_P4)} px) and says nothing`);
+});
+
+test('#1205: every docked sheet either holds its lines or is marked as scrolling (any sizes)', () => {
+  const random = rng(1205);
+  let docked = 0;
+  let short = 0;
+  for (let round = 0; round < 160; round += 1) {
+    const panel = { w: 340 + Math.round(random() * 90), h: 440 + Math.round(random() * 260) };
+    const count = 1 + Math.floor(random() * 3);
+    const heads = headsFor(panel, count);
+    const items = Array.from({ length: 1 + Math.floor(random() * 4) }, (_, i) => ({
+      key: `l${i}`,
+      kind: 'speech',
+      size: { w: 120 + Math.round(random() * 190), h: 40 + Math.round(random() * 150) },
+      anchor: i % count,
+    }));
+    const result = layoutPanel(panel, heads, items);
+    if (result.sheet.mode !== 'dock') {
+      assert.equal(Boolean(result.sheet.scrolls), false, `round ${round}: only a docked sheet scrolls`);
+      continue;
+    }
+    docked += 1;
+    const tooShort = result.sheet.maxHeight < sheetNeed(result, items);
+    if (tooShort) short += 1;
+    assert.equal(Boolean(result.sheet.scrolls), tooShort, `round ${round}: a ${result.sheet.maxHeight} px dock for ${sheetNeed(result, items)} px of lines`);
+  }
+  assert.ok(docked > 10 && short > 0, `the rounds dock (${docked}) and some docks are short (${short})`);
+});
+
+test('#1205: the panel ends where the pinned nav begins, whatever stands above it', () => {
+  const { panelScreenHeight, PANEL_MIN_HEIGHT } = require('./page-geometry.ts');
+  // The journey at 375×812: the screen's 16 px, the reader's bar (64 px), the nav (128 px).
+  assert.equal(panelScreenHeight({ top: 80, navTop: 684 }), 604);
+  // The archive's replay: the app's masthead above, the tab bar under the nav.
+  assert.equal(panelScreenHeight({ top: 134, navTop: 592 }), 458);
+  // A screen too short for a panel keeps the panel's floor (the page scrolls).
+  assert.equal(panelScreenHeight({ top: 80, navTop: 300 }), PANEL_MIN_HEIGHT);
+  // Nothing measured: the stylesheet's own height stands.
+  assert.equal(panelScreenHeight({ top: Number.NaN, navTop: 684 }), null);
+  // The stylesheet's fallback is only that: a measured height overrides it.
+  const fs = require('node:fs');
+  const source = fs.readFileSync(path.join(__dirname, 'VerticalPanel.tsx'), 'utf8');
+  assert.match(source, /panelScreenHeight\(/, 'VerticalPanel sizes its panel from where it stands');
+});
+
+test('#1205: the sheet hides more while a shown line runs past its visible foot', () => {
+  const { sheetHidesMore } = require('./balloon-layout.ts');
+  // 182 px of dock, a 210 px line: three lines and a half on screen, the rest below.
+  assert.equal(sheetHidesMore({ shownBottom: 222, scrollTop: 0, clientHeight: 182 }), true);
+  // Scrolled to its end: nothing more to cue.
+  assert.equal(sheetHidesMore({ shownBottom: 222, scrollTop: 40, clientHeight: 182 }), false);
+  // Everything fits.
+  assert.equal(sheetHidesMore({ shownBottom: 150, scrollTop: 0, clientHeight: 182 }), false);
+  // A line not out yet is not «more» (its row is there, invisible, until its turn).
+  assert.equal(sheetHidesMore({ shownBottom: 0, scrollTop: 0, clientHeight: 182 }), false);
+});
+
+test('#1205: the docked sheet draws a «more» cue the learner can see and tap', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(path.join(__dirname, 'VerticalPanel.tsx'), 'utf8');
+  assert.match(source, /data-sheet-more/, 'the cue is marked for the walk');
+  assert.match(source, /t\.sheet_more/, 'in the reader’s language');
+  const css = renderToStaticMarkup(React.createElement(VerticalPageStyles));
+  assert.match(css, /\.vp-sheet-more\s*\{/, 'the cue is styled');
+  assert.match(css, /\.vp-sheet-more\s*\{[^}]*linear-gradient/, 'the sheet fades to the paper at its foot while it hides more');
+  assert.match(source, /data-more=\{/, 'the sheet says it hides more');
+  const { readerCopy } = require('../../../feuilleton/reader/reader-copy.ts');
+  for (const language of ['fr', 'en', 'de']) {
+    assert.ok(readerCopy(language).sheet_more, `«more» in ${language}`);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // the reveal
 // ---------------------------------------------------------------------------
