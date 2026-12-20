@@ -173,10 +173,6 @@
    ],
    "jobs": [
     "job_écologiste"
-   ],
-   "age": [
-    29,
-    33
    ]
   },
   {
@@ -192,10 +188,6 @@
    "jobs": [
     "job_professeur",
     "job_peintre"
-   ],
-   "age": [
-    28,
-    32
    ]
   },
   {
@@ -211,10 +203,6 @@
    ],
    "jobs": [
     "job_consultant"
-   ],
-   "age": [
-    30,
-    35
    ]
   },
   {
@@ -229,10 +217,6 @@
    ],
    "jobs": [
     "job_journaliste"
-   ],
-   "age": [
-    27,
-    31
    ]
   },
   {
@@ -247,10 +231,6 @@
    ],
    "jobs": [
     "job_patron_de_café"
-   ],
-   "age": [
-    40,
-    50
    ]
   }
  ],
