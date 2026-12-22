@@ -1,0 +1,33 @@
+/**
+ * Le jour, as the app shows it: with the learner's own words and rules from the server, Romy's story
+ * of the day, and the studio voice for words that were never recorded. JourApp itself knows none of it.
+ */
+import React, { useEffect, useState } from 'react';
+
+import { revueClient } from '@/lib/revue-api';
+import apiService from '@/services/api';
+
+import { JourApp } from './JourApp';
+import type { JourAppProps } from './JourApp';
+import { kiosque } from './nouvelle';
+import { serveur } from './serveur';
+import { setLive, setStudio } from './voice';
+
+/** A line of Romy's story (`presse|session|who|line`) or an answer made up a moment ago. */
+async function voix(ref: string): Promise<ArrayBuffer | null> {
+  const [desk, session, who, line] = ref.split('|');
+  if (desk !== 'presse') return apiService.getJourVoice(ref);
+  const clip = await apiService.speakRevueLine(session, line, who);
+  return clip ? (await apiService.getDailyJourneyLineAudio(clip)).arrayBuffer() : null;
+}
+
+export function JourServi(props: Omit<JourAppProps, 'source' | 'presse'>) {
+  const [source] = useState(() => serveur());
+  const [presse] = useState(() => kiosque(revueClient()));
+  useEffect(() => {
+    setStudio((fr) => apiService.synthesizeSpeech(fr));
+    setLive(voix);
+    return () => { setStudio(null); setLive(null); };
+  }, []);
+  return <JourApp {...props} source={source} presse={presse} />;
+}

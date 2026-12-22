@@ -366,6 +366,19 @@ def test_each_morning_writes_the_takes_once_per_row(db: Session) -> None:
     assert comptoir.ensure_comptoir(db, today, provider=_Desk([])) == [], "a skipped row is not asked again"
 
 
+def test_the_morning_asks_four_times_a_start_twice(db: Session) -> None:
+    """25 of the first 67 stories that could be argued about were lost after two tries (2026-12-22)."""
+
+    bad = gold()
+    guest(bad, "romy_tremblay")["a1"]["fr"] = "Je suis pour ! J'ai vu 9 concerts."
+    row = _row(db, celine(id="2026-10-20-a"), "2026-10-20")
+    desk = _Desk([bad, bad, bad, gold()])
+    assert comptoir.ensure_comptoir(db, "2026-10-20", provider=desk) == [row.payload["id"]] and len(desk.calls) == 4
+    desk = _Desk([bad, bad, gold()])
+    takes, problems = comptoir.write_comptoir(celine(), desk)
+    assert takes is None and problems and len(desk.calls) == 2, "a learner is waiting"
+
+
 def test_each_morning_writes_the_takes_after_the_leads_while_the_switch_is_on(monkeypatch) -> None:
     from app.config import settings
     from app.tasks import revue as task

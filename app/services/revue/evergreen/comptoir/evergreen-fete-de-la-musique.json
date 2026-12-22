@@ -126,9 +126,9 @@
   ],
   "contre": [
    {
-    "fr": "trop de bruit",
-    "en": "too much noise",
-    "de": "zu viel Lärm"
+    "fr": "le bruit est trop fort",
+    "en": "the noise is too loud",
+    "de": "der Lärm ist zu laut"
    },
    {
     "fr": "les voisins se plaignent",
@@ -153,9 +153,9 @@
     "de": "einmal ist gut"
    },
    {
-    "fr": "les voisins, aussi",
-    "en": "the neighbours too",
-    "de": "die Nachbarn auch"
+    "fr": "les voisins ont sommeil",
+    "en": "the neighbours are sleepy",
+    "de": "die Nachbarn sind müde"
    }
   ]
  },

@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Findings } from './lib/assertions.mjs';
 import { LearnerWalk } from './lib/learner-walk.mjs';
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 import { REPO_ROOT, sleep, startStack } from './lib/stack.mjs';
 import { WALK_TIMEZONE } from './lib/walk-timezone.mjs';
 
@@ -75,6 +75,7 @@ async function main() {
     locale: lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr-FR' : 'en-GB',
     timezoneId: WALK_TIMEZONE,
   });
+  await editionFirst(context);
   await context.grantPermissions(['microphone'], { origin: stack.web });
   await context.addCookies([{ name: 'next-auth.session-token', value: learner.cookie, url: stack.web }]);
   const walk = new LearnerWalk({ page: null, findings, outDir: path.join(outDir, 'day1'), lang, level: 'A2.1', stack, shots: { root: outDir, list: [] }, scale: 2 });

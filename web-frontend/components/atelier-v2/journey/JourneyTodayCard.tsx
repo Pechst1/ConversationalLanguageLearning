@@ -53,6 +53,7 @@ import { gentleReturnLabel } from '@/lib/gentle-return';
 import { preparingLine } from '@/lib/journey-reply-reveal';
 
 import { journeyChromeLanguage } from '@/lib/language-rule';
+import { QUARTIER_ON_HOME } from '@/lib/launch-flags';
 import { QUARTIER_HREF, quartierCanStage, readSceneWay, writeSceneWay, type SceneWay } from '@/lib/quartier/home-door';
 import { resolveMediaUrl } from '@/lib/media-url';
 
@@ -176,7 +177,7 @@ export function JourneyTodayCard({
           copy={copy}
           busy={busy}
           controlLanguage={chromeLanguage}
-          quartier={quartierCanStage(phase)}
+          quartier={quartierCanStage(phase, QUARTIER_ON_HOME)}
           onOpen={onOpen}
           onStart={() => {
             void actions.start().then(onOpen);

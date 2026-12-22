@@ -54,6 +54,7 @@ import {
 import { homeRender, readHomeKind, rememberHomeKind, resolvedHomeKind, type HomeKind } from '@/lib/home-loading';
 import { type LuAskKind } from '@/components/laune/LaUne';
 import { ErrataReviewSheet } from '@/components/atelier-v2/errata/ErrataReviewSheet';
+import { jourLeads, useJour } from '@/components/jour/useJour';
 import { HomeScreen, HomeSkeleton, type HomeBecause, type HomeChip, type HomeEntry, type HomeTile } from '@/components/atelier-v2/home/HomeScreen';
 import {
   LEpreuveStyles,
@@ -1998,7 +1999,8 @@ export default function AtelierPage() {
     }
     startTodayRef.current = 'done';
     void router.replace('/atelier', undefined, { shallow: true });
-    if (!journeyEnabled) return;
+    // a reminder opens «today»: while «Le jour» leads, that is its door on Home
+    if (!journeyEnabled || jourLeads()) return;
     if (recommendation.kind === 'journey_start') {
       // The view switches only once the scene exists (effect below), so a
       // failed start never flashes an empty journey shell.
@@ -3105,10 +3107,12 @@ function TodayView({
   const radioWeek = useRadioWeek();
   const correcteurWeek = useCorrecteurWeek();
   const uneSemaine = useUneSemaine();
+  const jour = useJour();
   const homeChip = homeDayChip(
     streak,
     Boolean((today as { streak?: { today_done?: boolean } } | null)?.streak?.today_done),
-    daySession,
+    // where «Le jour» is the day, a day counts when it is played, not when the edition is through
+    jour ? null : daySession,
   );
   // P9: the journal's retell, when one is waiting — second after the letter, so it
   // goes in last (the Revue and the Radio also follow the letter). R2 (4): on a
@@ -3237,6 +3241,8 @@ function TodayView({
     <>
     <HomeScreen
       hero={homeHero}
+      // «Le jour» leads Home where it is on; the edition is one tap away.
+      jour={jour}
       dateLabel={chromeDate(new Date(), homeDay ? chromeLanguage : 'fr', 'heading') ?? ''}
       editionLabel={editionLabel}
       special={specialEdition}
@@ -5576,7 +5582,7 @@ function RecapModal({
     (concept) => conceptTitleLang(concept as AtelierConcept, language),
   );
   const offer = onTestOut ? testOutOffer(recap) : null;
-  const shownStreak = recapStreak(recap.streak_before, recap.streak_after, daySession);
+  const shownStreak = recapStreak(recap.streak_before, recap.streak_after, jourLeads() ? null : daySession);
   const offerConcept = offer ? concepts.find((concept) => Number(concept.id) === offer.conceptId) : null;
   const offerTitle = offerConcept
     ? displayConceptTitle(offerConcept)

@@ -151,6 +151,22 @@ def test_the_manifest_lead_in_the_newsroom_voice_takes_in_their_own(db: Session,
     assert device["lines"] == manifest["lines"]
 
 
+def test_on_the_stage_romy_says_more_but_the_paper_is_as_before(api: TestClient, db: Session, tts: FakeSynthesizer) -> None:
+    headers = login(api)
+    session = start(api, headers)
+    path = f"/api/v1/revue/sessions/{session['id']}/voix"
+    view = session["comptoir"]
+    # she reads the opening herself, and asks the question of the day
+    for text in (view["read"]["lead"]["fr"], view["question"]["fr"]):
+        spoken = api.post(f"{path}/line?stage=true", headers=headers, json={"text_fr": text, "character_id": ROMY})
+        assert spoken.status_code == 200 and spoken.json()["status"] == "ready", spoken.text
+    assert {call["voice"] for call in tts.calls} == {cast_voices.voice_for_character(ROMY)}
+    # the paper's own list does not know them
+    assert {line["kind"] for line in api.get(path, headers=headers).json()["lines"]} == {"lead", "take"}
+    assert api.post(f"{path}/line", headers=headers, json={"text_fr": view["question"]["fr"], "character_id": ROMY}).status_code == 404
+    assert api.post(f"{path}/line?stage=true", headers=headers, json={"text_fr": "Achetez mes croissants !", "character_id": ROMY}).status_code == 404
+
+
 def test_the_reply_and_the_last_word_join_once_said(db: Session) -> None:
     revue = Revue(db, FakeRevueProvider())
     row = revue.start(make_user(db, level="A1.1", native="en"), week=WEEK, dossier_id=MARCHE)

@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { Findings } from './lib/assertions.mjs';
 import { snapshot } from './lib/driver.mjs';
 import { LearnerWalk } from './lib/learner-walk.mjs';
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 import { sleep, startStack } from './lib/stack.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -59,6 +59,7 @@ function boundaryOf(s, kind) {
 
 async function makeWalk(browser, stack, learner, label) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, locale: 'en-GB' });
+  await editionFirst(context);
   await context.addCookies([{ name: 'next-auth.session-token', value: learner.cookie, url: stack.web }]);
   const walk = new LearnerWalk({ page: null, findings, outDir: path.join(outDir, label), lang: 'en', level: 'A1.1', stack, shots, scale: 1 });
   await walk.newSession(context);

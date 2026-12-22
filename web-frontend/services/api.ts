@@ -2658,6 +2658,41 @@ class ApiService {
     return this.atelierPost('/anki/review', data);
   }
 
+  // «Le jour»: the daily session's practice (components/jour/serveur.ts).
+  async openJourPractice(data: components['schemas']['PracticeRequest']): Promise<unknown> {
+    return this.atelierPost('/jour/practice', data);
+  }
+
+  async answerJourPractice(id: string, answers: components['schemas']['Answer'][]): Promise<unknown> {
+    return this.atelierPost(`/jour/practice/${id}/answers`, { answers });
+  }
+
+  /** A character of the day answers the learner's own sentence, or `reply` is null. */
+  async answerInJour(id: string, data: components['schemas']['TalkRequest']): Promise<unknown> {
+    const { data: answer } = await this.api.post(`/jour/practice/${id}/talk`, data, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return answer;
+  }
+
+  /** The voice of such an answer: `<practice>/voice/<clip>`. */
+  async getJourVoice(ref: string): Promise<ArrayBuffer> {
+    const { data } = await this.api.get(`/jour/practice/${ref}`, { responseType: 'arraybuffer', timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data as ArrayBuffer;
+  }
+
+  /** One line of Romy's story, spoken: the clip to fetch, or null where speech is off. */
+  async speakRevueLine(sessionId: string, line: string, characterId: string): Promise<string | null> {
+    const { data } = await this.api.post(`/revue/sessions/${encodeURIComponent(sessionId)}/voix/line?stage=true`, { text_fr: line, character_id: characterId }, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data?.status === 'ready' ? data.clip_id ?? null : null;
+  }
+
+  async finishJour(practiceId: string | null): Promise<unknown> {
+    return this.atelierPost('/jour/finish', { practice_id: practiceId });
+  }
+
+  async getJourStanding(): Promise<unknown> {
+    return this.atelierGet('/jour/standing');
+  }
+
   async getWordProgress(wordId: number) {
     return this.get(`/progress/${wordId}`);
   }

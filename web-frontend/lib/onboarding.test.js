@@ -259,9 +259,11 @@ test('the sign-up page keeps the global English toast off and shows the failure 
 
 test('a new account lands in today’s scene, never on the placement', () => {
   assert.equal(AFTER_SIGNUP_DESTINATION, '/atelier?start=today');
-  assert.equal(afterSignUpDestination('/atelier'), '/atelier?start=today');
-  assert.equal(afterSignUpDestination(undefined), '/atelier?start=today');
-  assert.equal(afterSignUpDestination('/placement'), '/atelier?start=today');
+  const today = require('../launch-flags.json').leJour ? '/jour' : '/atelier?start=today';
+  for (const nowhere of ['/atelier', undefined, '/placement']) assert.equal(afterSignUpDestination(nowhere), today);
+  // one phone with «Le jour» switched off keeps the edition's scene
+  global.window = { localStorage: { getItem: () => 'off' } };
+  try { assert.equal(afterSignUpDestination('/atelier'), '/atelier?start=today'); } finally { delete global.window; }
   // A deep link keeps its own destination.
   assert.equal(afterSignUpDestination('/vocabulary'), '/vocabulary');
 });

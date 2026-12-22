@@ -524,6 +524,7 @@ def test_a1_tiles_elide_and_a2_keeps_a_learner_who_wrote_the_frame() -> None:
     assert comptoir_loop.a1_sentence("contre", "il y a trop de monde") == "Je suis contre, parce qu'il y a trop de monde."
     assert comptoir_loop.a1_sentence("nuance", "c'est beau mais cher") == "Ça dépend, parce que c'est beau mais cher."
     frame = "À mon avis, c'est une bonne idée, parce que"
+    assert comptoir_loop.a2_sentence(frame, "il y a du monde") == "À mon avis, c'est une bonne idée, parce qu'il y a du monde."
     assert comptoir_loop.a2_sentence(frame, "les légumes sont frais") == f"{frame} les légumes sont frais."
     assert comptoir_loop.a2_sentence(frame, "À mon avis, c'est une bonne idée parce que j'aime ça !") == (
         "À mon avis, c'est une bonne idée parce que j'aime ça !")

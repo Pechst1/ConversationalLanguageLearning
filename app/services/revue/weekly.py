@@ -42,6 +42,8 @@ WEEKLY_DIR = Path(__file__).with_name("weekly")
 MIN_CHOICES = 3
 #: Daily cadence: the chooser shows the dossiers of the last seven days (§12.2).
 DAILY_KIOSK_DAYS = 7
+#: How far back «Le jour» may reach for a story when the kiosk's are all played; most are stale after two weeks.
+SPARE_DAYS = 14
 PARIS = ZoneInfo("Europe/Paris")
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -181,6 +183,17 @@ def kiosk_for_day(day: str, db: Any | None = None) -> list[EditorialDossier]:
     if unique:
         return unique
     return available_for_week(week_of_period(day), db=db)
+
+
+def spares_for_day(day: str, db: Any) -> list[EditorialDossier]:
+    """The dossiers just off the kiosk, newest first: up to :data:`SPARE_DAYS` days old."""
+
+    end = date.fromisoformat(day)
+    try:
+        return _rows(db, periods=[(end - timedelta(days=offset)).isoformat() for offset in range(DAILY_KIOSK_DAYS, SPARE_DAYS)])
+    except Exception as exc:  # noqa: BLE001 - the season's own stories are left
+        logger.bind(day=day).warning("revue: older dossiers unreadable ({})", exc)
+        return []
 
 
 def forget_cache() -> None:

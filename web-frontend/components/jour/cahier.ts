@@ -1,0 +1,153 @@
+/**
+ * Le jour · the notebook on the phone: the story's own words and rules, and when each comes back.
+ * Used on the private page, and in the app when the server cannot be reached. It is small on
+ * purpose: a word waits longer after every day it was right, and starts again when it was wrong.
+ */
+import { dayOf } from './carnet';
+import { spoken } from './engine';
+import { hole } from './pratique';
+import type { Carte, Phrase, Regle, Ronde } from './pratique';
+import drills from './script/drills.json';
+import { JOURS } from './script';
+import type { Bilan, MotDit, Source } from './source';
+import type { Appris, Lang, Native, T } from './types';
+
+type Drill = Omit<Phrase, 'concept_id' | 'tr'> & Native;
+type Card = { fr: string; tr: string; rule: string; wrong: string; right: string };
+type Unit = { title: Native; card: Record<Lang, Card | null>; items: Drill[] };
+const DRILLS = drills as unknown as Record<string, Unit>;
+const RULES = Object.keys(DRILLS);
+
+/** Days until a word is asked again, after so many days on which it was right. */
+const WAITS = [1, 1, 3, 7, 14, 30];
+const NAILED = 2;
+const DUE = 8;
+
+type Mot = { box: number; due: string; last: string };
+type Rule = { rung: number; due: string; right: number; used: string[] };
+type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; /** words met in Romy's stories */ mots?: Appris[]; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
+const NEUF: Livre = { v: 1, words: {}, rules: {}, days: [], open: null };
+const KEY = 'atelier.jour.cahier.v1';
+
+export type Memoire = { read: () => string | null; write: (text: string) => void };
+const phone: Memoire = {
+  read: () => { try { return window.localStorage.getItem(KEY); } catch { return null; } },
+  write: (text) => { try { window.localStorage.setItem(KEY, text); } catch { /* not remembered */ } },
+};
+
+const DAY = 24 * 3600 * 1000;
+/** Days as text that can be compared: 2026-12-22. */
+const iso = (when: Date) => dayOf(when).split('-').map((n) => n.padStart(2, '0')).join('-');
+/** Every line of the days, with its meaning. */
+const LINES = new Map<string, T>(JOURS.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
+const STORY: Appris[] = JOURS.flatMap((d) => d.learn.words);
+const everyOf = (b: Livre): Appris[] => [...STORY, ...(b.mots ?? [])];
+const KEPT = 80;
+
+function lineOf(w: Appris, lang: Lang): Carte['line'] {
+  const found = hole(w.line, w.form ?? w.fr.replace(/^(l’|les |le |la |une |un )/, ''));
+  const said = w.dit ?? LINES.get(w.line);
+  return found && said ? { ...found, accept: [found.w], tr: said[lang] } : null;
+}
+const card = (w: Appris, lang: Lang, kind: 'story' | 'due', is_new: boolean): Carte => ({
+  id: `l:${w.fr}`, word_id: null, kind, is_new, fr: w.fr, tr: w[lang], accept: [w.fr], line: lineOf(w, lang),
+  gender: /^(la|une) /.test(w.fr) ? 'f' : /^(le|un) /.test(w.fr) ? 'm' : null,
+});
+
+export function cahier({ memory = phone, now = () => new Date() }: { memory?: Memoire; now?: () => Date } = {}): Source {
+  const read = (): Livre => {
+    try {
+      const b = JSON.parse(memory.read() ?? 'null') as Livre | null;
+      return b?.v === 1 ? b : structuredClone(NEUF);
+    } catch { return structuredClone(NEUF); }
+  };
+  const write = (b: Livre) => memory.write(JSON.stringify(b));
+  const inDays = (n: number) => iso(new Date(now().getTime() + n * DAY));
+
+  const rule = (b: Livre, unit: string, role: Regle['role'], count: number, lang: Lang): Regle => {
+    const mine = b.rules[unit];
+    const all = DRILLS[unit].items;
+    // sentences not seen yet first
+    const fresh = [...all.filter((i) => !mine?.used.includes(i.id)), ...all.filter((i) => mine?.used.includes(i.id))].slice(0, count);
+    const concept_id = RULES.indexOf(unit) + 1;
+    return {
+      concept_id, role, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], card: DRILLS[unit].card[lang],
+      items: fresh.map(({ de, en, ...i }) => ({ ...i, concept_id, tr: lang === 'de' ? de : en })),
+    };
+  };
+
+  const standing = (lang: Lang): Bilan => {
+    const b = read();
+    const today = iso(now());
+    const every = everyOf(b);
+    const words = Object.entries(b.words).flatMap(([fr, w]) => { const known = every.find((x) => x.fr === fr); return known ? [{ fr, tr: known[lang], ...w }] : []; });
+    const nailed = words.filter((w) => w.box >= NAILED && w.due >= today);
+    const shaky = words.filter((w) => !nailed.includes(w)).sort((x, y) => x.box - y.box);
+    const rules = Object.entries(b.rules).filter(([u]) => DRILLS[u]).map(([u, r]) => ({ title: DRILLS[u].title[lang], held: r.rung >= 3 && r.right >= 4 }));
+    let days = 0;
+    while (b.days.includes(inDays(-days - (b.days.includes(today) ? 0 : 1)))) days += 1;
+    const plain = ({ fr, tr }: MotDit): MotDit => ({ fr, tr });
+    return {
+      level: null, check: null, streak: { days, today: b.days.includes(today) },
+      words: {
+        nailed: nailed.length, shaky: shaky.length, due_now: words.filter((w) => w.due <= today).length, due_tomorrow: words.filter((w) => w.due === inDays(1)).length,
+        nailed_list: nailed.map(plain), shaky_list: shaky.map(plain),
+      },
+      rules: { nailed: rules.filter((r) => r.held).length, shaky: rules.filter((r) => !r.held).length, nailed_list: rules.filter((r) => r.held).map((r) => r.title), shaky_list: rules.filter((r) => !r.held).map((r) => r.title) },
+    };
+  };
+
+  return {
+    open: async (day, lang) => {
+      const b = read();
+      const date = iso(now());
+      if (b.open && b.open.day === day.n && b.open.date === date && b.open.lang === lang) return b.open.ronde;
+      const mine = new Set(day.learn.words.map((w) => w.fr));
+      b.mots = [...(b.mots ?? []).filter((w) => !mine.has(w.fr)), ...day.learn.words.filter((w) => w.dit)].slice(-KEPT);
+      const every = everyOf(b);
+      const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < NAILED).map((w) => card(w, lang, 'story', !b.words[w.fr]));
+      const due = every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
+      const today = day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u])
+        // after the story: the next one not met yet, then whichever is weakest
+        ?? RULES.find((u) => !b.rules[u]) ?? RULES.reduce((x, y) => (b.rules[y].rung < b.rules[x].rung ? y : x));
+      const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right)[0]?.[0];
+      const ronde: Ronde = {
+        id: null, check: [], answers: {},
+        words: [...story, ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
+        rules: [...(today ? [rule(b, today, 'today', 6, lang)] : []), ...(back ? [rule(b, back, 'due', 3, lang)] : [])],
+      };
+      write({ ...b, open: { day: day.n, date, lang, ronde } });
+      return ronde;
+    },
+    file: (ronde, reponse, verite) => {
+      const b = read();
+      const date = iso(now());
+      if (reponse.id.startsWith('l:')) {
+        const fr = reponse.id.slice(2);
+        const box = verite.ok ? Math.min((b.words[fr]?.box ?? 0) + 1, WAITS.length - 1) : 0;
+        b.words[fr] = { box, due: inDays(WAITS[box]), last: date };
+      }
+      const regle = ronde.rules.find((r) => r.items.some((i) => i.id === reponse.id));
+      if (regle && !verite.open) {
+        const unit = RULES[regle.concept_id - 1];
+        const was = b.rules[unit] ?? { rung: 0, right: 0, due: date, used: [] };
+        const proves = { choose: 1, tiles: 2, type: 3, fix: 4, write: 4, line: 0, hear: 0 }[reponse.format];
+        b.rules[unit] = {
+          rung: verite.ok ? Math.max(was.rung, proves) : Math.max(0, was.rung - 1), right: verite.ok ? was.right + 1 : Math.max(0, was.right - 1),
+          due: inDays(was.rung >= 3 ? 3 : 1), used: [...was.used.filter((id) => id !== reponse.id), reponse.id].slice(-30),
+        };
+      }
+      const result = verite.open ? 'open' as const : verite.ok ? 'right' as const : 'wrong' as const;
+      if (b.open) b.open.ronde.answers[reponse.id] = result;
+      write(b);
+    },
+    finish: async () => {
+      const b = read();
+      const date = iso(now());
+      const lang = b.open?.lang ?? 'de';
+      write({ ...b, open: null, days: [...b.days.filter((d) => d !== date), date].slice(-60) });
+      return standing(lang);
+    },
+    standing: async (lang) => standing(lang),
+  };
+}

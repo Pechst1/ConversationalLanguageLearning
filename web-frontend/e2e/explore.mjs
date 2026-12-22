@@ -31,7 +31,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 import { sleep, startStack } from './lib/stack.mjs';
 import { WALK_TIMEZONE } from './lib/walk-timezone.mjs';
 
@@ -97,6 +97,7 @@ async function newLearner({ native = 'de', level = 'A1.1', fresh = false } = {})
     locale: native === 'fr' ? 'fr-FR' : native === 'de' ? 'de-DE' : 'en-GB',
     timezoneId: WALK_TIMEZONE,
   });
+  await editionFirst(context);
   let learner = null;
   if (!fresh) {
     learner = await registerLearner({ api: stack.api, secret: SECRET, native, level, tag: 'explore' });

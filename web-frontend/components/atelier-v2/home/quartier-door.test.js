@@ -4,8 +4,12 @@
 // launch-flags.json has it, a production build serves /quartier, Home draws one quiet chip to it
 // for roaming, and the day's card offers today's scene both ways (owner decision 9, proposal (b):
 // a choice beside the page, not the default) on the days the quarter can stage it, and only then.
+//
+// Since December 2026 the daily session leads Home and `quartierOnHome` is off, so no learner sees
+// these doors; the page stays open. They are tested with the switch on, for a build that wants them.
 
 delete process.env.NEXT_PUBLIC_QUARTIER_VISIBLE;
+process.env.NEXT_PUBLIC_QUARTIER_ON_HOME = 'true';
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -116,6 +120,7 @@ test('the door is open in the build every learner gets: launch-flags.json, and a
   const flags = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, 'launch-flags.json'), 'utf8'));
   assert.equal(flags.quartierVisible, true);
   assert.equal(QUARTIER_VISIBLE, true, 'no NEXT_PUBLIC_QUARTIER_VISIBLE needed');
+  assert.equal(flags.quartierOnHome, false, 'its doors on Home are closed');
   const env = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {

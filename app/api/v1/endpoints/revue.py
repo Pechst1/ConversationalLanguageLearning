@@ -93,13 +93,14 @@ def _http(error: RevueError) -> HTTPException:
 @router.get("/week", response_model=RvOffer)
 def read_week(
     week: str | None = Query(None, pattern=WEEK_PATTERN),
+    stage: bool = Query(False, description="only stories the daily session can play on its stage"),
     current_user: User = Depends(get_current_user),
     encounter: RevueEncounter = Depends(get_encounter),
 ) -> RvOffer:
     """The week's recommended story, two alternatives, and any session to resume or already filed."""
 
     try:
-        offer = encounter.week_offer(current_user, week)
+        offer = encounter.week_offer(current_user, week, stage=stage)
     except RevueError as error:
         raise _http(error) from error
     if settings.REVUE_QUARTIER_AFFICHE_ENABLED:

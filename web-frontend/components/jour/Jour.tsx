@@ -1,0 +1,240 @@
+/**
+ * Le jour · one day on the screen: the stage, the balloon, and the panel that comes up when it is
+ * the learner's turn. What happens next is decided in regie.ts; this only shows it.
+ */
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+
+import type { AvatarConfig } from '@/lib/avatar';
+
+import { Acteur } from './Acteur';
+import { Bulle } from './Bulle';
+import { marked, spoken } from './engine';
+import { mots, spotName } from './mots';
+import { Objet } from './objets';
+import { Regie } from './regie';
+import type { Crew, Tally } from './regie';
+import type { Cran, Pratique } from './pratique';
+import { curly } from './Exercices';
+import { Scene } from './Scene';
+import { paquet } from './script';
+import type { Head } from './Scene';
+import { sound, wakeSounds } from './sounds';
+import { Tache, clueObject } from './Taches';
+import type { Day, Lang, Say } from './types';
+import { dire, hush, onMouth, say, unlock, warm } from './voice';
+
+export type JourProps = {
+  day: Day;
+  lang: Lang;
+  avatar: AvatarConfig | null;
+  from?: number;
+  chosen: Record<string, string>;
+  choose: Crew['choose'];
+  judge?: Crew['judge'];
+  /** the learner's own sentences somebody comes back to, and the endings reached so far */
+  said?: Record<string, string>;
+  keep?: Crew['keep'];
+  fins?: string[];
+  onFin?: (id: string) => void;
+  /** today's words and rules (source.ts) */
+  practice?: () => Promise<Pratique | null>;
+  /** Romy's true story (nouvelle.ts) */
+  nouvelle?: Crew['nouvelle'];
+  cran?: Cran;
+  /** what stands after the day: where the learner stands */
+  after?: React.ReactNode;
+  muted: boolean;
+  onMute: () => void;
+  onAt: (step: number) => void;
+  onDone: (tally: Tally) => void;
+  onLeave: () => void;
+};
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export const Croix = () => <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15 M15 3 3 15" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" /></svg>;
+export const Haut = ({ on }: { on: boolean }) => (
+  <svg width={21} height={21} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z" fill="currentColor" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />
+    {on ? <path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" strokeWidth={2} strokeLinecap="round" /> : <path d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />}
+  </svg>
+);
+
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+  const t = mots(lang);
+  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone });
+  crew.current = { chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone };
+  const regie = useMemo(
+    () => new Regie(day, {
+      say: (line) => say(line), hush, wait, sound,
+      judge: (step, text, again) => crew.current.judge?.(step, text, again) ?? Promise.resolve(null),
+      practice: () => crew.current.practice?.() ?? Promise.resolve(null),
+      nouvelle: () => crew.current.nouvelle?.() ?? Promise.resolve(null),
+      utter: (fr) => dire(fr), cran,
+      get chosen() { return crew.current.chosen; },
+      get said() { return crew.current.said; },
+      keep: (key, text) => crew.current.keep?.(key, text),
+      fin: (id) => crew.current.onFin?.(id),
+      choose: (key, value) => { crew.current.chosen = { ...crew.current.chosen, [key]: value }; crew.current.choose(key, value); },
+    }),
+    [day, cran],
+  );
+  const view = useSyncExternalStore(regie.watch, regie.snapshot, regie.snapshot);
+  const started = useRef<Regie | null>(null);
+  useEffect(() => {
+    if (started.current === regie) return undefined;
+    started.current = regie;
+    warm(paquet(day.n));
+    if (day.steps.some((s) => s.do === 'nouvelle')) warm(0);
+    void regie.play(from, (n) => crew.current.onAt(n));
+    return undefined;
+    // starts once: `from` is where the day was left, not where it is now
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [regie]);
+  // React's strict mode takes a screen away and puts it back at once: only a real leaving ends the scene
+  const here = useRef<Regie | null>(null);
+  useEffect(() => {
+    here.current = regie;
+    return () => {
+      here.current = null;
+      setTimeout(() => { if (here.current !== regie) regie.close(); }, 0);
+    };
+  }, [regie]);
+  useEffect(() => { if (view.over) crew.current.onDone(regie.tally); }, [view.over, regie]);
+
+  // the panel's height decides what the camera can use
+  const area = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(720);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setTall(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const [needed, setNeeded] = useState(0);
+  const task = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = task.current;
+    if (!el) return undefined;
+    const read = () => setNeeded(el.offsetHeight);
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view.turn, view.ask, view.over]);
+
+  const [head, setHead] = useState<{ head: Head | null; view: { w: number; h: number } }>({ head: null, view: { w: 390, h: 720 } });
+  const onHead = useCallback((h: Head | null, v: { w: number; h: number }) => setHead({ head: h, view: v }), []);
+  const { ask, line, speaker, verdict } = view;
+  const [stand, setStand] = useState(false);
+  const searching = ask?.do === 'find' && !view.obj && !view.over;
+  const panel = view.over || (ask !== null && !(line?.who === 'toi' && view.live));
+  // a small phone with its keyboard open: the sentence matters more than the stage
+  const tight = tall < 460;
+  // as high as the question needs, within limits: the rest of the screen is the stage
+  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? tall * 0.5 : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
+  const mine = line?.who === 'toi';
+  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier');
+  const showLine = line && !(panel && mine) && !(bare && !view.over);
+
+  const tap = () => { unlock(); wakeSounds(); regie.next(); };
+  const speak = useCallback((l: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => { void (l.who === 'toi' ? dire(l.fr, how) : say(l)); }, []);
+  const objects = useMemo(() => clueObject(day.steps), [day]);
+
+  return (
+    <div className="jr-jour" ref={area} data-panel={panel || undefined}>
+      <Scene shot={view.shot} playing={view.playing} speaker={view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={searching ? 'room' : ask?.do === 'prep' ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
+        avatar={avatar} onHead={onHead} onSpot={searching ? regie.answer : null} spotName={(id) => spotName(id, lang)} found={view.found} missed={view.missed} hint={searching && view.helped ? ask.ok : null} sought={searching ? ask.ok : null} />
+      {ask === null && !view.over ? <button type="button" className="jr-tap" aria-label={t.next} onClick={tap} /> : null}
+
+      {view.obj && !view.shot.cast.length && ask?.do !== 'clue' && !view.over ? <div className="jr-montre" data-side={panel || undefined} key={view.obj}><Objet id={view.obj} /></div> : null}
+
+      <header className="jr-haut">
+        <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>
+        <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}><i style={{ width: `${Math.max(4, view.progress * 100)}%` }} /></div>
+        <button type="button" className="jr-rondel" aria-label={muted ? t.soundOn : t.soundOff} onClick={onMute}><Haut on={!muted} /></button>
+      </header>
+
+      {showLine && !mine ? (
+        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled}
+          onHold={regie.hold} onResume={regie.resume} onAgain={(rate) => void say(line, { rate })} />
+      ) : null}
+      {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * 1.32 - 12) } : undefined}><i /><i /><i /></div> : null}
+      {mine && !panel && line ? (
+        <div className="jr-moi">
+          <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
+          <Acteur who="toi" face="joie" width={150} crop="bust" avatar={avatar} />
+        </div>
+      ) : null}
+
+      <section className="jr-panneau" data-up={panel || undefined} data-tight={tight || undefined} style={{ height: covered || undefined }} aria-live="polite">
+        {ask && panel && !view.over ? (
+          <div className="jr-defile">
+            <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
+              {view.again ? <span className="jr-encore">{t.again1}</span> : null}
+              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} speak={speak} onHelp={regie.help} fins={fins} />
+            </div>
+          </div>
+        ) : null}
+        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}`} regie={regie} lang={lang} /> : null}
+        {view.over ? <Fin tally={regie.tally} objects={objects} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+      </section>
+      {stand ? after : null}
+    </div>
+  );
+}
+
+function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
+  const t = mots(lang);
+  const { verdict: v, streak, turn } = regie.view;
+  const button = useRef<HTMLButtonElement>(null);
+  const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) : false;
+  useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
+  if (!v) return null;
+  const title = v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[turn % t.right.length]) : t.wrong;
+  const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
+  return (
+    <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} role="status">
+      <p className="jr-verdict__title">
+        <i aria-hidden="true">{v.ok || v.open ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
+        {title}
+      </p>
+      {v.better ? <p className="jr-verdict__fr" lang="fr">{v.better.fr}</p> : null}
+      {v.better?.why ? <p className="jr-verdict__tip">{v.better.why}</p> : null}
+      {!v.ok && v.answer ? <p className="jr-verdict__fr" lang={v.answer.fr ? 'fr' : lang}>{v.answer.fr ? curly(v.answer.fr) : v.answer[lang]}</p> : null}
+      {!v.ok && v.answer?.fr && v.answer[lang] ? <p className="jr-verdict__tr">{v.answer[lang]}</p> : null}
+      {note ? <p className="jr-verdict__tip">{note}</p> : null}
+      {v.tip ? <p className="jr-verdict__tip"><span lang="fr">{marked(v.tip.fr).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</span> {v.tip[lang]}</p> : null}
+      {stop ? <button type="button" className="jr-go" data-tone={v.ok || v.open ? 'ok' : undefined} ref={button} onClick={regie.next}>{t.next}</button> : null}
+    </div>
+  );
+}
+
+/** A number that counts up to what it really is. */
+function Compte({ to }: { to: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (n >= to) return undefined;
+    const id = setTimeout(() => setN(n + 1), Math.max(24, 700 / to));
+    return () => clearTimeout(id);
+  }, [n, to]);
+  return <>{n}</>;
+}
+
+function Fin({ tally, objects, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void }) {
+  const t = mots(lang);
+  return (
+    <div className="jr-fin">
+      <h2>{t.over}</h2>
+      {tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.said} /></strong> {t.sentences(tally.said)}</p> : null}
+      {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
+      <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={o === 'caisse' || o === 'affiche' || o === 'polaroid' || o === 'page' || o === 'lettre' ? 84 : 128} /></span>)}</div>
+      <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>
+    </div>
+  );
+}
+
+export { spoken, onMouth };

@@ -67,6 +67,9 @@ CAST_VOICES: dict[str, str] = {
     "landlord_marchand": "echo",
 }
 
+#: People of the story who are not in the world bible's cast but keep one voice too («Le jour»).
+GUEST_VOICES: dict[str, str] = {"camille_marchand": "ash"}
+
 #: Short ids and nicknames a scene may use for the same person. Matching also
 #: falls back to the id's first token, so ``marin`` and ``marin_leveque`` are
 #: one voice.
@@ -127,6 +130,9 @@ def voice_for_character(character_id: str | None) -> str:
     cast = cast_id_for(raw)
     if cast is not None:
         return CAST_VOICES[cast]
+    guest = ALIASES.get(raw, raw)
+    if guest in GUEST_VOICES:
+        return GUEST_VOICES[guest]
     digest = hashlib.sha256(raw.encode("utf-8")).digest()
     return CHARACTER_VOICES[digest[0] % len(CHARACTER_VOICES)]
 
@@ -232,6 +238,11 @@ _PERSONA: dict[str, tuple[str, str]] = {
         "Personnage : M. Marchand, propriétaire, 65 ans, parisien de la vieille école. Voix un peu rauque, "
         "diction soignée et formelle ; poli mais sec, il vouvoie et ne s'excuse pas.",
     ),
+    "camille_marchand": (
+        _ACCENT_PARIS,
+        "Personnage : Camille, trente ans, urbaniste. Voix posée, précise, un peu fatiguée ; "
+        "sèche mais jamais méprisante. Vouvoie toujours.",
+    ),
 }
 
 #: Anyone else — a generated character, the learner's own line — speaks plain,
@@ -255,7 +266,8 @@ def _persona_key(character_id: str | None) -> str | None:
         return NARRATOR_ID
     if raw.startswith("voice:"):
         return _CAST_OF_VOICE.get(raw.split(":", 1)[1])
-    return cast_id_for(raw)
+    guest = ALIASES.get(raw, raw)
+    return guest if guest in GUEST_VOICES else cast_id_for(raw)
 
 
 def pace_for_band(band: str | None) -> str:

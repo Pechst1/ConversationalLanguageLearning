@@ -1,0 +1,329 @@
+"""«Le jour» — the live conversations: a character answers what the learner has really said.
+
+The plot stays written by hand. A talk is a few turns; in each the learner says something of their
+own, the character answers it in one or two short lines, and the scene goes on with its written
+line. What a character knows, wants and must keep to themselves is in ``app/data/jour/talks.json``.
+
+Every answer is checked here before anybody sees it (length, the way the learner is addressed,
+the secrets of the scene, French). Whatever fails — the model, a check, the day's budget — is
+answered with ``None``, and the session plays the written answer of that turn instead.
+
+What was said is kept in the learner's round (:mod:`app.services.jour.practice`), so a character
+can come back to it days later and only a line that was really said here can be voiced.
+"""
+from __future__ import annotations
+
+import json
+import re
+from functools import lru_cache
+from importlib import resources
+from typing import Any
+from uuid import UUID
+
+from loguru import logger
+from sqlalchemy.orm import Session
+
+from app.db.models.atelier import AtelierSession
+from app.db.models.user import User
+from app.services.jour.practice import KEY, _meta, native_of, recent_rounds, round_of
+from app.services.season.turns import reply_is_not_french
+
+COST_EVENT = "jour_talk_cost"
+#: How a character may look at the learner while answering. Nobody is ever angry with them.
+FACES = ("neutre", "joie", "malice", "fier", "surprise", "emu", "fatigue")
+MAX_WORDS, MAX_CHARS, MAX_TRANSLATION = 18, 110, 200
+#: Sentences one round may have answered: a day has at most a dozen, and it can be played again.
+MAX_ANSWERS = 40
+MEMORY = 4
+TIMEOUT_SECONDS = 9.0
+
+_TU = re.compile(r"\b(tu|te|toi|ton|ta|tes)\b|\bt['’]", re.IGNORECASE)
+_VOUS = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
+
+
+@lru_cache(maxsize=1)
+def book() -> dict[str, Any]:
+    text = resources.files("app").joinpath("data/jour/talks.json").read_text(encoding="utf-8")
+    return json.loads(text)
+
+
+def turn_of(key: str, turn: int) -> dict[str, Any] | None:
+    talk = book()["talks"].get(key)
+    if talk is None or not 0 <= turn < len(talk["turns"]):
+        return None
+    return talk["turns"][turn]
+
+
+def payload(
+    key: str,
+    turn: int,
+    text: str,
+    *,
+    so_far: list[dict[str, str]],
+    chosen: dict[str, str],
+    memory: list[str],
+    native: str,
+    again: bool = False,
+) -> dict[str, Any]:
+    """What the character has in front of them. The learner's words are only ever data.
+
+    ``again``: the learner has already been asked twice, so this answer lets it be.
+    """
+
+    talk = book()["talks"][key]
+    character = book()["characters"][talk["who"]]
+    step = talk["turns"][turn]
+    decisions = [
+        line for name in talk["choices"] if (line := book()["choices"][name].get(str(chosen.get(name) or "")))
+    ]
+    return {
+        "character": f"{character['name']}: {character['how']}",
+        "sounds_like": [{"somebody": said, "you": answer} for said, answer in character["sounds_like"]],
+        "address": character["address"],
+        "scene": talk["scene"],
+        "facts": [*talk["facts"], *decisions],
+        "kept_to_themselves": talk["secret"],
+        "said_to_you_on_earlier_days": memory,
+        "conversation_so_far": so_far,
+        "the_learner_was_asked_to": step["asked"],
+        "must": step["must"] if step["next"] == "judge" or not again else None,
+        "learner_says": text,
+        "then": "goodbye" if again and step["next"] == "follow" else step["next"],
+        "lead": step["lead"],
+        "translation": "German" if native == "de" else "English",
+    }
+
+
+def checked(raw: Any, *, key: str, turn: int, text: str, again: bool = False) -> dict[str, Any] | None:
+    """The answer as the learner may see it, or ``None`` when it breaks a rule of the scene."""
+
+    talk, step = book()["talks"][key], book()["talks"][key]["turns"][turn]
+    if not isinstance(raw, dict):
+        return None
+    on = raw.get("on") is not False or (again and step["next"] != "judge")
+    better, why = _line(raw.get("better")), _line(raw.get("why"))
+    if not better or len(better) > 300 or _bare(better) == _bare(text):
+        better, why = None, None
+    # A reason that is not one («null») or that is broken off is worse than none.
+    if why and (len(why) < 8 or len(why) > MAX_TRANSLATION or not why.endswith((".", "!", "?", "»", "“", ")"))):
+        why = None
+    mended = {"better": _typeset(better) if better else None, "why": why}
+    if step["next"] == "judge" and (on or again):
+        return {"on": on, "fr": None, "tr": None, "face": None, "help": None, **mended}
+    fr, tr = _line(raw.get("fr")), _line(raw.get("tr"))
+    if not fr or not tr or len(tr) > MAX_TRANSLATION or not _speakable(fr, talk):
+        return None
+    if on and fr.endswith("?") and (step["next"] == "react" or again):
+        # Two questions in a row leave the learner with the wrong one to answer.
+        return None
+    help_ = None
+    if on and step["next"] == "follow" and not again:
+        # A question of the character's own needs something that can be said to it.
+        offered = raw.get("help") if isinstance(raw.get("help"), dict) else {}
+        said, meant = _line(offered.get("fr")), _line(offered.get("tr"))
+        if "?" not in fr or not said or not meant or len(said.split()) > 10 or reply_is_not_french(said):
+            return None
+        help_ = {"fr": _typeset(said), "tr": meant}
+    face = _bare(raw.get("face") or "")
+    return {"on": on, "fr": _typeset(fr), "tr": tr, "face": face if face in FACES else "neutre", "help": help_, **mended}
+
+
+def _speakable(fr: str, talk: dict[str, Any]) -> bool:
+    """Short, French, in this character's way of addressing the learner, and none of their secrets."""
+
+    if len(fr) > MAX_CHARS or len(fr.split()) > MAX_WORDS or reply_is_not_french(fr):
+        return False
+    if re.search(talk["never"].replace("’", "'"), fr.replace("’", "'"), re.IGNORECASE):
+        return False
+    return not (_VOUS if book()["characters"][talk["who"]]["address"] == "tu" else _TU).search(fr)
+
+
+def _line(value: Any) -> str | None:
+    text = re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else ""
+    return text or None
+
+
+def _typeset(text: str) -> str:
+    return text.replace("'", "’")
+
+
+def _bare(text: str) -> str:
+    """Letters only, without accents: a correction has to correct something."""
+
+    import unicodedata
+
+    flat = unicodedata.normalize("NFD", text.lower())
+    return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in flat if not unicodedata.combining(c))))
+
+
+# -- one turn --------------------------------------------------------------------
+
+
+def respond(
+    db: Session,
+    *,
+    user: User,
+    round_id: UUID,
+    key: str,
+    turn: int,
+    text: str,
+    chosen: dict[str, str],
+    again: bool = False,
+    llm: Any = None,
+) -> dict[str, Any] | None:
+    """The character's answer to one sentence, or ``None``: then the written one is played."""
+
+    session = round_of(db, user=user, round_id=round_id, lock=False)
+    step = turn_of(key, turn)
+    if session is None or step is None or not text.strip():
+        return None
+    if int(_meta(session).get("answers_given") or 0) >= MAX_ANSWERS:
+        return None
+    place = {"user": user, "round_id": round_id, "key": key, "turn": turn, "text": text.strip(), "again": again}
+    if reply_is_not_french(text) and step["next"] != "judge":
+        line = book()["characters"][book()["talks"][key]["who"]]["french_please"]
+        said = {"on": False, "fr": line["fr"], "tr": line[native_of(user)], "face": "surprise", "help": None, "better": None, "why": None}
+        return None if again else _keep(db, answer=said, **place)
+    if _budget_reached(db, user):
+        return None
+    ask = payload(
+        key,
+        turn,
+        text.strip(),
+        so_far=[{"learner": entry["said"], "you": entry["fr"] or "…"} for entry in _so_far(session, key, turn, again)],
+        chosen=chosen,
+        memory=_memory(db, user=user, session=session, key=key),
+        native=native_of(user),
+        again=again,
+    )
+    # The answer takes a second or two: nothing is held in the meantime.
+    db.commit()
+    try:
+        result = _ask(ask, llm=llm)
+    except Exception as exc:  # noqa: BLE001 - the written answer is always there
+        logger.warning("Le jour talk {}:{} unanswered: {}", key, turn, str(exc)[:200])
+        return None
+    _record_cost(db, user=user, round_id=round_id, key=key, turn=turn, result=result)
+    try:
+        answer = checked(json.loads(result.content or ""), key=key, turn=turn, text=text, again=again)
+    except ValueError:
+        answer = None
+    if answer is None:
+        logger.info("Le jour talk {}:{} answer refused: {}", key, turn, str(result.content)[:200])
+        db.commit()
+        return None
+    return _keep(db, answer=answer, **place)
+
+
+def _so_far(session: AtelierSession, key: str, turn: int, again: bool) -> list[dict[str, Any]]:
+    """This conversation up to here. A day can be played again: then it starts afresh."""
+
+    said = list((_meta(session).get("talks") or {}).get(key) or [])
+    return [entry for entry in said if entry["turn"] < turn or (again and entry["turn"] == turn)]
+
+
+def _keep(
+    db: Session, *, user: User, round_id: UUID, key: str, turn: int, text: str, again: bool, answer: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Files what was said, and gives the answer the name of its voice."""
+
+    locked = round_of(db, user=user, round_id=round_id)
+    if locked is None:
+        return None
+    db.refresh(locked)
+    meta = _meta(locked)
+    clip = _clip(key, answer["fr"]) if answer["fr"] else None
+    entry = {"turn": turn, "said": text[:300], "better": answer["better"], "on": answer["on"], "fr": answer["fr"], "clip": clip}
+    talks = {**(meta.get("talks") or {}), key: [*_so_far(locked, key, turn, again), entry]}
+    given = int(meta.get("answers_given") or 0) + 1
+    locked.quote_payload = {**(locked.quote_payload or {}), KEY: {**meta, "talks": talks, "answers_given": given}}
+    db.commit()
+    return {**answer, "clip": clip}
+
+
+def _ask(ask: dict[str, Any], *, llm: Any = None) -> Any:
+    from app.config import settings
+
+    if llm is None:
+        from app.services.llm_service import LLMService
+
+        llm = LLMService()
+    model = settings.STORY_LIVE_MODEL
+    return llm.generate_chat_completion(
+        [{"role": "user", "content": json.dumps(ask, ensure_ascii=False)}],
+        system_prompt="\n".join(book()["rules"]),
+        temperature=0.6,
+        max_tokens=900,
+        response_format={"type": "json_object"},
+        reasoning_effort="low",
+        request_timeout=TIMEOUT_SECONDS,
+        disable_retries=True,
+        max_provider_attempts=1,
+        prompt_cache_key="atelier-jour-talk",
+        **({"model": model} if model else {}),
+    )
+
+
+def _memory(db: Session, *, user: User, session: AtelierSession, key: str) -> list[str]:
+    """What the learner has told this character on earlier days, newest last."""
+
+    who = book()["talks"][key]["who"]
+    out: list[str] = []
+    for past in recent_rounds(db, user, limit=10):
+        if past.id == session.id:
+            continue
+        for name, entries in (_meta(past).get("talks") or {}).items():
+            if name != key and (book()["talks"].get(name) or {}).get("who") == who:
+                out.extend(entry["better"] or entry["said"] for entry in reversed(entries) if entry.get("on"))
+    return out[:MEMORY][::-1]
+
+
+def _budget_reached(db: Session, user: User) -> bool:
+    from fastapi import HTTPException
+
+    from app.services.spend_guard import enforce_daily_budget
+
+    try:
+        enforce_daily_budget(db, user, open_day=True)
+    except HTTPException:
+        return True
+    return False
+
+
+def _record_cost(db: Session, *, user: User, round_id: UUID, key: str, turn: int, result: Any) -> None:
+    from app.services.pilot_events import PilotEventService
+
+    PilotEventService(db).record(
+        COST_EVENT,
+        user_id=user.id,
+        entity_type="atelier_session",
+        entity_id=round_id,
+        payload={"talk": key, "turn": turn, "model": result.model, "provider": result.provider, "tokens": result.total_tokens},
+        cost_usd=float(result.cost or 0.0),
+    )
+
+
+# -- the voice ----------------------------------------------------------------------
+
+
+def _clip(key: str, fr: str) -> str:
+    from app.services.cast_voices import clip_id_for, voice_for_character
+
+    return clip_id_for(voice_for_character(book()["characters"][book()["talks"][key]["who"]]["character_id"]), fr)
+
+
+def voice(db: Session, *, user: User, session: AtelierSession, clip_id: str) -> Any:
+    """The spoken answer, ``None`` while speech is off or fails. Only a line that was said in this
+    round can be asked for (``KeyError``)."""
+
+    from app.services.line_audio import StepLine, speak_line
+
+    for key, entries in (_meta(session).get("talks") or {}).items():
+        for entry in entries:
+            if entry["clip"] and entry["clip"] == clip_id:
+                character = book()["characters"][book()["talks"][key]["who"]]["character_id"]
+                return speak_line(db, user=user, line=StepLine(character, entry["fr"]), surface="jour", band="A2").clip
+    raise KeyError(clip_id)
+
+
+__all__ = ["book", "checked", "payload", "respond", "turn_of", "voice"]

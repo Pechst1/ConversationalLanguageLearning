@@ -931,9 +931,14 @@ def desk_provider(model: str | None = None) -> Any:
     return OpenAIRevueProvider(name="openai-revue-comptoir-desk", max_tokens=7000, model=model or desk_model())
 
 
-def write_comptoir(dossier: EditorialDossier, provider: Any = None) -> tuple[ComptoirTakes | None, list[str]]:
-    """The takes desk: one JSON call (a second with the problems when the first was refused
-    or lost its intox), checked by :func:`repair_comptoir`. ``(None, ["skip"])`` for a story
+#: The morning has time: a refused story is asked again with its problems. Until 2026-12-22 a story had
+#: two tries, and one day in three had none the regulars could argue about.
+MORNING_TRIES = 4
+
+
+def write_comptoir(dossier: EditorialDossier, provider: Any = None, *, tries: int = 2) -> tuple[ComptoirTakes | None, list[str]]:
+    """The takes desk: one JSON call (up to ``tries``, each with the problems of the last, while the
+    answer is refused; a second one when it only lost its intox), checked by :func:`repair_comptoir`. ``(None, ["skip"])`` for a story
     unfit for an argument; ``(None, problems)`` when nothing passes or the call fails."""
 
     provider = provider if provider is not None else desk_provider()
@@ -941,7 +946,9 @@ def write_comptoir(dossier: EditorialDossier, provider: Any = None) -> tuple[Com
     best: ComptoirTakes | None = None
     best_problems: list[str] = []
     problems: list[str] = []
-    for attempt in range(2):
+    for attempt in range(tries):
+        if attempt > 1 and best is not None:
+            break
         ask = payload if attempt == 0 else {**payload, "retry_feedback": {"problems": problems}}
         try:
             raw = provider.ask_json(COMPTOIR_DESK_INSTRUCTIONS, ask, system=DESK_SYSTEM, temperature=0.8,
@@ -997,7 +1004,7 @@ def ensure_comptoir(db: Any, period: str, *, provider: Any = None) -> list[str]:
         takes = evergreen_takes(dossier.id) if dossier.evergreen else None
         problems: list[str] = []
         if takes is None:
-            takes, problems = write_comptoir(dossier, provider)
+            takes, problems = write_comptoir(dossier, provider, tries=MORNING_TRIES)
         changed = True
         if takes is None:
             row.checks = {**(row.checks or {}), "comptoir": "skip" if problems == ["skip"] else ",".join(problems) or "refused"}

@@ -304,6 +304,9 @@ def a2_sentence(frame: str, text: str) -> str:
     frame = re.sub(r"\s+", " ", frame).strip()
     if _has_frame(text, frame):
         return _sentence_end(text)
+    # the frame is the desk's: «parce que» before a vowel is not the learner's slip
+    if frame.endswith("parce que"):
+        return _sentence_end(f"{frame[: -len('parce que')]}{elide_parce_que(text)}")
     return _sentence_end(f"{frame} {text}")
 
 

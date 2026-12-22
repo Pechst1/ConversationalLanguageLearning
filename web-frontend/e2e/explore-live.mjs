@@ -10,6 +10,7 @@
 // It signs in through the sign-in screen, as a person would. Use a dedicated test
 // account that is on the API's registration allowlist, never a learner's own account:
 // every answer is written to the production database and the model calls are paid.
+import { editionFirst } from './lib/session.mjs';
 import { chromium } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -181,6 +182,7 @@ async function main() {
   proxy = await startLiveProxy({ port: appPort, root, upstream, log: (row) => log('proxy.jsonl', row) });
   browser = await chromium.launch(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {});
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, locale: 'de-DE', timezoneId: WALK_TIMEZONE });
+  await editionFirst(context);
   // Run the bundle as the app does: Capacitor reports a native platform, so sign-in uses
   // the token flow the phone uses (not next-auth, which needs a Next server), and every
   // plugin falls back to its web implementation (secure storage → localStorage).

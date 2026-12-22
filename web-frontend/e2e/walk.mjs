@@ -32,7 +32,7 @@ import { dayPlanVerdict } from './lib/day-plan.mjs';
 import { writeContactSheet } from './lib/contact-sheet.mjs';
 import { LearnerWalk } from './lib/learner-walk.mjs';
 import { daysSeen, SEASON_PAGES } from './lib/season-pages.mjs';
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 import { python, REPO_ROOT, sleep, startStack } from './lib/stack.mjs';
 import { WALK_TIMEZONE } from './lib/walk-timezone.mjs';
 
@@ -79,6 +79,7 @@ async function makeLearner({ native, level, dayCount, tag, firstDay = 1 }) {
     locale: native === 'fr' ? 'fr-FR' : native === 'de' ? 'de-DE' : 'en-GB',
     timezoneId: WALK_TIMEZONE,
   });
+  await editionFirst(context);
   await context.addCookies([{ name: 'next-auth.session-token', value: learner.cookie, url: stack.web }]);
   // WP-116: WALK_ART_SET=drawn walks the drawn cast (the device switch, as Settings sets it).
   if (process.env.WALK_ART_SET) {

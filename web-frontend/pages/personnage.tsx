@@ -24,12 +24,11 @@ import { sanitizeAuthCallbackUrl } from '@/lib/app-auth';
 import { saveLearnerAvatar, useLearnerAvatar } from '@/lib/learner-avatar';
 import { useChromeLanguage } from '@/lib/learner-language';
 import { settingsCopy } from '@/lib/settings-copy';
+import { afterSignUpDestination } from '@/lib/onboarding-signup';
 import apiService, { type AddressPreference } from '@/services/api';
 
 /** Where the editor goes when it closes, unless `next` says otherwise. */
 const AFTER_EDIT = '/notebook?mode=moi';
-/** Where a new account goes once its character is made (WP-75's landing). */
-const AFTER_FIRST = '/atelier?start=today';
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -48,7 +47,7 @@ export default function PersonnagePage() {
   const settings = settingsCopy(language);
 
   const first = firstValue(router.query.first) === '1';
-  const next = sanitizeAuthCallbackUrl(router.query.next, first ? AFTER_FIRST : AFTER_EDIT);
+  const next = sanitizeAuthCallbackUrl(router.query.next, first ? afterSignUpDestination(undefined) : AFTER_EDIT);
   const tabQuery = firstValue(router.query.tab);
   const initialTab: EditorTab = EDITOR_TABS.some((tab) => tab.id === tabQuery) ? (tabQuery as EditorTab) : 'face';
 

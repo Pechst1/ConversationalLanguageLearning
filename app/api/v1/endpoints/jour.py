@@ -1,0 +1,174 @@
+"""«Le jour» — the daily session's practice, its answers and where the learner stands.
+
+Words, rules and grading are all the app's own. Only the conversation (``/talk``) asks a model, and only
+its answers are spoken by one; without them the session plays what is written.
+"""
+from __future__ import annotations
+
+from typing import Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db
+from app.api.v1.endpoints.atelier import get_atelier_user
+from app.db.models.user import User
+
+router = APIRouter(prefix="/jour", tags=["jour"])
+
+
+class StoryWordIn(BaseModel):
+    fr: str = Field(..., min_length=1, max_length=80)
+    tr: str = Field(..., min_length=1, max_length=160)
+    line: str = Field(..., min_length=1, max_length=300)
+    line_tr: str = Field("", max_length=300)
+    form: str | None = Field(None, max_length=80)
+
+
+class PracticeRequest(BaseModel):
+    day: int = Field(..., ge=1, le=999)
+    #: Catalogue ids of the rules the story day turns on, in the order it wants them.
+    rules: list[str] = Field(default_factory=list, max_length=6)
+    words: list[StoryWordIn] = Field(default_factory=list, max_length=20)
+
+
+class Answer(BaseModel):
+    id: str = Field(..., min_length=1, max_length=120)
+    format: Literal["choose", "tiles", "type", "fix", "write", "line", "hear"]
+    #: Empty when the learner did not know.
+    answer: str = Field("", max_length=300)
+    ms: int | None = Field(None, ge=0)
+
+
+class AnswersRequest(BaseModel):
+    answers: list[Answer] = Field(..., min_length=1, max_length=120)
+
+
+class TalkRequest(BaseModel):
+    talk: str = Field(..., min_length=1, max_length=40)
+    turn: int = Field(..., ge=0, le=9)
+    text: str = Field(..., min_length=1, max_length=300)
+    #: The second try at the same question.
+    again: bool = False
+    #: What the learner decided on earlier days (``secret`` → ``garder``).
+    chosen: dict[str, str] = Field(default_factory=dict, max_length=12)
+
+
+class FinishRequest(BaseModel):
+    practice_id: UUID | None = None
+
+
+@router.post("/practice")
+def open_practice(
+    payload: PracticeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """Today's round for this story day; asked again, the same round with its answers."""
+
+    from app.services.jour.practice import StoryWord, open_round
+
+    opened = open_round(
+        db,
+        user=current_user,
+        day=payload.day,
+        rules=payload.rules,
+        words=[StoryWord(**word.model_dump()) for word in payload.words],
+    )
+    db.commit()
+    return opened
+
+
+@router.post("/practice/{practice_id}/answers")
+def answer_practice(
+    practice_id: UUID,
+    payload: AnswersRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    from app.services.jour.practice import record_answers, round_of
+
+    session = round_of(db, user=current_user, round_id=practice_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
+    results = record_answers(
+        db, user=current_user, session=session, answers=[answer.model_dump() for answer in payload.answers]
+    )
+    db.commit()
+    return {"results": results}
+
+
+@router.post("/practice/{practice_id}/talk")
+def talk(
+    practice_id: UUID,
+    payload: TalkRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
+
+    from app.services.jour.talk import respond
+
+    reply = respond(
+        db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again
+    )
+    return {"reply": reply}
+
+
+@router.get("/practice/{practice_id}/voice/{clip_id}")
+def talk_voice(
+    practice_id: UUID,
+    clip_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> Response:
+    from app.services.jour.practice import round_of
+    from app.services.jour.talk import voice
+
+    session = round_of(db, user=current_user, round_id=practice_id, lock=False)
+    try:
+        clip = voice(db, user=current_user, session=session, clip_id=clip_id) if session is not None else None
+    except KeyError:
+        session = None
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody said that")
+    db.commit()
+    if clip is None:  # speech is switched off or failed: the character is read, not heard
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return Response(content=bytes(clip.audio), media_type=clip.content_type or "audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.post("/finish")
+def finish_day(
+    payload: FinishRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The session is over: the day counts, and here is where the learner stands."""
+
+    from app.services.analytics import AnalyticsService
+    from app.services.jour.practice import finish_round, round_of
+    from app.services.jour.standing import standing
+    from app.services.streak import record_practice_day
+
+    if payload.practice_id is not None:
+        session = round_of(db, user=current_user, round_id=payload.practice_id)
+        if session is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
+        finish_round(db, user=current_user, session=session)
+    record_practice_day(db, current_user)
+    db.commit()
+    AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
+    return standing(db, user=current_user)
+
+
+@router.get("/standing")
+def read_standing(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    from app.services.jour.standing import standing
+
+    return standing(db, user=current_user)

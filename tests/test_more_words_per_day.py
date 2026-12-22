@@ -332,12 +332,9 @@ def test_a_typed_extra_word_pays_as_a_word_card_and_counts_in_the_day(
     assert gold_ledger.day_earned(db_session, user=user) > before, "the day's gold does not count them"
 
 
-def test_the_review_endpoint_pays_the_deck_through_one_writer() -> None:
-    """Two writers for one card is how a self-rated extra came to pay while every
-    other flashcard paid nothing. The review endpoint calls exactly one."""
-
-    tree = ast.parse((ROOT / "app/api/v1/endpoints/anki.py").read_text())
-    writers = sorted(
+def _gold_writers(path: str) -> list[str]:
+    tree = ast.parse((ROOT / path).read_text())
+    return sorted(
         node.func.attr
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
@@ -346,7 +343,17 @@ def test_the_review_endpoint_pays_the_deck_through_one_writer() -> None:
         and node.func.value.id == "gold_ledger"
         and node.func.attr.startswith("record_")
     )
-    assert writers == ["record_word_card"], writers
+
+
+def test_an_answered_card_is_paid_through_one_writer() -> None:
+    """Two writers for one card is how a self-rated extra came to pay while every
+    other flashcard paid nothing. Every card goes through ``word_review.review_card``,
+    which calls exactly one; its callers pay nothing themselves."""
+
+    assert _gold_writers("app/services/word_review.py") == ["record_word_card"]
+    for caller in ("app/api/v1/endpoints/anki.py", "app/services/jour/practice.py"):
+        assert _gold_writers(caller) == [], caller
+        assert "review_card(" in (ROOT / caller).read_text(), caller
 
 
 # ---------------------------------------------------------------------------

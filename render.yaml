@@ -274,6 +274,10 @@ services:
       # REVUE_ENABLED to "false" to take all of it back out.
       - key: REVUE_ENABLED
         value: "true"
+      # «Le jour» needs a true story every day, never one the learner has played.
+      # Production has run daily since November, set by hand until now.
+      - key: REVUE_CADENCE
+        value: daily
       - key: REVUE_RADIO_ENABLED
         value: "false"
       - key: REVUE_CORRECTEUR_ENABLED
@@ -580,6 +584,10 @@ services:
       # REVUE_ENABLED to "false" to take all of it back out.
       - key: REVUE_ENABLED
         value: "true"
+      # «Le jour» needs a true story every day, never one the learner has played.
+      # Production has run daily since November, set by hand until now.
+      - key: REVUE_CADENCE
+        value: daily
       - key: REVUE_RADIO_ENABLED
         value: "false"
       - key: REVUE_CORRECTEUR_ENABLED
