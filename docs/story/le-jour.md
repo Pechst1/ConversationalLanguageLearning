@@ -4,6 +4,9 @@
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
 rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
 
+The five days are week 1 of a season of thirty episodes; the plan is in `docs/story/staffel-1.md` (22 December 2026,
+waiting for the owner's word).
+
 ## The rules it is built on
 
 1. **One path, one button.** The way in shows who is waiting, five dots and «Los geht’s».
