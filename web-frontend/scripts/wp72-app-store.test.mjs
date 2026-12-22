@@ -47,6 +47,20 @@ test('Info.plist: one name, camera/photo/mic strings, no unused speech string, e
   assert.ok(!read('ios', 'App', 'App', 'Info.plist').includes('Feuilleton'));
 });
 
+test('the app starts in a scene: built with the iOS 27 SDK it is stopped at launch without one', () => {
+  const plist = read('ios', 'App', 'App', 'Info.plist');
+  assert.match(plist, /<key>UIApplicationSceneManifest<\/key>[\s\S]*\$\(PRODUCT_MODULE_NAME\)\.SceneDelegate/);
+  assert.match(read('ios', 'App', 'App', 'AppDelegate.swift'), /config\.delegateClass = SceneDelegate\.self/);
+  assert.match(read('ios', 'App', 'App', 'SceneDelegate.swift'), /class SceneDelegate: UIResponder, UIWindowSceneDelegate/);
+  assert.match(read('ios', 'App', 'App.xcodeproj', 'project.pbxproj'), /SceneDelegate\.swift in Sources \*\/,/);
+  // the scene proxy came with Capacitor 8.5; package, shell and lock name one version
+  const { version } = JSON.parse(read('package-lock.json')).packages['node_modules/@capacitor/ios'];
+  const [major, minor] = version.split('.').map(Number);
+  assert.ok(major > 8 || (major === 8 && minor >= 5), version);
+  assert.ok(read('ios', 'App', 'CapApp-SPM', 'Package.swift').includes(`exact: "${version}"`));
+  assert.ok(read('ios', 'App', 'App.xcodeproj', 'project.xcworkspace', 'xcshareddata', 'swiftpm', 'Package.resolved').includes(`"version" : "${version}"`));
+});
+
 test('iPhone only, portrait only', () => {
   const keys = plistKeys(read('ios', 'App', 'App', 'Info.plist'));
   const orientations = keys.get('UISupportedInterfaceOrientations').match(/UIInterfaceOrientation\w+/g);
