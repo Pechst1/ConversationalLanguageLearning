@@ -163,6 +163,8 @@ _DEVICE_EXEMPT: frozenset[str] = frozenset(
         "web-frontend/lib/onboarding-locale.ts",
         # Privacy and terms: reachable signed out; `?lang=` wins over the device.
         "web-frontend/components/legal/LegalPage.tsx",
+        # «Le jour» as a page of its own (scripts/jour-page.mjs): no login, so no profile; never in the app.
+        "web-frontend/components/jour/seul.tsx",
     }
 )
 
