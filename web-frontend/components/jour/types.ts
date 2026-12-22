@@ -14,7 +14,11 @@ export type Native = { de: string; en: string };
 export type T = Native & { fr: string };
 
 /** One spoken line, and how it is acted. */
-export type Say = T & { who: Who; face?: ExpressionId; act?: GestureId };
+export type Say = T & {
+  who: Who; face?: ExpressionId; act?: GestureId;
+  /** made up a moment ago, as an answer to the learner: where its voice is, or '' for none */
+  live?: string;
+};
 
 export type Placed = {
   who: Who;
@@ -83,12 +87,22 @@ export type Step = Base & (
       help: T;
       extra?: string[];
       /** what the sentence can mean: the first that fits is answered with its lines */
-      hears: Array<{ id: string; desc: string; kw: RegExp; lines: Say[]; ok?: boolean }>;
+      hears: Array<{ id: string; kw: RegExp; lines: Say[]; ok?: boolean }>;
       other: Say[];
+      /** a turn of a live conversation (`app/data/jour/talks.json`): somebody answers what is really said */
+      talk?: [key: string, turn: number];
+      /** without its own question when the answer before has just asked one */
+      follow?: boolean;
+      /** the sentence is kept under this name; `echo` brings it back */
+      keep?: string;
     }
+  /** the learner's own sentence from another day, between `lines` and `after`; nothing if there is none */
+  | { do: 'echo'; key: string }
   | { do: 'clue'; name: T }
   | { do: 'bet'; key: string; ask: Native; options: Array<T & { id: string; who?: Who }> }
-  | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string }> }
+  | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string; /** what the others say to it */ re?: Say[] }> }
+  /** one of the endings, and how many there are */
+  | { do: 'fin'; id: string; all: Array<T & { id: string }> }
   /** a handwritten page with holes: tap the words back in, in order */
   | { do: 'page'; ask: Native; text: string; extra: string[]; tr: Native }
   /** the last word is crossed out: hold a finger on it */

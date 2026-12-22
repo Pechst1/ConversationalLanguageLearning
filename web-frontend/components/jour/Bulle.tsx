@@ -19,7 +19,7 @@ export const Speaker = ({ size = 20 }: { size?: number }) => (
 );
 
 /** French, word by word, each with its meaning under a finger. */
-export function Francais({ text, lang, onOpen, onShut }: { text: string; lang: Lang; onOpen?: () => void; onShut?: () => void }) {
+export function Francais({ text, lang, all, onOpen, onShut }: { text: string; lang: Lang; /** words we have no meaning for open the whole line too */ all?: boolean; onOpen?: () => void; onShut?: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
   useEffect(() => setOpen(null), [text]);
   useEffect(() => {
@@ -38,13 +38,13 @@ export function Francais({ text, lang, onOpen, onShut }: { text: string; lang: L
     <span lang="fr">
       {text.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').split(' ').map((w, i) => {
         const g = gloss(w, lang);
-        if (!g) return <React.Fragment key={i}>{i ? ' ' : ''}{w}</React.Fragment>;
+        if (!g && !(all && /[a-zà-ÿ]/i.test(w))) return <React.Fragment key={i}>{i ? ' ' : ''}{w}</React.Fragment>;
         return (
           <React.Fragment key={i}>
             {i ? ' ' : ''}
             <button type="button" className="jr-w" data-open={open === i || undefined} onClick={(e) => { e.stopPropagation(); if (open === i) { setOpen(null); onShut?.(); } else { setOpen(i); onOpen?.(); } }}>
               {w}
-              {open === i ? <span className="jr-gloss" role="status">{g}</span> : null}
+              {open === i && g ? <span className="jr-gloss" role="status">{g}</span> : null}
             </button>
           </React.Fragment>
         );
@@ -101,7 +101,7 @@ export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, on
       ) : (
         <>
           {at === 'side' ? <button type="button" className="jr-bulle__play" aria-label={t.replay} onClick={() => onAgain(1)}><Speaker size={17} /></button> : null}
-          <Francais text={line.fr} lang={lang} onOpen={hold} onShut={shut} />
+          <Francais text={line.fr} lang={lang} all={line.live !== undefined} onOpen={hold} onShut={shut} />
           {open && native ? <span className="jr-bulle__tr">{native}</span> : null}
         </>
       )}

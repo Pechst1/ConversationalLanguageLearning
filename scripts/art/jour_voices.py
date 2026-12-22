@@ -10,8 +10,8 @@ The lines, the clip names and the face a line is said with come from the script 
 (``web-frontend/scripts/jour-lines.mjs``), so an edited line is simply a new clip, and one that is gone is dropped.
 All clips of a day are one file, ``day-<n>.mp3``; ``voices.json`` says where each clip starts and how open the
 mouth is, ten times a second: ``{id: [day, first byte, length, "0132…"]}``.
-Voices and how they speak are the app's own (``app.services.cast_voices``); Odile and Camille have no
-pinned voice there, so theirs are set here.
+Voices and how they speak are the app's own (``app.services.cast_voices``), so a recorded line and a live one
+sound the same; Odile only ever reads out what she wrote, so her voice is set here.
 """
 
 from __future__ import annotations
@@ -37,10 +37,8 @@ ROOT = REPO / "web-frontend"
 OUT = ROOT / "public/jour/audio"
 KEY = os.environ.get("OPENAI_API_KEY", "")
 WHO = {"margaux": "margaux_barman", "marchand": "landlord_marchand", "lila": "lila_bonnet",
-       "gus": "augustin_de_roncourt", "marin": "marin_leveque"}
+       "gus": "augustin_de_roncourt", "marin": "marin_leveque", "camille": "camille_marchand"}
 OWN = {
-    "camille": ("ash", "Personnage : Camille, trente ans, urbaniste. Voix posée, précise, un peu fatiguée ; "
-                       "sèche mais jamais méprisante. Il vouvoie."),
     "toi": (cv.LEARNER_VOICE, "Une personne qui parle bien français, avec naturel. Voix chaleureuse, simple, nette, ni très "
                      "grave ni très aiguë. Une seule phrase, dite à quelqu'un, comme dans une vraie conversation."),
     "odile": ("marin", "Personnage : Odile, soixante-quinze ans, qui lit à voix basse ce qu'elle vient d'écrire. Voix "

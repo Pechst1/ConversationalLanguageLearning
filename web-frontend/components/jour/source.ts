@@ -4,6 +4,8 @@
  * has taught so far (cahier.ts). The session cannot tell them apart.
  */
 import type { Reponse, Ronde, Verite } from './pratique';
+import type { StepOf } from './engine';
+import type { Heard } from './regie';
 import type { Day, Lang } from './types';
 
 export type MotDit = { fr: string; tr: string };
@@ -25,10 +27,15 @@ export type Bilan = {
   streak: { days: number; today: boolean };
 };
 
+/** What somebody has to know besides the sentence itself. */
+export type How = { chosen: Record<string, string>; /** the second try at the same question */ again: boolean };
+
 export type Source = {
   open: (day: Day, lang: Lang) => Promise<Ronde>;
   file: (ronde: Ronde, reponse: Reponse, verite: Verite) => void;
   /** the day is over */
   finish: (ronde: Ronde | null) => Promise<Bilan | null>;
   standing: (lang: Lang) => Promise<Bilan | null>;
+  /** somebody answers the learner's own sentence; null where the written answer has to do */
+  parler?: (ronde: Ronde, step: StepOf<'free'>, text: string, how: How, lang: Lang) => Promise<Heard | null>;
 };

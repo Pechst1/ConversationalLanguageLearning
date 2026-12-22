@@ -8,19 +8,27 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { Accueil } from './Accueil';
 import { Stand } from './Stand';
 import { cahier } from './cahier';
-import { VIDE, local, programme } from './carnet';
+import { VIDE, encore, local, programme } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Jour } from './Jour';
 import { Cran, Pratique } from './pratique';
 import type { Ronde } from './pratique';
-import type { Crew, Tally } from './regie';
+import type { StepOf } from './engine';
+import type { Crew, Heard, Tally } from './regie';
 import { JOURS } from './script';
 import { setSounds, wakeSounds } from './sounds';
-import type { Bilan, Source } from './source';
+import type { Bilan, How, Source } from './source';
 import type { Lang } from './types';
 import { canSay, prepare, setMuted, unlock, warm } from './voice';
 
-export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; judge?: Crew['judge']; store?: Store; /** the learner's words and rules */ source?: Source; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean };
+export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean };
+
+/** The day to go back to for an ending not seen yet: the last one, or the evening before, where the other one is decided. */
+export const autre = (e: Etat): number | null => {
+  const seen = new Set(e.fins ?? []);
+  if (seen.size >= 3) return null;
+  return [e.chosen.verite === 'tout' ? 'bus' : 'cafes', 'lettre'].some((id) => !seen.has(id)) ? 5 : 4;
+};
 
 const RESERVE = JOURS.flatMap((d) => d.learn.words);
 
@@ -85,10 +93,17 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, onL
   useEffect(() => { warm(plan.n); }, [plan.n]);
 
   if (!etat) return <div className="jr-app" />;
+  // the app's server answers; on the private page Claude does (juge.ts)
+  const answers: Crew['judge'] = async (step, text, again) => {
+    const how = { chosen: latest.current.chosen, again };
+    if (judge) return judge(step, text, how);
+    const ronde = await round.current?.ronde;
+    return ronde && source.parler ? source.parler(ronde, step, text, how, lang) : null;
+  };
   const play = (n: number) => {
     unlock();
     wakeSounds();
-    if (plan.finished) keep((e) => ({ ...VIDE, said: e.said }));
+    if (plan.finished) keep((e) => encore(e, n));
     setPlaying({ n, from: !plan.finished && etat.at?.day === n ? etat.at.step : 0, run: run + 1 });
   };
   const practice = async () => {
@@ -109,10 +124,12 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, onL
     <div className="jr-app" style={visible}>
       {day && playing ? (
         <Jour
-          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={judge} practice={practice} cran={cran} muted={muted}
+          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} cran={cran} muted={muted}
           after={<Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} last />}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => keep((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
+          keep={(key, text) => keep((e) => ({ ...e, dit: { ...e.dit, [key]: text } }))}
+          onFin={(id) => keep((e) => ({ ...e, fins: (e.fins ?? []).includes(id) ? e.fins : [...(e.fins ?? []), id] }))}
           onAt={(step) => keep((e) => ({ ...e, at: { day: day.n, step } }))}
           onDone={(tally: Tally) => { keep((e) => ({ ...e, at: null, said: e.said + tally.said, cran: cran.value, done: { ...e.done, [day.n]: now().toISOString() } })); void finish(); }}
           onLeave={() => setPlaying(null)}
@@ -120,7 +137,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, onL
       ) : (
         <Accueil
           days={JOURS} today={JOURS[plan.n - 1]} done={Object.keys(etat.done).map(Number)} started={etat.at?.day === plan.n && etat.at.step > 0} waiting={plan.waiting}
-          lang={lang} avatar={avatar} onPlay={play} onLeave={onLeave} extra={extra} bilan={bilan} onStand={() => setStand(true)}
+          lang={lang} avatar={avatar} onPlay={play} onLeave={onLeave} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}
       {stand && !playing ? <Stand bilan={bilan} lang={lang} onLeave={() => setStand(false)} /> : null}

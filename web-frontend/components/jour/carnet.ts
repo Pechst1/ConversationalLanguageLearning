@@ -8,8 +8,17 @@ export type Etat = {
   said: number;
   /** how hard it is asked (pratique.ts) */
   cran?: number;
+  /** sentences of the learner's own that somebody comes back to */
+  dit?: Record<string, string>;
+  /** the endings reached so far, over every time it was played */
+  fins?: string[];
 };
 export const VIDE: Etat = { v: 1, done: {}, at: null, chosen: {}, said: 0 };
+/** From the beginning, or from the last day: what was decided is open again, what was reached stays. */
+export const encore = (e: Etat, n = 1): Etat => ({
+  ...e, at: null, done: Object.fromEntries(Object.entries(e.done).filter(([d]) => Number(d) < n)),
+  ...(n === 1 ? { chosen: {}, dit: {} } : {}),
+});
 
 export type Store = { load: () => Promise<Etat | null> | Etat | null; save: (e: Etat) => void };
 

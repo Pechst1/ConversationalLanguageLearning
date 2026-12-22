@@ -121,7 +121,7 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * Says one line and resolves when it is over (true if it was heard). Without a clip, without
  * sound or before the first tap the line is only shown, for as long as it takes to read.
  */
-export async function say(line: Pick<Say, 'who' | 'fr'>, { quiet = false, rate = 1 } = {}): Promise<boolean> {
+export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = false, rate = 1 } = {}): Promise<boolean> {
   hush();
   const me = turn;
   const el = audio();
@@ -138,6 +138,15 @@ export async function say(line: Pick<Say, 'who' | 'fr'>, { quiet = false, rate =
   };
   if (quiet) return false;
   if (muted || !el) return silent();
+  if (line.live !== undefined) {
+    const said = line.live ? await Promise.race([fetched(line.live), wait(6000).then(() => null)]) : null; // empty: speech is off
+    if (me !== turn) return false;
+    // nobody has measured this one: the mouth goes at the pace of speech
+    const heard = said ? await sound(el, said, rate, me, () => { const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND); tell(line.who, mouthFor(beat % 7 === 6 ? 0 : 1 + (beat % 3), beat)); }) : false;
+    if (me !== turn) return heard;
+    tell(null, null);
+    return heard || silent();
+  }
   const clip = (await clips())[clipId(line.who, line.fr)];
   const data = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
@@ -193,6 +202,23 @@ const taken = (fr: string) => {
     }));
   }
   return made.get(fr) as Promise<ArrayBuffer | null>;
+};
+
+// ---- answers made up a moment ago ---------------------------------------------------------
+
+let live: Studio | null = null;
+const answers = new Map<string, Promise<ArrayBuffer | null>>();
+
+/** Where a live answer's voice is fetched (`Say.live`). */
+export function setLive(fn: Studio | null): void {
+  live = fn;
+}
+
+/** Ask for it as soon as the answer is there; it is spoken a moment later. */
+export const fetched = (ref: string): Promise<ArrayBuffer | null> => {
+  if (!live || !ref) return Promise.resolve(null);
+  if (!answers.has(ref)) answers.set(ref, live(ref).catch(() => null));
+  return answers.get(ref) as Promise<ArrayBuffer | null>;
 };
 
 /** Can this be understood from the ear alone right now: recorded, or said well by the studio? */

@@ -150,19 +150,15 @@ def recent_rounds(db: Session, user: User, *, limit: int = 60) -> list[AtelierSe
     )
 
 
-def round_of(db: Session, *, user: User, round_id: UUID) -> AtelierSession | None:
-    """The learner's own round, locked: answers may arrive two at a time."""
+def round_of(db: Session, *, user: User, round_id: UUID, lock: bool = True) -> AtelierSession | None:
+    """The learner's own round; locked to write to it, since answers may arrive two at a time."""
 
-    return (
-        db.query(AtelierSession)
-        .filter(
-            AtelierSession.id == round_id,
-            AtelierSession.user_id == user.id,
-            AtelierSession.status.in_([OPENED, DONE]),
-        )
-        .with_for_update()
-        .one_or_none()
+    query = db.query(AtelierSession).filter(
+        AtelierSession.id == round_id,
+        AtelierSession.user_id == user.id,
+        AtelierSession.status.in_([OPENED, DONE]),
     )
+    return (query.with_for_update() if lock else query).one_or_none()
 
 
 def _meta(session: AtelierSession) -> dict[str, Any]:

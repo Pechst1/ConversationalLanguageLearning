@@ -2667,6 +2667,18 @@ class ApiService {
     return this.atelierPost(`/jour/practice/${id}/answers`, { answers });
   }
 
+  /** A character of the day answers the learner's own sentence, or `reply` is null. */
+  async answerInJour(id: string, data: components['schemas']['TalkRequest']): Promise<unknown> {
+    const { data: answer } = await this.api.post(`/jour/practice/${id}/talk`, data, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return answer;
+  }
+
+  /** The voice of such an answer: `<practice>/voice/<clip>`. */
+  async getJourVoice(ref: string): Promise<ArrayBuffer> {
+    const { data } = await this.api.get(`/jour/practice/${ref}`, { responseType: 'arraybuffer', timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data as ArrayBuffer;
+  }
+
   async finishJour(practiceId: string | null): Promise<unknown> {
     return this.atelierPost('/jour/finish', { practice_id: practiceId });
   }

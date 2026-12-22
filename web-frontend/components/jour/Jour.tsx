@@ -30,6 +30,11 @@ export type JourProps = {
   chosen: Record<string, string>;
   choose: Crew['choose'];
   judge?: Crew['judge'];
+  /** the learner's own sentences somebody comes back to, and the endings reached so far */
+  said?: Record<string, string>;
+  keep?: Crew['keep'];
+  fins?: string[];
+  onFin?: (id: string) => void;
   /** today's words and rules (source.ts) */
   practice?: () => Promise<Pratique | null>;
   cran?: Cran;
@@ -52,17 +57,20 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, practice, cran, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, cran, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
-  const crew = useRef({ chosen, choose, judge, practice, onAt, onDone });
-  crew.current = { chosen, choose, judge, practice, onAt, onDone };
+  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, onAt, onDone });
+  crew.current = { chosen, choose, judge, said, keep, onFin, practice, onAt, onDone };
   const regie = useMemo(
     () => new Regie(day, {
       say: (line) => say(line), hush, wait, sound,
-      judge: (step, text) => crew.current.judge?.(step, text) ?? Promise.resolve(null),
+      judge: (step, text, again) => crew.current.judge?.(step, text, again) ?? Promise.resolve(null),
       practice: () => crew.current.practice?.() ?? Promise.resolve(null),
       utter: (fr) => dire(fr), cran,
       get chosen() { return crew.current.chosen; },
+      get said() { return crew.current.said; },
+      keep: (key, text) => crew.current.keep?.(key, text),
+      fin: (id) => crew.current.onFin?.(id),
       choose: (key, value) => { crew.current.chosen = { ...crew.current.chosen, [key]: value }; crew.current.choose(key, value); },
     }),
     [day, cran],
@@ -124,7 +132,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, pract
   // as high as the question needs, within limits: the rest of the screen is the stage
   const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? tall * 0.5 : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
-  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'free' && view.thinking);
+  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
 
   const tap = () => { unlock(); wakeSounds(); regie.next(); };
@@ -133,7 +141,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, pract
 
   return (
     <div className="jr-jour" ref={area} data-panel={panel || undefined}>
-      <Scene shot={view.shot} playing={view.playing} speaker={speaker === 'toi' ? null : speaker} frame={searching ? 'room' : ask?.do === 'prep' ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
+      <Scene shot={view.shot} playing={view.playing} speaker={view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={searching ? 'room' : ask?.do === 'prep' ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
         avatar={avatar} onHead={onHead} onSpot={searching ? regie.answer : null} spotName={(id) => spotName(id, lang)} found={view.found} missed={view.missed} hint={searching && view.helped ? ask.ok : null} sought={searching ? ask.ok : null} />
       {ask === null && !view.over ? <button type="button" className="jr-tap" aria-label={t.next} onClick={tap} /> : null}
 
@@ -149,6 +157,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, pract
         <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled}
           onHold={regie.hold} onResume={regie.resume} onAgain={(rate) => void say(line, { rate })} />
       ) : null}
+      {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * 1.32 - 12) } : undefined}><i /><i /><i /></div> : null}
       {mine && !panel && line ? (
         <div className="jr-moi">
           <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
@@ -161,7 +170,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, pract
           <div className="jr-defile">
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
               {view.again ? <span className="jr-encore">{t.again1}</span> : null}
-              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} speak={speak} onHelp={regie.help} />
+              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} speak={speak} onHelp={regie.help} fins={fins} />
             </div>
           </div>
         ) : null}

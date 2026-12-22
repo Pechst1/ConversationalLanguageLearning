@@ -6,7 +6,7 @@ import { CAST_NAMES } from '@/lib/generated/cast';
 import drills from './script/drills.json';
 import type { Day, Say, Step, T } from './types';
 
-export type Ask = Exclude<Step, { do: 'lines' } | { do: 'when' }>;
+export type Ask = Exclude<Step, { do: 'lines' } | { do: 'when' } | { do: 'echo' }>;
 export type StepOf<K extends Step['do']> = Extract<Step, { do: K }>;
 
 /** Letters and words only: capitals, commas and curly apostrophes are not mistakes. */
@@ -78,12 +78,15 @@ export function answerOf(step: Step): Partial<T> | null {
   }
 }
 
-export const isAsk = (step: Step): step is Ask => step.do !== 'lines' && step.do !== 'when';
+export const isAsk = (step: Step): step is Ask => step.do !== 'lines' && step.do !== 'when' && step.do !== 'echo';
 
 /** The steps a player will really go through, given what they chose. */
 export function flat(steps: Step[], chosen: Record<string, string>): Step[] {
   return steps.flatMap((s) => (s.do === 'when' ? [{ ...s, do: 'lines' } as Step, ...flat(chosen[s.key] === s.is ? s.then : s.else, chosen)] : [s]));
 }
+
+/** Every step of a day, whatever was chosen. */
+export const spreads = (steps: Step[]): Array<Exclude<Step, { do: 'when' }>> => steps.flatMap((s) => (s.do === 'when' ? [...spreads(s.then), ...spreads(s.else)] : [s]));
 
 /** Everything somebody says in a day, for the recordings and the word list. */
 export function spoken(steps: Step[]): Say[] {
@@ -117,7 +120,7 @@ export function spoken(steps: Step[]): Say[] {
         out.push(me(s.help), ...s.hears.flatMap((h) => h.lines), ...s.other);
         break;
       case 'choice':
-        out.push(...s.options.map(me));
+        for (const o of s.options) out.push(me(o), ...(o.re ?? []));
         break;
       case 'pairs':
         out.push(...s.pairs.map(me));

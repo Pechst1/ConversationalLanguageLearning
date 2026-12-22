@@ -24,9 +24,11 @@ const NAMES = { marchand: 'M. Marchand', margaux: 'Margaux', marin: 'Marin', gus
 /**
  * `miss(kind, n)`: get this one wrong. `ronde()`: the round as the server sent it.
  * `onScreen(kind, n)`: every question once it stands still, for pictures and layout checks.
+ * `pick`: what to decide, by the decision's name; `own`: a sentence of one's own for a turn of a
+ * conversation (`'margaux-3:0'`), else the one the script offers.
  * Resolves with what was asked: `[{ kind, text, wrong }]`.
  */
-export async function playDay(page, { day, lang, ronde, words, miss = () => false, onScreen = async () => {}, budgetMs = 240000 }) {
+export async function playDay(page, { day, lang, ronde, words, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, budgetMs = 240000 }) {
   const steps = every(day.steps);
   const task = page.locator('.jr-tache');
   const verdict = page.locator('.jr-verdict');
@@ -94,6 +96,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       write: () => words(x.line.fr).every((w) => text.toLowerCase().includes(w.toLowerCase())),
       gap: () => text.includes(nat(x.tr)),
       clue: () => text.includes(plain(x.name.fr)),
+      fin: () => text.includes(plain(x.all.find((f) => f.id === x.id).fr)),
     }[kind] ?? (() => text.includes(nat(x.goal ?? x.ask))))());
   };
 
@@ -122,15 +125,21 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     } else if (kind === 'page') {
       for (const m of step.text.matchAll(/\[([^\]]+)\]/g)) await press(page.locator('.jr-table .jr-mot').filter({ hasText: exactly(m[1]) }));
       await task.filter({ has: page.locator('.jr-page') }).waitFor({ state: 'detached', timeout: 4000 }).catch(() => {});
-    } else if (kind === 'bet' || kind === 'choice') await press(page.locator('.jr-tache .jr-opt'));
-    else if (kind === 'clue') await press(go);
+    } else if (kind === 'bet' || kind === 'choice') {
+      const o = step.options.find((x) => x.id === pick[step.key]) ?? step.options[0];
+      await press(page.locator('.jr-tache .jr-opt').filter({ hasText: plain(o.fr) }));
+    } else if (kind === 'clue' || kind === 'fin') await press(go);
     else if (kind === 'hold') {
       const box = await page.locator('.jr-page--hold').boundingBox();
       await page.mouse.move(box.x + 50, box.y + 80);
       await page.mouse.down();
       await page.waitForTimeout(1500);
       await page.mouse.up();
-    } else if (kind === 'free') { if (typed) await write(step.help.fr); else { await tiles(step.help.fr); await press(go); } }
+    } else if (kind === 'free') {
+      // the words on the table may belong to a question somebody has just made up: write it oneself
+      if (!typed) await press(page.locator('.jr-tache .jr-link'));
+      await write(own[step.talk.join(':')] ?? step.help.fr);
+    }
     else return null;
     return { kind, wrong };
   };

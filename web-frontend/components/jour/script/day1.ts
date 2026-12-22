@@ -1,5 +1,5 @@
 import type { Day } from '../types';
-import { G, L, N, X, n, t, tip } from './dire';
+import { G, L, N, V, X, n, t, tip } from './dire';
 
 /** Saturday. A house for sale, a cut page, a receipt from an hour when the café is closed. */
 export const day1: Day = {
@@ -58,15 +58,9 @@ export const day1: Day = {
       ],
     },
     {
-      do: 'say',
+      do: 'lines',
       shot: { set: 'porte', cast: [{ who: 'lila', x: 330 }] },
-      lines: [L('Te voilà ! Monte chez Odile. Vite !', 'Da bist du ja! Komm rauf zu Odile. Schnell!', 'There you are! Come up to Odile’s. Quick!', 'surprise', 'salut')],
-      goal: n('Sag ihr, dass du gleich da bist.', 'Tell her you’re on your way.'),
-      options: [
-        { ...t('J’arrive !', 'Ich komme!', 'I’m coming!'), ok: true },
-        { ...t('Je pars !', 'Ich gehe!', 'I’m leaving!'), re: [L('Quoi ? Non ! Monte !', 'Was? Nein! Komm rauf!', 'What? No! Come up!', 'surprise')] },
-        { ...t('J’ai fini !', 'Ich bin fertig!', 'I’ve finished!'), re: [L('Fini quoi ? Monte !', 'Womit denn? Komm rauf!', 'Finished what? Come up!', 'malice')] },
-      ],
+      lines: [L('Te voilà ! Monte chez Odile. Vite !', 'Da bist du ja! Komm rauf zu Odile. Schnell!', 'There you are! Come up to Odile’s. Quick!', 'surprise', 'salut'), V('J’arrive !', 'Ich komme!', 'I’m coming!')],
     },
     {
       do: 'gap',
@@ -168,17 +162,30 @@ export const day1: Day = {
       after: [X('Ah oui ? Et pourquoi tu penses ça ?', 'Ach ja? Und warum denkst du das?', 'Oh really? And why do you think that?', 'neutre', 'reflechit')],
     },
     {
-      do: 'free',
+      do: 'free', talk: ['margaux-1', 0],
       goal: n('Sag ihr, was dich darauf gebracht hat.', 'Tell her what gave it away.'),
       help: t('Le ticket dit six heures douze.', 'Auf dem Bon steht sechs Uhr zwölf.', 'The receipt says twelve past six.'), extra: ['sept'],
       hears: [
-        { id: 'heure', desc: 'mentions the time, six o’clock, the early morning, or that the café was closed', kw: /six|\b6\b|6 ?h|douze|heure|matin|ferme|ouvre|tot\b/, ok: true, lines: [X('Six heures douze. Évidemment.', 'Sechs Uhr zwölf. Natürlich.', 'Twelve past six. Of course.', 'fatigue')] },
-        { id: 'ticket', desc: 'mentions the receipt or the coffee on it', kw: /ticket|caisse|papier|recu|creme|cafe/, ok: true, lines: [X('Un petit ticket. J’ai été bête.', 'Ein kleiner Bon. Wie dumm von mir.', 'One little receipt. That was silly of me.', 'fatigue')] },
-        { id: 'seule', desc: 'says that she was the only one there, or has the key, or was close to Odile', kw: /seul|personne|cle\b|cles\b|amie|odile|toujours/, ok: true, lines: [X('Tu regardes bien, toi.', 'Du siehst genau hin.', 'You notice things.', 'malice')] },
-        { id: 'sais', desc: 'says they do not know, or are only guessing', kw: /sais pas|aucune idee|crois|pense|peut-etre/, lines: [X('Penser, c’est bien. Et le ticket, il dit quoi ?', 'Denken ist gut. Und was steht auf dem Bon?', 'Thinking is good. And what does the receipt say?', 'malice')] },
+        { id: 'heure', kw: /six|\b6\b|6 ?h|douze|heure|matin|ferme|ouvre|tot\b/, ok: true, lines: [X('Six heures douze. Évidemment.', 'Sechs Uhr zwölf. Natürlich.', 'Twelve past six. Of course.', 'fatigue')] },
+        { id: 'ticket', kw: /ticket|caisse|papier|recu|creme|cafe/, ok: true, lines: [X('Un petit ticket. J’ai été bête.', 'Ein kleiner Bon. Wie dumm von mir.', 'One little receipt. That was silly of me.', 'fatigue')] },
+        { id: 'seule', kw: /seul|personne|cle\b|cles\b|amie|odile|toujours/, ok: true, lines: [X('Tu regardes bien, toi.', 'Du siehst genau hin.', 'You notice things.', 'malice')] },
+        { id: 'sais', kw: /sais pas|aucune idee|crois|pense|peut-etre/, lines: [X('Penser, c’est bien. Et le ticket, il dit quoi ?', 'Denken ist gut. Und was steht auf dem Bon?', 'Thinking is good. And what does the receipt say?', 'malice')] },
       ],
       other: [X('Hm. Et le ticket, il dit quoi ?', 'Hm. Und was steht auf dem Bon?', 'Hm. And what does the receipt say?', 'neutre')],
-      after: [X('Oui. C’est moi.', 'Ja. Ich war es.', 'Yes. It was me.', 'emu')],
+    },
+    {
+      do: 'free', talk: ['margaux-1', 1],
+      lines: [X('Et toi, pourquoi tu cherches ?', 'Und du, warum suchst du?', 'And you, why are you looking?', 'neutre', 'reflechit')],
+      goal: n('Sag ihr, warum dir das wichtig ist.', 'Tell her why this matters to you.'),
+      help: t('Je veux aider Lila.', 'Ich möchte Lila helfen.', 'I want to help Lila.'), extra: ['aide'],
+      hears: [
+        { id: 'lila', kw: /lila|ami|aide|gus|marin/, ok: true, lines: [X('Lila a de la chance.', 'Lila hat Glück.', 'Lila is lucky.', 'emu')] },
+        { id: 'cafe', kw: /cafe|bar\b|mistral|maison|immeuble|vend|habite/, ok: true, lines: [X('Moi aussi, j’aime cet endroit.', 'Ich mag diesen Ort auch.', 'I love this place too.', 'emu')] },
+        { id: 'odile', kw: /odile|savoir|curieu|histoire|verite|trouver|comprendre|partie/, ok: true, lines: [X('Odile aussi voulait tout savoir.', 'Odile wollte auch alles wissen.', 'Odile wanted to know everything too.', 'malice')] },
+        { id: 'autre', kw: /\b(je|j'|parce|pour|c'est|elle|il|on)\b|\bj'/, ok: true, lines: [X('C’est une bonne raison.', 'Das ist ein guter Grund.', 'That’s a good reason.', 'neutre')] },
+      ],
+      other: [X('Pardon ? Dis-moi ça en français.', 'Wie bitte? Sag mir das auf Französisch.', 'Sorry? Tell me that in French.', 'neutre')],
+      after: [X('Bon. La page, c’est moi.', 'Na gut. Das mit der Seite war ich.', 'All right. The page, that was me.', 'emu')],
     },
     {
       do: 'hear',
@@ -207,7 +214,16 @@ export const day1: Day = {
     },
     { do: 'clue', name: t('Le 46, avec M.', 'Odile fuhr sonntags Bus. Mit jemandem, der „M.“ heißt.', 'On Sundays Odile took the bus. With someone called “M.”') },
     {
-      do: 'bet', key: 'm', obj: null,
+      do: 'choice', key: 'secret', obj: null,
+      lines: [X('Et Lila ? Tu vas lui dire, pour la page ?', 'Und Lila? Sagst du ihr das mit der Seite?', 'And Lila? Will you tell her about the page?', 'neutre', 'reflechit')],
+      ask: n('Margaux hat die Seite. Sagst du es Lila?', 'Margaux has the page. Do you tell Lila?'),
+      options: [
+        { id: 'garder', ...t('Je ne dis rien à Lila.', 'Ich sage Lila nichts.', 'I won’t tell Lila anything.'), re: [X('Merci. Je te dois un café.', 'Danke. Ich schulde dir einen Kaffee.', 'Thank you. I owe you a coffee.', 'joie')] },
+        { id: 'dire', ...t('Je dis la vérité à Lila.', 'Ich sage Lila die Wahrheit.', 'I’ll tell Lila the truth.'), re: [X('…D’accord. Mais demain. Ce soir, je dors.', '… Einverstanden. Aber morgen. Heute Abend schlafe ich.', '…All right. But tomorrow. Tonight I sleep.', 'fatigue')] },
+      ],
+    },
+    {
+      do: 'bet', key: 'm',
       ask: n('Wer ist M.?', 'Who is M.?'),
       options: [
         { id: 'marin', who: 'marin', ...t('Marin', 'Marin', 'Marin') },

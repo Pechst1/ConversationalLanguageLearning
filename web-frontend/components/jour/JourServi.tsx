@@ -9,13 +9,14 @@ import apiService from '@/services/api';
 import { JourApp } from './JourApp';
 import type { JourAppProps } from './JourApp';
 import { serveur } from './serveur';
-import { setStudio } from './voice';
+import { setLive, setStudio } from './voice';
 
 export function JourServi(props: Omit<JourAppProps, 'source'>) {
   const [source] = useState(() => serveur());
   useEffect(() => {
     setStudio((fr) => apiService.synthesizeSpeech(fr));
-    return () => setStudio(null);
+    setLive((ref) => apiService.getJourVoice(ref));
+    return () => { setStudio(null); setLive(null); };
   }, []);
   return <JourApp {...props} source={source} />;
 }

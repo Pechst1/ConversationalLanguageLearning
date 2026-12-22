@@ -12,6 +12,8 @@ export const X = voice('margaux');
 export const M = voice('marchand');
 export const C = voice('camille');
 export const O = voice('odile');
+/** the learner, in a sentence of the script */
+export const V = voice('toi');
 
 export const n = (de: string, en: string): Native => ({ de, en });
 export const t = (fr: string, de: string, en: string): T => ({ fr, de, en });

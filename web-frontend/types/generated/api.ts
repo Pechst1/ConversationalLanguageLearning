@@ -2547,6 +2547,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/practice/{practice_id}/talk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Talk
+         * @description A character answers the learner's own sentence; ``reply: null`` when the written answer has to do.
+         */
+        post: operations["talk_api_v1_jour_practice__practice_id__talk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/practice/{practice_id}/voice/{clip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Talk Voice */
+        get: operations["talk_voice_api_v1_jour_practice__practice_id__voice__clip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/standing": {
         parameters: {
             query?: never;
@@ -17432,6 +17469,24 @@ export interface components {
             /** Today Done */
             today_done: boolean;
         };
+        /** TalkRequest */
+        TalkRequest: {
+            /**
+             * Again
+             * @default false
+             */
+            again?: boolean;
+            /** Chosen */
+            chosen?: {
+                [key: string]: string;
+            };
+            /** Talk */
+            talk: string;
+            /** Text */
+            text: string;
+            /** Turn */
+            turn: number;
+        };
         /**
          * TargetedErrorRead
          * @description Error pattern being targeted in the assistant's response.
@@ -23326,6 +23381,75 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    talk_api_v1_jour_practice__practice_id__talk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TalkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    talk_voice_api_v1_jour_practice__practice_id__voice__clip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

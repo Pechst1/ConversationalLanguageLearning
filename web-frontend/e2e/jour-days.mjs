@@ -8,6 +8,7 @@
 //     --lang de      de or en
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
+//     --end bus      which ending: bus, lettre or cafes
 //     --out DIR      pictures and server logs (default e2e/out/jour)
 //     --stack FILE   a running stack ({web, api, secret}) instead of a new one
 import { chromium } from '@playwright/test';
@@ -26,6 +27,10 @@ const LANG = opt('lang', 'de');
 const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = opt('out', 'e2e/out/jour');
+const END = opt('end', 'bus');
+const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre' } }[END];
+// sentences nobody has written an answer for; a walk reaches no model, so the written answer is played
+const OWN = { 'margaux-1:1': 'J’ai entendu Odile chanter une fois.', 'marchand-2:1': 'Mon chat aime votre escalier.', 'marchand-2:2': 'Je manque mon frère.', 'margaux-3:0': 'J’ai cherché mon chat dans l’escalier.', 'margaux-3:1': 'Il était chez Marin, avec un poisson.', 'margaux-3:2': 'Oui, il dort dans mon lit maintenant.', 'camille-4:1': 'Il met deux tasses sur la table chaque jour.', 'marchand-5:1': 'Un croissant chaud, c’est un bon début.' };
 const SECRET = 'jour-walk-secret-not-for-production';
 mkdirSync(OUT, { recursive: true });
 
@@ -94,7 +99,7 @@ try {
 
     const from = Date.now();
     const log = await playDay(page, {
-      day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1,
+      day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
       onScreen: async () => {
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
@@ -113,6 +118,10 @@ try {
     console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · nailed ${standing?.words.nailed}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
     check(standing?.streak?.days === n, `day ${n}: the streak says ${standing?.streak?.days}`);
     check(standing?.words.nailed + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
+  }
+  if (DAYS >= 5) {
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')));
+    check(kept.fins?.join() === END, `the ending is ${kept.fins}, not ${END}`);
   }
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
 } catch (error) {

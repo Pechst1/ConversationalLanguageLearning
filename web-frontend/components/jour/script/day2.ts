@@ -1,5 +1,5 @@
 import type { Day } from '../types';
-import { G, L, M, n, t, tip } from './dire';
+import { G, L, M, V, n, t, tip } from './dire';
 
 /** Sunday. The 46 to the lake, a man with two croissants, a key nobody has used. */
 export const day2: Day = {
@@ -24,8 +24,25 @@ export const day2: Day = {
   end: { set: 'mistral', cast: [{ who: 'gus', x: 300 }] },
   steps: [
     {
-      do: 'pairs',
-      pairs: [t('couper', 'schneiden', 'to cut'), t('promettre', 'versprechen', 'to promise'), t('partir', 'weggehen', 'to leave'), t('savoir', 'wissen', 'to know')],
+      do: 'when', key: 'secret', is: 'dire',
+      then: [{
+        do: 'lines',
+        shot: { set: 'arret', cast: [{ who: 'lila', x: 340 }] },
+        lines: [
+          V('C’est Margaux qui a coupé la page.', 'Margaux hat die Seite herausgeschnitten.', 'It was Margaux who cut out the page.'),
+          L('Margaux ! Elle me ment depuis trois ans !', 'Margaux! Sie lügt mich seit drei Jahren an!', 'Margaux! She’s been lying to me for three years!', 'panique'),
+          L('…Merci. Toi, au moins, tu me dis la vérité.', '… Danke. Wenigstens du sagst mir die Wahrheit.', '…Thank you. At least you tell me the truth.', 'emu'),
+        ],
+      }],
+      else: [{
+        do: 'lines',
+        shot: { set: 'arret', cast: [{ who: 'lila', x: 340 }] },
+        lines: [
+          L('Alors ? Margaux a parlé ?', 'Und? Hat Margaux geredet?', 'Well? Did Margaux talk?', 'joie'),
+          V('Non. Rien.', 'Nein. Nichts.', 'No. Nothing.'),
+          L('Tu regardes tes chaussures. …Bon.', 'Du siehst auf deine Schuhe. … Na gut.', 'You’re looking at your shoes. …Fine.', 'malice', 'reflechit'),
+        ],
+      }],
     },
     {
       do: 'say',
@@ -116,13 +133,8 @@ export const day2: Day = {
       tip: tip('Venez *vivre* chez moi.', 'vivre = leben, wohnen. rire = lachen.', 'vivre = to live. rire = to laugh.'),
     },
     {
-      do: 'say',
-      goal: n('Frag, was sie geantwortet hat.', 'Ask what she answered.'),
-      options: [
-        { ...t('Et elle a dit quoi ?', 'Und was hat sie gesagt?', 'And what did she say?'), ok: true, re: [M('Elle a dit : « Je vais réfléchir. »', 'Sie sagte: „Ich denke darüber nach.“', 'She said: “I’ll think about it.”', 'emu')] },
-        { ...t('Et elle a mangé quoi ?', 'Und was hat sie gegessen?', 'And what did she eat?'), re: [M('Un croissant. Mais ce n’est pas la question.', 'Ein Croissant. Aber darum geht es nicht.', 'A croissant. But that’s not the point.', 'surprise')] },
-        { ...t('Et vous avez dit oui ?', 'Und Sie haben Ja gesagt?', 'And you said yes?'), re: [M('Moi ? Moi, j’ai posé la question.', 'Ich? Ich habe doch gefragt.', 'Me? I was the one who asked.', 'surprise')] },
-      ],
+      do: 'lines',
+      lines: [V('Et elle a dit quoi ?', 'Und was hat sie gesagt?', 'And what did she say?'), M('Elle a dit : « Je vais réfléchir. »', 'Sie sagte: „Ich denke darüber nach.“', 'She said: “I’ll think about it.”', 'emu')],
     },
     {
       do: 'gap', who: 'marchand',
@@ -149,16 +161,52 @@ export const day2: Day = {
       not: [n('Er verkauft, weil ihre Tür kaputt ist.', 'He’s selling because her door is broken.'), n('Er verkauft nicht, weil er auf sie warten will.', 'He isn’t selling, because he wants to wait for her.')],
     },
     {
-      do: 'free',
+      do: 'free', talk: ['marchand-2', 0],
       goal: n('Bitte ihn, mit dem Verkauf noch zu warten.', 'Ask him to wait before he sells.'),
       help: t('Attendez un peu, s’il vous plaît.', 'Warten Sie noch ein wenig, bitte.', 'Wait a little, please.'), extra: ['mangez'],
       hears: [
-        { id: 'retour', desc: 'says that Odile may come back, that there is another answer or a truth he does not know, or mentions the notebook', kw: /revien|revenir|retour|reponse|verite|carnet|la page|peut-etre/, ok: true, lines: [M('Vous savez quelque chose, vous.', 'Sie wissen etwas.', 'You know something.', 'surprise', 'reflechit')] },
-        { id: 'attendre', desc: 'asks him to wait, or not to do it now', kw: /atten|patien|plus tard|pas encore|pas mercredi|pas maintenant|pas tout de suite/, ok: true, lines: [M('J’attends depuis trois ans, vous savez.', 'Ich warte schon seit drei Jahren, wissen Sie.', 'I’ve been waiting for three years, you know.', 'emu')] },
-        { id: 'vendre', desc: 'asks him not to sell or not to sign', kw: /vend|signe|gardez/, ok: true, lines: [M('Donnez-moi une raison. Une seule.', 'Nennen Sie mir einen Grund. Nur einen.', 'Give me a reason. Just one.', 'neutre')] },
-        { id: 'triste', desc: 'comforts him or says something kind', kw: /triste|desole|comprend|courage|dommage/, ok: true, lines: [M('C’est gentil. Vraiment.', 'Das ist nett. Wirklich.', 'That’s kind. Really.', 'emu')] },
+        { id: 'retour', kw: /revien|revenir|retour|reponse|verite|carnet|la page|peut-etre/, ok: true, lines: [M('Vous savez quelque chose, vous.', 'Sie wissen etwas.', 'You know something.', 'surprise', 'reflechit')] },
+        { id: 'attendre', kw: /atten|patien|plus tard|pas encore|pas mercredi|pas maintenant|pas tout de suite/, ok: true, lines: [M('J’attends depuis trois ans, vous savez.', 'Ich warte schon seit drei Jahren, wissen Sie.', 'I’ve been waiting for three years, you know.', 'emu')] },
+        { id: 'vendre', kw: /vend|signe|gardez/, ok: true, lines: [M('C’est facile à dire.', 'Das sagt sich leicht.', 'That’s easy to say.', 'fatigue')] },
+        { id: 'triste', kw: /triste|desole|comprend|courage|dommage/, ok: true, lines: [M('C’est gentil. Vraiment.', 'Das ist nett. Wirklich.', 'That’s kind. Really.', 'emu')] },
       ],
       other: [M('Il y a du vent. Vous pouvez répéter ?', 'Es ist windig. Können Sie das wiederholen?', 'It’s windy. Could you say that again?', 'surprise')],
+    },
+    {
+      do: 'free', talk: ['marchand-2', 1],
+      lines: [M('Donnez-moi une raison. Une seule.', 'Nennen Sie mir einen Grund. Nur einen.', 'Give me a reason. Just one.', 'neutre')],
+      goal: n('Nenn ihm einen Grund, nicht zu verkaufen.', 'Give him a reason not to sell.'),
+      help: t('Odile va peut-être revenir.', 'Odile kommt vielleicht zurück.', 'Odile may come back.'), extra: ['venir'],
+      hears: [
+        { id: 'odile', kw: /odile|revien|revenir|retour|elle|aim|souvenir|carnet|page|reponse/, ok: true, lines: [M('Vous parlez d’elle comme si elle était là.', 'Sie sprechen von ihr, als wäre sie hier.', 'You talk about her as if she were here.', 'emu')] },
+        { id: 'gens', kw: /gens|gus|marin|lila|margaux|habit|travail|voisin|famille|ami/, ok: true, lines: [M('Les gens… Ils me disent bonjour, c’est vrai.', 'Die Leute … Sie grüßen mich, das stimmt.', 'The people… They do say hello to me, that’s true.', 'neutre')] },
+        { id: 'maison', kw: /maison|immeuble|cafe|mistral|bar\b|belle?|beau|vieux|vieille|quartier/, ok: true, lines: [M('Le café est bon, en bas. Je le reconnais.', 'Der Kaffee unten ist gut. Das gebe ich zu.', 'The coffee downstairs is good. I admit it.', 'malice')] },
+        { id: 'autre', kw: /\b(je|parce|pour|c'est|il|on|vous|un|une)\b|\bj'/, ok: true, lines: [M('Ce n’est pas une raison. Mais c’est gentil.', 'Das ist kein Grund. Aber es ist nett.', 'That isn’t a reason. But it’s kind.', 'emu')] },
+      ],
+      other: [M('Pardon ? Une raison, s’il vous plaît. En français.', 'Wie bitte? Einen Grund, bitte. Auf Französisch.', 'Pardon? A reason, please. In French.', 'surprise')],
+    },
+    {
+      do: 'free', talk: ['marchand-2', 2],
+      lines: [M('Et vous ? Quelqu’un vous manque ?', 'Und Sie? Fehlt Ihnen jemand?', 'And you? Do you miss someone?', 'emu', 'reflechit')],
+      goal: n('Erzähl ihm, wer dir fehlt. Oder dass dir niemand fehlt.', 'Tell him who you miss. Or that you miss no one.'),
+      help: t('Ma famille me manque un peu.', 'Meine Familie fehlt mir ein wenig.', 'I miss my family a little.'), extra: ['manquent'],
+      hears: [
+        { id: 'mort', kw: /\bmort|decede|n'est plus la/, ok: true, lines: [M('Je suis désolé. Le dimanche, c’est long.', 'Das tut mir leid. Der Sonntag ist lang.', 'I’m sorry. Sundays are long.', 'emu')] },
+        { id: 'proche', kw: /famille|mere|pere|soeur|frere|parents|maman|papa|ami|copain|copine|fille|fils|enfant|mari|femme|grand/, ok: true, lines: [M('Alors, appelez. Ce soir, pas dimanche prochain.', 'Dann rufen Sie an. Heute Abend, nicht nächsten Sonntag.', 'Then call. Tonight, not next Sunday.', 'joie')] },
+        { id: 'pays', kw: /ville|pays|maison|allemagne|angleterre|chien|chat|mer\b|montagne/, ok: true, lines: [M('On emporte toujours un peu de chez soi.', 'Man nimmt immer ein Stück Zuhause mit.', 'One always takes a little bit of home along.', 'neutre')] },
+        { id: 'personne', kw: /\bnon\b|personne|\bpas\b/, ok: true, lines: [M('Vous avez de la chance.', 'Da haben Sie Glück.', 'You’re lucky.', 'neutre')] },
+        { id: 'autre', kw: /manque|\b(je|oui|mon|ma|mes|il|elle)\b|\bj'/, ok: true, lines: [M('Je comprends. Vraiment.', 'Ich verstehe. Wirklich.', 'I understand. I really do.', 'emu')] },
+      ],
+      other: [M('Il y a du vent. Vous pouvez répéter ?', 'Es ist windig. Können Sie das wiederholen?', 'It’s windy. Could you say that again?', 'surprise')],
+    },
+    {
+      do: 'choice', key: 'promesse',
+      lines: [M('Vous cherchez sa réponse, n’est-ce pas ?', 'Sie suchen ihre Antwort, nicht wahr?', 'You’re looking for her answer, aren’t you?', 'surprise', 'reflechit')],
+      ask: n('Er wartet auf diese Antwort. Versprichst du sie ihm?', 'He’s waiting for that answer. Do you promise it to him?'),
+      options: [
+        { id: 'oui', ...t('Je vais la trouver. Promis.', 'Ich werde sie finden. Versprochen.', 'I’ll find it. I promise.'), re: [M('Promis… Odile disait ça aussi.', 'Versprochen … Das hat Odile auch immer gesagt.', 'You promise… Odile used to say that too.', 'emu')] },
+        { id: 'non', ...t('Je ne peux rien promettre.', 'Ich kann nichts versprechen.', 'I can’t promise anything.'), re: [M('Enfin quelqu’un d’honnête.', 'Endlich jemand Ehrliches.', 'At last, someone honest.', 'joie')] },
+      ],
       after: [M('Bon dimanche. Et… merci.', 'Schönen Sonntag. Und … danke.', 'Have a nice Sunday. And… thank you.', 'joie', 'salut')],
     },
     {

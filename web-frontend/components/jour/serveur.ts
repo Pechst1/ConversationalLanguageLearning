@@ -5,13 +5,16 @@
  */
 import { frenchHeadword } from '@/lib/french-noun';
 import apiService from '@/services/api';
+import type { ExpressionId } from '@/components/cast/vivant/kit';
 
 import { cahier } from './cahier';
 import { spoken } from './engine';
 import type { Carte, Reponse, Ronde } from './pratique';
 import type { Bilan, MotDit, Source } from './source';
-import type { Day, Lang, T } from './types';
+import { fetched } from './voice';
+import type { Day, Lang, Native, T } from './types';
 
+type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; clip: string | null; help: { fr: string; tr: string } | null };
 type Attente = { ronde: string; reponse: Reponse };
 const KEY = 'atelier.jour.attente.v1';
 const waiting = {
@@ -24,7 +27,7 @@ const named = (w: Nom) => frenchHeadword({ word: w.fr, gender: w.gender, number:
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
 
@@ -85,6 +88,20 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       } catch {
         return null;
       }
+    },
+    parler: async (ronde, step, text, { chosen, again }, lang) => {
+      if (!ronde.id || !step.talk) return null;
+      const [talk, turn] = step.talk;
+      const { reply: r } = (await api.answerInJour(ronde.id, { talk, turn, text, chosen, again })) as { reply: Replique | null };
+      if (!r) return null;
+      const both = (tr: string): Native => ({ de: '', en: '', [lang]: tr });
+      const live = r.clip ? `${ronde.id}/voice/${r.clip}` : '';
+      void fetched(live);
+      const who = step.other[0].who;
+      return {
+        id: null, better: r.better ? { fr: r.better, why: r.why ?? '' } : null,
+        live: { on: r.on, say: r.fr ? { who, fr: r.fr, ...both(r.tr ?? ''), face: r.face ?? 'neutre', live } : null, help: r.help ? { fr: r.help.fr, ...both(r.help.tr) } : null },
+      };
     },
     standing: async () => {
       try {

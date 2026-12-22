@@ -178,6 +178,8 @@
 .jr-pense { display: flex; gap: 9px; justify-content: center; padding: 34px; }
 .jr-pense i { width: 13px; height: 13px; border-radius: 50%; background: var(--av2-blue); animation: jr-pense 0.9s infinite alternate; }
 .jr-pense i:nth-child(2) { animation-delay: 0.2s; } .jr-pense i:nth-child(3) { animation-delay: 0.4s; }
+.jr-pense--scene { position: absolute; z-index: 4; left: 50%; top: 32%; transform: translate(-50%, -100%); padding: 17px 20px; border-radius: 22px; background: var(--av2-card); box-shadow: 0 10px 26px rgba(20, 17, 13, 0.16); }
+.jr-pense--scene i { width: 10px; height: 10px; background: var(--av2-ink); }
 @keyframes jr-pense { from { opacity: 0.25; transform: translateY(4px); } to { opacity: 1; transform: translateY(-4px); } }
 
 /* the answer */
@@ -278,6 +280,12 @@
 .jr-ou__barre i[data-shaky] { background: var(--av2-yellow); }
 
 /* ---- the way in ------------------------------------------------------------------------- */
+.jr-fins { display: flex; justify-content: center; gap: 8px; list-style: none; }
+.jr-app .jr-fins { margin: 18px auto; }
+.jr-fins li { display: grid; place-items: center; min-width: 54px; min-height: 40px; padding: 6px 14px; border-radius: 12px; border: 2px solid var(--av2-line-2); background: var(--av2-card); font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 1.02rem; }
+.jr-fins li[data-state='now'] { background: var(--av2-yellow); border-color: var(--av2-yellow); color: var(--av2-on-yellow); }
+.jr-fins li[data-state='later'] { border-style: dashed; color: var(--av2-muted); background: none; }
+.jr-denouement { justify-content: center; }
 .jr-accueil { display: flex; flex-direction: column; }
 .jr-accueil__scene { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
 .jr-app .jr-accueil__x { position: absolute; z-index: 5; left: 12px; top: calc(10px + env(safe-area-inset-top)); }

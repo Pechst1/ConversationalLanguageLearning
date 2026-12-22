@@ -30,6 +30,8 @@ export type TacheProps = {
   speak: (line: Pick<Say, 'who' | 'fr'>, how?: { good?: boolean; rate?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
+  /** the endings reached so far */
+  fins?: string[];
 };
 
 /** As the learner knows them: one table for the whole app. */
@@ -243,7 +245,7 @@ function Libre({ step, view, lang, answer }: { step: StepOf<'free'>; view: View;
   return (
     <>
       <Consigne label={t.free}>{step.goal[lang]}</Consigne>
-      {view.thinking ? <div className="jr-pense" role="status"><i /><i /><i /></div> : help ? (
+      {help ? (
         <>
           <Atelier fr={step.help.fr} extra={step.extra} off={sent} onDone={send} button={t.send} />
           {sent ? null : <button type="button" className="jr-link" onClick={() => setHelp(false)}>{t.type}</button>}
@@ -277,7 +279,7 @@ export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'
   );
 }
 
-export function Tache({ step, view, lang, avatar, answer, speak, onHelp }: TacheProps) {
+export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = [] }: TacheProps) {
   const t = mots(lang);
   const over = Boolean(view.verdict);
   const write = typed(step, view.cran) && !view.helped;
@@ -374,11 +376,31 @@ export function Tache({ step, view, lang, avatar, answer, speak, onHelp }: Tache
           <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.next}</button></div>
         </div>
       );
+    case 'fin':
+      return (
+        <div className="jr-trouvaille jr-denouement">
+          <p className="jr-label">{t.ending(new Set([...fins, step.id]).size, step.all.length)}</p>
+          <h2 lang="fr">{step.all.find((f) => f.id === step.id)?.fr}</h2>
+          <p className="jr-tr">{step.all.find((f) => f.id === step.id)?.[lang]}</p>
+          <Fins all={step.all} found={[...fins, step.id]} now={step.id} lang={lang} />
+          <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.next}</button></div>
+        </div>
+      );
     case 'free':
       return <Libre key={String(view.helped)} step={step} view={view} lang={lang} answer={answer} />;
     default:
       return null;
   }
+}
+
+/** The endings: the ones that were reached by name, the others as a question. */
+export function Fins({ all, found, now, lang }: { all: StepOf<'fin'>['all']; found: string[]; now?: string; lang: Lang }) {
+  const t = mots(lang);
+  return (
+    <ul className="jr-fins" aria-label={t.endings}>
+      {all.map((f) => (found.includes(f.id) ? <li key={f.id} data-state={f.id === now ? 'now' : 'done'} lang="fr">{f.fr}</li> : <li key={f.id} data-state="later" aria-label={t.endingOpen}>?</li>))}
+    </ul>
+  );
 }
 
 function Pari({ step, lang, avatar, answer }: { step: StepOf<'bet'>; lang: Lang; avatar: AvatarConfig | null; answer: (v: string) => void }) {

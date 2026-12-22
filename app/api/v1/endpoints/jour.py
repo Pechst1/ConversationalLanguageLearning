@@ -1,13 +1,14 @@
 """«Le jour» — the daily session's practice, its answers and where the learner stands.
 
-No route here calls a model or costs money: words, rules and grading are all the app's own.
+Words, rules and grading are all the app's own. Only the conversation (``/talk``) asks a model, and only
+its answers are spoken by one; without them the session plays what is written.
 """
 from __future__ import annotations
 
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -43,6 +44,16 @@ class Answer(BaseModel):
 
 class AnswersRequest(BaseModel):
     answers: list[Answer] = Field(..., min_length=1, max_length=120)
+
+
+class TalkRequest(BaseModel):
+    talk: str = Field(..., min_length=1, max_length=40)
+    turn: int = Field(..., ge=0, le=9)
+    text: str = Field(..., min_length=1, max_length=300)
+    #: The second try at the same question.
+    again: bool = False
+    #: What the learner decided on earlier days (``secret`` → ``garder``).
+    chosen: dict[str, str] = Field(default_factory=dict, max_length=12)
 
 
 class FinishRequest(BaseModel):
@@ -87,6 +98,46 @@ def answer_practice(
     )
     db.commit()
     return {"results": results}
+
+
+@router.post("/practice/{practice_id}/talk")
+def talk(
+    practice_id: UUID,
+    payload: TalkRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
+
+    from app.services.jour.talk import respond
+
+    reply = respond(
+        db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again
+    )
+    return {"reply": reply}
+
+
+@router.get("/practice/{practice_id}/voice/{clip_id}")
+def talk_voice(
+    practice_id: UUID,
+    clip_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> Response:
+    from app.services.jour.practice import round_of
+    from app.services.jour.talk import voice
+
+    session = round_of(db, user=current_user, round_id=practice_id, lock=False)
+    try:
+        clip = voice(db, user=current_user, session=session, clip_id=clip_id) if session is not None else None
+    except KeyError:
+        session = None
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody said that")
+    db.commit()
+    if clip is None:  # speech is switched off or failed: the character is read, not heard
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return Response(content=bytes(clip.audio), media_type=clip.content_type or "audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.post("/finish")

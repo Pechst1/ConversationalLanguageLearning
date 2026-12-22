@@ -2,7 +2,9 @@
 schedules, nothing counts twice, and the overview says what the level says."""
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
@@ -15,7 +17,7 @@ from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.atelier import AtelierScheduler
-from app.services.jour import practice
+from app.services.jour import practice, talk
 from app.services.jour.items import OPEN, RIGHT, WRONG, grade, meaning
 from app.services.jour.standing import standing
 from tests.test_atelier import _token, _user
@@ -304,3 +306,149 @@ def test_the_phone_and_the_server_read_an_answer_alike():
         if verdict.correct != case["ok"] or (case.get("note") and verdict.note != case["note"]):
             wrong.append((case["given"], case["accept"], verdict.correct, verdict.note))
     assert not wrong, wrong
+
+
+# -- the live conversations ---------------------------------------------------------
+
+
+class _Voice:
+    """A model that answers what it is told to, and notes what it was asked."""
+
+    def __init__(self, *answers) -> None:
+        self.answers, self.asked, self.calls = list(answers), [], 0
+
+    def generate_chat_completion(self, messages, **_kwargs):
+        self.calls += 1
+        self.asked.append(json.loads(messages[0]["content"]))
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        content = answer if isinstance(answer, str) else json.dumps({"on": True, "tr": "x", "face": "neutre", **answer})
+        return SimpleNamespace(content=content, cost=0.0002, model="m", provider="p", total_tokens=9)
+
+
+def _say(db, user, session, llm, text, *, key="marchand-2", turn=1, **kwargs):
+    return talk.respond(db, user=user, round_id=session.id, key=key, turn=turn, text=text, chosen=kwargs.pop("chosen", {}), llm=llm, **kwargs)
+
+
+def test_a_character_answers_the_sentence_and_remembers_it_another_day(catalog):
+    db, user = catalog, _learner(catalog)
+    _opened, session = _open(db, user)
+    llm = _Voice({"fr": "Votre chat a de la chance.", "face": "Ému"}, {"fr": "Le Canada, c'est loin.", "better": "Mon frère me manque.", "why": "manque"}, {"fr": "Bon."})
+    first = _say(db, user, session, llm, "J'habite ici avec mon chat.", chosen={"promesse": "oui"})
+    assert first["fr"] == "Votre chat a de la chance." and first["face"] == "emu" and first["on"] and first["better"] is None
+    assert first["clip"].startswith("ash-") or "-" in first["clip"]
+    second = _say(db, user, session, llm, "Je manque mon frère.", turn=2)
+    assert second["fr"] == "Le Canada, c’est loin." and second["better"] == "Mon frère me manque."
+    assert llm.asked[1]["conversation_so_far"] == [{"learner": "J'habite ici avec mon chat.", "you": "Votre chat a de la chance."}]
+
+    # Days later the same person knows it; what somebody else heard stays with them.
+    practice.finish_round(db, user=user, session=session)
+    session.started_at = datetime.now(UTC) - timedelta(days=3)
+    session.quote_payload = {**session.quote_payload, "jour": {**session.quote_payload["jour"], "date": "2026-01-01"}}
+    db.commit()
+    _again, later = _open(db, user)
+    assert later.id != session.id
+    _say(db, user, later, llm, "Ce n'est pas trop tard.", key="marchand-5", turn=1, chosen={"verite": "oui", "secret": "dire"})
+    asked = llm.asked[2]
+    assert asked["said_to_you_on_earlier_days"] == ["J'habite ici avec mon chat.", "Mon frère me manque."]
+    assert talk.book()["choices"]["verite"]["oui"] in asked["facts"]
+    assert talk.book()["choices"]["secret"]["dire"] not in asked["facts"], "nobody told him"
+
+
+@pytest.mark.parametrize(
+    ("key", "turn", "answer"),
+    [
+        ("marchand-2", 1, {"fr": "Tu as un beau chat."}),  # he says vous
+        ("margaux-3", 2, {"fr": "Vous avez un beau chat."}),  # she says tu
+        ("margaux-1", 1, {"fr": "Monsieur Marchand aimait Odile."}),  # her secret
+        ("marchand-2", 1, {"fr": "Et votre chat ?"}),  # the written question follows
+        ("margaux-3", 0, {"fr": "Une pizza ? Chez qui ?"}),  # a question back, and nothing offered to say
+        ("marchand-2", 1, {"fr": "Votre chat habite ici " + "et il aime les escaliers " * 5}),  # a speech
+        ("marchand-2", 1, {"fr": "The cat is lucky and he has a nice house."}),
+        ("marchand-2", 1, {"fr": ""}),
+        ("marchand-2", 1, "not json"),
+        ("marchand-2", 1, RuntimeError("down")),
+    ],
+)
+def test_an_answer_that_breaks_the_scene_is_never_seen(catalog, key, turn, answer):
+    db, user = catalog, _learner(catalog)
+    _opened, session = _open(db, user)
+    assert _say(db, user, session, _Voice(answer), "J'ai un chat.", key=key, turn=turn) is None
+    db.refresh(session)
+    assert not (session.quote_payload["jour"].get("talks") or {})
+
+
+def test_missing_the_point_is_asked_once_more_and_then_let_be(catalog):
+    db, user = catalog, _learner(catalog)
+    _opened, session = _open(db, user)
+    llm = _Voice({"on": False, "fr": "Et pour la vente ?"}, {"on": False, "fr": "Bon. Le canard est content."})
+    assert _say(db, user, session, llm, "Le canard est beau.", turn=0)["on"] is False
+    again = _say(db, user, session, llm, "Il est petit.", turn=0, again=True)
+    assert again["on"] is True and llm.asked[1]["must"] is None and llm.asked[0]["must"]
+    # Written in another language: asked for French without asking a model.
+    please = _say(db, user, session, llm, "I don't know what you want from me", turn=1)
+    assert please["on"] is False and please["fr"].startswith("Pardon") and llm.calls == 2
+    # Where the answer decides the story the model only judges.
+    judge = _Voice({"on": True, "fr": "Je signe quand même."}, {"on": False, "fr": "Elle a répondu quoi ?"}, {"on": False, "fr": "x"})
+    assert _say(db, user, session, judge, "elle a dit oui", key="marchand-5", turn=0) == {"on": True, "fr": None, "tr": None, "face": None, "help": None, "better": None, "why": None, "clip": None}
+    assert _say(db, user, session, judge, "je sais pas", key="marchand-5", turn=0)["fr"] == "Elle a répondu quoi ?"
+    assert _say(db, user, session, judge, "je sais pas", key="marchand-5", turn=0, again=True)["on"] is False
+
+
+def test_a_talk_costs_little_and_stops_at_the_days_budget(catalog, monkeypatch):
+    from app.db.models.pilot_event import PilotEvent
+    from app.services import spend_guard
+
+    db, user = catalog, _learner(catalog)
+    _opened, session = _open(db, user)
+    assert _say(db, user, session, _Voice({"fr": "Bon."}), "J'ai un chat.")
+    event = db.query(PilotEvent).filter(PilotEvent.event_type == talk.COST_EVENT).one()
+    assert float(event.cost_usd) == pytest.approx(0.0002) and "chat" not in json.dumps(event.payload)
+    monkeypatch.setattr(spend_guard, "spend_today_usd", lambda *_a, **_k: 999.0)
+    llm = _Voice({"fr": "Bon."})
+    assert _say(db, user, session, llm, "J'ai un chien.") is None and llm.calls == 0
+    monkeypatch.undo()
+    monkeypatch.setattr(talk, "MAX_ANSWERS", 1)
+    assert _say(db, user, session, llm, "J'ai un chien.") is None and llm.calls == 0
+
+
+def test_the_talk_api_answers_and_only_voices_what_was_said(client: TestClient, catalog, monkeypatch):
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    body = {"day": 2, "rules": [RULE], "words": []}
+    opened = client.post("/api/v1/jour/practice", headers=headers, json=body).json()
+    url = f"/api/v1/jour/practice/{opened['id']}"
+    monkeypatch.setattr(talk, "_ask", lambda *_a, **_k: SimpleNamespace(content='{"on": true, "fr": "Bon.", "tr": "Gut."}', cost=0.0, model="m", provider="p", total_tokens=1))
+    reply = client.post(f"{url}/talk", headers=headers, json={"talk": "marchand-2", "turn": 1, "text": "J'ai un chat."}).json()["reply"]
+    assert reply["fr"] == "Bon." and reply["clip"]
+    assert client.post(f"{url}/talk", headers=headers, json={"talk": "nobody", "turn": 1, "text": "x"}).json() == {"reply": None}
+    assert client.post(f"{url}/talk", headers=headers, json={"talk": "marchand-2", "turn": 1, "text": ""}).status_code == 422
+
+    spoken = []
+
+    def speak(_db, *, user, line, **_kwargs):
+        spoken.append((line.character_id, line.text_fr))
+        return SimpleNamespace(clip=SimpleNamespace(audio=b"mp3", content_type="audio/mpeg"))
+
+    monkeypatch.setattr("app.services.line_audio.speak_line", speak)
+    heard = client.get(f"{url}/voice/{reply['clip']}", headers=headers)
+    assert heard.content == b"mp3" and spoken == [("landlord_marchand", "Bon.")]
+    assert client.get(f"{url}/voice/ash-{'0' * 32}", headers=headers).status_code == 404
+    monkeypatch.setattr("app.services.line_audio.speak_line", lambda *_a, **_k: SimpleNamespace(clip=None))
+    assert client.get(f"{url}/voice/{reply['clip']}", headers=headers).status_code == 204
+    theirs = {"Authorization": f"Bearer {_token(client)}"}
+    assert client.get(f"{url}/voice/{reply['clip']}", headers=theirs).status_code == 404
+    assert client.post(f"{url}/talk", headers=theirs, json={"talk": "marchand-2", "turn": 1, "text": "x"}).json() == {"reply": None}
+
+
+def test_every_scene_of_the_conversations_is_complete():
+    book = talk.book()
+    for key, scene in book["talks"].items():
+        who = book["characters"][scene["who"]]
+        assert who["address"] in ("tu", "vous") and set(who["french_please"]) == {"fr", "de", "en"} and len(who["sounds_like"]) >= 4
+        assert set(scene["choices"]) <= set(book["choices"]) and scene["secret"] and scene["facts"], key
+        for step in scene["turns"]:
+            assert step["next"] in ("react", "follow", "judge") and step["asked"], key
+        # The character's own example lines keep the rules they are an example of.
+        for _said, line in who["sounds_like"]:
+            assert talk._speakable(line, {**scene, "never": "§"}), line

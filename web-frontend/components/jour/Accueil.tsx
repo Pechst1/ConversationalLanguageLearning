@@ -13,7 +13,8 @@ import { Objet } from './objets';
 import { Scene } from './Scene';
 import type { Head } from './Scene';
 import type { Bilan } from './source';
-import { clueObject } from './Taches';
+import { Fins, clueObject } from './Taches';
+import { spreads } from './engine';
 import type { Day, Lang, ObjId, T } from './types';
 import { say } from './voice';
 
@@ -33,10 +34,13 @@ export type AccueilProps = {
   extra?: React.ReactNode;
   /** where the learner stands; a line here, a page behind it */
   bilan?: Bilan | null;
+  /** the endings reached so far, and the day from which another one can be reached */
+  fins?: string[];
+  other?: number | null;
   onStand?: () => void;
 };
 
-export function Accueil({ days, today, done, started, waiting, lang, avatar, onPlay, onLeave, extra, bilan, onStand }: AccueilProps) {
+export function Accueil({ days, today, done, started, waiting, lang, avatar, onPlay, onLeave, extra, bilan, fins = [], other, onStand }: AccueilProps) {
   const t = mots(lang);
   const [head, setHead] = useState<{ head: Head | null; view: { w: number; h: number } }>({ head: null, view: { w: 390, h: 440 } });
   const onHead = useCallback((h: Head | null, v: { w: number; h: number }) => setHead({ head: h, view: v }), []);
@@ -55,6 +59,7 @@ export function Accueil({ days, today, done, started, waiting, lang, avatar, onP
     () => days.filter((d) => done.includes(d.n)).flatMap((d) => clueObject(d.steps).map((obj, i) => ({ obj, name: d.steps.filter((s) => s.do === 'clue')[i] as unknown as { name: T } }))),
     [days, done],
   );
+  const endings = useMemo(() => spreads(last.steps).find((s) => s.do === 'fin')?.all ?? [], [last]);
   return (
     <div className="jr-accueil">
       <div className="jr-accueil__scene">
@@ -75,8 +80,14 @@ export function Accueil({ days, today, done, started, waiting, lang, avatar, onP
         </ol>
         <p className="jr-label">{finished ? t.all : `${t.day(day.n)} · ${day.day[lang]}`}</p>
         <h1 lang="fr">{day.title.fr}</h1>
-        <p className="jr-accueil__sous">{day.title[lang]}</p>
-        {finished ? <button type="button" className="jr-go" onClick={() => onPlay(1)}>{t.again}</button>
+        {finished ? null : <p className="jr-accueil__sous">{day.title[lang]}</p>}
+        {finished ? (
+          <>
+            <Fins all={endings} found={fins} lang={lang} />
+            <button type="button" className="jr-go" onClick={() => onPlay(other ?? 1)}>{other ? t.other : t.again}{other ? <small>{t.day(other)}</small> : null}</button>
+            {other ? <button type="button" className="jr-link" onClick={() => onPlay(1)}>{t.anew}</button> : null}
+          </>
+        )
           : waiting ? (
             <>
               <p className="jr-demain">{t.tomorrow}</p>
