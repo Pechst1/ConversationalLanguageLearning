@@ -579,6 +579,8 @@ def _file_word(
         response_time_ms=int(ms) if isinstance(ms, int | float) and 0 < ms < 600_000 else None,
         source="check" if card["kind"] == "check" else "drill",
         earned=True,
+        # The word may remember another line; the learner answered this one.
+        shown={"expected_fr": line["w"], "accepted": line["accept"]} if fmt == "line" and line else None,
     )
     return RIGHT if review.verdict is not None and review.verdict.correct else "wrong"
 

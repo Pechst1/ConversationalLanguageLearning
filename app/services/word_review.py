@@ -63,11 +63,14 @@ def review_card(
     response_time_ms: int | None = None,
     source: str = "drill",
     earned: bool = False,
+    shown: dict[str, Any] | None = None,
 ) -> CardReview:
     """Grade the answer, move the schedule, note the encounter and the gold. Never commits.
 
     ``earned``: the surface has no self-rating buttons, so an imported Anki card earns its
     rating from the answer like every other card (its schedule stays SM-2).
+    ``shown``: the line that was on the screen, as the server stored it
+    (``{expected_fr, accepted}``), when that is not the line the card itself remembers.
     """
 
     from app.services import gold_ledger
@@ -86,10 +89,14 @@ def review_card(
         # Owner decision 2026-10-08: a kept word asked in its own line at an
         # inflected form is answered with that form (re-read here, never trusted
         # from the client); every other card is graded by the lemma.
-        from app.services.recall_ladder import in_line_answer
+        from app.services.recall_ladder import in_line_answer, is_inflected
 
         language = str(user_chrome_language(user))
-        in_line = in_line_answer(progress, word) if review_format == "cloze" else None
+        in_line = None
+        if review_format == "cloze" and shown is not None:
+            in_line = shown if is_inflected(shown["expected_fr"], word.word) else None
+        elif review_format == "cloze":
+            in_line = in_line_answer(progress, word)
         if in_line is not None:
             verdict, note_native = grade_in_line_answer(word, answer_text, in_line, language)
         else:

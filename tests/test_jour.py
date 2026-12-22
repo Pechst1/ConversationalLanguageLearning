@@ -157,6 +157,24 @@ def test_a_story_word_is_scheduled_with_the_line_it_was_met_in(catalog):
     assert row.context["sentence_fr"] == "Qui a coupé la page ?" and row.context["surface_fr"] == "coupé"
 
 
+@pytest.mark.parametrize("reps", [1, 6])
+@pytest.mark.parametrize(("answer", "expected"), [("coupé", RIGHT), ("coupe", WRONG), ("couper", WRONG)])
+def test_a_line_is_graded_by_the_line_on_the_screen_not_by_an_older_one(catalog, reps, answer, expected):
+    db, user = catalog, _learner(catalog)
+    cut = _word(db, "couper", "schneiden", rank=20)
+    _progress(db, user, cut, days_ago=9, stability=4)
+    row = db.query(UserVocabularyProgress).filter_by(user_id=user.id, word_id=cut.id).one()
+    row.reps, row.context = reps, {"sentence_fr": "Je coupe le pain.", "surface_fr": "coupe"}
+    db.commit()
+    opened, session = _open(db, user)
+    card = next(card for card in opened["words"] if card["word_id"] == cut.id)
+    assert card["line"]["w"] == "coupé"
+    assert practice.record_answers(db, user=user, session=session, answers=[
+        {"id": card["id"], "format": "line", "answer": answer}]) == {card["id"]: expected}
+    db.refresh(row)
+    assert row.context["sentence_fr"] == "Je coupe le pain.", "the line it was first met in stays"
+
+
 def test_new_words_past_the_days_dose_are_practised_but_not_scheduled(catalog, monkeypatch):
     import app.services.vocabulary_pace as pace
 

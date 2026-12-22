@@ -256,6 +256,12 @@ def in_line_card(progress: Any, word: Any) -> dict[str, Any] | None:
     return scene_form(line, str(getattr(word, "word", "") or ""), str(context.get("surface_fr") or "") or None)
 
 
+def is_inflected(form: str, lemma: str) -> bool:
+    """Does the line need another form than the word's own («coupé» for «couper»)?"""
+
+    return _fold(form) != _fold(_head(lemma))
+
+
 def in_line_answer(progress: Any, word: Any) -> dict[str, Any] | None:
     """What a ``cloze``-format review of this card is graded against when the card on
     screen was its own line at an inflected form: ``{expected_fr, hint_fr, accepted}``.
