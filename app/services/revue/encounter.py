@@ -2346,7 +2346,7 @@ class RevueEncounter:
         week = week or current_period()
         ordered, reason = self.ranked(user, week)
         if stage:
-            ordered = [d for d in ordered if d.comptoir is not None]
+            ordered = [d for d in ordered if d.comptoir is not None] or self._spares(user, week)
         cards = [self._card_for(user, d, key="comptoir" if stage else None) for d in ordered[:3]]
         resume = None
         filed = None
@@ -2392,6 +2392,20 @@ class RevueEncounter:
             filed=filed,
             **({} if stage else self._front_page(user, ordered, cards, week)),
         )
+
+    def _spares(self, user: Any, week: str) -> list[EditorialDossier]:
+        """What the daily session plays on a day without a new story the regulars argue about: one of
+        the last two weeks the learner has not played, else one of the season's own."""
+
+        from app.services.revue.daily import played_ids
+        from app.services.revue.weekly import is_daily_period, spares_for_day, week_of_period
+
+        played = played_ids(self.db, user.id)
+        older = spares_for_day(week, self.db) if is_daily_period(week) else []
+        stories: dict[str, EditorialDossier] = {}
+        for dossier in [*older, *evergreens_for_week(week_of_period(week))]:
+            stories.setdefault(dossier.id, dossier)
+        return [d for d in stories.values() if d.comptoir is not None and d.id not in played]
 
     def _front_page_rubric(self, user: Any, week: str, ordered: list[EditorialDossier], dossier_id: str) -> str | None:
         """The rubric the front page shows ``dossier_id`` in, when there is a front page."""
@@ -2495,6 +2509,8 @@ class RevueEncounter:
         chosen_by = "recommended"
         if dossier_id:
             dossier = next((d for d in ordered if d.id == dossier_id), None)
+            if dossier is None and assignment == "comptoir":
+                dossier = next((d for d in self._spares(user, week) if d.id == dossier_id), None)
             if dossier is None:
                 raise RevueError(404, "revue_dossier_not_found", dossier_id=dossier_id)
             chosen_by = "learner"

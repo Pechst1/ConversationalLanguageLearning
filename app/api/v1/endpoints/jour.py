@@ -148,6 +148,7 @@ def finish_day(
 ) -> dict[str, Any]:
     """The session is over: the day counts, and here is where the learner stands."""
 
+    from app.services.analytics import AnalyticsService
     from app.services.jour.practice import finish_round, round_of
     from app.services.jour.standing import standing
     from app.services.streak import record_practice_day
@@ -159,6 +160,7 @@ def finish_day(
         finish_round(db, user=current_user, session=session)
     record_practice_day(db, current_user)
     db.commit()
+    AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
     return standing(db, user=current_user)
 
 

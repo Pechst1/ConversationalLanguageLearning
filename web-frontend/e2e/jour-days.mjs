@@ -127,6 +127,8 @@ try {
       // it goes on tomorrow; until then the door on Home offers Romy's story, and that is not a day
       await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
       await page.locator('a.jr-porte .jr-porte__go:not([data-tone])').waitFor({ timeout: 20000 });
+      const cups = await page.locator('.av2-home__streak-n').innerText({ timeout: 5000 }).catch(() => 'none');
+      check(cups === '2', `Home counts ${cups} days after two`);
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${OUT}/${LANG}-news-home.png` });
       await page.locator('a.jr-porte').click();

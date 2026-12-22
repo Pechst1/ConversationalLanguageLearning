@@ -95,8 +95,7 @@ has 40 a day, inside the app's daily budget. Its voice is made on request
 
 The news is the Revue's «Au comptoir» (`app/services/revue/`), not a second newsroom: the same dossiers, checks,
 corrections and memory, played on the stage instead of on the paper's own screens. `REVUE_CADENCE=daily` in
-`render.yaml` gives a learner one story a day and never one they have played; `REVUE_STORIES_PER_DAY=1` has one new
-story made each morning, seven a week instead of the weekly run's six. `kiosque()` asks the desk what today's story
+`render.yaml` gives a learner one story a day and never one they have played, out of the last seven days'. `kiosque()` asks the desk what today's story
 is (`GET /revue/week?stage=true`: only stories the regulars argue about, whatever rubric the paper would deal); `nouvelleDe()` turns one session into steps: read it, vote, hear three regulars, find the one who
 said something false and put it right, write one's own sentence, look again at what Romy marked, answer back, and
 see it printed. A story left in the middle goes on where it was.
@@ -110,7 +109,9 @@ see it printed. A story left in the middle goes on where it was.
   four seconds, the day starts without them.
 - Romy's fixed lines are recorded. What her desk writes is spoken by the server
   (`POST /revue/sessions/{id}/voix/line?stage=true`, only lines of that session, each made once for everybody).
-- No story, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
+- A day without a new story the regulars argue about (serious news, or a round the checks refused four times): one of
+  the last two weeks the learner has not played, else a story of the season (`_spares` in `encounter.py`).
+- No story at all, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
 
 ## After the fifth day
 

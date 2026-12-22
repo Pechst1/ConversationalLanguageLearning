@@ -246,11 +246,13 @@ def test_the_api_opens_answers_and_finishes_a_day_once(client: TestClient, catal
     answered = client.post(f"/api/v1/jour/practice/{data['id']}/answers", headers=headers,
                            json={"answers": [{"id": item["id"], "format": "choose", "answer": item["w"]}]})
     assert answered.json() == {"results": {item["id"]: "right"}}
+    assert client.get("/api/v1/analytics/summary", headers=headers).json()["current_streak"] == 0
     for _ in range(2):
         done = client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": data["id"]})
         assert done.status_code == 200 and done.json()["streak"] == {"days": 1, "today": True}
     assert catalog.query(AtelierSession).filter(AtelierSession.status == practice.DONE).count() == 1
     assert client.get("/api/v1/jour/standing", headers=headers).json()["streak"]["days"] == 1
+    assert client.get("/api/v1/analytics/summary", headers=headers).json()["current_streak"] == 1, "not the kept number"
     # Somebody else's round does not exist for them.
     other = {"Authorization": f"Bearer {_token(client)}"}
     assert client.post(f"/api/v1/jour/practice/{data['id']}/answers", headers=other,

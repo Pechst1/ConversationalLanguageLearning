@@ -3107,10 +3107,12 @@ function TodayView({
   const radioWeek = useRadioWeek();
   const correcteurWeek = useCorrecteurWeek();
   const uneSemaine = useUneSemaine();
+  const jour = useJour();
   const homeChip = homeDayChip(
     streak,
     Boolean((today as { streak?: { today_done?: boolean } } | null)?.streak?.today_done),
-    daySession,
+    // where «Le jour» is the day, a day counts when it is played, not when the edition is through
+    jour ? null : daySession,
   );
   // P9: the journal's retell, when one is waiting — second after the letter, so it
   // goes in last (the Revue and the Radio also follow the letter). R2 (4): on a
@@ -3222,7 +3224,6 @@ function TodayView({
     journeyOpen: dayJourney?.status === 'active' || dayJourney?.status === 'paused',
   });
   // P7: no «Noch 5 neue Wörter» on Home after the day; Settings holds the offer.
-  const jour = useJour();
   const homeHero = daySession && sessionNext ? (
     <>
       {revueHero ?? journeyCard}
@@ -5581,7 +5582,7 @@ function RecapModal({
     (concept) => conceptTitleLang(concept as AtelierConcept, language),
   );
   const offer = onTestOut ? testOutOffer(recap) : null;
-  const shownStreak = recapStreak(recap.streak_before, recap.streak_after, daySession);
+  const shownStreak = recapStreak(recap.streak_before, recap.streak_after, jourLeads() ? null : daySession);
   const offerConcept = offer ? concepts.find((concept) => Number(concept.id) === offer.conceptId) : null;
   const offerTitle = offerConcept
     ? displayConceptTitle(offerConcept)

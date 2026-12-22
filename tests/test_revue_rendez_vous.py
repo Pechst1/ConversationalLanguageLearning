@@ -35,7 +35,7 @@ from app.schemas.revue import RvRubriqueRequest
 from app.schemas.revue_rendez_vous import RvTroisMotsRequest
 from app.services.revue import comptoir, souvenirs, titre_loop, trois_mots, une
 from app.services.revue import encounter as enc
-from app.services.revue.encounter import FakeRevueProvider, RevueEncounter
+from app.services.revue.encounter import FakeRevueProvider, RevueEncounter, load
 from app.services.revue.evergreen import evergreen_titre, evergreens_for_week
 from app.services.revue.pictogram import FakePictogramProvider
 from app.services.revue.state import ConversationState
@@ -696,6 +696,34 @@ def test_the_stage_is_offered_a_story_the_regulars_argue_about_whatever_is_dealt
     db.commit()
     row = revue.start(user, day, dossier_id=revue.week_offer(user, day, stage=True).recommended.dossier_id, assignment="comptoir")
     assert revue.week_offer(user, day, stage=True).resume.session_id == str(row.id)
+
+
+def test_on_a_day_without_a_new_story_the_stage_reaches_back_two_weeks_then_to_the_season(db: Session, monkeypatch) -> None:
+    from app.services.revue.evergreen import load_evergreens
+
+    monkeypatch.setattr(settings, "REVUE_CADENCE", "daily")
+    monkeypatch.setattr(enc, "available_dossiers", ORIGINAL_AVAILABLE)
+    monkeypatch.setattr(enc, "evergreens_for_week", lambda week: [season])
+    playable = [d for d in load_evergreens() if d.comptoir is not None]
+    season, older, stale = playable[:3]
+    silent = playable[3].model_copy(update={"comptoir": None})
+    today = "2026-12-22"
+    _stock(db, today, [silent])  # this morning's: nothing to argue about
+    _stock(db, "2026-12-11", [older])
+    _stock(db, "2026-12-01", [stale])
+    user, revue = make_user(db), Revue(db)
+    assert revue.week_offer(user, today).recommended.dossier_id == silent.id, "the paper offers what it has"
+    offer = revue.week_offer(user, today, stage=True)
+    assert [offer.recommended.dossier_id, *(c.dossier_id for c in offer.alternatives)] == [older.id, season.id]
+    for day, story in ((today, older), ("2026-12-23", season)):
+        assert revue.week_offer(user, day, stage=True).recommended.dossier_id == story.id
+        row = revue.start(user, day, dossier_id=story.id, assignment="comptoir")
+        assert load(row).dossier.id == story.id
+        row.status, row.closed_at = "closed", datetime.now(UTC)
+        db.commit()
+    assert revue.week_offer(user, "2026-12-24", stage=True).recommended is None, "never one twice"
+    with pytest.raises(enc.RevueError):
+        revue.start(user, "2026-12-24", dossier_id=older.id, assignment="comptoir")
 
 
 def test_weekly_is_today_s_deal(db: Session, monkeypatch) -> None:
