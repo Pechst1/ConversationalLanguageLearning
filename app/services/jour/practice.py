@@ -1,0 +1,640 @@
+"""«Getting ready»: what this learner practises today, between the scene and the conversation.
+
+Nothing is planned here. The words come from the word schedule, the day's rule and the rule due
+for review from La Forge's picker, a rule's starting rung from its own progress; the story adds
+the words it has just used, inside the day's new-word dose. Every answer is graded again on the
+server and goes straight back into those records.
+
+A round is an ``AtelierSession`` with a status of its own (:data:`OPEN` → :data:`DONE`), so
+nothing that counts séances sees it. There is one round per story day and local date: opening it
+again returns the same round with the answers already given, so a reload never repeats a word and
+never counts it twice.
+
+Once a week the round also carries a *check* (:data:`CHECK_EVERY_DAYS`): a random handful of the
+words this app says the learner knows and that are not due, asked cold. The result is shown
+beside the claim (:mod:`app.services.jour.standing`).
+"""
+from __future__ import annotations
+
+import random
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.core import forge as core
+from app.core.forge import ForgeState
+from app.db.models.atelier import AtelierSession
+from app.db.models.grammar import GrammarConcept, UserGrammarProgress
+from app.db.models.progress import UserVocabularyProgress
+from app.db.models.user import User
+from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.items import FORMATS, OPEN, RIGHT, grade, rule_item
+
+KEY = "jour"
+OPENED, DONE = "jour", "jour_done"
+
+#: About six minutes: a due word is asked once, a new one three times.
+DUE_WORDS, SHAKY_WORDS, STORY_WORDS, NEW_WORDS = 8, 2, 5, 2
+RULE_ITEMS, REVIEW_ITEMS = 6, 3
+#: How the session poses a word → the review format it is graded and scheduled as.
+WORD_FORMATS = {"choose": "choice", "type": "typed", "line": "cloze", "hear": "audio"}
+CHECK_EVERY_DAYS, CHECK_WORDS, CHECK_NEEDS = 7, 8, 10
+_BLANK = "_____"
+_MAX_TRIES = 200
+
+
+@dataclass(slots=True)
+class StoryWord:
+    """A word the story day teaches, as its script names it."""
+
+    fr: str
+    tr: str
+    line: str
+    line_tr: str = ""
+    #: The form it has in the line, when that is not the word itself.
+    form: str | None = None
+
+
+# -- opening -------------------------------------------------------------------
+
+
+def open_round(
+    db: Session,
+    *,
+    user: User,
+    day: int,
+    rules: Iterable[str] = (),
+    words: Iterable[StoryWord] = (),
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    from app.services.pilot_events import PilotEventService
+    from app.services.streak import local_today
+
+    now = now or datetime.now(UTC)
+    today = local_today(user, now)
+    rounds = recent_rounds(db, user)
+    for session in rounds:
+        meta = _meta(session)
+        if meta.get("day") == day and meta.get("date") == today.isoformat():
+            return view(session)
+
+    native = native_of(user)
+    seed = f"{user.id}:jour:{day}:{today.isoformat()}"
+    cards = _word_cards(db, user=user, words=list(words), native=native, now=now)
+    rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
+    taken = {card["word_id"] for card in cards if card["word_id"]}
+    check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
+
+    session = AtelierSession(
+        user_id=user.id,
+        selected_concept_ids=[rule["concept_id"] for rule in rule_sets],
+        quote_payload={
+            KEY: {
+                "day": day,
+                "date": today.isoformat(),
+                "words": cards,
+                "rules": rule_sets,
+                "check": check,
+                "state": state.to_dict(),
+                "answers": {},
+            }
+        },
+        status=OPENED,
+        recap_payload={},
+    )
+    db.add(session)
+    db.flush([session])
+    _remember_sentences(db, user=user, session=session, fingerprints=fingerprints)
+    PilotEventService(db).record(
+        "jour_started",
+        user_id=user.id,
+        entity_type="atelier_session",
+        entity_id=session.id,
+        payload={"day": day, "words": len(cards), "rules": len(rule_sets), "check": len(check)},
+    )
+    return view(session)
+
+
+def view(session: AtelierSession) -> dict[str, Any]:
+    meta = _meta(session)
+    return {
+        "id": str(session.id),
+        "day": meta.get("day"),
+        "done": session.status == DONE,
+        "words": meta.get("words") or [],
+        "rules": meta.get("rules") or [],
+        "check": meta.get("check") or [],
+        "answers": {key: value["result"] for key, value in (meta.get("answers") or {}).items()},
+    }
+
+
+def native_of(user: User) -> str:
+    """The session is written in German and English."""
+
+    from app.services.chrome_language import user_mother_tongue
+
+    return "de" if user_mother_tongue(user) == "de" else "en"
+
+
+def recent_rounds(db: Session, user: User, *, limit: int = 60) -> list[AtelierSession]:
+    return (
+        db.query(AtelierSession)
+        .filter(AtelierSession.user_id == user.id, AtelierSession.status.in_([OPENED, DONE]))
+        .order_by(AtelierSession.started_at.desc(), AtelierSession.id.desc())
+        .limit(limit)
+        .all()
+    )
+
+
+def round_of(db: Session, *, user: User, round_id: UUID) -> AtelierSession | None:
+    """The learner's own round, locked: answers may arrive two at a time."""
+
+    return (
+        db.query(AtelierSession)
+        .filter(
+            AtelierSession.id == round_id,
+            AtelierSession.user_id == user.id,
+            AtelierSession.status.in_([OPENED, DONE]),
+        )
+        .with_for_update()
+        .one_or_none()
+    )
+
+
+def _meta(session: AtelierSession) -> dict[str, Any]:
+    payload = session.quote_payload if isinstance(session.quote_payload, dict) else {}
+    return dict(payload.get(KEY) or {})
+
+
+# -- words ---------------------------------------------------------------------
+
+
+def _word_cards(
+    db: Session, *, user: User, words: list[StoryWord], native: str, now: datetime
+) -> list[dict[str, Any]]:
+    from app.services.kept_words import catalogue_row_for
+    from app.services.level_coverage import WORD_KNOWN_RETRIEVABILITY, is_word_known
+    from app.services.progress import ProgressService
+    from app.services.vocabulary_pace import journey_new_word_room, journey_reservation
+
+    service = ProgressService(db)
+    language = (getattr(user, "target_language", None) or "fr").strip() or "fr"
+    room = journey_new_word_room(db, user, now=now)
+
+    story: list[dict[str, Any]] = []
+    story_ids: set[int] = set()
+    for spoken in words:
+        if len(story) >= STORY_WORDS:
+            break
+        row = catalogue_row_for(db, term=_bare(spoken.fr), language=language, native=native)
+        progress = service.get_progress(user_id=user.id, word_id=row.id) if row is not None else None
+        if progress is not None and is_word_known(progress, now=now):
+            continue
+        if row is not None and progress is None:
+            # Past the day's dose the word is still practised, but it adds no review to come.
+            row, room = (row, room - 1) if room > 0 else (None, 0)
+        story.append(_story_card(spoken, row, is_new=progress is None))
+        if row is not None:
+            story_ids.add(int(row.id))
+
+    _planned, reserved = journey_reservation(db, user, now=now)
+    context = service.get_vocabulary_due_context(
+        user=user,
+        limit=DUE_WORDS + SHAKY_WORDS + NEW_WORDS + len(story_ids),
+        due_limit=DUE_WORDS + len(story_ids),
+        fragile_limit=SHAKY_WORDS + len(story_ids),
+        new_limit=min(NEW_WORDS, room) + (len(story_ids) if room > 0 else 0),
+        topic_limit=0,
+        linked_limit=0,
+        now=now,
+        exclude_new_word_ids=reserved,
+    )
+    out: list[dict[str, Any]] = []
+    for bucket, kind, count in (
+        ("due_words", "due", DUE_WORDS),
+        ("fragile_words", "shaky", SHAKY_WORDS),
+        ("new_words", "new", min(NEW_WORDS, room)),
+    ):
+        picked = [
+            item
+            for item in context.get(bucket) or []
+            if int(item["word_id"]) not in story_ids
+            # A word that is still remembered well takes nobody's place.
+            and not (kind == "shaky" and float(item.get("retrievability") or 0.0) >= WORD_KNOWN_RETRIEVABILITY)
+        ]
+        out.extend(card for item in picked[:count] if (card := _deck_card(item, kind=kind)) is not None)
+    return [*story, *out]
+
+
+def _bare(term: str) -> str:
+    """The word without the article the script shows it with («la clé» → «clé»)."""
+
+    from app.services.answer_acceptance import _strip_article, fold_typography
+
+    return _strip_article(fold_typography(term))[1] or term
+
+
+def _story_card(spoken: StoryWord, row: VocabularyWord | None, *, is_new: bool) -> dict[str, Any]:
+    from app.services.recall_ladder import scene_form
+
+    blank = scene_form(spoken.line, _bare(spoken.fr), spoken.form)
+    return {
+        "id": f"w:{row.id}" if row is not None else f"s:{spoken.fr}",
+        "word_id": int(row.id) if row is not None else None,
+        "kind": "story",
+        "is_new": is_new,
+        "fr": spoken.fr,
+        "tr": spoken.tr,
+        "accept": list(dict.fromkeys([spoken.fr, _bare(spoken.fr)])),
+        "line": _line(blank, spoken.line_tr),
+        "context": {"sentence": spoken.line, "form": spoken.form},
+    }
+
+
+def _line(blank: dict[str, Any] | None, translation: str | None) -> dict[str, Any] | None:
+    if not blank or _BLANK not in str(blank.get("sentence_fr") or ""):
+        return None
+    before, after = str(blank["sentence_fr"]).split(_BLANK, 1)
+    return {
+        "a": before.strip(),
+        "b": after.strip(),
+        "w": blank["expected_fr"],
+        "accept": list(blank.get("accepted") or [blank["expected_fr"]]),
+        "tr": translation or "",
+    }
+
+
+def _deck_card(item: dict[str, Any], *, kind: str) -> dict[str, Any] | None:
+    from app.services.recall_ladder import blank_word
+
+    gloss = str(item.get("translation") or "").strip()
+    word = str(item.get("word") or "").strip()
+    if not gloss or not word:
+        return None
+    cue = item.get("scene_cue") or {}
+    own_line = str(cue.get("sentence_fr") or "")
+    if own_line:
+        blank = {"sentence_fr": own_line, "expected_fr": cue.get("expected_fr") or word}
+        translation = None
+    else:
+        head = word.split()[-1] if " " not in word or word.split()[0].lower() in {"le", "la", "les", "un", "une"} else word
+        blank = {"sentence_fr": blank_word(str(item.get("example_sentence") or ""), word) or "", "expected_fr": head}
+        translation = item.get("example_translation")
+    return {
+        "id": f"w:{item['word_id']}",
+        "word_id": int(item["word_id"]),
+        "kind": kind,
+        "is_new": bool(item.get("is_new")),
+        **noun_fields(word, item.get("gender"), item.get("number")),
+        "tr": gloss,
+        "accept": [word],
+        "line": _line(blank, translation),
+    }
+
+
+def noun_fields(word: str, gender: Any, number: Any) -> dict[str, Any]:
+    """The word and what its article is drawn from (``lib/french-noun.ts`` owns that rule)."""
+
+    return {"fr": word, "gender": gender or None, "number": number or None}
+
+
+# -- the weekly check ------------------------------------------------------------
+
+
+def check_results(rounds: Iterable[AtelierSession], *, since: date | None = None) -> list[tuple[date, bool]]:
+    """Every checked claim, ``(day, was it right)``, newest first."""
+
+    out: list[tuple[date, bool]] = []
+    for session in rounds:
+        meta = _meta(session)
+        day = date.fromisoformat(str(meta.get("date") or "1970-01-01"))
+        if since is not None and day < since:
+            continue
+        answers = meta.get("answers") or {}
+        out.extend((day, answers[c["id"]]["result"] == RIGHT) for c in meta.get("check") or [] if c["id"] in answers)
+    return out
+
+
+def _check_cards(
+    db: Session,
+    *,
+    user: User,
+    rounds: list[AtelierSession],
+    taken: set[int],
+    native: str,
+    seed: str,
+    today: date,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    from app.services.glosses import resolve_gloss
+    from app.services.level_coverage import is_word_known
+    from app.services.lexicon_grammar import word_grammar, word_number
+    from app.services.progress import vocabulary_progress_is_due
+
+    if check_results(rounds, since=today - timedelta(days=CHECK_EVERY_DAYS - 1)):
+        return []
+    rows = (
+        db.query(UserVocabularyProgress, VocabularyWord)
+        .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
+        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 2)
+        .order_by(UserVocabularyProgress.word_id)
+        .all()
+    )
+    known = [
+        (word, gloss)
+        for progress, word in rows
+        if int(word.id) not in taken
+        and is_word_known(progress, now=now)
+        and not vocabulary_progress_is_due(progress, now)
+        and (gloss := resolve_gloss(word, native)[0])
+    ]
+    if len(known) < CHECK_NEEDS:
+        return []
+    picked = random.Random(f"{seed}:check").sample(known, CHECK_WORDS)  # noqa: S311 - a sample, not a secret
+    return [
+        {
+            "id": f"c:{word.id}",
+            "word_id": int(word.id),
+            "kind": "check",
+            "is_new": False,
+            **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
+            "tr": gloss,
+            "accept": [str(word.word)],
+            "line": None,
+        }
+        for word, gloss in picked
+    ]
+
+
+# -- rules -----------------------------------------------------------------------
+
+
+def _rule_sets(
+    db: Session, *, user: User, rules: list[str], native: str, seed: str, now: datetime
+) -> tuple[list[dict[str, Any]], ForgeState, list[tuple[str, str]]]:
+    from app.services.atelier import served_fingerprints
+    from app.services.concept_titles import concept_title
+    from app.services.forge import PickedUnit, forge_units
+    from app.services.forge_picker import ROLE_TODAY, forge_plan
+
+    plan = forge_plan(db, user, now, preferred_concept_id=_story_rule(db, user, rules), origin="journey")
+    units = forge_units(db, user, [PickedUnit(unit.concept_id, unit.role) for unit in plan.units], now=now)
+    blocked = set(served_fingerprints(db, user))
+    concepts = {
+        concept.id: concept
+        for concept in db.query(GrammarConcept).filter(GrammarConcept.id.in_([u.concept_id for u in units] or [-1]))
+    }
+    sets: list[dict[str, Any]] = []
+    fingerprints: list[tuple[str, str]] = []
+    for unit in units:
+        concept = concepts.get(unit.concept_id)
+        count = RULE_ITEMS if unit.role == ROLE_TODAY else REVIEW_ITEMS
+        items = (
+            _bank_items(db, user=user, concept=concept, count=count, blocked=blocked, native=native, seed=seed)
+            if concept is not None
+            else []
+        )
+        if not items:
+            continue
+        fingerprints.extend((item["id"][2:], item["unit"]) for item in items)
+        sets.append(
+            {
+                "concept_id": int(concept.id),
+                "role": "today" if unit.role == ROLE_TODAY else "due",
+                "is_new": bool(unit.is_new),
+                "rung": int(unit.rung if unit.warmup is None else min(unit.rung, unit.warmup)),
+                "title": concept_title(concept, native),
+                "card": rule_note(concept.external_id, native),
+                "items": items,
+            }
+        )
+    kept = {rule["concept_id"] for rule in sets}
+    state = ForgeState.seance(
+        [unit for unit in units if unit.concept_id in kept], length=max(1, sum(len(rule["items"]) for rule in sets))
+    )
+    return sets, state, fingerprints
+
+
+def _story_rule(db: Session, user: User, rules: list[str]) -> int | None:
+    """The first of the story's rules this learner does not hold yet."""
+
+    from app.services.concept_life import is_held
+
+    if not rules:
+        return None
+    by_id = {
+        concept.external_id: concept
+        for concept in db.query(GrammarConcept).filter(GrammarConcept.external_id.in_(rules))
+    }
+    for external_id in rules:
+        concept = by_id.get(external_id)
+        if concept is None:
+            continue
+        progress = (
+            db.query(UserGrammarProgress)
+            .filter(UserGrammarProgress.user_id == user.id, UserGrammarProgress.concept_id == concept.id)
+            .one_or_none()
+        )
+        if progress is None or not is_held(progress):
+            return int(concept.id)
+    return None
+
+
+def _bank_items(
+    db: Session, *, user: User, concept: GrammarConcept, count: int, blocked: set[str], native: str, seed: str
+) -> list[dict[str, Any]]:
+    from app.services import item_bank
+    from app.services.forge_coaches import only_met, story_state_of
+
+    state = story_state_of(db, user)
+    bank = item_bank.default_bank()
+    out: list[dict[str, Any]] = []
+    for unit in item_bank.units_for_external_id(concept.external_id):
+        stream = bank.sample(
+            unit,
+            random.Random(f"{seed}:{unit}"),  # noqa: S311 - reproducible variety, not security
+            exclude=blocked,
+            detector=only_met(item_bank.unit_detector(unit), state),
+            speaker=item_bank.speaker_of(user),
+        )
+        for tries, candidate in enumerate(stream):
+            if tries >= _MAX_TRIES or len(out) >= count:
+                break
+            built = rule_item(candidate, concept_id=concept.id, native=native)
+            if built is None or candidate.fingerprint in blocked:
+                continue
+            blocked.add(candidate.fingerprint)
+            out.append(built)
+        if len(out) >= count:
+            break
+    return out
+
+
+def rule_note(external_id: str | None, native: str) -> dict[str, Any] | None:
+    """The rule in one line, one example and one mistake; ``*`` marks what carries it."""
+
+    from app.services.rule_cards import rule_card_for
+
+    card = rule_card_for(external_id)
+    if card is None:
+        return None
+    pick = lambda table: str((table or {}).get(native) or (table or {}).get("en") or "")  # noqa: E731
+    marked = lambda text: str(text or "").replace("[", "*").replace("]", "*").replace("{", "").replace("}", "")  # noqa: E731
+    contrast = card.get("contrast") or {}
+    return {
+        "fr": marked((card.get("example") or {}).get("fr")),
+        "tr": pick((card.get("example") or {}).get("tr")),
+        "rule": pick(card.get("rule")),
+        "wrong": marked(contrast.get("wrong")),
+        "right": marked(contrast.get("right")),
+    }
+
+
+def _remember_sentences(
+    db: Session, *, user: User, session: AtelierSession, fingerprints: list[tuple[str, str]]
+) -> None:
+    from app.services.atelier import _record_served_items
+
+    by_unit: dict[str, list[str]] = {}
+    for fingerprint, unit in fingerprints:
+        by_unit.setdefault(unit, []).append(fingerprint)
+    for unit, prints in by_unit.items():
+        _record_served_items(db, user=user, session=session, fingerprints=prints, unit=unit)
+
+
+# -- answers -----------------------------------------------------------------------
+
+
+def record_answers(
+    db: Session, *, user: User, session: AtelierSession, answers: Iterable[dict[str, Any]], now: datetime | None = None
+) -> dict[str, str]:
+    """Grade and file answers; returns the server's result per item.
+
+    The first answer to an item is the one that counts: a second try in the same session is
+    practice, not proof, and a request sent twice changes nothing.
+    """
+
+    now = now or datetime.now(UTC)
+    meta = _meta(session)
+    filed = dict(meta.get("answers") or {})
+    words = {card["id"]: card for card in [*(meta.get("words") or []), *(meta.get("check") or [])]}
+    rule_items = {item["id"]: item for rule in meta.get("rules") or [] for item in rule["items"]}
+    state = ForgeState.from_dict(meta.get("state") or {})
+    results: dict[str, str] = {}
+    for answer in answers:
+        key, fmt = str(answer.get("id") or ""), str(answer.get("format") or "")
+        given = answer.get("answer")
+        if key in filed:
+            results[key] = filed[key]["result"]
+            continue
+        if key in words and fmt in WORD_FORMATS:
+            result = _file_word(db, user=user, card=words[key], fmt=fmt, given=given, ms=answer.get("ms"), now=now)
+        elif key in rule_items and fmt in FORMATS:
+            result = _file_rule(db, user=user, state=state, item=rule_items[key], fmt=fmt, given=given, now=now)
+        else:
+            continue
+        filed[key] = {"format": fmt, "result": result, "at": now.isoformat()}
+        results[key] = result
+    session.quote_payload = {**(session.quote_payload or {}), KEY: {**meta, "answers": filed, "state": state.to_dict()}}
+    db.flush()
+    return results
+
+
+def _file_word(
+    db: Session, *, user: User, card: dict[str, Any], fmt: str, given: Any, ms: Any, now: datetime
+) -> str:
+    from app.services.answer_acceptance import judge
+    from app.services.kept_words import met_context
+    from app.services.word_review import card_progress, review_card
+
+    text = str(given or "").strip()
+    line = card.get("line") or {}
+    word = db.get(VocabularyWord, card["word_id"]) if card.get("word_id") else None
+    if word is None:
+        keys = line["accept"] if fmt == "line" and line else card["accept"]
+        return RIGHT if judge(text, keys, article_optional=True).correct else "wrong"
+    if card.get("context"):
+        progress = card_progress(db, user=user, word=word)
+        if not progress.context:
+            # The word comes back later in the line it was met in.
+            progress.context = met_context(sentence=card["context"]["sentence"], journey_id=None, met=None, now=now)
+            if card["context"].get("form"):
+                progress.context = {**progress.context, "surface_fr": card["context"]["form"]}
+    review = review_card(
+        db,
+        user=user,
+        word=word,
+        # Without an answer («I don't know») the word is simply forgotten.
+        rating=0,
+        review_format=WORD_FORMATS[fmt] if text else None,
+        answer_text=text or None,
+        response_time_ms=int(ms) if isinstance(ms, int | float) and 0 < ms < 600_000 else None,
+        source="check" if card["kind"] == "check" else "drill",
+        earned=True,
+    )
+    return RIGHT if review.verdict is not None and review.verdict.correct else "wrong"
+
+
+def _file_rule(
+    db: Session, *, user: User, state: ForgeState, item: dict[str, Any], fmt: str, given: Any, now: datetime
+) -> str:
+    from types import SimpleNamespace
+
+    from app.services.forge import ForgeService
+
+    result = grade(item, fmt, given)
+    if result == OPEN:
+        # A sentence of the learner's own that no key can judge proves nothing either way.
+        return result
+    verdict = core.Verdict.right() if result == RIGHT else core.Verdict.wrong()
+    decision = state.record(
+        concept_id=int(item["concept_id"]), rung=int(FORMATS[fmt]), verdict=verdict, fingerprint=item["id"][2:]
+    )
+    ForgeService(db)._write_evidence(
+        user=user,
+        state=state,
+        decision=decision,
+        verdict=verdict,
+        attempt=SimpleNamespace(score_0_4=4.0 if verdict.correct else 0.0),  # type: ignore[arg-type]
+        now=now,
+    )
+    return result
+
+
+def finish_round(db: Session, *, user: User, session: AtelierSession, now: datetime | None = None) -> None:
+    """The session is over. Idempotent."""
+
+    from app.services.pilot_events import PilotEventService
+
+    if session.status == DONE:
+        return
+    meta = _meta(session)
+    results = [entry["result"] for entry in (meta.get("answers") or {}).values()]
+    session.status = DONE
+    session.completed_at = now or datetime.now(UTC)
+    PilotEventService(db).record(
+        "jour_finished",
+        user_id=user.id,
+        entity_type="atelier_session",
+        entity_id=session.id,
+        payload={"day": meta.get("day"), "answered": len(results), "right": results.count(RIGHT)},
+    )
+
+
+__all__ = [
+    "StoryWord",
+    "check_results",
+    "finish_round",
+    "native_of",
+    "noun_fields",
+    "open_round",
+    "recent_rounds",
+    "record_answers",
+    "round_of",
+    "rule_note",
+    "view",
+]

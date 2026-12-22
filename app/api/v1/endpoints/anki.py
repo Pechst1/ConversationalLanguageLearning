@@ -20,7 +20,6 @@ from app.schemas.anki import (
     AnkiStatisticsResponse,
 )
 from app.services.anki_import import AnkiImportError, AnkiImportService
-from app.services.daily_words import DailyWordSlateService
 from app.services.enhanced_srs import EnhancedSRSService
 
 logger = logging.getLogger(__name__)
@@ -346,84 +345,24 @@ def submit_anki_review(
     """Submit a review for an imported Anki card using SM-2 scheduling."""
 
     try:
-        from sqlalchemy import select
-
-        from app.db.models.progress import UserVocabularyProgress
         from app.db.models.vocabulary import VocabularyWord
+        from app.services.word_review import review_card
 
         word = db.get(VocabularyWord, payload.word_id)
         if not word:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vocabulary word not found")
 
-        progress = db.scalars(
-            select(UserVocabularyProgress).where(
-                UserVocabularyProgress.user_id == current_user.id,
-                UserVocabularyProgress.word_id == word.id,
-            )
-        ).first()
-
-        if progress is None:
-            progress = UserVocabularyProgress(
-                user_id=current_user.id,
-                word_id=word.id,
-                scheduler="anki" if getattr(word, "is_anki_card", False) else "fsrs",
-            )
-            db.add(progress)
-            db.flush([progress])
-
-        from app.services.chrome_language import user_chrome_language
-        from app.services.vocab_fsrs import earned_rating, grade_card_answer, grade_in_line_answer
-
-        # QA-CLOSE (owner decision a): an answered card is graded here, from the
-        # text — the client's ``correct`` is never trusted. Without ``answer_text``
-        # the review is a self-rated flashcard (an honest rating by design).
-        verdict = note_native = None
-        review_format = payload.format or "flashcard"
-        if review_format != "flashcard" and str(payload.answer_text or "").strip():
-            # Owner decision 2026-10-08: a kept word asked in its own line at an
-            # inflected form is answered with that form (re-read here, never trusted
-            # from the client); every other card is graded by the lemma.
-            from app.services.recall_ladder import in_line_answer
-
-            in_line = in_line_answer(progress, word) if review_format == "cloze" else None
-            if in_line is not None:
-                verdict, note_native = grade_in_line_answer(
-                    word, payload.answer_text, in_line, str(user_chrome_language(current_user))
-                )
-            else:
-                verdict, note_native = grade_card_answer(
-                    word, payload.answer_text, str(user_chrome_language(current_user))
-                )
-        elif review_format != "flashcard":
-            review_format = "flashcard"
-        # WP-115a: an answered card earns its grade; a self-rated flashcard (and an
-        # imported Anki deck, which keeps SM-2 and self-rating) keeps the button.
-        rating = (
-            payload.rating
-            if progress.scheduler == "anki"
-            else earned_rating(review_format, verdict.correct if verdict is not None else None, payload.rating)
-        )
-        from app.services import gold_ledger
-
-        # O-2: the word's last contact and last deck answer, before this review stamps them.
-        gold_snapshot = gold_ledger.snapshot_word_card(db, progress=progress) if verdict is not None else {}
-        srs = EnhancedSRSService(db)
-        srs.process_review(
-            progress=progress,
-            rating=rating,
-            response_time_ms=payload.response_time_ms,
-            source="drill",
-            review_format=review_format,
+        review = review_card(
+            db,
+            user=current_user,
+            word=word,
+            rating=payload.rating,
+            review_format=payload.format,
+            answer_text=payload.answer_text,
             direction=payload.direction,
+            response_time_ms=payload.response_time_ms,
         )
-        DailyWordSlateService(db).record_encounter(user=current_user, word_id=word.id, kind="retrouve")
-        gold_ledger.record_word_card(
-            db, user=current_user, word_id=word.id, review_format=review_format, verdict=verdict,
-            snapshot=gold_snapshot,
-        )
-        # A word the learner asked for past the day's dose («Noch 5 neue Wörter») pays
-        # here like every other card, under Law 1: graded from the answer, never
-        # self-rated. More words a day is more gold, up to the plafond (R8).
+        progress, verdict, note_native = review.progress, review.verdict, review.note_native
         db.commit()
         db.refresh(progress)
 
