@@ -472,3 +472,82 @@ def test_every_scene_of_the_conversations_is_complete():
         # The character's own example lines keep the rules they are an example of.
         for _said, line in who["sounds_like"]:
             assert talk._speakable(line, {**scene, "never": "§"}), line
+
+
+# -- saying it aloud -------------------------------------------------------------
+
+
+class _Ear:
+    def __init__(self, *texts) -> None:
+        self.texts, self.asked = list(texts), []
+
+    def transcribe_audio(self, content, **how):
+        self.asked.append(how)
+        text = self.texts.pop(0)
+        if isinstance(text, Exception):
+            raise text
+        return text
+
+
+@pytest.fixture
+def aloud(client: TestClient, catalog, monkeypatch):
+    """A learner in an open round; ``hear(...)`` says something and returns the response."""
+
+    from app.api.deps import get_llm_service
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "ATELIER_SPOKEN_REPLY_ENABLED", True)
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    opened = client.post("/api/v1/jour/practice", headers=headers, json={"day": 1, "rules": [RULE], "words": []}).json()
+
+    def hear(*texts, content=b"x" * 9000, who=headers, kind="audio/webm", expected=()):
+        ear = _Ear(*texts)
+        client.app.dependency_overrides[get_llm_service] = lambda: ear
+        answer = client.post(f"/api/v1/jour/practice/{opened['id']}/listen", headers=who, files={"file": ("a.webm", content, kind)}, data={"expected": list(expected)})
+        return answer, ear
+
+    yield SimpleNamespace(hear=hear, opened=opened, db=catalog, client=client, settings=settings)
+    client.app.dependency_overrides.pop(get_llm_service, None)
+
+
+def test_what_is_said_aloud_comes_back_as_text_and_is_paid_for_once(aloud):
+    from app.db.models.pilot_event import PilotEvent
+    from app.services.jour import ear as listening
+
+    assert aloud.opened["aloud"] is True
+    answer, ear = aloud.hear("On va où ? J'arrive.", expected=["On va où ?", "C’est combien ?"])
+    assert answer.json() == {"text": "On va où ? J’arrive."}
+    how = ear.asked[0]
+    assert how["language"] == "fr" and how["model"] == listening.MODEL and how["prompt"].endswith("On va où ? C’est combien ?")
+    row = aloud.db.query(PilotEvent).filter(PilotEvent.entity_type == listening.ENTITY_TYPE).one()
+    assert row.entity_id == aloud.opened["id"] and float(row.cost_usd) == pytest.approx(9000 / 4000 * 0.003 / 60, abs=1e-6)
+    assert "va" not in json.dumps(row.payload).split()
+
+
+@pytest.mark.parametrize("heard", ["", "Sous-titres réalisés para la communauté d'Amara.org", "Marin, Margaux, Lila, Gus, Camille, Romy, monsieur Marchand, Odile, Napoléon, le Mistral. On va où ?", "monsieur Marchand, Odile, Napoléon, le Mistral. On va où ?"])
+def test_silence_is_silence_whatever_the_recogniser_makes_of_it(aloud, heard):
+    answer, _ear = aloud.hear(heard, expected=["On va où ?"])
+    assert answer.json() == {"text": ""}
+
+
+def test_a_recording_the_first_ear_cannot_open_goes_to_the_other(aloud):
+    from app.services.llm_service import LLMProviderError
+
+    answer, ear = aloud.hear(LLMProviderError("unsupported", status_code=400), "Bonjour.")
+    assert answer.json() == {"text": "Bonjour."} and "language" not in ear.asked[1], "told to expect French, that one translates"
+    answer, ear = aloud.hear(LLMProviderError("down", status_code=503, retryable=True))
+    assert answer.status_code == 502 and len(ear.asked) == 1
+
+
+def test_a_recording_is_refused_before_anything_is_paid(aloud, monkeypatch):
+    from app.services.jour import ear as listening
+
+    theirs = {"Authorization": f"Bearer {_token(aloud.client)}"}
+    for status, how in ((404, {"who": theirs}), (400, {"kind": "image/png"}), (400, {"content": b""}), (413, {"content": b"x" * 200_000}), (413, {"content": b"x" * (listening.MAX_BYTES + 5)})):
+        answer, ear = aloud.hear("never", **how)
+        assert (answer.status_code, ear.asked) == (status, []), how
+    monkeypatch.setattr(listening, "MAX_USD_PER_ROUND", 0.0001)
+    assert aloud.hear("Oui.")[0].status_code == 200
+    assert aloud.hear("Oui.")[0].status_code == 429
+    monkeypatch.setattr(aloud.settings, "ATELIER_SPOKEN_REPLY_ENABLED", False)
+    assert aloud.hear("Oui.")[0].status_code == 404

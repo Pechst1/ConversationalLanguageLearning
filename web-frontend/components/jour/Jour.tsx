@@ -9,6 +9,8 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { Acteur } from './Acteur';
 import { Bulle } from './Bulle';
 import { marked, spoken } from './engine';
+import { canListen } from './micro';
+import type { Oral } from './Parler';
 import { mots, spotName } from './mots';
 import { Objet } from './objets';
 import { Regie } from './regie';
@@ -41,6 +43,8 @@ export type JourProps = {
   /** Romy's true story (nouvelle.ts) */
   nouvelle?: Crew['nouvelle'];
   cran?: Cran;
+  /** turns a recording into text; without it nobody is asked to speak */
+  entendre?: Oral['entendre'];
   /** what stands after the day: where the learner stands */
   after?: React.ReactNode;
   muted: boolean;
@@ -60,17 +64,20 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
-  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone });
-  crew.current = { chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone };
+  // «can't speak right now» holds for the rest of the day
+  const [tu, setTu] = useState(false);
+  const oral = useMemo<Oral | undefined>(() => (entendre && !tu && canListen() ? { entendre, taire: () => setTu(true) } : undefined), [entendre, tu]);
+  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone, oral });
+  crew.current = { chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone, oral };
   const regie = useMemo(
     () => new Regie(day, {
       say: (line) => say(line), hush, wait, sound,
       judge: (step, text, again) => crew.current.judge?.(step, text, again) ?? Promise.resolve(null),
       practice: () => crew.current.practice?.() ?? Promise.resolve(null),
       nouvelle: () => crew.current.nouvelle?.() ?? Promise.resolve(null),
-      utter: (fr) => dire(fr), cran,
+      utter: (fr) => dire(fr), cran, oral: () => Boolean(crew.current.oral),
       get chosen() { return crew.current.chosen; },
       get said() { return crew.current.said; },
       keep: (key, text) => crew.current.keep?.(key, text),
@@ -137,7 +144,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // as high as the question needs, within limits: the rest of the screen is the stage
   const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? tall * 0.5 : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
-  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier');
+  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
 
   const tap = () => { unlock(); wakeSounds(); regie.next(); };
@@ -146,7 +153,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
 
   return (
     <div className="jr-jour" ref={area} data-panel={panel || undefined}>
-      <Scene shot={view.shot} playing={view.playing} speaker={view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={searching ? 'room' : ask?.do === 'prep' ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
+      <Scene shot={view.shot} playing={view.playing} speaker={view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={searching ? 'room' : ask?.do === 'prep' || (ask && view.ex) ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
         avatar={avatar} onHead={onHead} onSpot={searching ? regie.answer : null} spotName={(id) => spotName(id, lang)} found={view.found} missed={view.missed} hint={searching && view.helped ? ask.ok : null} sought={searching ? ask.ok : null} />
       {ask === null && !view.over ? <button type="button" className="jr-tap" aria-label={t.next} onClick={tap} /> : null}
 
@@ -175,7 +182,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
           <div className="jr-defile">
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
               {view.again ? <span className="jr-encore">{t.again1}</span> : null}
-              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} speak={speak} onHelp={regie.help} fins={fins} />
+              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onHelp={regie.help} fins={fins} />
             </div>
           </div>
         ) : null}
@@ -229,7 +236,8 @@ function Fin({ tally, objects, lang, onDone }: { tally: Tally; objects: ReturnTy
   return (
     <div className="jr-fin">
       <h2>{t.over}</h2>
-      {tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.said} /></strong> {t.sentences(tally.said)}</p> : null}
+      {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : t.sentences(tally.said)}</p> : null}
+      {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{t.alsoWrote(tally.said)}</p> : null}
       {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
       <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={o === 'caisse' || o === 'affiche' || o === 'polaroid' || o === 'page' || o === 'lettre' ? 84 : 128} /></span>)}</div>
       <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>

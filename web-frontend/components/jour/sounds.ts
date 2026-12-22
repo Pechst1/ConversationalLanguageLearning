@@ -16,8 +16,15 @@ export function wakeSounds(): void {
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
   ctx ??= new Ctx();
-  if (ctx.state === 'suspended') void ctx.resume();
+  // a phone also interrupts it, when the microphone opens or somebody calls
+  if (ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume();
 }
+
+/** The one audio context of the session, once it is awake. */
+export const audioContext = (): AudioContext | null => {
+  wakeSounds();
+  return ctx;
+};
 
 type Note = [frequency: number, at: number, length: number, volume?: number, type?: OscillatorType];
 

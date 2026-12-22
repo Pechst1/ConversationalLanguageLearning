@@ -56,7 +56,7 @@ export type View = {
   over: boolean;
 };
 
-export type Tally = { said: number; right: number; asked: number; /** the exercises, first tries only */ first: { right: number; asked: number } };
+export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the exercises, first tries only */ first: { right: number; asked: number } };
 export type Heard = {
   id: string | null;
   better?: Verdict['better'];
@@ -85,6 +85,8 @@ export type Crew = {
   choose: (key: string, value: string) => void;
   /** today's words and rules; without them the scene simply goes on */
   practice?: () => Promise<Pratique | null>;
+  /** can the learner speak here and now? */
+  oral?: () => boolean;
   /** Romy's true story, if there is one today */
   nouvelle?: () => Promise<Nouvelle | null>;
   /** a word or a sentence nobody recorded */
@@ -95,12 +97,15 @@ export type Crew = {
 /** The beginning that was given and the rest: «parce que» loses its last letter before a vowel. */
 const suite = (debut: string, text: string): string => (/que$/.test(debut) && /^[aeiouyàâäéèêëîïôöûü]/i.test(text) ? `${debut.slice(0, -1)}’${text}` : `${debut} ${text}`);
 
+/** How many lines a day asks to be said after somebody, in the scenes and among the exercises. */
+const REPETE = { scene: 3, prep: 3 };
+
 /** How much of the day a step is, for the bar at the top. */
 const weight = (step: Step): number => (step.do === 'prep' ? 16 : step.do === 'nouvelle' ? 12 : 1);
 
 export class Regie {
   view: View;
-  tally: Tally = { said: 0, right: 0, asked: 0, first: { right: 0, asked: 0 } };
+  tally: Tally = { said: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 } };
   private readonly watchers = new Set<() => void>();
   private reply: ((value: string) => void) | null = null;
   private skip: (() => void) | null = null;
@@ -140,10 +145,11 @@ export class Regie {
 
   // ---- what the learner does --------------------------------------------------------------
 
-  /** An answer, a spot, a choice: always a string. */
-  answer = (value: string) => {
+  /** An answer, a spot, a choice: always a string. `aloud`: it was spoken, not tapped or typed. */
+  answer = (value: string, aloud = false) => {
     const reply = this.reply;
     this.reply = null;
+    if (reply) this.aloud = aloud;
     reply?.(value);
   };
 
@@ -244,8 +250,8 @@ export class Regie {
     return fine;
   }
 
-  /** One line: the speaker acts, the voice plays, and then it goes on by itself. */
-  private async line(l: Say, stay = false): Promise<void> {
+  /** One line: the speaker acts, the voice plays, and then it goes on by itself. `heard`: the learner has just said it themselves. */
+  private async line(l: Say, stay = false, heard = false): Promise<void> {
     if (this.closed) return;
     this.take += 1;
     const mine = { face: l.face ?? 'neutre', act: l.act ?? null, take: this.take };
@@ -253,10 +259,9 @@ export class Regie {
       line: l, speaker: l.who, live: true, veiled: false, ask: null, verdict: null, missed: null, found: null,
       playing: l.who === 'toi' ? this.view.playing : { ...this.view.playing, [l.who]: mine },
     });
-    if (l.who === 'toi') this.tally.said += 1;
-    else this.other = l.who;
+    if (l.who !== 'toi') this.other = l.who;
     const skipped = new Promise<true>((done) => { this.skip = () => done(true); });
-    const cut = await Promise.race([this.crew.say(l).then(() => false), skipped]);
+    const cut = await Promise.race([(heard ? this.crew.wait(200) : this.crew.say(l)).then(() => false), skipped]);
     if (cut) this.crew.hush();
     else if (!stay) {
       // a breath to finish reading; longer lines get a little more
@@ -269,6 +274,24 @@ export class Regie {
 
   /** what was answered last: how a story told from elsewhere learns it */
   private given = '';
+  /** … and whether it was spoken */
+  private aloud = false;
+  private repeated = { scene: 0, prep: 0 };
+
+  /** A sentence of the learner's own, by mouth or by hand. */
+  private count() {
+    if (this.aloud) this.tally.oral += 1;
+    else this.tally.said += 1;
+  }
+
+  /** «Now you»: the sentence is heard and said after. False where nobody can speak; then the scene says it. */
+  private async repeat(line: T, where: keyof typeof REPETE): Promise<boolean> {
+    if (this.closed || this.view.again || this.repeated[where] >= REPETE[where] || !this.crew.oral?.()) return false;
+    this.repeated[where] += 1;
+    this.set({ ask: { do: 'dis', line }, turn: this.view.turn + 1, verdict: null, line: null });
+    if (await this.wanted() === 'oui') this.tally.oral += 1;
+    return true;
+  }
 
   private wanted(): Promise<string> {
     return new Promise((done) => { this.reply = (value) => { this.given = value; done(value); }; });
@@ -325,6 +348,11 @@ export class Regie {
       await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr } });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);
       else await this.tapped();
+      if (ex.kind === 'regle' && ex.format !== 'choose' && ex.format !== 'type' && ok) {
+        this.tally.said += 1;
+        // a whole sentence, just put together: now by mouth
+        if (!open) await this.repeat({ fr, de: tr, en: tr }, 'prep');
+      }
     }
     this.set({ ex: null, again: false });
     return true;
@@ -372,6 +400,9 @@ export class Regie {
         await this.wanted();
         this.tally.right += 1;
         this.tally.asked += 1;
+        return true;
+      case 'dis':
+        await this.wanted();
         return true;
       case 'papier':
       case 'clue':
@@ -428,6 +459,10 @@ export class Regie {
     this.set({ veiled: false });
     await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip, note: ok && j.note ? { kind: j.note, word: j.word } : null });
     if (!ok) await this.tapped();
+    if (ok && step.do === 'build') {
+      this.tally.said += 1;
+      if (await this.repeat(answerOf(step) as T, 'scene')) return ok;
+    }
     // your sentence, out loud
     if (step.do === 'build' || (step.do === 'gap' && (step.who ?? 'toi') === 'toi')) await this.line({ ...(answerOf(step) as T), who: 'toi' });
     return ok;
@@ -449,6 +484,7 @@ export class Regie {
       if (!o) continue;
       const { tried, turn } = this.view;
       if (o.ok) this.crew.sound.right(first ? this.view.streak : 0);
+      if (this.aloud) this.tally.oral += 1;
       await this.line({ ...o, who: 'toi' });
       if (o.ok) {
         this.tally.asked += 1;
@@ -521,7 +557,8 @@ export class Regie {
       // while it is being read the sentence is said, so nobody waits for nothing
       let there = false;
       void reading.then(() => { there = true; });
-      await this.line(own ? { ...step.help, who: 'toi' } : { who: 'toi', fr: text, de: '', en: '' });
+      const { aloud } = this;
+      await this.line(own ? { ...step.help, who: 'toi' } : { who: 'toi', fr: text, de: '', en: '' }, false, aloud);
       if (!there) this.ponder();
       const heard = await reading;
       this.set({ thinking: false });
@@ -535,6 +572,7 @@ export class Regie {
         await this.tapped();
       }
       this.tally.asked += 1;
+      if (fine || aloud) this.count();
       if (fine) {
         this.tally.right += 1;
         if (step.keep) this.crew.keep?.(step.keep, heard.better?.fr ?? text);
@@ -555,7 +593,7 @@ export class Regie {
       if (this.closed) return true;
       const reading = lire(text);
       const whole = now.marks || !step.debut ? text : suite(step.debut, text);
-      if (text) await this.line({ who: 'toi', fr: whole, de: '', en: '' });
+      if (text) await this.line({ who: 'toi', fr: whole, de: '', en: '' }, false, this.aloud);
       this.other = 'romy';
       this.ponder();
       const { live, better, draft, marks, lache } = await reading;
@@ -567,6 +605,7 @@ export class Regie {
         await this.tapped();
       }
       if (live?.on) {
+        this.count();
         this.tally.asked += 1;
         this.tally.right += 1;
         if (!better) this.crew.sound.right(0);

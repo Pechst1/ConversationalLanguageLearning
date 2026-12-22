@@ -53,7 +53,7 @@ export type Phrase = {
 export type Note = { fr: string; tr: string; rule: string; wrong: string; right: string };
 export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; items: Phrase[] };
 export type Resultat = 'right' | 'wrong' | 'open';
-export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat> };
+export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
 
 export type FormatMot = 'choose' | 'line' | 'type' | 'hear';
 export type FormatRegle = 'choose' | 'tiles' | 'type' | 'fix' | 'write';

@@ -37,6 +37,8 @@ rules, about 30 short exercises), the conversation with the learner's own senten
 | «Where you stand» | `Stand.tsx`, numbers from `app/services/jour/standing.py` |
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
+| Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
+| Speaking: from a recording to text | `app/services/jour/ear.py` |
 | Voices | `web-frontend/public/jour/audio/`, recorded by `scripts/art/jour_voices.py` |
 
 ## The exercises
@@ -91,6 +93,29 @@ has 40 a day, inside the app's daily budget. Its voice is made on request
 
 `lead` in `talks.json` must be the written line that follows; `jour.test.js` checks it, and that every turn has a scene.
 
+## Speaking
+
+Three places ask for the voice, on every day:
+
+- **Choosing a line** (`say`): the lines stay to be tapped, and a microphone stands under them. `choisir()` takes the
+  line that was said, or none.
+- **One's own sentence** (`free`): the microphone comes first, writing and ready-made words are one tap away. What was
+  understood is shown in the text field and can be changed before it is sent.
+- **Saying it after somebody** (`dis`): never written in a script. The director puts it after a sentence the learner has
+  just put together correctly, up to three times in the scenes and three among the exercises. `compris()` shows
+  the words that came across; the others can be tapped and heard. Two tries at most, and it never moves a word in the review plan.
+
+Nobody's pronunciation is scored. The words are compared as text, and leniently: a silent ending, a number in digits
+or a name spelled differently is no mistake. «Can't speak right now» turns all three off for the rest of the day, and
+so do a server that does not listen and a day's limit that is reached. Without a microphone, or without its permission, everything can be typed and tapped.
+
+`POST /jour/practice/{id}/listen` takes the recording and the lines on the screen, and returns text. The recording is
+not kept. The lines help with names; text that is only an echo of them, or the subtitles a recogniser invents in
+silence, counts as nothing heard. A round has 3 cents for this (about ten minutes of speech), inside the app's daily
+budget. `ATELIER_SPOKEN_REPLY_ENABLED` turns it off everywhere: the round then says `aloud: false`.
+
+At the end the day says how many sentences were said aloud and, separately, how many were written.
+
 ## Romy's true story
 
 The news is the Revue's «Au comptoir» (`app/services/revue/`), not a second newsroom: the same dossiers, checks,
@@ -116,7 +141,7 @@ see it printed. A story left in the middle goes on where it was.
 ## After the fifth day
 
 `jourDe(n)` gives seven training days in turn (`ORDINAIRES`): a short joke of the house, about 30 exercises on the
-learner's own words and the next rule, then the news. The exercises come from the review plan, so they are new
+learner's own words and the next rule, a talk of three turns with whoever is there, then the news. The exercises come from the review plan, so they are new
 every day even when a scene comes round again. The story stays in the notebook, with the endings found.
 
 ## Changing a line
@@ -140,9 +165,11 @@ one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` i
 
 `npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own and once inside day 6. The older
 walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`). `--end bus`, `lettre` or `cafes`
-picks the decisions. A walk reaches no model, so it plays the written answers.
+picks the decisions. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
+test microphone is really recorded, and `mouth()` swaps the sound for the words the server's own fake reads out of it. On the other days the first line to be said is declined.
 
 ## What it does not do yet
 
 - Where somebody is in the story, and what they decided, is kept on the device. Words, rules, streak and level are on the server.
+- The separate page has no server, so nobody can speak there.
 - There is one story. After it the days are practice and news; the next story has to be written.

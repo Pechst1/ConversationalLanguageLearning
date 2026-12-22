@@ -112,6 +112,8 @@ export type Step = Base & (
     }
   /** the learner's own sentence from another day, between `lines` and `after`; nothing if there is none */
   | { do: 'echo'; key: string }
+  /** say it aloud, after hearing it; put in by the director (regie.ts), never written in a script */
+  | { do: 'dis'; line: T }
   | { do: 'clue'; name: T }
   | { do: 'bet'; key: string; ask: Native; options: Array<T & { id: string; who?: Who }> }
   | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string; who?: Who; /** what the others say to it */ re?: Say[] }>; /** picked, not said */ muet?: boolean }

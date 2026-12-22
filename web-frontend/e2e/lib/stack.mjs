@@ -156,7 +156,7 @@ export async function startFakeSpeech() {
 }
 
 /** The walk API's environment: the caller's, the throwaway database, then production's story flags. */
-export function walkApiEnv({ dbUrl, tokenMinutes = 1, comptoir = false, web, base = process.env, storyFlags = productionStoryFlags(), speech = null }) {
+export function walkApiEnv({ dbUrl, tokenMinutes = 1, comptoir = false, web, base = process.env, storyFlags = productionStoryFlags(), speech = null, aloud = false }) {
   const inherited = { ...base };
   // No proxy: nothing this process sends can reach a provider through one (and so spend money).
   for (const key of PROXY_VARIABLES) delete inherited[key];
@@ -170,13 +170,15 @@ export function walkApiEnv({ dbUrl, tokenMinutes = 1, comptoir = false, web, bas
     DATABASE_URL: dbUrl,
     ACCESS_TOKEN_EXPIRE_MINUTES: String(tokenMinutes),
     ...(comptoir ? { REVUE_COMPTOIR_ENABLED: 'true', REVUE_VOIX_ENABLED: 'true', REVUE_CADENCE: 'daily' } : {}),
+    // Said aloud: heard by the server's own fake, which reads the words out of the upload.
+    ...(aloud ? { ATELIER_SPOKEN_REPLY_ENABLED: 'true', ATELIER_FAKE_TRANSCRIBER_ENABLED: 'true' } : {}),
     BACKEND_CORS_ORIGINS: JSON.stringify([web, web.replace('localhost', '127.0.0.1')]),
     // Last: a shell that set one of these differently does not walk another story.
     ...storyFlags,
   };
 }
 
-export async function startStack({ logDir, secret, live = false, tokenMinutes = 1, revue = false, comptoir = false, grammar = false }) {
+export async function startStack({ logDir, secret, live = false, tokenMinutes = 1, revue = false, comptoir = false, grammar = false, aloud = false }) {
   if (live) throw new Error('--live is not wired up in this harness: it would make paid model calls.');
   mkdirSync(logDir, { recursive: true });
   // Two walks started in the same millisecond (two shards side by side) took one name,
@@ -253,7 +255,7 @@ export async function startStack({ logDir, secret, live = false, tokenMinutes = 
     const server = revue || comptoir ? 'web-frontend/e2e/lib/carte_server.py' : 'scripts/dev_walk_server.py';
     const api = spawn(python(), [server, '--port', String(apiPort)], {
       cwd: REPO_ROOT,
-      env: walkApiEnv({ dbUrl, tokenMinutes, comptoir, web, speech: speech.url }),
+      env: walkApiEnv({ dbUrl, tokenMinutes, comptoir, web, speech: speech.url, aloud }),
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });

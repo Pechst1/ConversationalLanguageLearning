@@ -36,6 +36,8 @@ export type Source = {
   /** the day is over */
   finish: (ronde: Ronde | null) => Promise<Bilan | null>;
   standing: (lang: Lang) => Promise<Bilan | null>;
+  /** what was said in a recording; only where the round allows it (`Ronde.aloud`) */
+  entendre?: (ronde: Ronde, take: Blob, lignes: string[]) => Promise<string>;
   /** somebody answers the learner's own sentence; null where the written answer has to do */
   parler?: (ronde: Ronde, step: StepOf<'free'>, text: string, how: How, lang: Lang) => Promise<Heard | null>;
 };

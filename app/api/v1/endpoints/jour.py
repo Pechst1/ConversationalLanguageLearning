@@ -1,20 +1,22 @@
 """«Le jour» — the daily session's practice, its answers and where the learner stands.
 
 Words, rules and grading are all the app's own. Only the conversation (``/talk``) asks a model, and only
-its answers are spoken by one; without them the session plays what is written.
+its answers are spoken by one; without them the session plays what is written. What the learner says aloud
+(``/listen``) comes back as text; without it they type.
 """
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
+from app.api.deps import get_db, get_llm_service
 from app.api.v1.endpoints.atelier import get_atelier_user
 from app.db.models.user import User
+from app.services.llm_service import LLMService
 
 router = APIRouter(prefix="/jour", tags=["jour"])
 
@@ -115,6 +117,41 @@ def talk(
         db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again
     )
     return {"reply": reply}
+
+
+@router.post("/practice/{practice_id}/listen")
+def listen(
+    practice_id: UUID,
+    file: Annotated[UploadFile, File()],
+    expected: Annotated[list[str] | None, Form()] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+    llm: LLMService = Depends(get_llm_service),
+) -> dict[str, str]:
+    """What the learner has just said, as text (empty when nobody spoke). ``expected``: the lines on the screen.
+
+    The recording is not kept and nothing is said about how it was pronounced.
+    """
+
+    from app.services.jour.ear import MAX_BYTES, NotHeard, hear
+    from app.services.jour.practice import round_of
+    from app.services.llm_service import LLMProviderError
+
+    session = round_of(db, user=current_user, round_id=practice_id, lock=False)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
+    if not (file.content_type or "").startswith("audio/"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not a recording")
+    try:
+        text = hear(
+            db, user=current_user, session=session, content=file.file.read(MAX_BYTES + 1), filename=file.filename,
+            content_type=file.content_type, expected=expected or [], llm=llm,
+        )
+    except NotHeard as refused:
+        raise HTTPException(status_code=refused.status_code, detail=refused.code) from refused
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="jour_ear_failed") from exc
+    return {"text": text}
 
 
 @router.get("/practice/{practice_id}/voice/{clip_id}")

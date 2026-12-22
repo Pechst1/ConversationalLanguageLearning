@@ -27,7 +27,7 @@ const named = (w: Nom) => frenchHeadword({ word: w.fr, gender: w.gender, number:
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
 
@@ -103,6 +103,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
         live: { on: r.on, say: r.fr ? { who, fr: r.fr, ...both(r.tr ?? ''), face: r.face ?? 'neutre', live } : null, help: r.help ? { fr: r.help.fr, ...both(r.help.tr) } : null },
       };
     },
+    entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
     standing: async () => {
       try {
         return seen((await api.getJourStanding()) as Bilan);

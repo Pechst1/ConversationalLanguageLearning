@@ -101,6 +101,16 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     round.current = { run, nouvelle, ronde: open().catch(() => null) };
   }, [playing, run, ready, source, presse, lang]);
 
+  // whether the learner may answer aloud, once today's round is there
+  const [aloud, setAloud] = useState<Ronde | null>(null);
+  useEffect(() => {
+    let on = true;
+    setAloud(null);
+    void round.current?.ronde.then((r) => { if (on && r?.id && r.aloud && source.entendre) setAloud(r); });
+    return () => { on = false; };
+  }, [playing, ready, source]);
+  const entendre = useMemo(() => (aloud && source.entendre ? (take: Blob, lignes: string[]) => source.entendre!(aloud, take, lignes) : undefined), [aloud, source]);
+
   const plan = programme(etat ?? VIDE, now());
   useEffect(() => { warm(paquet(plan.n)); }, [plan.n]);
   // what is in her paper today, while it has not been played
@@ -147,7 +157,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     <div className="jr-app" style={visible}>
       {day && playing ? (
         <Jour
-          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} muted={muted}
+          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
           after={day.n ? <Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} last /> : null}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => keep((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
@@ -156,7 +166,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           onAt={(step) => { if (day.n) keep((e) => ({ ...e, at: { day: day.n, step } })); }}
           onDone={(tally: Tally) => {
             // her story alone is an extra: it does not stand for a day
-            keep((e) => ({ ...e, said: e.said + tally.said, ...(day.n ? { at: null, cran: cran.value, done: { ...e.done, [day.n]: now().toISOString() } } : {}) }));
+            keep((e) => ({ ...e, said: e.said + tally.said + tally.oral, ...(day.n ? { at: null, cran: cran.value, done: { ...e.done, [day.n]: now().toISOString() } } : {}) }));
             void finish();
           }}
           onLeave={() => setPlaying(null)}

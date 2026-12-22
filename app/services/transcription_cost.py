@@ -78,12 +78,16 @@ def estimate_audio_seconds(
 
 
 def estimate_transcription_cost_usd(
-    byte_count: int, content_type: str | None = None, *, measured_seconds: float | None = None
+    byte_count: int,
+    content_type: str | None = None,
+    *,
+    measured_seconds: float | None = None,
+    usd_per_minute: float = USD_PER_MINUTE,
 ) -> float:
     """The declared estimate, in dollars, for one transcription request."""
 
     seconds = estimate_audio_seconds(byte_count, content_type, measured_seconds=measured_seconds)
-    return round(seconds * USD_PER_MINUTE / 60.0, 6)
+    return round(seconds * usd_per_minute / 60.0, 6)
 
 
 def record_transcription_cost(
@@ -97,6 +101,7 @@ def record_transcription_cost(
     entity_type: str = "audio_upload",
     entity_id: str | None = None,
     extra: dict | None = None,
+    usd_per_minute: float = USD_PER_MINUTE,
 ) -> None:
     """One pilot-cost row per real transcription call.
 
@@ -129,13 +134,13 @@ def record_transcription_cost(
                 # model, not a bill, and the model is named.
                 "estimated": True,
                 "cost_basis": (
-                    f"container·${USD_PER_MINUTE}/min"
+                    f"container·${usd_per_minute}/min"
                     if measured_seconds is not None
-                    else f"bytes@{assumed_bytes_per_second(content_type)}Bps·${USD_PER_MINUTE}/min"
+                    else f"bytes@{assumed_bytes_per_second(content_type)}Bps·${usd_per_minute}/min"
                 ),
             },
             cost_usd=estimate_transcription_cost_usd(
-                byte_count, content_type, measured_seconds=measured_seconds
+                byte_count, content_type, measured_seconds=measured_seconds, usd_per_minute=usd_per_minute
             ),
         )
     except Exception:  # pragma: no cover - defensive

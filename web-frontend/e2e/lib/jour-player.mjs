@@ -21,14 +21,41 @@ const plain = (s) => String(s).replace(/'/g, '’').replace(/\s+/g, ' ').trim();
 const exactly = (s) => new RegExp(`^${plain(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 const NAMES = { marchand: 'M. Marchand', margaux: 'Margaux', marin: 'Marin', gus: 'Gus', lila: 'Lila', camille: 'Camille' };
 
+/** Chromium with a microphone that is always allowed; what it hears is decided by `mouth`. */
+export const EARS = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+
 /**
- * `miss(kind, n)`: get this one wrong. `ronde()`: the round as the server sent it.
+ * The learner's voice: the recording really is made and sent, only the sound in it is swapped for the
+ * words the server's fake reads out of it (`FakeTranscriber`). Resolves with what says one line.
+ */
+export async function mouth(page) {
+  let now = '';
+  await page.route('**/jour/practice/*/listen', async (route) => {
+    if (route.request().method() !== 'POST') { await route.continue(); return; }
+    const edge = 'walk-voice';
+    const body = `--${edge}\r\nContent-Disposition: form-data; name="file"; filename="audio.webm"\r\nContent-Type: audio/webm\r\n\r\nTRANSCRIPT:${now}\r\n--${edge}--\r\n`;
+    await route.continue({ headers: { ...route.request().headers(), 'content-type': `multipart/form-data; boundary=${edge}` }, postData: Buffer.from(body) });
+  });
+  return async (fr) => {
+    now = fr;
+    const button = page.locator('.jr-tache .jr-micro__b');
+    await button.click({ timeout: 1500 });
+    await page.locator(".jr-micro[data-etat='ecoute']").waitFor({ timeout: 4000 });
+    await page.waitForTimeout(260);
+    await button.click({ timeout: 1500 }).catch(() => {});
+    await page.locator(".jr-micro[data-etat='ecoute'], .jr-micro[data-etat='lit']").waitFor({ state: 'detached', timeout: 8000 });
+  };
+}
+
+/**
+ * `dire(fr)`: say it aloud (`mouth`); without it everything is tapped and typed, and the first line to
+ * be said is declined for the day. `miss(kind, n)`: get this one wrong. `ronde()`: the round as the server sent it.
  * `onScreen(kind, n)`: every question once it stands still, for pictures and layout checks.
  * `pick`: what to decide, by the decision's name; `own`: a sentence of one's own for a turn of a
  * conversation (`'margaux-3:0'`), else the one the script offers.
  * Resolves with what was asked: `[{ kind, text, wrong }]`.
  */
-export async function playDay(page, { day, lang, ronde, words, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, budgetMs = 240000 }) {
+export async function playDay(page, { day, lang, ronde, words, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, dire = null, budgetMs = 240000 }) {
   const steps = every(day.steps);
   const task = page.locator('.jr-tache');
   const verdict = page.locator('.jr-verdict');
@@ -124,13 +151,22 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
 
   /** One question of the story. */
   const story = async (kind, text, n) => {
+    if (kind === 'dis') {
+      if (!dire) { await press(page.locator('.jr-tache .jr-link').last()); return { kind: 'dis-no' }; }
+      const line = plain(await page.locator('.jr-dis__fr').innerText());
+      // half of it the first time: what is missing is underlined, and it is said once more
+      if (miss(kind, n)) { await dire(line.split(' ').slice(0, -2).join(' ') || 'euh'); await onScreen('dis-again', n); }
+      await dire(line);
+      return { kind };
+    }
     const typed = (await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').count()) > 0;
     const step = find(kind, text, typed);
     if (!step) return news(kind, n);
     const wrong = !seen.has(step) && miss(kind, n);
     seen.add(step);
     const write = async (fr) => { await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first().fill(wrong ? 'bla bla' : fr); await press(go); };
-    if (kind === 'say') await press(option(step.options.find((o) => Boolean(o.ok) !== wrong).fr));
+    if (kind === 'say' && dire) await dire(step.options.find((o) => Boolean(o.ok) !== wrong).fr);
+    else if (kind === 'say') await press(option(step.options.find((o) => Boolean(o.ok) !== wrong).fr));
     else if (kind === 'build' || kind === 'write') {
       const fr = kind === 'write' ? step.line.fr : step.fr;
       if (typed) await write(fr); else { await (wrong ? oneTile() : tiles(fr)); await press(go); }
@@ -157,6 +193,11 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       await page.mouse.down();
       await page.waitForTimeout(1500);
       await page.mouse.up();
+    } else if (kind === 'free' && dire && await page.locator('.jr-micro').count()) {
+      await dire(wrong ? 'bla bla' : own[step.talk.join(':')] ?? step.help.fr);
+      await onScreen('free-heard', n);
+      await press(go);
+      return { kind: 'free-aloud', wrong };
     } else if (kind === 'free') {
       // the words on the table may belong to a question somebody has just made up: write it oneself
       if (!typed) await press(page.locator('.jr-tache .jr-link'));

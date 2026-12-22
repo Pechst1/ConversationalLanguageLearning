@@ -11,7 +11,7 @@ const de = {
   extra: 'Extra', news: 'Romys Nachricht', newsToday: 'Heute im Journal', gazette: 'Le journal de Romy', source: 'Quelle', readIt: 'Gelesen', printed: 'Gedruckt', kept: 'Diese Wörter kommen in deine Übungen', fixIt: 'Schau noch mal hin', showIt: 'Zeig es mir', listen: 'Vorlesen', translate: 'Übersetzen', week: 'Deine Woche', weekdays: ['M', 'D', 'M', 'D', 'F', 'S', 'S'], endingsFound: (n: number, m: number) => `${n} von ${m} Enden`, tomorrowToo: 'Die nächste Sitzung öffnet morgen',
   ending: (n: number, m: number) => `Ende ${n} von ${m}`, endings: 'Die Enden', endingOpen: 'noch nicht gefunden', other: 'Ein anderes Ende finden', anew: 'Von vorn spielen',
   clue: 'Neu in deinem Heft', book: 'Heft', bookEmpty: 'Hier landet, was du findest.', bookBet: 'Deine Wette',
-  over: 'Für heute geschafft!', sentences: (n: number): string => (n === 1 ? 'Satz auf Französisch gesagt' : 'Sätze auf Französisch gesagt'), found: 'gefunden', finish: 'Fertig',
+  over: 'Für heute geschafft!', sentences: (n: number): string => (n === 1 ? 'Satz auf Französisch geschrieben' : 'Sätze auf Französisch geschrieben'), found: 'gefunden', finish: 'Fertig',
   tomorrow: 'Morgen geht es weiter', early: 'Jetzt schon weiterspielen', all: 'Alle fünf Tage gespielt', next5: 'Weiter ab 5 Uhr', loading: 'Einen Moment …', empty: 'Schreib erst etwas.',
   prep: 'Deine Übungen werden geholt …', gapType: 'Schreib das fehlende Wort', writeType: 'Schreib, was du hörst', closer: 'Noch nicht ganz. Hier sind die Wörter:', dunno: 'Weiß ich nicht', gotIt: 'Verstanden',
   rule: 'Die Regel für heute', meet: 'Neues Wort', check1: 'Überraschungs-Check: Sitzt das noch?', chooseWord: 'Was bedeutet das?', typeWord: 'Wie heißt das auf Französisch?', hearWord: 'Schreib das Wort, das du hörst', fix: 'Ein Fehler ist drin. Schreib es richtig',
@@ -22,6 +22,10 @@ const de = {
   checkTitle: 'Der Check', checked: (k: number, n: number) => `${n} Wörter ohne Vorwarnung gefragt, ${k} gewusst.`, checkNone: 'Einmal pro Woche fragen wir „sitzende“ Wörter ohne Vorwarnung ab. Dann siehst du, ob die Zahl stimmt.',
   days: (n: number): string => (n === 1 ? 'Tag in Folge' : 'Tage in Folge'), what: 'Ein Wort „sitzt“, wenn du es an verschiedenen Tagen selbst gewusst hast und es auch jetzt noch wissen müsstest.', firstTry: (k: number, n: number) => `${k} von ${n} auf Anhieb richtig`,
   offline: 'Gerade keine Verbindung. Deine Antworten sind gespeichert.',
+  microPret: 'Tippen und sprechen', microEcoute: 'Ich höre zu …', microFini: 'Fertig gesprochen', microLit: 'Einen Moment …', microRien: 'Ich habe nichts gehört. Noch mal, etwas lauter?', microRefus: 'Das Mikrofon ist nicht erlaubt. Du kannst es in den Einstellungen deines Telefons einschalten.', microSans: 'Hier gibt es kein Mikrofon. Schreib einfach.', microPanne: 'Das hat gerade nicht geklappt. Noch mal, oder schreib es.',
+  microLequel: (heard: string) => `Gehört: «\u00a0${heard}\u00a0» Noch mal, oder tippe auf einen Satz.`, sayAloud: 'Sag es laut, oder tippe', speak: 'Lieber sprechen', heardThis: 'Das habe ich gehört. Du kannst es noch ändern.', pasMaintenant: 'Kann gerade nicht sprechen',
+  dis: 'Jetzt du: Sag es laut', disOui: 'Alles verstanden!', disPresque: 'Fast! Tippe auf das Unterstrichene und hör es dir an', disEncore: 'Noch mal sprechen', disModele: 'Vorbild', disMoi: 'Du',
+  spoken: (n: number): string => (n === 1 ? 'Satz laut auf Französisch gesagt' : 'Sätze laut auf Französisch gesagt'), alsoWrote: (n: number) => `und ${n} ${n === 1 ? 'Satz' : 'Sätze'} selbst geschrieben`,
 };
 type Mots = typeof de;
 const en: Mots = {
@@ -34,7 +38,7 @@ const en: Mots = {
   extra: 'Extra', news: 'Romy’s story', newsToday: 'In today’s paper', gazette: 'Le journal de Romy', source: 'Source', readIt: 'Read it', printed: 'In print', kept: 'These words join your exercises', fixIt: 'Look again', showIt: 'Show me', listen: 'Read aloud', translate: 'Translate', week: 'Your week', weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], endingsFound: (n, m) => `${n} of ${m} endings`, tomorrowToo: 'The next session opens tomorrow',
   ending: (n, m) => `Ending ${n} of ${m}`, endings: 'The endings', endingOpen: 'not found yet', other: 'Find another ending', anew: 'Start over',
   clue: 'New in your notebook', book: 'Notebook', bookEmpty: 'What you find ends up here.', bookBet: 'Your bet',
-  over: 'Done for today!', sentences: (n) => (n === 1 ? 'sentence said in French' : 'sentences said in French'), found: 'found', finish: 'Done',
+  over: 'Done for today!', sentences: (n) => (n === 1 ? 'sentence written in French' : 'sentences written in French'), found: 'found', finish: 'Done',
   tomorrow: 'It goes on tomorrow', early: 'Keep playing now', all: 'All five days played', next5: 'More from 5 am', loading: 'One moment…', empty: 'Write something first.',
   prep: 'Getting your exercises…', gapType: 'Write the missing word', writeType: 'Write what you hear', closer: 'Not quite. Here are the words:', dunno: 'I don’t know', gotIt: 'Got it',
   rule: 'Today’s rule', meet: 'New word', check1: 'Surprise check: do you still know it?', chooseWord: 'What does it mean?', typeWord: 'What is it in French?', hearWord: 'Write the word you hear', fix: 'There is one mistake. Write it correctly',
@@ -45,6 +49,10 @@ const en: Mots = {
   checkTitle: 'The check', checked: (k, n) => `Asked ${n} words without warning, you knew ${k}.`, checkNone: 'Once a week we ask “nailed” words without warning, so you can see whether the number is true.',
   days: (n) => (n === 1 ? 'day in a row' : 'days in a row'), what: 'A word is “nailed” when you have known it by yourself on different days and should still know it now.', firstTry: (k, n) => `${k} of ${n} right first time`,
   offline: 'No connection right now. Your answers are saved.',
+  microPret: 'Tap and speak', microEcoute: 'I’m listening…', microFini: 'Done speaking', microLit: 'One moment…', microRien: 'I didn’t hear anything. Once more, a little louder?', microRefus: 'The microphone isn’t allowed. You can switch it on in your phone’s settings.', microSans: 'There is no microphone here. Just write.', microPanne: 'That didn’t work just now. Try again, or write it.',
+  microLequel: (heard) => `Heard: «\u00a0${heard}\u00a0» Once more, or tap a line.`, sayAloud: 'Say it aloud, or tap', speak: 'I’d rather speak', heardThis: 'This is what I heard. You can still change it.', pasMaintenant: 'Can’t speak right now',
+  dis: 'Now you: say it aloud', disOui: 'All understood!', disPresque: 'Nearly! Tap what is underlined and listen to it', disEncore: 'Say it again', disModele: 'Example', disMoi: 'You',
+  spoken: (n) => (n === 1 ? 'sentence said aloud in French' : 'sentences said aloud in French'), alsoWrote: (n) => `and ${n} ${n === 1 ? 'sentence' : 'sentences'} written yourself`,
 };
 export const mots = (lang: Lang): Mots => (lang === 'de' ? de : en);
 
