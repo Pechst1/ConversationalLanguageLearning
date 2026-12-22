@@ -17,7 +17,7 @@
     "a2": {
      "fr": "Le marché existe depuis 1570 ! À mon avis, c'est une belle tradition. Un vin chaud, s'il te plaît.",
      "en": "The market has existed since 1570! In my opinion, it's a beautiful tradition. A mulled wine, please.",
-     "de": "Der Markt gibt es seit 1570! Meiner Meinung nach ist es eine schöne Tradition. Einen Glühwein, bitte."
+     "de": "Den Markt gibt es seit 1570! Meiner Meinung nach ist es eine schöne Tradition. Einen Glühwein, bitte."
     },
     "b1": {
      "fr": "Je suis pour, parce que le marché existe depuis 1570, voyons donc. Une tradition comme ça, ça ne se remplace pas. Et je prends un vin chaud.",
@@ -28,7 +28,7 @@
    "quote": {
     "fr": "Le marché existe depuis 1570 !",
     "en": "The market has existed since 1570!",
-    "de": "Der Markt gibt es seit 1570!"
+    "de": "Den Markt gibt es seit 1570!"
    }
   },
   {
@@ -126,9 +126,9 @@
   ],
   "contre": [
    {
-    "fr": "trop de visiteurs",
-    "en": "too many visitors",
-    "de": "zu viele Besucher"
+    "fr": "il y a trop de visiteurs",
+    "en": "there are too many visitors",
+    "de": "es gibt zu viele Besucher"
    },
    {
     "fr": "je déteste la foule",

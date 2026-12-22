@@ -131,17 +131,16 @@ test('the 3D quarter has no door on Home in the public build (owner, December 20
   }
 });
 
-test('«Le jour» leads Home while its story runs: the edition is one quiet button away, and due words are its own business', () => {
+test('«Le jour» leads Home: the edition is one quiet button away, and due words are its own business', () => {
   for (const language of ['en', 'de', 'fr']) {
-    const html = home(language, { jour: { finished: false, waiting: false } });
+    const html = home(language, { jour: { waiting: false } });
     assert.equal((html.match(/data-chip="edition"/g) || []).length, 1, language);
     assert.doesNotMatch(html, /av2-btn--primary/, `${language}: no second red button beside the session`);
     assert.doesNotMatch(html, /av2-home__hero/, `${language}: the edition's card waits`);
     assert.doesNotMatch(html, /data-chip="lexique"/, `${language}: the session asks the due words`);
     assert.match(html, /data-chip="courrier"/, `${language}: a letter still shows`);
-    assert.match(home(language, { jour: { finished: false, waiting: true } }), /data-chip="lexique"/, `${language}: after the day, more words are welcome`);
-    // the story is told: Home is the edition's again
-    assert.equal(home(language, { jour: { finished: true, waiting: false } }), home(language));
+    assert.match(home(language, { jour: { waiting: true } }), /data-chip="lexique"/, `${language}: after the day, more words are welcome`);
+    assert.equal(home(language, { jour: null }), home(language), `${language}: off, Home is the edition's`);
   }
 });
 

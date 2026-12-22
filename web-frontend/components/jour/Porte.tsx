@@ -7,23 +7,31 @@ import React, { useEffect, useState } from 'react';
 
 import { useLearnerAvatar } from '@/lib/learner-avatar';
 import { quartierNative } from '@/lib/learner-language';
+import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
 import type { ControlLanguage } from '@/types/daily-journey';
 
-import { VIDE, local, programme } from './carnet';
+import { VIDE, local, programme, semaine } from './carnet';
 import type { Etat } from './carnet';
 import { Coche, OuTuEnEs } from './Marques';
 import { mots } from './mots';
+import { minutesDe } from './engine';
+import { kiosque } from './nouvelle';
+import type { Affiche } from './nouvelle';
 import { Scene } from './Scene';
-import { JOURS } from './script';
+import { JOURS, jourDe } from './script';
 import type { Bilan } from './source';
+import type { Lang } from './types';
 
-export function Porte({ language, standing = () => apiService.getJourStanding() as Promise<Bilan> }: { language: ControlLanguage; standing?: () => Promise<Bilan> }) {
+type PorteProps = { language: ControlLanguage; standing?: () => Promise<Bilan>; /** Romy's story of today, not played yet */ presse?: (lang: Lang) => Promise<Affiche | null> };
+
+export function Porte({ language, standing = () => apiService.getJourStanding() as Promise<Bilan>, presse = (l) => kiosque(revueClient()).affiche(l) }: PorteProps) {
   const lang = quartierNative(language);
   const t = mots(lang);
   const { avatar } = useLearnerAvatar();
   const [etat, setEtat] = useState<Etat | null>(null);
   const [bilan, setBilan] = useState<Bilan | null>(null);
+  const [news, setNews] = useState<Affiche | null>(null);
   useEffect(() => {
     let on = true;
     void Promise.resolve(local.load()).then((e) => { if (on) setEtat(e ?? VIDE); });
@@ -31,23 +39,34 @@ export function Porte({ language, standing = () => apiService.getJourStanding() 
     return () => { on = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const waiting = Boolean(etat && programme(etat, new Date()).waiting);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    let on = true;
+    void Promise.resolve().then(() => presse(lang)).then((a) => { if (on) setNews(a); }).catch(() => undefined);
+    return () => { on = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, lang]);
   if (!etat) return <div className="jr-porte" aria-hidden="true" />;
-  const plan = programme(etat, JOURS.length, new Date());
-  const day = JOURS[plan.n - 1];
-  const { shot, line } = day.cover;
-  const words = plan.waiting ? t.tomorrow : etat.at?.day === plan.n && etat.at.step > 0 ? t.resume : plan.finished ? t.again : t.start;
+  const plan = programme(etat, new Date());
+  const day = jourDe(plan.n);
+  const { shot, line } = plan.waiting && news ? jourDe(0).cover : day.cover;
+  const words = plan.waiting ? (news ? t.news : t.tomorrow) : etat.at?.day === plan.n && etat.at.step > 0 ? t.resume : t.start;
+  const title = plan.waiting && news ? news.question?.fr ?? news.titre : day.title.fr;
+  const kicker = plan.waiting && news ? t.newsToday : t.day(day.n);
+  const dots = plan.finished ? semaine(etat, new Date()) : JOURS.map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }));
   return (
     <>
-      <Link className="jr-porte" href="/jour" aria-label={`${t.day(day.n)}: ${day.title.fr}. ${words}`}>
+      <Link className="jr-porte" href="/jour" aria-label={`${kicker}: ${title}. ${words}`}>
         <span className="jr-porte__scene">
           <Scene shot={shot} playing={{ [line.who]: { face: line.face, act: line.act ?? null, loop: Boolean(line.act) } }} speaker={line.who} frame="wide" covered={12} avatar={avatar} />
         </span>
         <span className="jr-porte__bas">
           <span className="jr-porte__titre">
-            <span><small>{t.day(day.n)}</small><b lang="fr">{day.title.fr}</b></span>
-            <span className="jr-porte__jours" aria-hidden="true">{JOURS.map((d) => <i key={d.n} data-state={etat.done[d.n] ? 'done' : d.n === day.n && !plan.finished ? 'now' : 'later'}>{etat.done[d.n] ? <Coche /> : null}</i>)}</span>
+            <span><small>{kicker}</small><b lang="fr">{title}</b></span>
+            <span className="jr-porte__jours" aria-hidden="true">{dots.map((d, i) => <i key={i} data-state={d.done ? 'done' : d.now ? 'now' : 'later'}>{d.done ? <Coche /> : null}</i>)}</span>
           </span>
-          <span className="jr-porte__go" data-tone={plan.waiting ? 'wait' : undefined}>{words}{plan.waiting ? null : <small>{t.minutes(15)}</small>}</span>
+          <span className="jr-porte__go" data-tone={plan.waiting && !news ? 'wait' : undefined}>{words}{plan.waiting && !news ? null : <small>{t.minutes(plan.waiting ? 4 : minutesDe(day, true))}</small>}</span>
         </span>
       </Link>
       {bilan && bilan.words.nailed + bilan.words.shaky > 0 ? <Link className="jr-ou jr-porte__ou" href="/jour?stand=1"><OuTuEnEs bilan={bilan} lang={lang} /></Link> : null}

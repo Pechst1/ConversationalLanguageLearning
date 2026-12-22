@@ -138,7 +138,9 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
   };
   if (quiet) return false;
   if (muted || !el) return silent();
-  if (line.live !== undefined) {
+  // a line made elsewhere may have been recorded all the same (Romy's seasonal stories)
+  if (line.live !== undefined && !(await clips())[clipId(line.who, line.fr)]) {
+    if (me !== turn) return false;
     const said = line.live ? await Promise.race([fetched(line.live), wait(6000).then(() => null)]) : null; // empty: speech is off
     if (me !== turn) return false;
     // nobody has measured this one: the mouth goes at the pace of speech
@@ -227,7 +229,7 @@ export const canSay = (fr: string): boolean => !muted && (Boolean(known && recor
 const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? pickFrenchVoice(window.speechSynthesis.getVoices()) : null);
 
 /** The learner's own voice if there is one, else whoever says it in the story. */
-const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile'];
+const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'romy'];
 const recorded = (all: Clips, fr: string) => VOICES.map((who) => all[clipId(who, fr)]).find(Boolean);
 
 /**

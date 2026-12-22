@@ -13,6 +13,8 @@ import { local } from './carnet';
 import type { Etat, Store } from './carnet';
 import { JourApp } from './JourApp';
 import { judgeWith } from './juge';
+import { kiosque } from './nouvelle';
+import { poche } from './poche';
 import type { Lang } from './types';
 import { setVoiceBase } from './voice';
 
@@ -65,10 +67,11 @@ function Page() {
   const avatar = useMemo(look, []);
   useEffect(() => { void claude()?.use('sample').then((s) => setSample(s as typeof sample)).catch(() => undefined); }, []);
   const judge = useMemo(() => (sample ? judgeWith(sample, lang) : undefined), [sample, lang]);
+  const presse = useMemo(() => kiosque(poche(lang)), [lang]);
   const swap = () => { const l = lang === 'de' ? 'en' : 'de'; memory.set(LANG, l); setLang(l); };
   return (
     <div className="av2">
-      <JourApp lang={lang} avatar={avatar} judge={judge} store={store} play={Number(query.get('play')) || undefined} from={Number(query.get('from')) || undefined}
+      <JourApp lang={lang} avatar={avatar} judge={judge} presse={presse} store={store} play={Number(query.get('play')) || undefined} from={Number(query.get('from')) || undefined}
         extra={<button type="button" className="jr-langue" onClick={swap} lang={lang === 'de' ? 'en' : 'de'}>{lang === 'de' ? 'English' : 'Deutsch'}</button>} />
     </div>
   );

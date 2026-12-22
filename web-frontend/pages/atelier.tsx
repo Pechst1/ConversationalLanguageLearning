@@ -3240,7 +3240,7 @@ function TodayView({
     <>
     <HomeScreen
       hero={homeHero}
-      // «Le jour» leads Home while its story runs; the edition is one tap away.
+      // «Le jour» leads Home where it is on; the edition is one tap away.
       jour={jour}
       dateLabel={chromeDate(new Date(), homeDay ? chromeLanguage : 'fr', 'heading') ?? ''}
       editionLabel={editionLabel}

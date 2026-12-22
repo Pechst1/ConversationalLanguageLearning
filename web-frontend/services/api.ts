@@ -2679,6 +2679,12 @@ class ApiService {
     return data as ArrayBuffer;
   }
 
+  /** One line of Romy's story, spoken: the clip to fetch, or null where speech is off. */
+  async speakRevueLine(sessionId: string, line: string, characterId: string): Promise<string | null> {
+    const { data } = await this.api.post(`/revue/sessions/${encodeURIComponent(sessionId)}/voix/line?stage=true`, { text_fr: line, character_id: characterId }, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data?.status === 'ready' ? data.clip_id ?? null : null;
+  }
+
   async finishJour(practiceId: string | null): Promise<unknown> {
     return this.atelierPost('/jour/finish', { practice_id: practiceId });
   }

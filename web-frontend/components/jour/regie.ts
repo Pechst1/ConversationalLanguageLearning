@@ -8,8 +8,10 @@ import { RETRY, answerOf, flat, isAsk, meaning, sentence } from './engine';
 import type { Ask, StepOf } from './engine';
 import { juger } from './jugement';
 import { Cran } from './pratique';
+import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question } from './pratique';
-import type { Day, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
+import { ROMY } from './script/presse';
+import type { Day, Marque, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
 
 export type Verdict = {
   ok: boolean;
@@ -60,6 +62,11 @@ export type Heard = {
   better?: Verdict['better'];
   /** the character's own answer to this very sentence; `say` is null where the written one is meant */
   live?: { on: boolean; say: Say | null; /** they ask something back: one thing the learner could say */ help?: T | null };
+  /** not yet: the sentence comes back with the places to look at again */
+  draft?: string;
+  marks?: Marque[];
+  /** after an honest try she may put it right herself */
+  lache?: boolean;
 };
 
 export type Crew = {
@@ -78,13 +85,18 @@ export type Crew = {
   choose: (key: string, value: string) => void;
   /** today's words and rules; without them the scene simply goes on */
   practice?: () => Promise<Pratique | null>;
+  /** Romy's true story, if there is one today */
+  nouvelle?: () => Promise<Nouvelle | null>;
   /** a word or a sentence nobody recorded */
   utter?: (fr: string) => Promise<unknown>;
   cran?: Cran;
 };
 
+/** The beginning that was given and the rest: «parce que» loses its last letter before a vowel. */
+const suite = (debut: string, text: string): string => (/que$/.test(debut) && /^[aeiouyàâäéèêëîïôöûü]/i.test(text) ? `${debut.slice(0, -1)}’${text}` : `${debut} ${text}`);
+
 /** How much of the day a step is, for the bar at the top. */
-const weight = (step: Step): number => (step.do === 'prep' ? 16 : 1);
+const weight = (step: Step): number => (step.do === 'prep' ? 16 : step.do === 'nouvelle' ? 12 : 1);
 
 export class Regie {
   view: View;
@@ -255,8 +267,11 @@ export class Regie {
     if (!stay) this.set({ live: false });
   }
 
+  /** what was answered last: how a story told from elsewhere learns it */
+  private given = '';
+
   private wanted(): Promise<string> {
-    return new Promise((done) => { this.reply = done; });
+    return new Promise((done) => { this.reply = (value) => { this.given = value; done(value); }; });
   }
 
   private tapped(): Promise<void> {
@@ -315,7 +330,32 @@ export class Regie {
     return true;
   }
 
+  /** Romy's story: it is told step by step, and every answer decides what comes next. */
+  private async nouvelle(): Promise<boolean> {
+    this.set({ ask: null, line: null, speaker: 'romy', thinking: true });
+    const story = (await this.crew.nouvelle?.().catch(() => null)) ?? null;
+    this.set({ thinking: false });
+    if (this.closed) return true;
+    if (!story) {
+      // a day has more to it; her story alone does not
+      if (this.day.steps.length === 1) await this.line(ROMY.panne);
+      return true;
+    }
+    try {
+      await story.play(async (step, part) => {
+        this.within(part);
+        await this.step(step);
+        // nobody is there any more to hear the rest
+        return this.closed ? new Promise<string>(() => undefined) : this.given;
+      });
+    } catch {
+      await this.line(ROMY.panne);
+    }
+    return true;
+  }
+
   private async ask(step: Ask, asked = false): Promise<boolean> {
+    if (step.do === 'nouvelle') return this.nouvelle();
     this.set({
       ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, helped: false, veiled: step.do === 'hear' || step.do === 'write',
       ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who } : {}),
@@ -333,6 +373,7 @@ export class Regie {
         this.tally.right += 1;
         this.tally.asked += 1;
         return true;
+      case 'papier':
       case 'clue':
         this.crew.sound.found();
         await this.wanted();
@@ -355,9 +396,9 @@ export class Regie {
       }
       case 'choice': {
         const id = await this.wanted();
-        this.crew.choose(step.key, id);
+        if (step.key) this.crew.choose(step.key, id);
         const mine = step.options.find((o) => o.id === id);
-        if (mine) await this.line({ fr: mine.fr, de: mine.de, en: mine.en, who: 'toi' });
+        if (mine && !step.muet) await this.line({ fr: mine.fr, de: mine.de, en: mine.en, who: 'toi' });
         for (const l of mine?.re ?? []) await this.line(l);
         return true;
       }
@@ -470,6 +511,7 @@ export class Regie {
    * question came from a live answer, so the sentence on offer has no written answer.
    */
   private async free(step: StepOf<'free'>, asked: boolean): Promise<boolean> {
+    if (step.lire) return this.redaction(step, step.lire);
     for (let i = 0; ; i += 1) {
       const text = await this.wanted();
       if (this.closed) return true;
@@ -503,6 +545,38 @@ export class Regie {
         return true;
       }
       this.set({ ask: step, turn: this.view.turn, helped: true });
+    }
+  }
+
+  /** A sentence for the paper: Romy shows where to look again, and it is printed when she is content. */
+  private async redaction(step: StepOf<'free'>, lire: (text: string) => Promise<Heard>): Promise<boolean> {
+    for (let now = step; ; ) {
+      const text = await this.wanted();
+      if (this.closed) return true;
+      const reading = lire(text);
+      const whole = now.marks || !step.debut ? text : suite(step.debut, text);
+      if (text) await this.line({ who: 'toi', fr: whole, de: '', en: '' });
+      this.other = 'romy';
+      this.ponder();
+      const { live, better, draft, marks, lache } = await reading;
+      this.set({ thinking: false });
+      if (this.closed) return true;
+      if (better) {
+        this.set({ ask: now, verdict: { ok: true, better } });
+        this.crew.sound.right(0);
+        await this.tapped();
+      }
+      if (live?.on) {
+        this.tally.asked += 1;
+        this.tally.right += 1;
+        if (!better) this.crew.sound.right(0);
+        return true;
+      }
+      if (live?.say) await this.line(live.say);
+      if (marks?.length) await this.line(ROMY.marques);
+      // what was written stays on the table
+      now = { ...now, lines: undefined, draft: draft ?? text, marks: marks ?? now.marks, lache: lache ?? now.lache };
+      this.set({ ask: now, turn: this.view.turn + 1, helped: false });
     }
   }
 

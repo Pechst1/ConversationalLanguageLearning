@@ -16,8 +16,9 @@ import { Objet } from './objets';
 import { typed } from './regie';
 import type { View } from './regie';
 import { Exercice, Saisie } from './Exercices';
+import { Papier } from './Papier';
 import { sound } from './sounds';
-import type { Lang, Native, ObjId, Say, T, Who } from './types';
+import type { Lang, Marque, Native, ObjId, Say, T, Who } from './types';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -27,7 +28,7 @@ export type TacheProps = {
   lang: Lang;
   avatar: AvatarConfig | null;
   answer: (value: string) => void;
-  speak: (line: Pick<Say, 'who' | 'fr'>, how?: { good?: boolean; rate?: number }) => void;
+  speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
   /** the endings reached so far */
@@ -47,8 +48,8 @@ export function Consigne({ label, children }: { label: string; children?: React.
 }
 
 type Mark = 'ok' | 'no' | 'out' | undefined;
-export const Choix = ({ children, onPick, mark, fr, off }: { children: React.ReactNode; onPick: () => void; mark?: Mark; fr?: boolean; off?: boolean }) => (
-  <button type="button" className="jr-opt" data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{children}</button>
+export const Choix = ({ children, onPick, mark, fr, off, qui }: { children: React.ReactNode; onPick: () => void; mark?: Mark; fr?: boolean; off?: boolean; /** somebody's head stands beside it */ qui?: Who }) => (
+  <button type="button" className="jr-opt" data-qui={qui} data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{children}</button>
 );
 
 /** Tiles fly from the table to the line and back. */
@@ -230,9 +231,22 @@ function Tenir({ step, lang, answer }: { step: StepOf<'hold'>; lang: Lang; answe
   );
 }
 
+/** The learner's own sentence, with the places to look at again underlined. */
+function Souligne({ text, marks }: { text: string; marks: Marque[] }) {
+  const parts: React.ReactNode[] = [];
+  let rest = text;
+  for (const m of marks) {
+    const at = rest.indexOf(m.fr);
+    if (at < 0 || !m.fr) continue;
+    parts.push(rest.slice(0, at), <u key={parts.length}>{m.fr}</u>);
+    rest = rest.slice(at + m.fr.length);
+  }
+  return <span className="jr-souligne" lang="fr">{parts}{rest}</span>;
+}
+
 function Libre({ step, view, lang, answer }: { step: StepOf<'free'>; view: View; lang: Lang; answer: (v: string) => void }) {
   const t = mots(lang);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(step.draft ?? '');
   const [help, setHelp] = useState(view.helped);
   const [sent, setSent] = useState(false);
   const [empty, setEmpty] = useState(false);
@@ -244,7 +258,9 @@ function Libre({ step, view, lang, answer }: { step: StepOf<'free'>; view: View;
   };
   return (
     <>
-      <Consigne label={t.free}>{step.goal[lang]}</Consigne>
+      <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
+      {step.marks?.some((m) => m.why) ? <ul className="jr-marques">{step.marks.filter((m) => m.why).map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null}
+      {step.debut && !step.marks ? <p className="jr-debut" lang="fr">{step.debut} …</p> : null}
       {help ? (
         <>
           <Atelier fr={step.help.fr} extra={step.extra} off={sent} onDone={send} button={t.send} />
@@ -255,7 +271,7 @@ function Libre({ step, view, lang, answer }: { step: StepOf<'free'>; view: View;
           <textarea className="jr-champ" lang="fr" rows={2} value={text} placeholder={t.placeholder} aria-label={t.free} autoCapitalize="sentences" spellCheck={false} maxLength={240} disabled={sent}
             onChange={(e) => { setText(e.target.value); setEmpty(false); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); } }} />
           {empty ? <p className="jr-tr" role="status">{t.empty}</p> : null}
-          <button type="button" className="jr-link" onClick={() => setHelp(true)}>{t.words}</button>
+          {step.lache ? <button type="button" className="jr-link" disabled={sent} onClick={() => { setSent(true); answer(''); }}>{t.showIt}</button> : step.help.fr && !step.marks ? <button type="button" className="jr-link" onClick={() => setHelp(true)}>{t.words}</button> : null}
           <div className="jr-foot"><button type="button" className="jr-go" disabled={sent} onClick={() => send(text)}>{t.send}</button></div>
         </>
       )}
@@ -362,10 +378,18 @@ export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = 
     case 'choice':
       return (
         <>
-          <Consigne label={t.choice}>{step.ask[lang]}</Consigne>
-          <div className="jr-opts">{step.options.map((o) => <Choix key={o.id} fr onPick={() => answer(o.id)}>{o.fr}<small>{o[lang]}</small></Choix>)}</div>
+          <Consigne label={step.key ? t.choice : t.news}>{step.ask[lang]}</Consigne>
+          <div className="jr-opts">
+            {step.options.map((o) => (
+              <Choix key={o.id} fr qui={o.who} onPick={() => answer(o.id)}>
+                {o.who ? <><Tete who={o.who} avatar={avatar} width={54} /><span>{o.fr}<small lang="fr">{nameOf(o.who)}</small></span></> : <>{o.fr}{o[lang] ? <small>{o[lang]}</small> : null}</>}
+              </Choix>
+            ))}
+          </div>
         </>
       );
+    case 'papier':
+      return <Papier step={step} lang={lang} avatar={avatar} answer={answer} speak={speak} />;
     case 'clue':
       return (
         <div className="jr-trouvaille">
@@ -387,7 +411,7 @@ export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = 
         </div>
       );
     case 'free':
-      return <Libre key={String(view.helped)} step={step} view={view} lang={lang} answer={answer} />;
+      return <Libre key={`${view.turn}${view.helped}`} step={step} view={view} lang={lang} answer={answer} />;
     default:
       return null;
   }

@@ -16,6 +16,7 @@ import type { Crew, Tally } from './regie';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
 import { Scene } from './Scene';
+import { paquet } from './script';
 import type { Head } from './Scene';
 import { sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
@@ -37,6 +38,8 @@ export type JourProps = {
   onFin?: (id: string) => void;
   /** today's words and rules (source.ts) */
   practice?: () => Promise<Pratique | null>;
+  /** Romy's true story (nouvelle.ts) */
+  nouvelle?: Crew['nouvelle'];
   cran?: Cran;
   /** what stands after the day: where the learner stands */
   after?: React.ReactNode;
@@ -57,15 +60,16 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, cran, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
-  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, onAt, onDone });
-  crew.current = { chosen, choose, judge, said, keep, onFin, practice, onAt, onDone };
+  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone });
+  crew.current = { chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone };
   const regie = useMemo(
     () => new Regie(day, {
       say: (line) => say(line), hush, wait, sound,
       judge: (step, text, again) => crew.current.judge?.(step, text, again) ?? Promise.resolve(null),
       practice: () => crew.current.practice?.() ?? Promise.resolve(null),
+      nouvelle: () => crew.current.nouvelle?.() ?? Promise.resolve(null),
       utter: (fr) => dire(fr), cran,
       get chosen() { return crew.current.chosen; },
       get said() { return crew.current.said; },
@@ -80,7 +84,8 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   useEffect(() => {
     if (started.current === regie) return undefined;
     started.current = regie;
-    warm(day.n);
+    warm(paquet(day.n));
+    if (day.steps.some((s) => s.do === 'nouvelle')) warm(0);
     void regie.play(from, (n) => crew.current.onAt(n));
     return undefined;
     // starts once: `from` is where the day was left, not where it is now
@@ -132,11 +137,11 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // as high as the question needs, within limits: the rest of the screen is the stage
   const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? tall * 0.5 : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
-  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin');
+  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
 
   const tap = () => { unlock(); wakeSounds(); regie.next(); };
-  const speak = useCallback((l: Pick<Say, 'who' | 'fr'>, how?: { good?: boolean; rate?: number }) => { void (l.who === 'toi' ? dire(l.fr, how) : say(l)); }, []);
+  const speak = useCallback((l: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => { void (l.who === 'toi' ? dire(l.fr, how) : say(l)); }, []);
   const objects = useMemo(() => clueObject(day.steps), [day]);
 
   return (

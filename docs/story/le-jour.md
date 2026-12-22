@@ -22,7 +22,7 @@ rules, about 30 short exercises), the conversation with the learner's own senten
 | What | File |
 | --- | --- |
 | The five days | `web-frontend/components/jour/script/day1.ts` … `day5.ts` |
-| Word meanings (tap a word) | `web-frontend/components/jour/script/glossary.json` |
+| Word meanings (tap a word) | `web-frontend/components/jour/script/words.json` |
 | The director: steps, answers, retries | `web-frontend/components/jour/regie.ts` |
 | What counts as right | `web-frontend/components/jour/engine.ts` |
 | What a day teaches | `learn` in `script/dayN.ts`: six words with the line they come from, one or two rules |

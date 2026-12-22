@@ -53,6 +53,9 @@ export function Francais({ text, lang, all, onOpen, onShut }: { text: string; la
   );
 }
 
+/** Where the buttons at the top end. */
+const TOP = 62;
+
 export type BulleProps = {
   line: Say;
   lang: Lang;
@@ -70,10 +73,13 @@ export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, on
   const t = mots(lang);
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [line]);
   useIsoLayoutEffect(() => {
-    if (ref.current) setWidth(ref.current.offsetWidth);
+    if (!ref.current) return;
+    setWidth(ref.current.offsetWidth);
+    setHeight(ref.current.offsetHeight);
   }, [line, open, veiled, at, view.w]);
 
   const style: React.CSSProperties = {};
@@ -82,7 +88,8 @@ export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, on
     const x = head?.x ?? view.w / 2;
     const left = Math.min(Math.max(14, x - width / 2), Math.max(14, view.w - 14 - width));
     style.left = left;
-    style.top = Math.max(76, (head ? head.y - head.r * 1.32 : view.h * 0.4) - 12);
+    // never under the buttons at the top
+    style.top = Math.max(TOP + height, (head ? head.y - head.r * 1.32 : view.h * 0.4) - 12);
     tail = { left: Math.min(Math.max(26, x - left), Math.max(26, width - 26)) };
   } else if (at === 'side') {
     style.left = Math.round((head ? head.x + head.r : view.w * 0.42) + 16);

@@ -14,9 +14,12 @@ export type Etat = {
   fins?: string[];
 };
 export const VIDE: Etat = { v: 1, done: {}, at: null, chosen: {}, said: 0 };
-/** From the beginning, or from the last day: what was decided is open again, what was reached stays. */
+/** How many days the story has (`script/index.ts`), for whoever only wants to know where it is. */
+export const JOURS_ECRITS = 5;
+
+/** The story from the beginning, or from one of its last days: what was decided is open again, what was reached stays. */
 export const encore = (e: Etat, n = 1): Etat => ({
-  ...e, at: null, done: Object.fromEntries(Object.entries(e.done).filter(([d]) => Number(d) < n)),
+  ...e, at: null, done: Object.fromEntries(Object.entries(e.done).filter(([d]) => Number(d) < n || Number(d) > JOURS_ECRITS)),
   ...(n === 1 ? { chosen: {}, dit: {} } : {}),
 });
 
@@ -49,14 +52,17 @@ export const dayOf = (when: Date): string => {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
 
-/** How many days are written (`script/index.ts`), for whoever only wants to know where the story is. */
-export const JOURS_ECRITS = 5;
-
-/** Which day is on, and whether it has to wait for tomorrow. */
-export function programme(e: Etat, count: number, now: Date): { n: number; waiting: boolean; finished: boolean } {
+/** Which day is on, whether it has to wait for tomorrow, and whether the story is told. The days go on after it. */
+export function programme(e: Etat, now: Date): { n: number; waiting: boolean; finished: boolean } {
   let n = 1;
-  while (n <= count && e.done[n]) n += 1;
-  if (n > count) return { n: count, waiting: false, finished: true };
-  const last = n > 1 ? e.done[n - 1] : null;
-  return { n, waiting: Boolean(last) && dayOf(new Date(last as string)) === dayOf(now) && e.at?.day !== n, finished: false };
+  while (e.done[n]) n += 1;
+  const today = Object.values(e.done).some((when) => dayOf(new Date(when)) === dayOf(now));
+  return { n, waiting: n > 1 && today && e.at?.day !== n, finished: n > JOURS_ECRITS };
+}
+
+/** The seven days of this week, from Monday: which ones were played, and which one is today. */
+export function semaine(e: Etat, now: Date): Array<{ done: boolean; now: boolean }> {
+  const played = new Set(Object.values(e.done).map((when) => dayOf(new Date(when))));
+  const here = (new Date(now.getTime() - 5 * 3600 * 1000).getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => ({ done: played.has(dayOf(new Date(now.getTime() + (i - here) * 24 * 3600 * 1000))), now: i === here }));
 }

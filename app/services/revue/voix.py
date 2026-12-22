@@ -16,7 +16,8 @@ Three things, all from text the session already shows the learner:
 **The clips are the scene's line clips** (``line_audio.speak_line``): one row per learner in
 ``line_audio_clips``, keyed by the line's voice and words and the band's speech spec, so a clip
 is spoken once per story, band and line; the next learner gets a byte copy, no call. The route
-speaks only a line of the session (:func:`session_lines`, matched by ``line_audio.match_line``):
+speaks only a line of the session (:func:`session_lines`, on
+the daily session's stage :func:`stage_lines`, matched by ``line_audio.match_line``):
 never arbitrary text. Synthesis also needs ``ATELIER_EPISODE_AUDIO_ENABLED``; without it, or
 near the learner's daily cap, a line answers ``disabled`` and the device voice reads it.
 
@@ -34,6 +35,7 @@ from app.config import settings
 from app.services import cast_voices, sentence_line
 from app.services.line_audio import StepLine
 from app.services.revue import comptoir_loop, radio
+from app.services.revue.comptoir import ROMY_ID
 from app.services.revue.encounter import Loaded
 
 #: The newsroom's reading voice: the narrator's (``sage``), which no character speaks with.
@@ -61,7 +63,7 @@ def audio_ready() -> bool:
 
 @dataclass(frozen=True)
 class VoixLine:
-    kind: str  # "lead" | "take" | "reply" | "last_word" | "dictee"
+    kind: str  # "lead" | "take" | "reply" | "last_word" | "dictee"; on the stage "question" | "ask" | "caught" | "claim"
     speaker_id: str
     text_fr: str
 
@@ -110,6 +112,22 @@ def session_lines(loaded: Loaded) -> list[VoixLine]:
     if sentence:
         lines.append(VoixLine("dictee", NEWSREADER_ID, sentence))
     return [line for line in lines if len(line.text_fr.strip()) >= 2]
+
+
+def stage_lines(loaded: Loaded) -> list[VoixLine]:
+    """What the daily session («Le jour», ``components/jour/nouvelle.ts``) says besides, where Romy tells
+    the story herself on a stage: the lead in her own voice, her questions, the true sentence behind the
+    intox and what its author says to it."""
+
+    lines = session_lines(loaded)
+    takes = loaded.dossier.comptoir
+    if takes is None or comptoir_loop.session_mode(loaded.state) != "comptoir":
+        return lines
+    lines += [VoixLine("lead", ROMY_ID, loaded.dossier.lead_for(band_of(loaded)).fr), VoixLine("question", ROMY_ID, takes.question.fr)]
+    if takes.intox is not None:
+        lines += [VoixLine("ask", ROMY_ID, takes.intox.ask.fr), VoixLine("caught", takes.intox.by, takes.intox.caught.fr)]
+        lines += [VoixLine("claim", ROMY_ID, claim.fr) for claim in loaded.dossier.claims if claim.id == takes.intox.claim_id]
+    return lines
 
 
 def manifest(loaded: Loaded) -> dict[str, Any]:
@@ -176,4 +194,5 @@ __all__ = [
     "grade",
     "manifest",
     "session_lines",
+    "stage_lines",
 ]

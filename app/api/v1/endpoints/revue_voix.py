@@ -2,7 +2,8 @@
 
 * ``GET  /revue/sessions/{id}/voix`` — what the session may speak (the lead, the regulars'
   lines as they stand) and the dictée, if one fits.
-* ``POST /revue/sessions/{id}/voix/line`` — one of those lines, spoken (lazily, cached per line,
+* ``POST /revue/sessions/{id}/voix/line`` — one of those lines (``?stage=true``: or of the few more the
+  daily session says on its stage, ``voix.stage_lines``), spoken (lazily, cached per line,
   voice and band pace in ``line_audio_clips``; another learner's clip is copied, no call). The
   bytes come from the journey's ``GET /daily-journeys/line-audio/{clip_id}``. Any other text is
   a 404: this is not a free text-to-speech route.
@@ -61,13 +62,14 @@ def read_voix(
 def speak_voix_line(
     session_id: str,
     payload: LineAudioRequest,
+    stage: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> LineAudioResult:
     """Speak one line of the session, or say ``disabled`` so the device reads it."""
 
     loaded = _loaded(db, current_user, session_id)
-    lines = [line.step_line() for line in voix.session_lines(loaded)]
+    lines = [line.step_line() for line in (voix.stage_lines if stage else voix.session_lines)(loaded)]
     line = line_audio.match_line(lines, payload.text_fr, payload.character_id)
     if line is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not a line of this session")

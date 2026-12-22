@@ -25,7 +25,7 @@ const DUE = 8;
 
 type Mot = { box: number; due: string; last: string };
 type Rule = { rung: number; due: string; right: number; used: string[] };
-type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
+type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; /** words met in Romy's stories */ mots?: Appris[]; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
 const NEUF: Livre = { v: 1, words: {}, rules: {}, days: [], open: null };
 const KEY = 'atelier.jour.cahier.v1';
 
@@ -40,11 +40,13 @@ const DAY = 24 * 3600 * 1000;
 const iso = (when: Date) => dayOf(when).split('-').map((n) => n.padStart(2, '0')).join('-');
 /** Every line of the days, with its meaning. */
 const LINES = new Map<string, T>(JOURS.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
-const every: Appris[] = JOURS.flatMap((d) => d.learn.words);
+const STORY: Appris[] = JOURS.flatMap((d) => d.learn.words);
+const everyOf = (b: Livre): Appris[] => [...STORY, ...(b.mots ?? [])];
+const KEPT = 80;
 
 function lineOf(w: Appris, lang: Lang): Carte['line'] {
   const found = hole(w.line, w.form ?? w.fr.replace(/^(l’|les |le |la |une |un )/, ''));
-  const said = LINES.get(w.line);
+  const said = w.dit ?? LINES.get(w.line);
   return found && said ? { ...found, accept: [found.w], tr: said[lang] } : null;
 }
 const card = (w: Appris, lang: Lang, kind: 'story' | 'due', is_new: boolean): Carte => ({
@@ -77,6 +79,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
   const standing = (lang: Lang): Bilan => {
     const b = read();
     const today = iso(now());
+    const every = everyOf(b);
     const words = Object.entries(b.words).flatMap(([fr, w]) => { const known = every.find((x) => x.fr === fr); return known ? [{ fr, tr: known[lang], ...w }] : []; });
     const nailed = words.filter((w) => w.box >= NAILED && w.due >= today);
     const shaky = words.filter((w) => !nailed.includes(w)).sort((x, y) => x.box - y.box);
@@ -100,9 +103,13 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const date = iso(now());
       if (b.open && b.open.day === day.n && b.open.date === date && b.open.lang === lang) return b.open.ronde;
       const mine = new Set(day.learn.words.map((w) => w.fr));
+      b.mots = [...(b.mots ?? []).filter((w) => !mine.has(w.fr)), ...day.learn.words.filter((w) => w.dit)].slice(-KEPT);
+      const every = everyOf(b);
       const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < NAILED).map((w) => card(w, lang, 'story', !b.words[w.fr]));
       const due = every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
-      const today = day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u]);
+      const today = day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u])
+        // after the story: the next one not met yet, then whichever is weakest
+        ?? RULES.find((u) => !b.rules[u]) ?? RULES.reduce((x, y) => (b.rules[y].rung < b.rules[x].rung ? y : x));
       const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right)[0]?.[0];
       const ronde: Ronde = {
         id: null, check: [], answers: {},

@@ -4,10 +4,15 @@
  */
 import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 
+import type { Heard } from './regie';
+
 export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'toi';
 export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire';
 export type ObjId =
   | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre';
+
+/** A place in the learner's sentence to look at again, and why; never the answer. */
+export type Marque = { fr: string; why: string };
 
 /** In the learner's own language. */
 export type Native = { de: string; en: string };
@@ -95,18 +100,31 @@ export type Step = Base & (
       follow?: boolean;
       /** the sentence is kept under this name; `echo` brings it back */
       keep?: string;
+      /** the beginning of the sentence is given */
+      debut?: string;
+      /** read by somebody else than the crew's judge, and asked until they are content */
+      lire?: (text: string) => Promise<Heard>;
+      /** the sentence as it was, with the places to look at again */
+      draft?: string;
+      marks?: Marque[];
+      /** after an honest try somebody else may put it right */
+      lache?: boolean;
     }
   /** the learner's own sentence from another day, between `lines` and `after`; nothing if there is none */
   | { do: 'echo'; key: string }
   | { do: 'clue'; name: T }
   | { do: 'bet'; key: string; ask: Native; options: Array<T & { id: string; who?: Who }> }
-  | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string; /** what the others say to it */ re?: Say[] }> }
+  | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string; who?: Who; /** what the others say to it */ re?: Say[] }>; /** picked, not said */ muet?: boolean }
   /** one of the endings, and how many there are */
   | { do: 'fin'; id: string; all: Array<T & { id: string }> }
   /** a handwritten page with holes: tap the words back in, in order */
   | { do: 'page'; ask: Native; text: string; extra: string[]; tr: Native }
   /** the last word is crossed out: hold a finger on it */
   | { do: 'hold'; ask: Native; before: string; word: string; tr: Native }
+  /** Romy's true story of the day, as her desk tells it (nouvelle.ts) */
+  | { do: 'nouvelle' }
+  /** a cutting from her paper: the story, or the page with the learner's own sentence on it */
+  | { do: 'papier'; titre: string; date: string; texte?: Say; source?: { name: string; url: string }; voix?: Array<{ who: Who; fr: string }>; mots?: Array<{ fr: string; tr: string }> }
   /** getting ready: the day's own exercises, with somebody watching (pratique.ts) */
   | { do: 'prep'; coach: Who }
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
@@ -118,6 +136,8 @@ export type Appris = T & {
   line: string;
   /** the form it has there, when that is not the word itself */
   form?: string;
+  /** what the line means, where it is not a line of the day's script */
+  dit?: Native;
 };
 
 export type Day = {

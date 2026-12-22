@@ -117,7 +117,8 @@ export function spoken(steps: Step[]): Say[] {
         if (s.miss) out.push(s.miss);
         break;
       case 'free':
-        out.push(me(s.help), ...s.hears.flatMap((h) => h.lines), ...s.other);
+        if (s.help.fr) out.push(me(s.help));
+        out.push(...s.hears.flatMap((h) => h.lines), ...s.other);
         break;
       case 'choice':
         for (const o of s.options) out.push(me(o), ...(o.re ?? []));
@@ -157,3 +158,6 @@ export function meaning(step: StepOf<'free'>, text: string): string | null {
 /** `Elle est *partie*.` as plain text and as marked pieces. */
 export const marked = (text: string): Array<[string, boolean]> =>
   text.split('*').map((part, i): [string, boolean] => [part, i % 2 === 1]).filter(([part]) => part);
+
+/** What the button promises, in minutes. */
+export const minutesDe = (day: Day, news: boolean): number => (day.n > 0 && !day.learn.words.length ? (news ? 11 : 7) : 15);

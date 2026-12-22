@@ -260,10 +260,10 @@ export type HomeScreenProps = {
    */
   language?: ControlLanguage;
   /**
-   * «Le jour», the daily session, where it is on. While its story runs it leads Home: `hero` and the
+   * «Le jour», the daily session, where it is on. It leads Home: `hero` and the
    * plan row wait behind one button. `waiting`: today's day is played.
    */
-  jour?: { finished: boolean; waiting: boolean } | null;
+  jour?: { waiting: boolean } | null;
   /** The tab bar, rendered last so it sits under the page in the same scroll. */
   children?: React.ReactNode;
 };
@@ -316,7 +316,7 @@ export function HomeScreen({
   const oneThing = Boolean(day);
   const chipRoom = dayDone ? 1 : 2;
   // the session asks the words that are due itself: no second way to them before it is done
-  const shownChips = (chips || []).filter((chip) => !(jour && !jour.finished && !jour.waiting && chip.id === 'lexique')).slice(0, chipRoom);
+  const shownChips = (chips || []).filter((chip) => !(jour && !jour.waiting && chip.id === 'lexique')).slice(0, chipRoom);
   // Le Quartier, the 3D Paris (P12), where a build shows it on Home: a quiet chip for roaming, in the day's
   // chip row when there is one (never one of the day's two), else in a row of its own. Today's
   // scene itself is offered in the quarter on the day's card (JourneyTodayCard).
@@ -331,8 +331,8 @@ export function HomeScreen({
   const chipRow = oneThing && shownChips.length > 0;
   const streakWord = streak === 1 ? copy.home_streak_first : copy.home_streak_days;
   const [quickOpen, setQuickOpen] = React.useState(false);
-  // «Le jour» leads until its story is told; today's edition waits behind one quiet button
-  const leads = Boolean(jour && !jour.finished);
+  // «Le jour» leads wherever it is on; today's edition waits behind one quiet button
+  const leads = Boolean(jour);
   const [edition, setEdition] = React.useState(false);
   const editionHere = !leads || edition;
   const editionChip = leads && hero && !edition ? (

@@ -63,7 +63,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       try {
         const ronde = (await api.openJourPractice({
           day: day.n, rules: day.learn.rules,
-          words: day.learn.words.map((w) => ({ fr: w.fr, tr: w[lang], line: w.line, line_tr: lines.get(w.line)?.[lang] ?? '', form: w.form ?? null })),
+          words: day.learn.words.map((w) => ({ fr: w.fr, tr: w[lang], line: w.line, line_tr: w.dit?.[lang] ?? lines.get(w.line)?.[lang] ?? '', form: w.form ?? null })),
         })) as Ronde;
         return { ...ronde, words: ronde.words.map(dressed), check: ronde.check.map(dressed) };
       } catch {

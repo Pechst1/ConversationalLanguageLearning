@@ -24,9 +24,12 @@ const engine = require('./engine.ts');
 const { Regie, typed } = require('./regie.ts');
 const { Cran, Pratique } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
-const { JOURS } = require('./script/index.ts');
+const { JOURS, ORDINAIRES, jourDe, paquet } = require('./script/index.ts');
+const { DIT, EXTRA, PAROLES, ROMY } = require('./script/presse.ts');
+const { kiosque, nouvelleDe } = require('./nouvelle.ts');
+const { LIGNES, poche } = require('./poche.ts');
 const { gloss, key } = require('./script/glossary.ts');
-const { VIDE, encore, programme } = require('./carnet.ts');
+const { VIDE, encore, programme, semaine } = require('./carnet.ts');
 const { clipId } = require('./voice.ts');
 const juge = require('./juge.ts');
 const { autre } = require('./JourApp.tsx');
@@ -38,10 +41,10 @@ const { nameOf } = require('./Taches.tsx');
 
 const all = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...all(s.then), ...all(s.else)] : [s]));
 const steps = JOURS.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
-const lines = JOURS.flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]);
+const lines = [...JOURS, ...ORDINAIRES].flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]).concat(PAROLES);
 
 /** A learner without a screen: what they do when asked. */
-function player(day, { wrongFirst = false, judge, chosen = {}, level = 2, pick = {}, own = {}, dit = {} } = {}) {
+function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {} } = {}) {
   const log = { said: [], asked: [], typed: [], drilled: [], chosen: { ...chosen }, at: [], steps: [], kept: { ...dit }, fins: [] };
   const cran = new Cran(level);
   let kept = null;
@@ -49,7 +52,7 @@ function player(day, { wrongFirst = false, judge, chosen = {}, level = 2, pick =
   const seen = new Set();
   const regie = new Regie(day, {
     say: async (l) => { log.said.push(l); }, hush() {}, wait: async () => {},
-    sound: { right() {}, wrong() {}, found() {}, end() {} }, judge, chosen: log.chosen, choose: (k, v) => { log.chosen[k] = v; },
+    sound: { right() {}, wrong() {}, found() {}, end() {} }, judge, nouvelle, chosen: log.chosen, choose: (k, v) => { log.chosen[k] = v; },
     said: log.kept, keep: (k, v) => { log.kept[k] = v; }, fin: (id) => log.fins.push(id),
     cran, practice: async () => { const ronde = await book.open(day, 'de'); return new Pratique(ronde, { cran, file: (r, v) => book.file(ronde, r, v) }); },
   });
@@ -63,7 +66,7 @@ function player(day, { wrongFirst = false, judge, chosen = {}, level = 2, pick =
       case 'find': return bad ? Object.keys(s.miss)[0] : s.ok;
       case 'who': return bad ? s.not[0] : s.ok;
       case 'bet': case 'choice': return pick[s.key] ?? s.options[bad ? 1 : 0].id;
-      case 'free': return bad ? 'xyz' : own[s.talk?.join(':')] ?? s.help.fr;
+      case 'free': return s.lire ? own.presse?.(s) ?? s.draft ?? (s.help.fr || 'Non, je ne suis pas d’accord avec toi.') : bad ? 'xyz' : own[s.talk?.join(':')] ?? s.help.fr;
       default: return 'done';
     }
   };
@@ -175,8 +178,9 @@ test('what is chosen on one day is remembered on the next', () => {
 
 test('every line has a recorded voice, and every recording a line', () => {
   const clips = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/jour/audio/voices.json'), 'utf8'));
-  const wanted = new Set(lines.map((l) => clipId(l.who, l.fr)));
-  assert.deepEqual(lines.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
+  const said = [...lines, ...LIGNES];
+  const wanted = new Set(said.map((l) => clipId(l.who, l.fr)));
+  assert.deepEqual(said.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
   assert.deepEqual(Object.keys(clips).filter((id) => !wanted.has(id)), []);
   for (const [id, [day, start, length, mouth]] of Object.entries(clips)) {
     const size = fs.statSync(path.join(ROOT, `public/jour/audio/day-${day}.mp3`)).size;
@@ -261,10 +265,15 @@ test('nobody is angry with the learner, and Odile is only ever a voice and a pho
 test('a day opens at five in the morning, one after the other', () => {
   const at = (s) => new Date(2026, 11, ...s);
   const played = { ...VIDE, done: { 1: at([22, 23, 30]).toISOString() } };
-  assert.deepEqual(programme(VIDE, 5, at([22, 9])), { n: 1, waiting: false, finished: false });
-  assert.equal(programme(played, 5, at([23, 1])).waiting, true, 'one in the morning is still the same day');
-  assert.equal(programme(played, 5, at([23, 6])).waiting, false);
-  assert.equal(programme({ ...VIDE, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x', 5: 'x' } }, 5, at([23, 6])).finished, true);
+  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false });
+  assert.equal(programme(played, at([23, 1])).waiting, true, 'one in the morning is still the same day');
+  assert.equal(programme(played, at([23, 6])).waiting, false);
+  const five = Object.fromEntries([18, 19, 20, 21, 22].map((d, i) => [i + 1, at([d, 9]).toISOString()]));
+  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 6, waiting: false, finished: true }, 'the story is told, the days go on');
+  assert.equal(programme({ ...VIDE, done: five }, at([22, 20])).waiting, true, 'and they too come one a day');
+  // 22 December 2026 is a Tuesday
+  assert.deepEqual(semaine({ ...VIDE, done: five }, at([22, 20])).map((d) => Number(d.done)), [1, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(semaine({ ...VIDE, done: five }, at([21, 3])).map((d) => Number(d.now)), [0, 0, 0, 0, 0, 0, 1], 'three on Monday morning is still Sunday');
 });
 
 const PATHS = ['garder', 'dire'].flatMap((secret) => ['oui', 'non'].flatMap((promesse) => ['rendre', 'lire'].flatMap((page) => ['tout', 'oui'].flatMap((verite) => (verite === 'tout' ? ['chercher', 'ecrire'] : ['attendre', 'ecrire']).map((fin) => ({ secret, promesse, page, verite, fin }))))));
@@ -389,6 +398,113 @@ test('every set and every object is drawn, and everybody has the name the app gi
   for (const d of Object.values(DECORS)) for (const Art of [d.Back, d.Front].filter(Boolean)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Art, { night: true }))), /<path|<rect/);
   for (const o of Object.values(OBJETS)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(o.Art))), /<path|<rect/);
   assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile']);
+});
+
+// ---- the days after the story, and Romy's true story --------------------------------------------
+
+const desk = (band = 'A2', lang = 'de') => {
+  let kept = null;
+  const clock = { now: new Date(2026, 11, 22, 9) };
+  return { clock, client: poche(lang, { band, now: () => clock.now, memory: { read: () => kept, write: (x) => { kept = x; } } }) };
+};
+
+test('Romy’s story is played to its page at every level, whoever is right or wrong', async () => {
+  for (const band of ['A1', 'A2', 'B1']) {
+    for (const last of [false, true]) {
+      const { client, clock } = desk(band);
+      const k = kiosque(client);
+      const titles = new Set();
+      for (let i = 0; i < 3; i += 1) {
+        const poster = await k.affiche('de');
+        assert.ok(poster.titre && poster.question.fr.endsWith('?'), poster.titre);
+        titles.add(poster.titre);
+        const story = await k.ouvrir('de');
+        // makes a slip, changes something that does not help, then lets Romy do it
+        const presse = (s) => (!last ? null : s.lache ? '' : s.marks ? `${s.draft.replace(/[.\s]+$/, '')} vraiment.` : 'Le gens aime la foule et le bruit parce que c’est la vie en ville, voilà.');
+        assert.ok(story.mots.length >= 2 && story.mots.every((w) => w.line.includes(w.form) && w.dit.de), `${band} ${poster.titre}`);
+        const { regie, log, done } = player(EXTRA, { nouvelle: async () => story, own: { presse }, wrongFirst: last });
+        await inTime(done);
+        assert.ok(regie.view.over);
+        assert.ok(!log.said.some((l) => l.fr === ROMY.panne.fr), `${band}: played to the end`);
+        const page = log.steps.filter((s) => s.do === 'papier').at(-1);
+        assert.equal(page.voix.at(-1).who, 'toi', 'the learner is in the paper');
+        assert.ok(page.voix.at(-1).fr.length > 8 && page.mots.length >= 2);
+        for (const l of log.said) assert.ok(l.fr && !/'/.test(l.fr), `typeset: ${l.fr}`);
+        assert.equal(await k.affiche('de'), null, 'one a day');
+        clock.now = new Date(clock.now.getTime() + 24 * 3600 * 1000);
+      }
+      assert.equal(titles.size, 3, 'another one tomorrow');
+    }
+  }
+});
+
+test('Romy shows where to look again, and puts it right herself after an honest try', async () => {
+  const { client } = desk('A2');
+  const story = await kiosque(client).ouvrir('de');
+  const heard = [];
+  let sent = 0;
+  await story.play(async (s) => {
+    if (s.do === 'choice') return s.options[0].id;
+    if (s.do !== 'free') return 'ok';
+    for (const text of ['le gens aime ça', 'À mon avis, c’est une bonne idée, parce que le gens aime beaucoup ça.', '']) {
+      heard.push(await s.lire(text));
+      sent += 1;
+      if (heard.at(-1).live.on) break;
+    }
+    return 'ok';
+  });
+  assert.equal(sent, 3);
+  assert.equal(heard[0].marks[0].fr, 'le');
+  assert.ok(heard[0].marks[0].why.length > 10 && heard[0].draft.includes('parce que le gens') && !heard[0].lache);
+  assert.ok(heard[1].lache, 'after one try it may be shown');
+  assert.match(heard[2].better.fr, /les gens/);
+});
+
+test('a story left in the middle goes on where it was', async () => {
+  const { client } = desk('A2');
+  const k = kiosque(client);
+  const first = [];
+  const story = await k.ouvrir('de');
+  void story.play((s) => { first.push(s); return first.length > 5 ? new Promise(() => {}) : Promise.resolve(s.options?.[0].id ?? 'ok'); });
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(first.filter((s) => s.do === 'choice').length, 3, 'the vote, one voice, and a question left open');
+  assert.equal((await k.affiche('de')).question, null, 'it is still there, by its name');
+  const after = [];
+  void (await k.ouvrir('de')).play((s) => { after.push(s); return after.length > 1 ? new Promise(() => {}) : Promise.resolve('ok'); });
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(after[1].do, 'choice');
+  assert.equal(after[1].lines[0].fr, first.at(-1).lines[0].fr, 'the voice that had not been answered');
+});
+
+test('without news a day of practice is whole, and her story alone says why it stops', async () => {
+  for (const nouvelle of [undefined, async () => null, async () => { throw new Error('offline'); }]) {
+    const day = player(ORDINAIRES[0], { nouvelle });
+    await inTime(day.done);
+    assert.ok(day.regie.view.over && !day.log.said.some((l) => l.who === 'romy'));
+    const extra = player(EXTRA, { nouvelle });
+    await inTime(extra.done);
+    assert.ok(extra.regie.view.over && extra.log.said.some((l) => l.fr === ROMY.panne.fr));
+  }
+  const broken = { mots: [], play: async () => { throw new Error('offline'); } };
+  const cut = player(ORDINAIRES[1], { nouvelle: async () => broken });
+  await inTime(cut.done);
+  assert.ok(cut.regie.view.over && cut.log.said.some((l) => l.fr === ROMY.panne.fr));
+  assert.equal(await kiosque({ week: async () => ({ enabled: false }) }).affiche('de'), null, 'the paper is switched off');
+  assert.equal(nouvelleDe({}, { comptoir: null }), null);
+});
+
+test('after the story the days go round, each with practice first and the news after it', () => {
+  const clips = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/jour/audio/voices.json'), 'utf8'));
+  for (let n = 6; n < 6 + ORDINAIRES.length * 2; n += 1) {
+    const d = jourDe(n);
+    assert.equal(d.n, n);
+    assert.deepEqual(d.steps.filter((s) => s.do !== 'lines').map((s) => s.do), ['prep', 'nouvelle']);
+    assert.notEqual(d.title.fr, jourDe(n + 1).title.fr);
+    assert.equal(clips[clipId(d.cover.line.who, d.cover.line.fr)][0], paquet(n), 'its voices are in the file that is fetched');
+  }
+  assert.equal(jourDe(0), EXTRA);
+  assert.equal(clips[clipId('romy', ROMY.merci.fr)][0], paquet(0));
+  for (const x of [...DIT.vote, ...DIT.avis, ...DIT.camp]) assert.ok(clips[clipId('toi', x.fr)], x.fr);
 });
 
 test('Home knows how many days are written, and one phone can switch the session on or off', () => {

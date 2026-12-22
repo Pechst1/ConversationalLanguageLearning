@@ -175,7 +175,7 @@ export const CELINE_TAKES: MockTakes = {
 
 const A1_OPENERS: Record<Stance, string> = { pour: 'Je suis pour', contre: 'Je suis contre', nuance: 'Ça dépend' };
 const COMEBACK_CHIPS: T[] = [t('Pas du tout !', 'Not at all!', 'Überhaupt nicht!'), t('Un peu…', 'A little…', 'Ein bisschen…')];
-const LAST_WORDS: Record<string, T> = {
+export const LAST_WORDS: Record<string, T> = {
   0: t('Ah bon ? On en reparle demain !', "Really? We'll talk about it again tomorrow!", 'Ach ja? Darüber reden wir morgen weiter!'),
   1: t('Ha ! Je le savais.', 'Ha! I knew it.', 'Ha! Ich wusste es.'),
   2: t('Touché.', 'Touché.', 'Touché.'),
@@ -543,9 +543,13 @@ function tooShort(band: Band, text: string, frame: string): string | null {
   return `Ça ne suffit pas pour mon papier ! Pourquoi tu penses ça ? Une ou deux phrases, ${minimum} mots au moins.`;
 }
 
+/** «parce que» before a vowel is the desk's to elide, not the learner's slip. */
+export const joinFrame = (frame: string, text: string): string =>
+  /parce que$/.test(frame) && /^[aeiouyàâäéèêëîïôöûü]/i.test(text) ? `${frame.slice(0, -1)}'${text}` : `${frame} ${text}`;
+
 /** The A2 frame and the learner's reason; a learner who wrote the frame too keeps theirs. */
 function a2Sentence(frame: string, text: string): string {
-  return fold(text).startsWith(fold(frame).slice(0, 12)) ? sentenceEnd(text) : sentenceEnd(`${frame} ${text}`);
+  return fold(text).startsWith(fold(frame).slice(0, 12)) ? sentenceEnd(text) : sentenceEnd(joinFrame(frame, text));
 }
 
 /** What prints once the opinion is settled (null while Romy's marks wait). */

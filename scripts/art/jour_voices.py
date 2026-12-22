@@ -37,7 +37,8 @@ ROOT = REPO / "web-frontend"
 OUT = ROOT / "public/jour/audio"
 KEY = os.environ.get("OPENAI_API_KEY", "")
 WHO = {"margaux": "margaux_barman", "marchand": "landlord_marchand", "lila": "lila_bonnet",
-       "gus": "augustin_de_roncourt", "marin": "marin_leveque", "camille": "camille_marchand"}
+       "gus": "augustin_de_roncourt", "marin": "marin_leveque", "camille": "camille_marchand",
+       "romy": "romy_tremblay"}
 OWN = {
     "toi": (cv.LEARNER_VOICE, "Une personne qui parle bien français, avec naturel. Voix chaleureuse, simple, nette, ni très "
                      "grave ni très aiguë. Une seule phrase, dite à quelqu'un, comme dans une vraie conversation."),

@@ -18,3 +18,15 @@ export function OuTuEnEs({ bilan, lang }: { bilan: Bilan; lang: Lang }) {
     </>
   );
 }
+
+export type Jours7 = Array<{ done: boolean; now: boolean }>;
+
+/** This week, from Monday: what was played, and today. */
+export function Semaine({ days, lang }: { days: Jours7; lang: Lang }) {
+  const t = mots(lang);
+  return (
+    <ol className="jr-semaine" aria-label={t.week}>
+      {days.map((d, i) => <li key={i} data-state={d.done ? 'done' : d.now ? 'now' : 'later'} aria-current={d.now ? 'date' : undefined}><small>{t.weekdays[i]}</small><i>{d.done ? <Coche /> : null}</i></li>)}
+    </ol>
+  );
+}
