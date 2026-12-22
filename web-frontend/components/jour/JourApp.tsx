@@ -20,7 +20,7 @@ import type { Bilan, Source } from './source';
 import type { Lang } from './types';
 import { canSay, prepare, setMuted, unlock, warm } from './voice';
 
-export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; judge?: Crew['judge']; store?: Store; /** the learner's words and rules */ source?: Source; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; /** one more thing for the way in */ extra?: React.ReactNode };
+export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; judge?: Crew['judge']; store?: Store; /** the learner's words and rules */ source?: Source; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean };
 
 const RESERVE = JOURS.flatMap((d) => d.learn.words);
 
@@ -38,7 +38,7 @@ function useVisible(): React.CSSProperties {
   return box;
 }
 
-export function JourApp({ lang, avatar, judge, store = local, source: given, onLeave, now = () => new Date(), play: straight, from: at, extra }: JourAppProps) {
+export function JourApp({ lang, avatar, judge, store = local, source: given, onLeave, now = () => new Date(), play: straight, from: at, extra, standing }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [playing, setPlaying] = useState<{ n: number; from: number; run: number } | null>(straight ? { n: straight, from: at ?? 0, run: 1 } : null);
   const [muted, mute] = useState(false);
@@ -62,7 +62,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, onL
   const own = useMemo(() => cahier(), []);
   const source = given ?? own;
   const [bilan, setBilan] = useState<Bilan | null>(null);
-  const [stand, setStand] = useState(false);
+  const [stand, setStand] = useState(Boolean(standing));
   useEffect(() => {
     let on = true;
     void source.standing(lang).then((b) => { if (on && b) setBilan(b); });

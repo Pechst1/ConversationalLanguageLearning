@@ -3,6 +3,7 @@
   "artSet": "drawn",
   "spokenReply": true,
   "quartierVisible": true,
+  "quartierOnHome": false,
   "grammarPilot": true,
-  "leJour": false
+  "leJour": true
 }

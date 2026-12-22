@@ -13,6 +13,13 @@ export const STORY_FEATURE_VISIBLE: boolean = Boolean(launchFlags.storyFeatureVi
 export const QUARTIER_VISIBLE: boolean =
   Boolean((launchFlags as Record<string, unknown>).quartierVisible) || process.env.NEXT_PUBLIC_QUARTIER_VISIBLE === 'true';
 
+/**
+ * The doors to the 3D quarter on Home (the chip, and «in the Quartier» on the day's card). Off since
+ * the daily session leads Home (owner, December 2026): `/quartier` itself stays open.
+ */
+export const QUARTIER_ON_HOME: boolean =
+  QUARTIER_VISIBLE && (Boolean((launchFlags as Record<string, unknown>).quartierOnHome) || process.env.NEXT_PUBLIC_QUARTIER_ON_HOME === 'true');
+
 /** WP-158: this device's override of `spokenReply` (`on`/`off`), for the owner's phone. */
 export const SPOKEN_REPLY_STORAGE_KEY = 'atelier.spokenReply';
 

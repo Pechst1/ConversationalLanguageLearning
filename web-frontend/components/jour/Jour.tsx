@@ -78,7 +78,15 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, pract
     // starts once: `from` is where the day was left, not where it is now
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [regie]);
-  useEffect(() => () => regie.close(), [regie]);
+  // React's strict mode takes a screen away and puts it back at once: only a real leaving ends the scene
+  const here = useRef<Regie | null>(null);
+  useEffect(() => {
+    here.current = regie;
+    return () => {
+      here.current = null;
+      setTimeout(() => { if (here.current !== regie) regie.close(); }, 0);
+    };
+  }, [regie]);
   useEffect(() => { if (view.over) crew.current.onDone(regie.tally); }, [view.over, regie]);
 
   // the panel's height decides what the camera can use

@@ -64,7 +64,7 @@ const visibleText = (html) =>
     .replace(/\s+/g, ' ')
     .trim();
 const words = (text) => text.split(' ').filter((token) => /[\p{L}\p{N}]/u.test(token));
-const { QUARTIER_CHIP, QUARTIER_WAY, withoutQuartier } = require('./without-quartier.js');
+const { withoutQuartier } = require('./without-quartier.js');
 
 function controllerFor(envelope, language) {
   return {
@@ -120,21 +120,28 @@ test('Home does one thing: ≤ 5 elements and ≤ 25 words, in every learner lan
     const count = words(visibleText(html)).length;
     if (process.env.HOME_WORDS) console.log(language, sections, count, visibleText(html));
     assert.ok(count <= 25, `${language}: ${count} words — ${visibleText(html)}`);
-    // P12: Le Quartier's two doors add no element of their own here, and a few words
-    const doors = [...(full.match(QUARTIER_CHIP) || []), ...(full.match(QUARTIER_WAY) || [])];
-    assert.equal(doors.length, 2, `${language}: the chip and the second way into the scene`);
-    assert.equal((full.match(/class="av2-home__mast"|class="av2-home__section[ "]/g) || []).length, sections, `${language}: no element of their own`);
-    assert.ok(words(visibleText(doors.join(' '))).length <= 7, `${language}: ${visibleText(doors.join(' '))}`);
     // Exactly one red press: the day's.
     assert.equal((full.match(/av2-btn--primary/g) || []).length, 1, `${language}: one primary`);
   }
 });
 
-test('P12: the public build has Le Quartier: one chip to roam, and the scene offered in it beside the page', () => {
+test('the 3D quarter has no door on Home in the public build (owner, December 2026)', () => {
   for (const language of ['en', 'de', 'fr']) {
-    assert.equal((home(language).match(/data-chip="quartier"/g) || []).length, 1, language);
-    assert.equal((home(language).match(/data-scene-way="quartier"/g) || []).length, 1, language);
-    assert.equal((home(language, { day: undefined }).match(/data-chip="quartier"/g) || []).length, 1, language);
+    for (const html of [home(language), home(language, { day: undefined })]) assert.doesNotMatch(html, /quartier/i, language);
+  }
+});
+
+test('«Le jour» leads Home while its story runs: the edition is one quiet button away, and due words are its own business', () => {
+  for (const language of ['en', 'de', 'fr']) {
+    const html = home(language, { jour: { finished: false, waiting: false } });
+    assert.equal((html.match(/data-chip="edition"/g) || []).length, 1, language);
+    assert.doesNotMatch(html, /av2-btn--primary/, `${language}: no second red button beside the session`);
+    assert.doesNotMatch(html, /av2-home__hero/, `${language}: the edition's card waits`);
+    assert.doesNotMatch(html, /data-chip="lexique"/, `${language}: the session asks the due words`);
+    assert.match(html, /data-chip="courrier"/, `${language}: a letter still shows`);
+    assert.match(home(language, { jour: { finished: false, waiting: true } }), /data-chip="lexique"/, `${language}: after the day, more words are welcome`);
+    // the story is told: Home is the edition's again
+    assert.equal(home(language, { jour: { finished: true, waiting: false } }), home(language));
   }
 });
 

@@ -84,6 +84,36 @@ def _verb(item: Any) -> str | None:
     return None
 
 
+#: The longest meaning that still reads as an answer to tap.
+_MEANING = 44
+
+
+def meaning(gloss: str) -> str:
+    """The word list writes for reading («woanders (d'~: übrigens)»); an exercise asks one meaning.
+
+    Set phrases around the word go, then further senses and near-synonyms while it is too long.
+    """
+
+    text = re.sub(r"\s*\((?=[^)]*[~:])[^)]*\)", " ~ ", gloss)
+    senses = []
+    for sense in text.split(";"):
+        # what follows a phrase in brackets is what the phrase means, not the word: «(se ~) aufstehen»
+        phrase = re.match(r"\s*(~|\([^)]*\)\s*(?![,\s]))", sense) is not None
+        said = re.sub(r"^\s*\([^)]*\)\s*,?", "", sense).replace("~", " ")
+        said = re.sub(r"\s+", " ", said).strip(" ,")
+        if said:
+            senses.append((phrase, said))
+    own = [said for phrase, said in senses if not phrase] or [said for _phrase, said in senses]
+    if not own:
+        return gloss.strip()
+    out = "; ".join(own[:2])
+    if len(out) > _MEANING:
+        out = own[0]
+    while len(out) > _MEANING and ", " in out:
+        out = out.rsplit(", ", 1)[0]
+    return out
+
+
 def akin(item: dict[str, Any], others: list[dict[str, Any]]) -> bool:
     """The same verb or the same rest of the sentence as one already chosen: a repeat, to a learner."""
 
@@ -143,4 +173,4 @@ def grade(item: dict[str, Any], fmt: str, given: Any) -> str:
     return WRONG if any(f" {fold(trap)} " in said for trap in item["traps"]) else OPEN
 
 
-__all__ = ["FORMATS", "OPEN", "RIGHT", "WRONG", "akin", "fold", "grade", "rule_item"]
+__all__ = ["FORMATS", "OPEN", "RIGHT", "WRONG", "akin", "fold", "grade", "meaning", "rule_item"]

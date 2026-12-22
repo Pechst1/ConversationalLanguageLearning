@@ -16,7 +16,7 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.atelier import AtelierScheduler
 from app.services.jour import practice
-from app.services.jour.items import OPEN, RIGHT, WRONG, grade
+from app.services.jour.items import OPEN, RIGHT, WRONG, grade, meaning
 from app.services.jour.standing import standing
 from tests.test_atelier import _token, _user
 
@@ -270,6 +270,22 @@ def test_grading_forgives_typing_not_the_rule():
     assert grade(item, "write", "Hier, elle est ouverte le carton.") == WRONG
     assert grade(item, "write", "Elle a ouvert une boîte.") == OPEN
     assert grade(item, "type", "") == WRONG
+
+
+@pytest.mark.parametrize(("gloss", "asked"), [
+    ("woanders (d'~: übrigens)", "woanders"),
+    ("mehr; (ne ~) nicht mehr", "mehr"),
+    ("(au ~) auf Wiedersehen", "auf Wiedersehen"),
+    ("wenn er, wenn es (s'il vous plaît: bitte)", "wenn er, wenn es"),
+    ("(unbest. Artikel Pl.), einige; von den, der", "einige; von den, der"),
+    ("handeln; (il s'agit de) es geht um", "handeln"),
+    ("die Kerbe, das Loch; der Mumm (ugs.)", "die Kerbe, das Loch; der Mumm (ugs.)"),
+    ("neunzehnte(r, s)", "neunzehnte(r, s)"),
+    ("die Karte; die Landkarte; die Speisekarte", "die Karte; die Landkarte"),
+    ("das Kleingeld, das Wechselgeld; die Währung der Leute", "das Kleingeld, das Wechselgeld"),
+])
+def test_an_exercise_asks_one_meaning_not_the_dictionary(gloss, asked):
+    assert meaning(gloss) == asked
 
 
 def test_the_phone_and_the_server_read_an_answer_alike():

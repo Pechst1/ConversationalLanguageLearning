@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.items import meaning
 
 #: How far back the check speaks for today's claims.
 CHECK_WINDOW_DAYS = 30
@@ -79,7 +80,7 @@ def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, 
         return [
             {
                 **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
-                "tr": resolve_gloss(word, native)[0],
+                "tr": meaning(resolve_gloss(word, native)[0] or ""),
                 "chance": round(chance, 2),
             }
             for chance, word in weakest

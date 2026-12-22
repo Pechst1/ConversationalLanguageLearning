@@ -59,11 +59,16 @@ is no connection.
 
 `node web-frontend/scripts/jour-page.mjs <folder>` builds the session as a page of its own, without a login.
 
-## Switching it on
+## On Home
 
-The page is always served to a signed-in learner. Its door on Home is off: `leJour` in
-`web-frontend/launch-flags.json` turns it on for everybody, `localStorage['atelier.leJour'] = 'on'` for
-one device.
+`leJour` in `web-frontend/launch-flags.json` is on: while the story runs, the session is the one red
+button of Home (`Porte.tsx`, `useJour.ts`), with the five days as dots and, once something was
+practised, what is nailed and what is shaky. The edition of the day waits behind one quiet button; when
+the five days are played it takes Home back. `localStorage['atelier.leJour']` = `on` or `off` decides for
+one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` itself stays open.
+
+`npm run walk:jour` (from `web-frontend/`) plays the days through Home against a real API. The older
+walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`).
 
 ## What it does not do yet
 

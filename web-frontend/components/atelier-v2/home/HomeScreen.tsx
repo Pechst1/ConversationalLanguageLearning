@@ -52,7 +52,7 @@ import {
   type DayMarkState,
 } from '@/components/atelier-v2/journey/day-mark';
 import { atelierChrome, atelierCopy, type AtelierCopy } from '@/lib/atelier-v2-copy';
-import { QUARTIER_VISIBLE, leJourOn } from '@/lib/launch-flags';
+import { QUARTIER_ON_HOME } from '@/lib/launch-flags';
 import { frenchQuote } from '@/lib/french-typography';
 import type { ControlLanguage } from '@/types/daily-journey';
 import { ShellCorner } from '@/components/layout/ShellCorner';
@@ -174,8 +174,8 @@ export type HomeEpisode = {
   ariaLabel?: string;
 };
 
-/** Le jour: the daily session on a stage, while `leJour` is on. */
-const Porte = dynamic(() => import('@/components/jour/Porte').then((m) => m.Porte), { ssr: false });
+/** Le jour: the daily session on a stage. */
+const Porte = dynamic(() => import('@/components/jour/Porte').then((m) => m.Porte), { ssr: false, loading: () => <div className="jr-porte" aria-hidden="true" /> });
 
 export type HomeScreenProps = {
   /** The one headline on this screen: the edition's date. */
@@ -259,6 +259,11 @@ export type HomeScreenProps = {
    * French, which is what the flag-off Home has always printed.
    */
   language?: ControlLanguage;
+  /**
+   * «Le jour», the daily session, where it is on. While its story runs it leads Home: `hero` and the
+   * plan row wait behind one button. `waiting`: today's day is played.
+   */
+  jour?: { finished: boolean; waiting: boolean } | null;
   /** The tab bar, rendered last so it sits under the page in the same scroll. */
   children?: React.ReactNode;
 };
@@ -268,6 +273,13 @@ const QUARTIER_DOOR: Record<string, string> = {
   fr: 'Entrer dans Le Quartier, Paris en 3D',
   en: 'Enter Le Quartier, Paris in 3D',
   de: 'Le Quartier betreten, Paris in 3D',
+};
+
+/** Today's edition, while «Le jour» leads. */
+const EDITION_DOOR: Record<string, string> = {
+  fr: 'L’édition du jour',
+  en: 'Today’s edition',
+  de: 'Ausgabe von heute',
 };
 
 export function HomeScreen({
@@ -296,29 +308,39 @@ export function HomeScreen({
   hero,
   chips,
   language = 'fr',
+  jour = null,
   children,
 }: HomeScreenProps) {
   const copy = atelierCopy(language);
   // WP-81: with the journey on, Home does one thing — the day.
   const oneThing = Boolean(day);
   const chipRoom = dayDone ? 1 : 2;
-  const shownChips = (chips || []).slice(0, chipRoom);
-  // Le Quartier, the 3D Paris, launched (P12): its door is a quiet chip for roaming, in the day's
+  // the session asks the words that are due itself: no second way to them before it is done
+  const shownChips = (chips || []).filter((chip) => !(jour && !jour.finished && !jour.waiting && chip.id === 'lexique')).slice(0, chipRoom);
+  // Le Quartier, the 3D Paris (P12), where a build shows it on Home: a quiet chip for roaming, in the day's
   // chip row when there is one (never one of the day's two), else in a row of its own. Today's
   // scene itself is offered in the quarter on the day's card (JourneyTodayCard).
-  const quartierChip = QUARTIER_VISIBLE ? (
+  const quartierChip = QUARTIER_ON_HOME ? (
     <Link className="av2-chip" data-chip="quartier" href="/quartier" aria-label={QUARTIER_DOOR[language] ?? QUARTIER_DOOR.fr}>
       <ShapeToken kind="story" size="sm" />
       <span>Le Quartier</span>
       <span className="av2-chip__meta">3D</span>
     </Link>
   ) : null;
-  const quartierInRow = oneThing && shownChips.length > 0;
+  // the day's row of chips is drawn: further quiet ways join it
+  const chipRow = oneThing && shownChips.length > 0;
   const streakWord = streak === 1 ? copy.home_streak_first : copy.home_streak_days;
   const [quickOpen, setQuickOpen] = React.useState(false);
-  // read after the first paint: one phone may have it on when the build has not
-  const [jourOn, setJourOn] = React.useState(false);
-  React.useEffect(() => setJourOn(leJourOn()), []);
+  // «Le jour» leads until its story is told; today's edition waits behind one quiet button
+  const leads = Boolean(jour && !jour.finished);
+  const [edition, setEdition] = React.useState(false);
+  const editionHere = !leads || edition;
+  const editionChip = leads && hero && !edition ? (
+    <button type="button" className="av2-chip" data-chip="edition" onClick={() => setEdition(true)}>
+      <ShapeToken kind="story" size="sm" />
+      <span>{EDITION_DOOR[language] ?? EDITION_DOOR.fr}</span>
+    </button>
+  ) : null;
   const quickLabel = settingsCopy(resolveSettingsLanguage(language)).quick_open;
   return (
     <AtelierV2Root as="main" language={language} className="av2-home" aria-label={copy.home_label}>
@@ -371,9 +393,10 @@ export function HomeScreen({
       </header>
       <QuickSettings open={quickOpen} onClose={() => setQuickOpen(false)} />
 
-      {jourOn ? <div className="av2-home__section av2-home__section--first"><Porte language={language} /></div> : null}
+      {leads ? <div className="av2-home__section av2-home__section--first"><Porte language={language} /></div> : null}
+      {editionChip && !chipRow ? <div className="av2-home__section av2-home__chips">{editionChip}</div> : null}
 
-      {hero && <div className="av2-home__section av2-home__section--first av2-home__hero">{hero}</div>}
+      {hero && editionHere && <div className={`av2-home__section${leads ? '' : ' av2-home__section--first'} av2-home__hero`}>{hero}</div>}
 
       {notice && (
         <div className={`av2-home__section${hero ? '' : ' av2-home__section--first'}`}>
@@ -429,7 +452,7 @@ export function HomeScreen({
         </div>
       ) : null}
 
-      {day && !planHidden && session ? (
+      {!editionHere ? null : day && !planHidden && session ? (
         <div className="av2-home__section">
           <DaySessionPlan
             rows={session.rows}
@@ -448,6 +471,7 @@ export function HomeScreen({
       {oneThing && shownChips.length === 0 && <MurChip className="av2-home__section av2-home__chips" />}
       {oneThing && shownChips.length > 0 && (
         <div className="av2-home__section av2-home__chips">
+          {editionChip}
           {shownChips.map((chip) => {
             const inner = (
               <>
@@ -484,7 +508,7 @@ export function HomeScreen({
         </div>
       )}
 
-      {quartierChip && !quartierInRow ? <div className="av2-home__section av2-home__chips">{quartierChip}</div> : null}
+      {quartierChip && !chipRow ? <div className="av2-home__section av2-home__chips">{quartierChip}</div> : null}
 
       {!day && tiles.length > 0 && (
         <div className="av2-home__tiles">

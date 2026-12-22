@@ -32,7 +32,7 @@ from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
-from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, rule_item
+from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 
 KEY = "jour"
 OPENED, DONE = "jour", "jour_done"
@@ -271,7 +271,7 @@ def _line(blank: dict[str, Any] | None, translation: str | None) -> dict[str, An
 def _deck_card(item: dict[str, Any], *, kind: str) -> dict[str, Any] | None:
     from app.services.recall_ladder import blank_word
 
-    gloss = str(item.get("translation") or "").strip()
+    gloss = meaning(str(item.get("translation") or ""))
     word = str(item.get("word") or "").strip()
     if not gloss or not word:
         return None
@@ -362,7 +362,7 @@ def _check_cards(
             "kind": "check",
             "is_new": False,
             **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
-            "tr": gloss,
+            "tr": meaning(gloss),
             "accept": [str(word.word)],
             "line": None,
         }

@@ -278,10 +278,13 @@ test('every set and every object is drawn, and everybody has the name the app gi
   assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile']);
 });
 
-test('the door on Home is off until it is switched on, for everybody or on one phone', () => {
+test('Home knows how many days are written, and one phone can switch the session on or off', () => {
+  assert.equal(require('./carnet.ts').JOURS_ECRITS, JOURS.length);
   const { leJourOn, LE_JOUR_STORAGE_KEY } = require('../../lib/launch-flags.ts');
   const flags = JSON.parse(fs.readFileSync(path.join(ROOT, 'launch-flags.json'), 'utf8'));
   assert.equal(leJourOn(), flags.leJour);
   global.window = { localStorage: { getItem: (k) => (k === LE_JOUR_STORAGE_KEY ? 'on' : null) } };
   try { assert.equal(leJourOn(), true); } finally { delete global.window; }
+  global.window = { localStorage: { getItem: () => 'off' } };
+  try { assert.equal(leJourOn(), false); } finally { delete global.window; }
 });

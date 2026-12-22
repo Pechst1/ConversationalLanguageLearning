@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 import { startStack } from './lib/stack.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -334,6 +334,7 @@ try {
   for (const [kind, native, level, flow] of flows) {
     const learner = await registerLearner({ api: stack.api, secret: SECRET, native, level, tag: `pm-${kind}` });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, colorScheme: 'light' });
+    await editionFirst(context);
     await context.addCookies([{ name: 'next-auth.session-token', value: learner.cookie, url: stack.web }]);
     const page = await context.newPage();
     page.on('pageerror', (e) => console.log(`PAGEERROR ${kind} ${level}: ${e.message}`));

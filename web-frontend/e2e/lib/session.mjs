@@ -37,3 +37,11 @@ export async function registerLearner({ api, secret, native = 'en', level = 'A1.
   // The password stays in the walk's process: the season fast-forward signs in with it.
   return { email, password, id: me.id, accessToken: tokens.access_token, cookie, me };
 }
+
+/**
+ * Home with the edition of the day in front, as these walks know it. «Le jour» leads Home for
+ * learners (`leJour` in launch-flags.json); its own walk is `jour-days.mjs`.
+ */
+export const editionFirst = (context) => context.addInitScript(() => {
+  try { window.localStorage.setItem('atelier.leJour', 'off'); } catch { /* a page without storage */ }
+});

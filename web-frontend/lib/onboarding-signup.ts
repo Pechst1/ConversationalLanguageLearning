@@ -7,7 +7,7 @@
  * topics) gets a server-side default and lives in Réglages.
  *
  * After the account exists the learner is signed in and lands in today's
- * scene, `/atelier?start=today`, never on the placement: «Nouveau» skips it
+ * scene (`/jour`, or `/atelier?start=today` where «Le jour» is off), never on the placement: «Nouveau» skips it
  * entirely, and the others are offered it right after their first completed
  * ending (WP-126, `/placement/offer`).
  *
@@ -16,6 +16,7 @@
  * client's three values (`new` / `some` / `comfortable`) mean what they meant.
  */
 
+import { leJourOn } from './launch-flags';
 import type { OnboardingLanguage } from './onboarding-locale';
 
 export type StartingPoint = 'new' | 'some' | 'comfortable' | 'confident' | 'advanced';
@@ -36,8 +37,10 @@ export function startingPointLabel(copy: SignUpCopy, point: StartingPoint): stri
   return `${copy.levels[point]} · ${STARTING_POINT_CEFR[point]}`;
 }
 
-/** Where a learner lands after sign-up, unless a deep link brought them. */
+/** Where a learner lands after sign-up, unless a deep link brought them: today's scene … */
 export const AFTER_SIGNUP_DESTINATION = '/atelier?start=today';
+/** … which is the first day of «Le jour» while that session leads Home. */
+export const AFTER_SIGNUP_JOUR = '/jour';
 
 /** The path the auth helpers treat as "no destination of their own". */
 const DEFAULT_DESTINATION = '/atelier';
@@ -47,8 +50,9 @@ const DEFAULT_DESTINATION = '/atelier';
  * to the day-1 scene. Takes the already-sanitised callback URL.
  */
 export function afterSignUpDestination(sanitizedCallback: string | null | undefined): string {
-  if (!sanitizedCallback || sanitizedCallback === DEFAULT_DESTINATION) return AFTER_SIGNUP_DESTINATION;
-  if (sanitizedCallback.startsWith('/placement')) return AFTER_SIGNUP_DESTINATION;
+  if (!sanitizedCallback || sanitizedCallback === DEFAULT_DESTINATION || sanitizedCallback.startsWith('/placement')) {
+    return leJourOn() ? AFTER_SIGNUP_JOUR : AFTER_SIGNUP_DESTINATION;
+  }
   return sanitizedCallback;
 }
 

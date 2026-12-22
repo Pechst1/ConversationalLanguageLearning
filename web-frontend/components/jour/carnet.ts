@@ -14,15 +14,17 @@ export const VIDE: Etat = { v: 1, done: {}, at: null, chosen: {}, said: 0 };
 export type Store = { load: () => Promise<Etat | null> | Etat | null; save: (e: Etat) => void };
 
 const KEY = 'atelier.jour.v1';
+/** What this phone remembers, at once. */
+export const lire = (): Etat | null => {
+  try {
+    const e = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as Etat | null;
+    return e?.v === 1 ? e : null;
+  } catch {
+    return null;
+  }
+};
 export const local: Store = {
-  load: () => {
-    try {
-      const e = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as Etat | null;
-      return e?.v === 1 ? e : null;
-    } catch {
-      return null;
-    }
-  },
+  load: lire,
   save: (e) => {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(e));
@@ -37,6 +39,9 @@ export const dayOf = (when: Date): string => {
   const d = new Date(when.getTime() - 5 * 3600 * 1000);
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
+
+/** How many days are written (`script/index.ts`), for whoever only wants to know where the story is. */
+export const JOURS_ECRITS = 5;
 
 /** Which day is on, and whether it has to wait for tomorrow. */
 export function programme(e: Etat, count: number, now: Date): { n: number; waiting: boolean; finished: boolean } {

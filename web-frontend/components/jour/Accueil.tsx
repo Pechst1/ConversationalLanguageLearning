@@ -7,6 +7,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Bulle } from './Bulle';
 import { Croix } from './Jour';
+import { Coche, OuTuEnEs } from './Marques';
 import { mots } from './mots';
 import { Objet } from './objets';
 import { Scene } from './Scene';
@@ -34,8 +35,6 @@ export type AccueilProps = {
   bilan?: Bilan | null;
   onStand?: () => void;
 };
-
-const Coche = () => <svg viewBox="0 0 20 20" width={18} height={18} aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 export function Accueil({ days, today, done, started, waiting, lang, avatar, onPlay, onLeave, extra, bilan, onStand }: AccueilProps) {
   const t = mots(lang);
@@ -86,8 +85,7 @@ export function Accueil({ days, today, done, started, waiting, lang, avatar, onP
           ) : <button type="button" className="jr-go" onClick={() => onPlay(day.n)}>{started ? t.resume : t.start}<small>{t.minutes(15)}</small></button>}
         {bilan && onStand && bilan.words.nailed + bilan.words.shaky > 0 ? (
           <button type="button" className="jr-ou" onClick={onStand}>
-            <span className="jr-ou__barre" aria-hidden="true"><i style={{ flexGrow: bilan.words.nailed }} /><i data-shaky style={{ flexGrow: bilan.words.shaky }} /></span>
-            {t.standOpen(bilan.words.nailed, bilan.words.shaky)}<svg width={9} height={14} viewBox="0 0 9 14" aria-hidden="true"><path d="m1.5 1.5 5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <OuTuEnEs bilan={bilan} lang={lang} />
           </button>
         ) : null}
       </div>

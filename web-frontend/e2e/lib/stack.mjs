@@ -87,6 +87,7 @@ export const WARM_ROUTES = [
   '/vocabulary',
   '/vocabulary/review',
   '/fertig',
+  '/jour',
   '/settings',
   '/audio-session',
   '/auth/signin',
@@ -175,7 +176,7 @@ export function walkApiEnv({ dbUrl, tokenMinutes = 1, comptoir = false, web, bas
   };
 }
 
-export async function startStack({ logDir, secret, live = false, tokenMinutes = 1, revue = false, comptoir = false }) {
+export async function startStack({ logDir, secret, live = false, tokenMinutes = 1, revue = false, comptoir = false, grammar = false }) {
   if (live) throw new Error('--live is not wired up in this harness: it would make paid model calls.');
   mkdirSync(logDir, { recursive: true });
   // Two walks started in the same millisecond (two shards side by side) took one name,
@@ -235,6 +236,12 @@ export async function startStack({ logDir, secret, live = false, tokenMinutes = 
       encoding: 'utf8',
     });
     if (lex.status !== 0) throw new Error(`core lexicon sync failed:\n${lex.stderr.slice(-2000)}`);
+    // The grammar catalogue, as production bootstraps it. «Le jour» asks a rule from it; the other
+    // walks play without.
+    if (grammar) {
+      const rules = spawnSync(python(), ['scripts/import_french_core_grammar.py'], { cwd: REPO_ROOT, env: { ...process.env, DATABASE_URL: dbUrl }, encoding: 'utf8' });
+      if (rules.status !== 0) throw new Error(`grammar import failed:\n${rules.stderr.slice(-2000)}`);
+    }
     stack.migrateSeconds = (Date.now() - t0) / 1000;
 
     const web = `http://localhost:${webPort}`;

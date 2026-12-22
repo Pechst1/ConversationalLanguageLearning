@@ -26,7 +26,8 @@ export default function JourPage() {
   return (
     <AtelierV2Root as="main" language={language}>
       <Head><title>Le jour · L’Atelier</title></Head>
-      <JourServi lang={quartierNative(language)} avatar={avatar} onLeave={() => { void router.push('/atelier'); }} />
+      {/* the query is empty on the first paint of a static page */}
+      {router.isReady ? <JourServi lang={quartierNative(language)} avatar={avatar} standing={router.query.stand === '1'} onLeave={() => { void router.push('/atelier'); }} /> : null}
     </AtelierV2Root>
   );
 }

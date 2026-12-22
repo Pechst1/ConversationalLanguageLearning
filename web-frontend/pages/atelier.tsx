@@ -54,6 +54,7 @@ import {
 import { homeRender, readHomeKind, rememberHomeKind, resolvedHomeKind, type HomeKind } from '@/lib/home-loading';
 import { type LuAskKind } from '@/components/laune/LaUne';
 import { ErrataReviewSheet } from '@/components/atelier-v2/errata/ErrataReviewSheet';
+import { jourLeads, useJour } from '@/components/jour/useJour';
 import { HomeScreen, HomeSkeleton, type HomeBecause, type HomeChip, type HomeEntry, type HomeTile } from '@/components/atelier-v2/home/HomeScreen';
 import {
   LEpreuveStyles,
@@ -1998,7 +1999,8 @@ export default function AtelierPage() {
     }
     startTodayRef.current = 'done';
     void router.replace('/atelier', undefined, { shallow: true });
-    if (!journeyEnabled) return;
+    // a reminder opens «today»: while «Le jour» leads, that is its door on Home
+    if (!journeyEnabled || jourLeads()) return;
     if (recommendation.kind === 'journey_start') {
       // The view switches only once the scene exists (effect below), so a
       // failed start never flashes an empty journey shell.
@@ -3220,6 +3222,7 @@ function TodayView({
     journeyOpen: dayJourney?.status === 'active' || dayJourney?.status === 'paused',
   });
   // P7: no «Noch 5 neue Wörter» on Home after the day; Settings holds the offer.
+  const jour = useJour();
   const homeHero = daySession && sessionNext ? (
     <>
       {revueHero ?? journeyCard}
@@ -3237,6 +3240,8 @@ function TodayView({
     <>
     <HomeScreen
       hero={homeHero}
+      // «Le jour» leads Home while its story runs; the edition is one tap away.
+      jour={jour}
       dateLabel={chromeDate(new Date(), homeDay ? chromeLanguage : 'fr', 'heading') ?? ''}
       editionLabel={editionLabel}
       special={specialEdition}

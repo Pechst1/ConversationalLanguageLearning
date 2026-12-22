@@ -11,7 +11,7 @@ import path from 'node:path';
 import { Findings } from './lib/assertions.mjs';
 import { snapshot } from './lib/driver.mjs';
 import { LearnerWalk } from './lib/learner-walk.mjs';
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 
 const web = process.env.FRONTEND_URL || 'http://localhost:3143';
 const api = process.env.API_URL || 'http://127.0.0.1:8143/api/v1';
@@ -34,6 +34,7 @@ async function main() {
   const browser = await chromium.launch();
   const learner = await registerLearner({ api, secret, native: 'en', level: 'A1.1', tag: 'wp143' });
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-GB' });
+  await editionFirst(context);
   await context.addCookies([{ name: 'next-auth.session-token', value: learner.cookie, url: web }]);
   await context.addInitScript(() => {
     try { window.localStorage.setItem('atelier.artSet', 'drawn'); } catch { /* refused */ }

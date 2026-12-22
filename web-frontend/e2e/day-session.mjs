@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { Findings } from './lib/assertions.mjs';
 import { writeContactSheet } from './lib/contact-sheet.mjs';
 import { LearnerWalk } from './lib/learner-walk.mjs';
-import { registerLearner } from './lib/session.mjs';
+import { editionFirst, registerLearner } from './lib/session.mjs';
 import { sleep, startStack } from './lib/stack.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -57,6 +57,7 @@ async function playTheDay(native) {
     hasTouch: true,
     locale: native === 'fr' ? 'fr-FR' : native === 'de' ? 'de-DE' : 'en-GB',
   });
+  await editionFirst(context);
   await context.addCookies([{ name: 'next-auth.session-token', value: learner.cookie, url: stack.web }]);
   const walk = new LearnerWalk({ page: null, findings, outDir: path.join(outDir, native), lang: native, level: 'A1.1', stack, shots, scale: 1 });
   await walk.newSession(context);

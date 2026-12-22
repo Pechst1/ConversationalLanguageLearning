@@ -15,6 +15,7 @@
 // season on (dumped from the backend under tests/test_r2_quartier_round_two.py's setup).
 
 delete process.env.NEXT_PUBLIC_QUARTIER_VISIBLE;
+process.env.NEXT_PUBLIC_QUARTIER_ON_HOME = 'true'; // off in the public build, see quartier-door.test.js
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
