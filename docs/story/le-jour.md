@@ -1,7 +1,7 @@
 # Le jour: the daily session on a stage
 
-`/jour` plays one day of a five-day story, «Pourquoi Odile est partie», with the jointed cast
-(`components/cast/vivant`) on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
+`/jour` is the one daily session: first a five-day story, «Pourquoi Odile est partie», then training days, and
+every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
 rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
 
 ## The rules it is built on
@@ -22,6 +22,8 @@ rules, about 30 short exercises), the conversation with the learner's own senten
 | What | File |
 | --- | --- |
 | The five days | `web-frontend/components/jour/script/day1.ts` … `day5.ts` |
+| The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
+| Romy's true story of the day | `web-frontend/components/jour/nouvelle.ts`, her own lines in `script/presse.ts`, the paper in `Papier.tsx` |
 | Word meanings (tap a word) | `web-frontend/components/jour/script/words.json` |
 | The director: steps, answers, retries | `web-frontend/components/jour/regie.ts` |
 | What counts as right | `web-frontend/components/jour/engine.ts` |
@@ -89,29 +91,57 @@ has 40 a day, inside the app's daily budget. Its voice is made on request
 
 `lead` in `talks.json` must be the written line that follows; `jour.test.js` checks it, and that every turn has a scene.
 
+## Romy's true story
+
+The news is the Revue's «Au comptoir» (`app/services/revue/`), not a second newsroom: the same dossiers, checks,
+corrections and memory, played on the stage instead of on the paper's own screens. `REVUE_CADENCE=daily` in
+`render.yaml` gives a learner one story a day and never one they have played; `REVUE_STORIES_PER_DAY=1` has one new
+story made each morning, seven a week instead of the weekly run's six. `kiosque()` asks the desk what today's story
+is (`GET /revue/week?stage=true`: only stories the regulars argue about, whatever rubric the paper would deal); `nouvelleDe()` turns one session into steps: read it, vote, hear three regulars, find the one who
+said something false and put it right, write one's own sentence, look again at what Romy marked, answer back, and
+see it printed. A story left in the middle goes on where it was.
+
+- It has nothing to do with the plot, and it is not a day: the start page offers it while tomorrow is awaited
+  (`EXTRA`, day 0). On a training day it is the last part.
+- The level decides how the learner writes: put together (A1), a sentence to finish with four words or more (A2),
+  one or two sentences (B1 and up).
+- After an attempt at her marks the learner may let Romy put it right. The answer sent unchanged is no attempt.
+- Up to four words of the story join the words of the day before the practice opens; if the desk takes longer than
+  four seconds, the day starts without them.
+- Romy's fixed lines are recorded. What her desk writes is spoken by the server
+  (`POST /revue/sessions/{id}/voix/line?stage=true`, only lines of that session, each made once for everybody).
+- No story, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
+
+## After the fifth day
+
+`jourDe(n)` gives seven training days in turn (`ORDINAIRES`): a short joke of the house, about 30 exercises on the
+learner's own words and the next rule, then the news. The exercises come from the review plan, so they are new
+every day even when a scene comes round again. The story stays in the notebook, with the endings found.
+
 ## Changing a line
 
-1. Edit it in `script/dayN.ts`.
+1. Edit it in `script/dayN.ts`, `ordinaire.ts` or `presse.ts`.
 2. `node web-frontend/scripts/jour-lines.mjs` lists the lines; `python3 scripts/art/jour_voices.py`
    records the ones without a voice.
 3. `node --test web-frontend/components/jour/jour.test.js` names any line without a voice, any word
    without a meaning and any question that cannot be answered.
 
-`node web-frontend/scripts/jour-page.mjs <folder>` builds the session as a page of its own, without a login.
+`node web-frontend/scripts/jour-page.mjs <folder>` builds the session as a page of its own, without a login. Its news are three
+stories of the season (`poche.ts`), always at A2, and only simple slips are found in what is written there.
 
 ## On Home
 
-`leJour` in `web-frontend/launch-flags.json` is on: while the story runs, the session is the one red
-button of Home (`Porte.tsx`, `useJour.ts`), with the five days as dots and, once something was
-practised, what is nailed and what is shaky. The edition of the day waits behind one quiet button; when
-the five days are played it takes Home back. `localStorage['atelier.leJour']` = `on` or `off` decides for
+`leJour` in `web-frontend/launch-flags.json` is on: the session is the one red button of Home (`Porte.tsx`,
+`useJour.ts`), with the five days as dots, later the days of the week, and, once something was practised, what is
+nailed and what is shaky. While tomorrow is awaited the door leads to Romy's story. The edition of the day waits
+behind one quiet button. `localStorage['atelier.leJour']` = `on` or `off` decides for
 one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` itself stays open.
 
-`npm run walk:jour` (from `web-frontend/`) plays the days through Home against a real API. The older
+`npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own and once inside day 6. The older
 walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`). `--end bus`, `lettre` or `cafes`
 picks the decisions. A walk reaches no model, so it plays the written answers.
 
 ## What it does not do yet
 
 - Where somebody is in the story, and what they decided, is kept on the device. Words, rules, streak and level are on the server.
-- There are five days. After the fifth, the days can be played again.
+- There is one story. After it the days are practice and news; the next story has to be written.

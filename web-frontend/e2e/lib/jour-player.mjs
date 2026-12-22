@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** The script of the days, as the app has it. */
 export async function readScript() {
   const built = await require('esbuild').build({
-    stdin: { contents: "export { JOURS } from './components/jour/script'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { JOURS, jourDe } from './components/jour/script'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': ROOT }, external: ['@capacitor/*'], logLevel: 'error',
   });
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
@@ -86,12 +86,34 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     return null;
   };
 
+  /** Romy's true story: nobody here knows it, so a learner reads it, taps, and writes a sentence. */
+  let written = 0;
+  const news = async (kind, n) => {
+    if (kind === 'papier') { await press(go); return { kind: 'papier' }; }
+    if (kind === 'choice') { await press(page.locator('.jr-tache .jr-opt')); return { kind: 'news-choice' }; }
+    if (kind !== 'free') return null;
+    const field = page.locator('.jr-tache .jr-champ');
+    if (await page.locator('.jr-tache .jr-souligne').count()) {
+      const show = page.locator('.jr-tache .jr-link');
+      if (await show.count()) await press(show);
+      else { await field.fill(`${(await field.inputValue()).replace(/[.\s]+$/, '')} vraiment`); await press(go); }
+      return { kind: 'news-fix' };
+    }
+    // too short the first time: Romy asks for more
+    written += 1;
+    await field.fill(written === 1 && miss('news', n) ? 'oui' : own.news ?? 'c’est une tradition et les gens aiment ça');
+    await press(go);
+    return { kind: 'news-write' };
+  };
+
   const seen = new Set();
   const nat = (x) => plain(x[lang]);
   const find = (kind, text, typed) => {
     if (kind === 'write' && typed) return steps.find((x) => x.do === 'write' && !seen.has(x)) ?? [...seen].reverse().find((x) => x.do === 'write');
     return steps.find((x) => x.do === kind && ({
       hear: () => text.includes(nat(x.ok)),
+      // the last decision is asked in two ways, with other options
+      choice: () => text.includes(nat(x.ask)) && x.options.every((o) => text.includes(plain(o.fr))),
       pairs: () => text.includes(plain(x.pairs[0].fr)),
       write: () => words(x.line.fr).every((w) => text.toLowerCase().includes(w.toLowerCase())),
       gap: () => text.includes(nat(x.tr)),
@@ -104,7 +126,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   const story = async (kind, text, n) => {
     const typed = (await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').count()) > 0;
     const step = find(kind, text, typed);
-    if (!step) return null;
+    if (!step) return news(kind, n);
     const wrong = !seen.has(step) && miss(kind, n);
     seen.add(step);
     const write = async (fr) => { await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first().fill(wrong ? 'bla bla' : fr); await press(go); };

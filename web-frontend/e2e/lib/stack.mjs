@@ -169,7 +169,7 @@ export function walkApiEnv({ dbUrl, tokenMinutes = 1, comptoir = false, web, bas
     ...(speech ? { OPENAI_API_BASE: `${speech}/v1`, TTS_PROVIDER: 'openai', ELEVENLABS_API_KEY: '' } : {}),
     DATABASE_URL: dbUrl,
     ACCESS_TOKEN_EXPIRE_MINUTES: String(tokenMinutes),
-    ...(comptoir ? { REVUE_COMPTOIR_ENABLED: 'true' } : {}),
+    ...(comptoir ? { REVUE_COMPTOIR_ENABLED: 'true', REVUE_VOIX_ENABLED: 'true', REVUE_CADENCE: 'daily' } : {}),
     BACKEND_CORS_ORIGINS: JSON.stringify([web, web.replace('localhost', '127.0.0.1')]),
     // Last: a shell that set one of these differently does not walk another story.
     ...storyFlags,

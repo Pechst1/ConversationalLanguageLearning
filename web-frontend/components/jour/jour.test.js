@@ -498,6 +498,7 @@ test('after the story the days go round, each with practice first and the news a
   for (let n = 6; n < 6 + ORDINAIRES.length * 2; n += 1) {
     const d = jourDe(n);
     assert.equal(d.n, n);
+    assert.equal(jourDe(n), d, 'the same object, or the screen starts it again and again');
     assert.deepEqual(d.steps.filter((s) => s.do !== 'lines').map((s) => s.do), ['prep', 'nouvelle']);
     assert.notEqual(d.title.fr, jourDe(n + 1).title.fr);
     assert.equal(clips[clipId(d.cover.line.who, d.cover.line.fr)][0], paquet(n), 'its voices are in the file that is fetched');

@@ -56,7 +56,8 @@ export type RevueTransport = {
 
 export type RevueClient = {
   /** The week's offer; `{ enabled: false }` when the Revue is switched off. */
-  week: (week?: string) => Promise<RvWeekResult>;
+  /** `stage`: only what the daily session («Le jour») can play. */
+  week: (week?: string, stage?: boolean) => Promise<RvWeekResult>;
   /** «Autre chose ?»: a free request against the week's dossiers. */
   match: (text: string, week?: string) => Promise<RvMatchResult>;
   start: (body?: RvStartBody) => Promise<RvSessionView>;
@@ -125,8 +126,9 @@ export function createRevueClient(transport: RevueTransport): RevueClient {
   }
 
   return {
-    async week(week) {
-      const query = week ? `?week=${encodeURIComponent(week)}` : '';
+    async week(week, stage) {
+      const asked = [week ? `week=${encodeURIComponent(week)}` : '', stage ? 'stage=true' : ''].filter(Boolean).join('&');
+      const query = asked ? `?${asked}` : '';
       try {
         const offer = await get(`${REVUE_BASE}/week${query}`, parseOffer);
         return { enabled: true, offer };

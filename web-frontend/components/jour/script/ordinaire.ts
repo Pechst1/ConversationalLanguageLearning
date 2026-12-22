@@ -90,4 +90,10 @@ function jour({ title, day, set, who, avec, dit, apres, demain }: Petit, n: numb
 
 /** One of each, for the recordings and the tests. */
 export const ORDINAIRES: Day[] = PETITS.map((p, i) => jour(p, 6 + i));
-export const ordinaire = (n: number): Day => jour(PETITS[(n - 6) % PETITS.length], n);
+const faits = new Map<number, Day>();
+/** Always the same object for the same day: the screen starts a day again when it gets another one. */
+export const ordinaire = (n: number): Day => {
+  const day = faits.get(n) ?? jour(PETITS[(n - 6) % PETITS.length], n);
+  faits.set(n, day);
+  return day;
+};

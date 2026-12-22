@@ -674,6 +674,30 @@ def test_daily_deals_that_morning_s_story_never_one_played_and_keeps_the_older_o
     assert raised.value.code == "revue_dossier_not_found", "not dealt again, even asked for"
 
 
+def test_the_stage_is_offered_a_story_the_regulars_argue_about_whatever_is_dealt(db: Session, monkeypatch) -> None:
+    """«Le jour» plays the counter only: a story dealt «Le titre» hides its question on the paper's card."""
+
+    monkeypatch.setattr(settings, "REVUE_CADENCE", "daily")
+    day = "2026-06-22"
+    monkeypatch.setattr(enc, "available_dossiers", lambda period: [d for d in evergreens_for_week(WEEK) if d.id == FETE])
+    user = make_user(db, level="A2.1", played=("comptoir", "intox"))
+    revue = Revue(db)
+    paper = revue.week_offer(user, day)
+    assert paper.recommended.question_fr is None, "the counter was played twice: another rubric is dealt"
+    offer = revue.week_offer(user, day, stage=True)
+    assert offer.recommended.question_fr and offer.recommended.assignment.key == "comptoir"
+    assert all(card.question_fr for card in offer.alternatives) and not offer.choices
+
+    other = revue.start(user, day, dossier_id=paper.recommended.dossier_id, assignment=paper.recommended.assignment.key)
+    assert revue.week_offer(user, day).resume is not None
+    offer = revue.week_offer(user, day, stage=True)
+    assert offer.resume is None and offer.recommended is None, "one Papier at a time"
+    db.delete(other)
+    db.commit()
+    row = revue.start(user, day, dossier_id=revue.week_offer(user, day, stage=True).recommended.dossier_id, assignment="comptoir")
+    assert revue.week_offer(user, day, stage=True).resume.session_id == str(row.id)
+
+
 def test_weekly_is_today_s_deal(db: Session, monkeypatch) -> None:
     monkeypatch.setattr(settings, "REVUE_COMPTOIR_ENABLED", False)
     monkeypatch.setattr(settings, "REVUE_ASSIGNMENTS_ENABLED", False)

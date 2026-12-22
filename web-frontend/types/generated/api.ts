@@ -26156,7 +26156,9 @@ export interface operations {
     };
     speak_voix_line_api_v1_revue_sessions__session_id__voix_line_post: {
         parameters: {
-            query?: never;
+            query?: {
+                stage?: boolean;
+            };
             header?: never;
             path: {
                 session_id: string;
@@ -26243,6 +26245,8 @@ export interface operations {
     read_week_api_v1_revue_week_get: {
         parameters: {
             query?: {
+                /** @description only stories the daily session can play on its stage */
+                stage?: boolean;
                 week?: string | null;
             };
             header?: never;

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // «Le jour» against a real API: a new learner plays the five days in a row, a day apart, with
-// the exercises the server chose, and gets some of them wrong. Fails when a day cannot be
-// finished, an answer is refused, a learned word never comes back or the streak does not count.
+// the exercises the server chose, and gets some of them wrong; Romy's story on its own after the
+// second day, and inside the day that comes after the story. Fails when a day cannot be finished,
+// an answer is refused, a learned word never comes back, the news is not played to its page or
+// the streak does not count.
 //
 //   npm run walk:jour                      (from web-frontend/)
-//     --days 5       how many days
+//     --days 6       how many days (the sixth is the first one after the story)
 //     --lang de      de or en
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
@@ -22,7 +24,7 @@ import { startStack } from './lib/stack.mjs';
 const { encode } = createRequire(import.meta.url)('next-auth/jwt');
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.lastIndexOf(`--${name}`); return i >= 0 ? argv[i + 1] : dflt; };
-const DAYS = Number(opt('days', 5));
+const DAYS = Number(opt('days', 6));
 const LANG = opt('lang', 'de');
 const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
@@ -35,7 +37,7 @@ const SECRET = 'jour-walk-secret-not-for-production';
 mkdirSync(OUT, { recursive: true });
 
 const given = opt('stack', null);
-const stack = given ? JSON.parse(readFileSync(given, 'utf8')) : await startStack({ logDir: OUT, secret: SECRET, tokenMinutes: 240, grammar: true });
+const stack = given ? JSON.parse(readFileSync(given, 'utf8')) : await startStack({ logDir: OUT, secret: SECRET, tokenMinutes: 240, grammar: true, revue: true, comptoir: true });
 const secret = stack.secret ?? SECRET;
 const failures = [];
 const check = (ok, text) => { if (!ok) { failures.push(text); console.log(`  ✖ ${text}`); } };
@@ -47,7 +49,7 @@ const post = async (path, body) => {
 
 let browser;
 try {
-  const { JOURS, words } = await readScript();
+  const { jourDe, words } = await readScript();
   browser = await chromium.launch(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {});
   const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: 'A2', tag: 'jour' });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin' });
@@ -56,7 +58,8 @@ try {
   let standing = null;
   page.on('pageerror', (e) => check(false, `page error: ${e.message}`));
   page.on('response', async (r) => {
-    if (!r.url().includes('/api/v1/jour/') || r.request().method() === 'OPTIONS') return;
+    if (!/\/api\/v1\/(jour|revue\/(week|sessions))\b/.test(r.url()) || r.request().method() === 'OPTIONS') return;
+    // the desk's own «not enough yet» is a 200; everything else has to work
     check(r.status() < 400, `${r.request().method()} ${r.url().split('/api/v1')[1]} → ${r.status()}`);
     const body = await r.json().catch(() => null);
     if (r.url().endsWith('/practice')) round = body;
@@ -66,7 +69,7 @@ try {
   const learned = new Set();
   let back = 0;
   for (let n = 1; n <= DAYS; n += 1) {
-    const day = JOURS[n - 1];
+    const day = jourDe(n);
     await post('/dev/test-clock', { offset_days: n - 1 });
     const now = new Date(Date.now() + (n - 1) * 864e5);
     await page.clock.setSystemTime(now);
@@ -118,6 +121,25 @@ try {
     console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · nailed ${standing?.words.nailed}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
     check(standing?.streak?.days === n, `day ${n}: the streak says ${standing?.streak?.days}`);
     check(standing?.words.nailed + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
+    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === 'news-write');
+    if (n > 5) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);
+    if (n === 2) {
+      // it goes on tomorrow; until then the door on Home offers Romy's story, and that is not a day
+      await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
+      await page.locator('a.jr-porte .jr-porte__go:not([data-tone])').waitFor({ timeout: 20000 });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}/${LANG}-news-home.png` });
+      await page.locator('a.jr-porte').click();
+      await page.locator('.jr-app .jr-go').first().waitFor({ timeout: 40000 });
+      await page.locator('.jr-app .jr-go').first().click();
+      const story = await playDay(page, { day: jourDe(0), lang: LANG, words, ronde: () => round, miss: (kind) => MISS > 0 && kind === 'news' });
+      check(printed(story), `the news was not played to its page: ${story.map((x) => x.kind).join(' ')}`);
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${OUT}/${LANG}-news-end.png` });
+      console.log(`Romy's story: ${story.map((x) => x.kind).join(' ')} · streak ${standing?.streak.days}`);
+      const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')));
+      check(Object.keys(kept.done).length === 2, 'her story counted as a day');
+    }
   }
   if (DAYS >= 5) {
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')));

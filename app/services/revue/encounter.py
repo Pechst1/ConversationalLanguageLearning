@@ -2337,10 +2337,17 @@ class RevueEncounter:
             ordered = dealt
         return ordered, reason
 
-    def week_offer(self, user: Any, week: str | None = None) -> RvOffer:
+    def week_offer(self, user: Any, week: str | None = None, *, stage: bool = False) -> RvOffer:
+        """``stage``: what the daily session («Le jour») can play, the stories the regulars argue
+        about and nothing dealt otherwise; a Papier open in another rubric leaves nothing to offer."""
+
+        from app.services.revue.assignments import session_mode
+
         week = week or current_period()
         ordered, reason = self.ranked(user, week)
-        cards = [self._card_for(user, d) for d in ordered[:3]]
+        if stage:
+            ordered = [d for d in ordered if d.comptoir is not None]
+        cards = [self._card_for(user, d, key="comptoir" if stage else None) for d in ordered[:3]]
         resume = None
         filed = None
         rows = self._sessions(user, week=week)
@@ -2350,6 +2357,9 @@ class RevueEncounter:
             if not (row.status == "active" or row.id == first_closed):
                 continue
             loaded = load(row)
+            if stage and row.status == "active" and session_mode(loaded.state) != "comptoir":
+                cards = []
+                continue
             if row.status == "active" and resume is None:
                 question = open_question(loaded.state)
                 resume = RvResume(
@@ -2380,7 +2390,7 @@ class RevueEncounter:
             evergreen_only=bool(cards) and all(d.evergreen for d in ordered[:3]),
             resume=resume,
             filed=filed,
-            **self._front_page(user, ordered, cards, week),
+            **({} if stage else self._front_page(user, ordered, cards, week)),
         )
 
     def _front_page_rubric(self, user: Any, week: str, ordered: list[EditorialDossier], dossier_id: str) -> str | None:

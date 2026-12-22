@@ -223,7 +223,7 @@ const sideOf = (s: RvStance): T => DIT.camp.find((o) => o.id === s) as T;
 
 export function kiosque(client: Client): Kiosque {
   const offer = async () => {
-    const week = await client.week();
+    const week = await client.week(undefined, true);
     return week.enabled ? week.offer : null;
   };
   return {
