@@ -1,0 +1,226 @@
+/* Le jour · the house: which story is on tonight, what a door costs, and the two games behind the doors.
+ *   node --test components/jour/portes.test.js
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const Module = require('node:module');
+
+require('../../node_modules/sucrase/register/ts');
+require('../../node_modules/sucrase/register/tsx');
+const ROOT = path.resolve(__dirname, '../..');
+const originalResolve = Module._resolveFilename;
+Module._resolveFilename = function resolve(request, ...rest) {
+  if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
+  return originalResolve.call(this, request, ...rest);
+};
+const { HISTOIRES, JOURS, JOURS_B1, jourDe } = require('./script/index.ts');
+const { PORTES, PORTE_IDS, SOIRS, soirDe, suite } = require('./portes.ts');
+const { VIDE, encore, programme, rejouer, veille } = require('./carnet.ts');
+const { cahier } = require('./cahier.ts');
+const { serveur } = require('./serveur.ts');
+const { Regie } = require('./regie.ts');
+const { Cran } = require('./pratique.ts');
+const { INGREDIENTS } = require('./ingredients.tsx');
+const { SOUVENIR } = require('./pieces.tsx');
+const { OBJETS } = require('./objets.tsx');
+globalThis.window = { localStorage: { getItem: () => null, setItem() {} } };
+
+const all = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...all(s.then), ...all(s.else)] : [s]));
+const at = (day, hour = 9) => new Date(2026, 11, day, hour);
+const five = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, at(10 + n).toISOString()]));
+
+test('behind every door are five evenings, with a game, a choice, a talk, and a thing that stays', () => {
+  for (const porte of PORTE_IDS) {
+    const soirs = HISTOIRES[porte];
+    assert.equal(soirs.length, SOIRS);
+    soirs.forEach((d, i) => {
+      assert.deepEqual([d.n, d.porte, d.soir], [PORTES[porte].base + i + 1, porte, i + 1]);
+      assert.deepEqual(soirDe(d.n), { porte, soir: i + 1 });
+      assert.equal(jourDe(d.n), d, 'the same evening at every level');
+      const own = all(d.steps);
+      assert.equal(own.filter((s) => s.do === 'free').length, 3, `${porte} ${i + 1}: a talk of three turns`);
+      assert.ok(own.filter((s) => s.do === 'vrai' || s.do === 'recette').length <= 1, `${porte} ${i + 1}: one game at most`);
+    });
+    assert.ok(soirs.filter((d) => all(d.steps).some((s) => s.do === 'choice')).length >= 2, `${porte}: something is decided more than once`);
+    assert.ok(soirs.filter((d) => all(d.steps).some((s) => s.do === 'vrai' || s.do === 'recette')).length >= 1, `${porte} has a game`);
+    assert.ok(OBJETS[SOUVENIR[porte]].Art, `${porte} leaves something on the shelf`);
+  }
+  assert.equal(soirDe(5), null);
+  assert.equal(soirDe(6), null);
+});
+
+test('what is decided behind a door is that story’s own, and comes back later in it', () => {
+  const keysOf = (days) => new Set(days.flatMap((d) => all(d.steps)).flatMap((s) => [s.do === 'choice' || s.do === 'bet' ? s.key : null, s.keep ?? null]).filter(Boolean));
+  const house = keysOf([...JOURS, ...JOURS_B1]);
+  const seen = new Set();
+  for (const porte of PORTE_IDS) {
+    const keys = keysOf(HISTOIRES[porte]);
+    assert.deepEqual([...keys].sort(), [...PORTES[porte].cles].sort(), porte);
+    for (const k of keys) {
+      assert.ok(!house.has(k) && !seen.has(k), `${k} belongs to one story`);
+      seen.add(k);
+    }
+    const whens = HISTOIRES[porte].flatMap((d) => all(d.steps).filter((s) => s.do === 'when').map((s) => [d.n, s.key]));
+    assert.ok(whens.length >= 2, `${porte}: ${whens.length} scenes depend on a decision`);
+    for (const [, key] of whens) assert.ok(keys.has(key), `${porte}: «${key}» is decided somewhere`);
+  }
+});
+
+test('an opened story comes first, then the story of the house, then whatever else is open', () => {
+  const now = at(22);
+  const e = { ...VIDE, done: { 1: at(20).toISOString() }, portes: ['marin'] };
+  assert.equal(programme(e, now).n, 2, 'open is not chosen');
+  const chosen = { ...e, suit: 'marin' };
+  assert.deepEqual(programme(chosen, now), { n: 911, waiting: false, finished: false, porte: 'marin' });
+  const met = { ...chosen, done: { ...chosen.done, 911: at(22, 8).toISOString() } };
+  assert.deepEqual([programme(met, now).n, programme(met, now).waiting], [912, true], 'one evening a day, here too');
+  assert.equal(programme(met, at(23)).waiting, false);
+  assert.equal(veille(met, 912), 911);
+  const told = { ...chosen, done: { ...chosen.done, ...Object.fromEntries([911, 912, 913, 914, 915].map((n) => [n, at(21).toISOString()])) } };
+  assert.equal(suite(told.done, 'marin'), null);
+  assert.equal(programme(told, now).n, 2, 'and back to where the house was left');
+  assert.deepEqual(programme({ ...VIDE, done: five, portes: ['gus'] }, now), { n: 901, waiting: false, finished: false, porte: 'gus' }, 'after the story an open door is what comes next');
+  assert.equal(programme({ ...VIDE, done: five, suit: 'gus' }, now).n, 6, 'a door the server does not know as open stays closed');
+});
+
+test('one story can be told again and the others keep what happened', () => {
+  const evenings = Object.fromEntries([901, 902, 911].map((n) => [n, 'x']));
+  const e = { ...VIDE, done: { ...five, ...evenings }, chosen: { secret: 'dire', serment: 'or', premiere: 'gus' }, dit: { journee: 'Bien.', enfance: 'Un chien.', dimanche: 'Des pâtes.' }, portes: ['gus', 'marin'] };
+  const gus = rejouer(e, 'gus');
+  assert.deepEqual(Object.keys(gus.done), ['1', '2', '3', '4', '5', '911']);
+  assert.deepEqual([gus.chosen, gus.dit, gus.suit], [{ secret: 'dire', premiere: 'gus' }, { journee: 'Bien.', dimanche: 'Des pâtes.' }, 'gus']);
+  const house = encore(e);
+  assert.deepEqual(Object.keys(house.done), ['901', '902', '911']);
+  assert.deepEqual([house.chosen, house.dit], [{ serment: 'or', premiere: 'gus' }, { enfance: 'Un chien.', dimanche: 'Des pâtes.' }]);
+  assert.equal(programme({ ...house, suit: undefined }, at(22)).n, 1);
+});
+
+test('on the phone a door is paid for once, with leaves there really are', async () => {
+  let page = null;
+  let day = 22;
+  const book = cahier({ memory: { read: () => page, write: (x) => { page = x; } }, now: () => at(day) });
+  const heard = [];
+  const stop = book.gagne((n) => heard.push(n));
+  assert.deepEqual(await book.maison(), { gold: { balance: 100, today: 0 }, price: 100, doors: PORTE_IDS, open: [] });
+  assert.deepEqual((await book.ouvrir('gus')).gold, { balance: 0, today: 0 });
+  assert.deepEqual(await book.ouvrir('gus'), await book.maison(), 'twice costs nothing');
+  assert.equal(await book.ouvrir('marin'), null, 'not enough');
+  assert.deepEqual((await book.maison()).open, ['gus']);
+
+  const say = (n, text, helped = false) => book.payer({ talk: ['gus-901', n], help: { fr: '' } }, text, helped);
+  say(0, 'Moi, je ne te crois pas du tout.');
+  say(0, 'Moi, je ne te crois pas du tout.');
+  assert.deepEqual(heard, [5], 'the same sentence is paid once');
+  say(1, 'Oui.');
+  say(2, 'Je disais que mon chien mangeait tout.', true);
+  assert.deepEqual(heard, [5, 2, 2], 'a word, or a sentence taken over, is worth less');
+  for (let n = 3; n < 40; n += 1) say(n, 'Je raconte encore une petite histoire.');
+  const { gold } = await book.maison();
+  assert.ok(gold.today >= 90 && gold.today < 95 && gold.balance === gold.today, `${gold.today} on one day`);
+  day = 23;
+  assert.equal((await book.maison()).gold.today, 0);
+  say(0, 'Moi, je ne te crois toujours pas.');
+  stop();
+  say(1, 'Tu racontes vraiment bien, Gus.');
+  assert.equal(heard.at(-1), 5);
+  assert.deepEqual((await book.ouvrir('marin')).open, ['gus', 'marin']);
+  assert.ok((await book.maison()).gold.balance >= 0);
+});
+
+test('a right rule is worth leaves, a wrong one costs none', async () => {
+  let page = null;
+  const book = cahier({ memory: { read: () => page, write: (x) => { page = x; } }, now: () => at(22) });
+  const ronde = await book.open(JOURS[0], 'de');
+  const heard = [];
+  book.gagne((n) => heard.push(n));
+  const [a, b, c] = ronde.rules[0].items;
+  book.file(ronde, { id: a.id, format: 'choose', answer: 'x', ms: 1 }, { ok: false, open: false });
+  assert.deepEqual(heard, []);
+  book.file(ronde, { id: b.id, format: 'choose', answer: 'x', ms: 1 }, { ok: true, open: false });
+  book.file(ronde, { id: c.id, format: 'write', answer: 'x', ms: 1 }, { ok: true, open: false });
+  book.file(ronde, { id: ronde.words[0].id, format: 'type', answer: 'x', ms: 1 }, { ok: true, open: false });
+  assert.deepEqual(heard, [1, 1], 'chosen, then written by hand: the difference; a card is its own reward');
+});
+
+test('in the app the server holds the purse, and without it nothing is made up', async () => {
+  let down = false;
+  const guard = (x) => { if (down) throw new Error('Network Error'); return x; };
+  const house = { gold: { balance: 34, today: 7 }, price: 100, doors: ['gus', 'marin'], open: ['gus'] };
+  const api = {
+    openJourPractice: async () => guard({ id: 'r1', words: [], rules: [], check: [], answers: {} }),
+    answerJourPractice: async () => guard({ results: [], gold: 3 }),
+    answerInJour: async (_, body) => { api.sent = body; return guard({ reply: { on: true, fr: 'Ah !', tr: 'Ah!', face: 'joie', better: null, why: null, clip: null, help: null }, gold: 5 }); },
+    getJourHouse: async () => guard(house),
+    openJourDoor: async (porte) => guard({ ...house, open: ['gus', porte] }),
+  };
+  const phone = cahier({ memory: { read: () => null, write() {} }, now: () => at(22) });
+  const source = serveur({ api, phone });
+  const heard = [];
+  source.gagne((n) => heard.push(n));
+  const ronde = await source.open(HISTOIRES.gus[0], 'de');
+  source.file(ronde, { id: 'a', format: 'type', answer: 'x', ms: 1 }, { ok: true, open: false });
+  await new Promise((go) => { setTimeout(go, 5); });
+  await source.parler(ronde, { talk: ['gus-901', 0], other: [{ who: 'gus' }] }, 'Je te crois.', { chosen: {}, again: false, helped: true }, 'de');
+  assert.deepEqual(heard, [3, 5]);
+  assert.equal(api.sent.helped, true, 'whether the words were their own is said, too');
+  assert.deepEqual(await source.maison(), house);
+  assert.deepEqual((await source.ouvrir('marin')).open, ['gus', 'marin']);
+  down = true;
+  assert.equal(await source.maison(), null);
+  assert.equal(await source.ouvrir('marin'), null, 'a door does not open on a dead line');
+});
+
+/** One step played alone; `reply` sees the screen and answers. */
+async function play(step, reply) {
+  const day = { ...HISTOIRES.gus[0], steps: [{ ...step, shot: HISTOIRES.gus[0].steps[0].shot }] };
+  const views = [];
+  const regie = new Regie(day, {
+    say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} },
+    chosen: {}, choose() {}, said: {}, keep() {}, fin() {}, cran: new Cran(2), oral: () => false,
+  });
+  const look = () => {
+    const v = regie.view;
+    if (v.over) return;
+    if (v.verdict) { views.push(v); regie.next(); } else if (v.ask?.do === step.do && regie.reply) { views.push(v); regie.answer(reply(v)); }
+    setImmediate(look);
+  };
+  setImmediate(look);
+  await regie.play(0, () => {});
+  return { regie, views };
+}
+const game = (porte, what) => HISTOIRES[porte].flatMap((d) => all(d.steps)).filter((s) => s.do === what);
+
+test('«Vrai ou Gus ?»: whoever is right or wrong learns why, and the true ones have a source', async () => {
+  const games = game('gus', 'vrai');
+  assert.ok(games.length >= 2);
+  for (const s of games) {
+    assert.ok(s.items.length >= 4 && s.items.length <= 8);
+    assert.ok(s.items.some((i) => i.vrai) && s.items.some((i) => !i.vrai), 'both happen');
+    for (const i of s.items) assert.ok(i.why.de && i.why.en, i.fr);
+    assert.ok(s.source?.url.startsWith('https://'), 'where it can be looked up');
+    const { regie, views } = await play(s, () => 'oui');
+    const verdicts = views.filter((v) => v.verdict);
+    assert.equal(verdicts.length, s.items.length);
+    verdicts.forEach((v, i) => { assert.equal(v.verdict.ok, s.items[i].vrai); assert.equal(v.verdict.why, s.items[i].why); });
+    assert.equal(regie.tally.right, s.items.filter((i) => i.vrai).length);
+    assert.equal(regie.tally.asked, s.items.length);
+  }
+});
+
+test('«La recette»: only what was asked for goes into the bowl, and after a miss the line can be read', async () => {
+  const [s] = game('marin', 'recette');
+  for (const i of s.table) assert.ok(INGREDIENTS[i.id]?.Art && i.fr && i.de && i.en, `${i.id} is drawn and has a name`);
+  const wanted = s.tours.flatMap((t) => t.ok);
+  for (const id of wanted) assert.ok(s.table.some((i) => i.id === id), id);
+  assert.ok(s.table.some((i) => !wanted.includes(i.id)), 'something on the table does not belong in it');
+  let missed = false;
+  const { regie, views } = await play(s, (v) => {
+    if (!missed) { missed = true; return s.table.find((i) => !s.tours[0].ok.includes(i.id)).id; }
+    return s.tours[v.tour].ok.find((id) => !v.dedans.includes(id));
+  });
+  assert.equal(views[0].veiled, true, 'first it is only heard');
+  assert.deepEqual([views[1].veiled, views[1].dedans], [false, []]);
+  assert.deepEqual(regie.view.dedans, wanted, 'in the order of the recipe');
+  assert.deepEqual([regie.tally.right, regie.tally.asked], [s.tours.length - 1, s.tours.length]);
+});

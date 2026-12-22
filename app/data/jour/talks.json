@@ -261,6 +261,36 @@
   "verite": {
    "tout": "The learner has told Monsieur Marchand that Odile was losing her memory.",
    "oui": "The learner keeps Odile's secret: Monsieur Marchand does not know that she was losing her memory."
+  },
+  "serment": {
+   "cafe": "The learner and Gus agreed that for every lie Gus owes the learner a coffee.",
+   "un": "The learner allowed Gus one lie a day, and not one more."
+  },
+  "auguste": {
+   "raconter": "The learner advised Gus to tell the children the whole true story of his great-grandfather Auguste.",
+   "garder": "The learner advised Gus to keep the true story of Auguste to himself."
+  },
+  "premiere": {
+   "gus": "The learner's first suspect was Gus.",
+   "marchand": "The learner's first suspect was Monsieur Marchand.",
+   "marin": "The learner's first suspect was Marin himself."
+  },
+  "sel": {
+   "vrai": "The learner told Marin plainly that something is wrong with Yvonne's recipe: the salt is missing.",
+   "doux": "The learner comforted Marin: they ate all of his cake, every slice."
+  },
+  "pruneaux": {
+   "avec": "The learner wanted the new far with prunes.",
+   "sans": "The learner wanted the new far without prunes, the older way."
+  },
+  "vaisselle": {
+   "margaux": "The learner believes it was Margaux who washed the dish.",
+   "camille": "The learner believes it was Camille who washed the dish.",
+   "marchand": "The learner believes it was Monsieur Marchand who washed the dish."
+  },
+  "verite_far": {
+   "dire": "The learner advised Marin to say out loud at dinner what each of them did.",
+   "attendre": "The learner advised Marin to say nothing, serve the far and wait."
   }
  },
  "talks": {
@@ -759,6 +789,369 @@
      "must": null,
      "next": "react",
      "lead": "Prenez ce stylo et cachez-le, avant que je change d’avis."
+    }
+   ]
+  },
+  "gus-901": {
+   "who": "gus",
+   "day": 901,
+   "choices": [],
+   "scene": "Gus's study, evening: red walls, five portraits of supposed ancestors with moustaches. On Friday Lila's school class visits, and Gus is to tell the children about history. He has just claimed that his ancestor Gustave held the candle when the young King Louis XIV danced the sun in 1653; the proof is a programme on which «La bougie : Gustave» is written in fresh blue ink, in Gus's own hand.",
+   "facts": [
+    "Louis XIV really danced the sun in the Ballet de la Nuit, on 23 February 1653.",
+    "The line about Gustave was added with Gus's pen.",
+    "Friday's visitors are twenty-four children from Lila's school."
+   ],
+   "secret": "He never admits outright that his ancestors are invented. He dodges, charmingly.",
+   "never": "j'ai (tout )?invent[ée]|auguste|aux puces",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "say that Gus wrote the name Gustave himself, or challenge him about it",
+     "must": "the learner doubts the proof, points at the ink or the handwriting, or says that Gus wrote it, invented it or is not telling the truth",
+     "next": "react",
+     "lead": "D’accord, d’accord. Mais avoue que c’était plus joli avec lui."
+    },
+    {
+     "asked": "say honestly what they think of his stories",
+     "must": null,
+     "next": "react",
+     "lead": "Et toi, quand tu étais enfant, tu inventais quoi ?"
+    },
+    {
+     "asked": "say what they claimed or made up as a child, or why they could not lie",
+     "must": null,
+     "next": "react",
+     "lead": "Bon. Il me faut une règle, sinon Lila ne me laissera jamais faire."
+    }
+   ]
+  },
+  "marchand-902": {
+   "who": "marchand",
+   "day": 902,
+   "choices": [
+    "serment"
+   ],
+   "scene": "Gus's study, evening. Gus claims to know the Emperor's size, and Monsieur Marchand has been fetched to settle it: Napoléon measured one metre sixty-nine. He was made small by English caricatures. «Greater than his reputation», the learner has just said, and Monsieur Marchand liked that sentence.",
+   "facts": [
+    "Napoléon was 1.69 m tall, as tall as Monsieur Marchand.",
+    "Monsieur Marchand's duck is called Napoléon too.",
+    "For three years he told himself that he was not sad about Odile."
+   ],
+   "secret": "He does not say what has become of Odile, and he does not laugh at Gus.",
+   "never": "odile est (partie|morte)|elle est (partie|morte)",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "say why Gus always exaggerates",
+     "must": null,
+     "next": "react",
+     "lead": "Moi, pendant trois ans, j’ai menti à une seule personne. À moi."
+    },
+    {
+     "asked": "ask him what he told himself for three years, or say something about it",
+     "must": null,
+     "next": "react",
+     "lead": "Et dans votre famille, qui admirez-vous ?"
+    },
+    {
+     "asked": "say whom they admire, and why",
+     "must": null,
+     "next": "react",
+     "lead": "Racontez ça à Gus. Il en a plus besoin que moi."
+    }
+   ]
+  },
+  "gus-903": {
+   "who": "gus",
+   "day": 903,
+   "choices": [
+    "serment"
+   ],
+   "scene": "Romy's newsroom, evening. For once Gus told something true, and nobody believed him: in 1925 a certain Victor Lustig really sold the Eiffel Tower to a scrap dealer. Romy found the proof, and the learner has just said that it is his best story, because it is true. Gus is a little hurt: none of his ancestors was there. On Friday the children come.",
+   "facts": [
+    "Victor Lustig sold the Eiffel Tower for scrap in 1925, and the buyer was too ashamed to say anything.",
+    "Friday's visitors are twenty-four children from Lila's school.",
+    "Romy is sitting beside them and writing."
+   ],
+   "secret": "He says nothing about the last portrait in his study, the man in the bowler hat.",
+   "never": "auguste|joconde|chapeau melon|arrière-grand-père",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "cheer Gus up, who is sad that his ancestor was not there",
+     "must": null,
+     "next": "react",
+     "lead": "Mais vendredi, les enfants vont vouloir des héros."
+    },
+    {
+     "asked": "say what children really want to hear",
+     "must": null,
+     "next": "react",
+     "lead": "Et toi, on t’a déjà fait croire n’importe quoi ?"
+    },
+    {
+     "asked": "say what nonsense they once believed",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "gus-904": {
+   "who": "gus",
+   "day": 904,
+   "choices": [
+    "serment"
+   ],
+   "scene": "Gus's study, late; tonight without a lie. He has admitted that he bought all the other portraits at the flea market, and told the story of the only real one: his great-grandfather Auguste, the man in the bowler hat. The thief of the Mona Lisa was his neighbour and had hidden her in his room. The police asked Auguste whether his neighbour was honest, and he said: «Lui ? Il ne volerait pas un clou !» He really believed it, and the whole quarter laughed at him until he died.",
+   "facts": [
+    "The Mona Lisa was stolen from the Louvre on a Monday in 1911 and found again in December 1913.",
+    "Auguste lived next to her for two years without noticing anything.",
+    "Auguste did nothing wrong: he said what he believed.",
+    "Gus is afraid that people laugh at him the way they laughed at Auguste."
+   ],
+   "secret": "He is not joking now, or only to hold back his tears. He does not claim anything new about Auguste.",
+   "never": "j'ai (tout )?invent[ée]|c'était (lui|auguste) le voleur",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "say what they think of Auguste",
+     "must": null,
+     "next": "react",
+     "lead": "Toute ma vie, j’ai eu peur qu’on rie de moi comme de lui."
+    },
+    {
+     "asked": "answer his fear honestly",
+     "must": null,
+     "next": "react",
+     "lead": "Et toi, raconte. Une fois où tu avais envie de disparaître."
+    },
+    {
+     "asked": "tell him about an embarrassing moment",
+     "must": null,
+     "next": "react",
+     "lead": "Demain, vingt-quatre enfants vont me demander qui c’est."
+    }
+   ]
+  },
+  "lila-905": {
+   "who": "lila",
+   "day": 905,
+   "choices": [
+    "auguste"
+   ],
+   "scene": "Friday morning in Gus's study: twenty-four children sit on the carpet. Gus has lost his words from nerves, and Lila whispers to the learner to help out and tell the children something about themselves. Lila tells the learner how the children react and passes on their questions.",
+   "facts": [
+    "The children are eight years old.",
+    "Gus was so nervous that he had forgotten everything.",
+    "Lila has promised to cough whenever Gus makes something up."
+   ],
+   "secret": "She does not say how the morning ends and does not tell the story of Auguste herself.",
+   "never": "auguste|joconde",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell the children about something they once got up to as a child",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "answer what the child wants to know about it",
+     "must": null,
+     "next": "react",
+     "lead": "Une petite demande comment on sait qu’une histoire est vraie."
+    },
+    {
+     "asked": "explain how one can tell that a story is true",
+     "must": null,
+     "next": "react",
+     "lead": "Vingt-quatre enfants qui se taisent. Je n’ai jamais vu ça."
+    }
+   ]
+  },
+  "marin-911": {
+   "who": "marin",
+   "day": 911,
+   "choices": [
+    "premiere"
+   ],
+   "scene": "Marin's kitchen under the roof, Sunday night. He had baked the far breton of his grandmother Yvonne, who died three years ago, and put it on the landing to cool; three hours later the dish was empty, washed and still wet. Lila has just admitted to one slice. Marin is hurt, but he cannot be angry with anybody.",
+   "facts": [
+    "A far is a baked custard from Brittany with prunes, heavy and soft, cut into eight.",
+    "The far stood on the landing from three until six.",
+    "The dish is fifty years old and has a Y for Yvonne on it.",
+    "Lila has admitted to one slice."
+   ],
+   "secret": "He does not know who took the slices and accuses nobody.",
+   "never": "c'est (gus|margaux|romy|camille|marchand) qui",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "say what they used to eat on Sundays",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "answer his question about that meal",
+     "must": null,
+     "next": "react",
+     "lead": "Si tu pouvais revenir à cette table, une heure seulement, tu ferais quoi ?"
+    },
+    {
+     "asked": "say what they would do if they could go back to that table",
+     "must": null,
+     "next": "react",
+     "lead": "Rester à table… Je le garde pour un poème."
+    }
+   ]
+  },
+  "margaux-912": {
+   "who": "margaux",
+   "day": 912,
+   "choices": [
+    "premiere"
+   ],
+   "scene": "Le Mistral, Monday evening. The learner is questioning the house about Marin's vanished cake. Everybody gives themselves away with the same sentence: a little salt was missing. Margaux has just done so too. Marin stands beside her.",
+   "facts": [
+    "Gus and Lila have admitted to one slice each, and so has Margaux: standing up, between two customers.",
+    "Marin believes his grandmother's recipe says «never any salt».",
+    "His grandmother Yvonne came from Brittany."
+   ],
+   "secret": "She has a slice put away for Marin and does not say so. She does not say who washed the dish.",
+   "never": "huitième|dans mon frigo|j'ai gardé une part|marchand",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "confess something they once ate in secret",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "answer what she wants to know about it",
+     "must": null,
+     "next": "react",
+     "lead": "Moi, je me demande autre chose. Pourquoi personne ne lui a rien dit ?"
+    },
+    {
+     "asked": "say why nobody told Marin that they had eaten his cake",
+     "must": null,
+     "next": "react",
+     "lead": "Tu interroges bien. Tu devrais ouvrir un café."
+    }
+   ]
+  },
+  "marin-913": {
+   "who": "marin",
+   "day": 913,
+   "choices": [
+    "sel",
+    "pruneaux"
+   ],
+   "scene": "Marin's kitchen, Tuesday evening. The learner and Marin have baked Yvonne's far once more, exactly by her recipe, as bait for the last thieves. It has just come out of the oven and has to cool. While they wait they talk. Yvonne was Marin's grandmother; she died three years ago.",
+   "facts": [
+    "Yvonne was small and loud, and there were always ten people at her table.",
+    "She wrote the recipe by hand in 1974, and the last line has a stain on it.",
+    "Lila, Gus, Margaux and Romy have admitted to one slice each."
+   ],
+   "secret": "He does not know yet what the last line of the recipe really means, and does not talk about it.",
+   "never": "jamais seul|qui a (volé|mangé)",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "say what helps them when they are sad",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "answer his question about it",
+     "must": null,
+     "next": "react",
+     "lead": "À toi. Donne-moi une recette que tu connais par cœur."
+    },
+    {
+     "asked": "explain a dish in a sentence or two",
+     "must": null,
+     "next": "react",
+     "lead": "Je l’écris à côté de celle d’Yvonne. Vous serez voisins."
+    }
+   ]
+  },
+  "marchand-914": {
+   "who": "marchand",
+   "day": 914,
+   "choices": [
+    "vaisselle"
+   ],
+   "scene": "The landing outside Monsieur Marchand's flat, Wednesday night. The learner has set a trap with a fresh far, and it was he who came: he had eaten a slice on Sunday, washed the dish and left three euros under it with a note asking for a receipt. He could not bring himself to ring. He eats alone every evening.",
+   "facts": [
+    "He paid three euros for his slice; he compared it with the bakery.",
+    "He washed the dish because one does not give back a dirty dish.",
+    "He has six chairs and dusts them on Saturdays.",
+    "He has invited nobody for three years."
+   ],
+   "secret": "He does not complain and does not say that he is lonely: he says it with chairs. He does not invite anybody by himself yet.",
+   "never": "je (vous )?invite|je suis seul",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "say with whom or how they eat in the evening",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "answer whether they like it that way",
+     "must": null,
+     "next": "react",
+     "lead": "Chez moi, il y a six chaises. Je les époussette le samedi."
+    },
+    {
+     "asked": "suggest what he could do with the chairs",
+     "must": null,
+     "next": "react",
+     "lead": "Je n’ai invité personne depuis trois ans. On dit quoi, déjà ?"
+    }
+   ]
+  },
+  "marin-915": {
+   "who": "marin",
+   "day": 915,
+   "choices": [
+    "verite_far",
+    "sel"
+   ],
+   "scene": "Le Mistral, Sunday evening. Eight people around one table, a new far in the middle, this time with salted butter. The last line of Yvonne's recipe turned out to be «jamais seul»: it must never be eaten alone. Everybody has owned up, and nobody was angry. Marin has just decided that from now on nobody eats standing up on Sundays.",
+   "facts": [
+    "The recipe said salted butter; a stain had hidden the word.",
+    "Monsieur Marchand paid three euros for his slice.",
+    "Margaux had kept the eighth slice for Marin in her fridge."
+   ],
+   "secret": "Nothing is hidden any more. Marin is happy and close to tears.",
+   "never": "odile|la mémoire|vendre (la maison|l'immeuble)",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "raise a glass and say what they are drinking to",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say whom they would invite to this table",
+     "must": null,
+     "next": "react",
+     "lead": "Et dimanche prochain, tu apportes quoi ?"
+    },
+    {
+     "asked": "say what they will bring next Sunday",
+     "must": null,
+     "next": "react",
+     "lead": ""
     }
    ]
   }

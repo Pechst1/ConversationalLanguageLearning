@@ -67,6 +67,13 @@ export const sound = {
     pulseAppHaptic('token');
     play([[659, 0, 0.2, 0.09, 'triangle'], [880, 0.1, 0.2, 0.09, 'triangle'], [1318, 0.2, 0.5, 0.09, 'sine']]);
   },
+  /** a leaf of gold falls into the hand */
+  leaf: () => play([[1568, 0, 0.12, 0.045, 'sine'], [2093, 0.06, 0.3, 0.05, 'sine']]),
+  /** a key, a latch, and light */
+  door: () => {
+    pulseAppHaptic('complete');
+    play([[196, 0, 0.07, 0.12, 'square'], [147, 0.13, 0.1, 0.12, 'square'], [523, 0.36, 0.5, 0.09, 'triangle'], [784, 0.46, 0.5, 0.09, 'triangle'], [1046, 0.56, 1, 0.11, 'triangle']]);
+  },
   end: () => {
     pulseAppHaptic('complete');
     play([[523, 0, 0.3], [659, 0.12, 0.3], [784, 0.24, 0.3], [1046, 0.38, 0.9, 0.14, 'triangle']]);

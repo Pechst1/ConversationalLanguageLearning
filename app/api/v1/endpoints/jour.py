@@ -54,8 +54,10 @@ class TalkRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=300)
     #: The second try at the same question.
     again: bool = False
+    #: The words were on the table, or somebody had suggested the sentence.
+    helped: bool = False
     #: What the learner decided on earlier days (``secret`` → ``garder``).
-    chosen: dict[str, str] = Field(default_factory=dict, max_length=12)
+    chosen: dict[str, str] = Field(default_factory=dict, max_length=60)
 
 
 class FinishRequest(BaseModel):
@@ -90,16 +92,18 @@ def answer_practice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_atelier_user),
 ) -> dict[str, Any]:
-    from app.services.jour.practice import record_answers, round_of
+    from app.services.jour.practice import gold_of, record_answers, round_of
 
     session = round_of(db, user=current_user, round_id=practice_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
+    before = gold_of(session, keys := [answer.id for answer in payload.answers])
     results = record_answers(
         db, user=current_user, session=session, answers=[answer.model_dump() for answer in payload.answers]
     )
     db.commit()
-    return {"results": results}
+    # what was new in this request: sent twice, it pays (and says so) once
+    return {"results": results, "gold": gold_of(session, keys) - before}
 
 
 @router.post("/practice/{practice_id}/talk")
@@ -111,11 +115,20 @@ def talk(
 ) -> dict[str, Any]:
     """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
 
+    from app.services.jour.maison import pay_reply
     from app.services.jour.talk import respond
 
     reply = respond(
         db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again
     )
+    if reply is not None:
+        reply = {**reply, "gold": 0}
+        # the second time anything is let be, so it proves nothing
+        if reply["on"] and not payload.again:
+            reply["gold"] = pay_reply(
+                db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, helped=payload.helped
+            )
+            db.commit()
     return {"reply": reply}
 
 
@@ -183,9 +196,10 @@ def finish_day(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_atelier_user),
 ) -> dict[str, Any]:
-    """The session is over: the day counts, and here is where the learner stands."""
+    """The session is over: the day counts, and here is where the learner stands and what the house holds."""
 
     from app.services.analytics import AnalyticsService
+    from app.services.jour.maison import house
     from app.services.jour.practice import finish_round, round_of
     from app.services.jour.standing import standing
     from app.services.streak import record_practice_day
@@ -198,7 +212,7 @@ def finish_day(
     record_practice_day(db, current_user)
     db.commit()
     AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
-    return standing(db, user=current_user)
+    return {**standing(db, user=current_user), "house": house(db, user=current_user)}
 
 
 @router.get("/standing")
@@ -209,3 +223,33 @@ def read_standing(
     from app.services.jour.standing import standing
 
     return standing(db, user=current_user)
+
+
+@router.get("/house")
+def read_house(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    from app.services.jour.maison import house
+
+    return house(db, user=current_user)
+
+
+@router.post("/doors/{door}")
+def open_a_door(
+    door: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """A story of five evenings, for good; asked again, it is simply open."""
+
+    from app.services.jour.maison import NotEnough, open_door
+
+    try:
+        opened = open_door(db, user=current_user, door=door)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody lives there yet") from exc
+    except NotEnough as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="jour_not_enough_gold") from exc
+    db.commit()
+    return opened

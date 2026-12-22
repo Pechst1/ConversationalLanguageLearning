@@ -2704,6 +2704,15 @@ class ApiService {
     return this.atelierGet('/jour/standing');
   }
 
+  /** The house: which doors are open, and the gold to open the next one with (components/jour/portes.ts). */
+  async getJourHouse(): Promise<unknown> {
+    return this.atelierGet('/jour/house');
+  }
+
+  async openJourDoor(door: string): Promise<unknown> {
+    return this.atelierPost(`/jour/doors/${encodeURIComponent(door)}`, {});
+  }
+
   async getWordProgress(wordId: number) {
     return this.get(`/progress/${wordId}`);
   }

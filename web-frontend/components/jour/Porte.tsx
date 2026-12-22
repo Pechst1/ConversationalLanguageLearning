@@ -6,27 +6,28 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 
 import { useLearnerAvatar } from '@/lib/learner-avatar';
-import { quartierNative } from '@/lib/learner-language';
+import { quartierNative, useLearnerLanguage } from '@/lib/learner-language';
 import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
-import type { ControlLanguage } from '@/types/daily-journey';
 
 import { VIDE, lire, local, programme, reprise, semaine, versionOf } from './carnet';
 import type { Etat } from './carnet';
 import { Coche, OuTuEnEs } from './Marques';
-import { mots } from './mots';
+import { mots, nommer } from './mots';
 import { minutesDe } from './engine';
 import { kiosque } from './nouvelle';
 import type { Affiche } from './nouvelle';
+import { PORTES } from './portes';
 import { Scene } from './Scene';
-import { JOURS, jourDe, versionDe } from './script';
+import { HISTOIRES, JOURS, jourDe, versionDe } from './script';
 import type { Bilan } from './source';
 import type { Lang } from './types';
 
-type PorteProps = { language: ControlLanguage; standing?: () => Promise<Bilan>; /** Romy's story of today, not played yet */ presse?: (lang: Lang) => Promise<Affiche | null> };
+type PorteProps = { standing?: () => Promise<Bilan>; /** Romy's story of today, not played yet */ presse?: (lang: Lang) => Promise<Affiche | null> };
 
-export function Porte({ language, standing = () => apiService.getJourStanding() as Promise<Bilan>, presse = (l) => kiosque(revueClient()).affiche(l) }: PorteProps) {
-  const lang = quartierNative(language);
+export function Porte({ standing = () => apiService.getJourStanding() as Promise<Bilan>, presse = (l) => kiosque(revueClient()).affiche(l) }: PorteProps) {
+  // the learner's own language, as in the session: Home itself speaks French from B1
+  const lang = quartierNative(useLearnerLanguage());
   const t = mots(lang);
   const { avatar } = useLearnerAvatar();
   const [etat, setEtat] = useState<Etat | null>(null);
@@ -58,8 +59,8 @@ export function Porte({ language, standing = () => apiService.getJourStanding() 
   const { shot, line } = plan.waiting && news ? jourDe(0).cover : day.cover;
   const words = plan.waiting ? (news ? t.news : t.tomorrow) : reprise(etat, plan.n) > 0 ? t.resume : t.start;
   const title = plan.waiting && news ? news.question?.fr ?? news.titre : day.title.fr;
-  const kicker = plan.waiting && news ? t.newsToday : t.day(day.n);
-  const dots = plan.finished ? semaine(etat, new Date()) : JOURS.map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }));
+  const kicker = plan.waiting && news ? t.newsToday : plan.porte ? `${nommer(day, lang)} · ${PORTES[plan.porte].sujet[lang]}` : nommer(day, lang);
+  const dots = plan.finished ? semaine(etat, new Date()) : (plan.porte ? HISTOIRES[plan.porte] : JOURS).map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }));
   return (
     <>
       <Link className="jr-porte" href="/jour" aria-label={`${kicker}: ${title}. ${words}`}>

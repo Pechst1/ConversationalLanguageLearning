@@ -18,6 +18,8 @@ export type Frame = 'wide' | 'talk' | 'coach' | 'room';
 export type Head = { x: number; y: number; r: number };
 
 const heightOf = (p: Placed) => p.h ?? 300;
+/** How far over the middle of a face the hair ends, in head radii (`Head.r`); the balloon begins there. */
+export const CROWN = 1.32;
 /** Figures are 200 × 420 with the middle of the face about a third of the way down. */
 export const headOf = (p: Placed): [number, number] => [p.x, WORLD.floor - (p.up ?? 0) - heightOf(p) * 0.66];
 
@@ -36,7 +38,7 @@ export function camera(view: { w: number; h: number }, cast: Placed[], who: Who 
     const zoom = Math.max(view.w / WORLD.w, Math.min((view.h * 0.74) / WORLD.h, view.w / 400));
     // both the one who asks and what they ask for
     const mid = ((star ? star.x : WORLD.w / 2) + (sought ?? star?.x ?? WORLD.w / 2)) / 2;
-    return { zoom, tx: across(zoom, mid, view.w / 2), ty: Math.round(view.h * 0.94 - WORLD.floor * zoom) };
+    return { zoom, tx: across(zoom, mid, view.w / 2), ty: Math.round(view.h * 0.98 - WORLD.floor * zoom) };
   }
   // everybody who fits, leaning toward the one who speaks; the feet a little above the bottom
   const xs = cast.length ? cast.map((p) => p.x) : [WORLD.w / 2];
@@ -94,9 +96,17 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
   const hx = at ? Math.round(at[0] * cam.zoom + cam.tx) : null;
   const hy = at ? Math.round(at[1] * cam.zoom + cam.ty) : null;
   const hr = star ? Math.round(heightOf(star) * 0.17 * cam.zoom) : 0;
+  // while something is being looked for, the balloon hangs over the things to choose from, not in front of them
+  let by = hy;
+  if (frame === 'room' && hx !== null && hy !== null) {
+    const foot = hy - hr * CROWN - 12;
+    const from = Math.min(Math.max(0, hx - 165), Math.max(0, view.w - 330));
+    const hidden = Object.values(decor.spots ?? {}).filter(([x, y, w, h]) => (x + w) * cam.zoom + cam.tx > from && x * cam.zoom + cam.tx < from + 330 && y * cam.zoom + cam.ty < foot && (y + h) * cam.zoom + cam.ty > foot - 90);
+    if (hidden.length) by = Math.round(Math.min(...hidden.map(([, y]) => y)) * cam.zoom + cam.ty + hr * CROWN);
+  }
   useIsoLayoutEffect(() => {
-    onHead?.(hx === null || hy === null ? null : { x: hx, y: hy, r: hr }, { w: view.w, h: view.h });
-  }, [hx, hy, hr, view.w, view.h, onHead]);
+    onHead?.(hx === null || by === null ? null : { x: hx, y: by, r: hr }, { w: view.w, h: view.h });
+  }, [hx, by, hr, view.w, view.h, onHead]);
 
   const people = (behind: boolean) =>
     shot.cast.filter((p) => Boolean(p.behind) === behind).map((p) => {
@@ -123,7 +133,7 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
           <Back night={shot.night} />
         </svg>
         {people(true)}
-        {Front ? <svg className="jr-set" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true"><Front night={shot.night} /></svg> : null}
+        {Front ? <svg className="jr-set" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true"><Front night={shot.night} vide={shot.vide} /></svg> : null}
         {people(false)}
         {onSpot && decor.spots
           ? Object.entries(decor.spots).map(([id, [x, y, w, h]]) => (

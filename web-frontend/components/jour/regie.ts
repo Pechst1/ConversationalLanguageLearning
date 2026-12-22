@@ -4,14 +4,14 @@
  * looks is somebody else's job (Jour.tsx), so a test can play a whole day without a screen.
  */
 import type { Playing } from './Scene';
-import { RETRY, answerOf, flat, isAsk, meaning, sentence } from './engine';
+import { RETRY, answerOf, flat, isAsk, meaning, sentence, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { juger } from './jugement';
 import { Cran } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question } from './pratique';
 import { ROMY } from './script/presse';
-import type { Day, Marque, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
+import type { Day, Marque, Native, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
 
 export type Verdict = {
   ok: boolean;
@@ -22,6 +22,8 @@ export type Verdict = {
   better?: { fr: string; why: string } | null;
   /** right but for an accent or a slip of the finger; or the reason it was wrong */
   note?: { kind: 'accent' | 'typo' | 'gender'; word?: string } | null;
+  /** the reason, which is worth reading either way («Vrai ou Gus ?») */
+  why?: Native;
   /** neither: one way to say it, next to the learner's own */
   open?: boolean;
 };
@@ -48,6 +50,9 @@ export type View = {
   tried: string[];
   found: string | null;
   missed: string | null;
+  /** which card, or which line of the recipe, of a game with several; and what is in the pot */
+  tour: number;
+  dedans: string[];
   helped: boolean;
   thinking: boolean;
   again: boolean;
@@ -75,7 +80,7 @@ export type Crew = {
   wait: (ms: number) => Promise<void>;
   sound: { right: (streak: number) => void; wrong: () => void; found: () => void; end: () => void };
   /** what a typed sentence means, and what is said to it; without it the written patterns and lines do */
-  judge?: (step: StepOf<'free'>, text: string, again: boolean) => Promise<Heard | null>;
+  judge?: (step: StepOf<'free'>, text: string, again: boolean, helped: boolean) => Promise<Heard | null>;
   /** sentences of the learner's own that somebody comes back to */
   said?: Record<string, string>;
   keep?: (key: string, text: string) => void;
@@ -124,7 +129,7 @@ export class Regie {
     this.cran = crew.cran ?? new Cran();
     this.view = {
       shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, ex: null, cran: this.cran.value, turn: 0,
-      verdict: null, tried: [], found: null, missed: null, helped: false, thinking: false, again: false, progress: 0, streak: 0, over: false,
+      verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, thinking: false, again: false, progress: 0, streak: 0, over: false,
     };
   }
 
@@ -324,7 +329,7 @@ export class Regie {
     this.set({ verdict: v, streak });
     // the one who asked answers with their whole body: always when it went wrong, now and then when it went right
     if (act && (!v.ok || streak % 3 === 0)) this.react(v.ok);
-    if (v.ok && !v.better) await this.crew.wait(v.note ? 1700 : 520);
+    if (v.ok && !v.better && !v.why) await this.crew.wait(v.note ? 1700 : 520);
   }
 
   /** Getting ready: one exercise after another until everything has been right once. */
@@ -387,7 +392,7 @@ export class Regie {
   private async ask(step: Ask, asked = false): Promise<boolean> {
     if (step.do === 'nouvelle') return this.nouvelle();
     this.set({
-      ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, helped: false, veiled: step.do === 'hear' || step.do === 'write',
+      ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, veiled: step.do === 'hear' || step.do === 'write',
       ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who } : {}),
       ...(step.do === 'find' ? { line: step.ask, speaker: step.ask.who } : {}),
     });
@@ -397,6 +402,8 @@ export class Regie {
       case 'who': return this.point(step);
       case 'free': return this.free(step, asked);
       case 'prep': return this.prep(step);
+      case 'vrai': return this.vrai(step);
+      case 'recette': return this.recette(step);
       case 'pairs':
       case 'page':
         await this.wanted();
@@ -544,18 +551,74 @@ export class Regie {
     }
   }
 
+  /** «Vrai ou Gus ?»: somebody claims something, the learner believes it or not, and either way learns why. */
+  private async vrai(step: StepOf<'vrai'>): Promise<boolean> {
+    let fine = true;
+    for (let tour = 0; tour < step.items.length; tour += 1) {
+      const item = step.items[tour];
+      this.set({ ask: step, tour, verdict: null, line: null });
+      const { who } = item;
+      this.take += 1;
+      this.set({ speaker: who, playing: { ...this.view.playing, [who]: { face: item.face ?? 'malice', act: item.act ?? null, take: this.take } } });
+      void this.crew.say(item);
+      const said = await this.wanted();
+      if (this.closed) return true;
+      this.crew.hush();
+      const ok = (said === 'oui') === item.vrai;
+      fine &&= ok;
+      await this.verdict({ ok, why: item.why }, { act: false });
+      await this.tapped();
+    }
+    return fine;
+  }
+
+  /** «La recette»: a step is heard; what it asks for goes into the pot. After a miss it can be read too. */
+  private async recette(step: StepOf<'recette'>): Promise<boolean> {
+    let whole = true;
+    for (let tour = 0; tour < step.tours.length; tour += 1) {
+      const { line, ok } = step.tours[tour];
+      this.take += 1;
+      this.set({ ask: step, tour, line, speaker: line.who, veiled: true, missed: null, verdict: null, playing: { ...this.view.playing, [line.who]: { face: line.face ?? 'neutre', act: line.act ?? null, take: this.take } } });
+      void this.crew.say(line);
+      const wanted = new Set(ok);
+      let fine = true;
+      while (wanted.size) {
+        const id = await this.wanted();
+        if (this.closed) return true;
+        if (wanted.delete(id)) {
+          this.crew.sound.right(fine ? this.view.dedans.length % 4 : 0);
+          this.set({ dedans: [...this.view.dedans, id], missed: null });
+          continue;
+        }
+        fine = false;
+        this.crew.sound.wrong();
+        this.set({ missed: id, veiled: false, streak: 0 });
+        void this.crew.say(line);
+      }
+      this.tally.asked += 1;
+      if (fine) { this.tally.right += 1; this.set({ streak: this.view.streak + 1 }); }
+      whole &&= fine;
+      this.set({ veiled: false });
+      await this.crew.wait(900);
+    }
+    this.crew.sound.found();
+    return whole;
+  }
+
   /**
    * The learner's own words. It is never a dead end: the second time the scene goes on. `asked`: the
    * question came from a live answer, so the sentence on offer has no written answer.
    */
   private async free(step: StepOf<'free'>, asked: boolean): Promise<boolean> {
     if (step.lire) return this.redaction(step, step.lire);
+    // the words on the table: a sentence made of nothing else was helped
+    const bank = new Set([step.help.fr, ...(step.extra ?? [])].flatMap((w) => words(w.toLowerCase())));
     for (let i = 0; ; i += 1) {
       const text = await this.wanted();
       if (this.closed) return true;
       const own = sentence({ fr: step.help.fr }, text);
       const written = (): Heard => ({ id: meaning(step, text) });
-      const reading: Promise<Heard> = own && !asked ? Promise.resolve(written()) : (this.crew.judge?.(step, text, i > 0) ?? Promise.resolve(null)).catch(() => null).then((h) => h ?? written());
+      const reading: Promise<Heard> = own && !asked ? Promise.resolve(written()) : (this.crew.judge?.(step, text, i > 0, this.view.helped || words(text.toLowerCase().replace(/'/g, '’')).every((w) => bank.has(w))) ?? Promise.resolve(null)).catch(() => null).then((h) => h ?? written());
       // while it is being read the sentence is said, so nobody waits for nothing
       let there = false;
       void reading.then(() => { there = true; });

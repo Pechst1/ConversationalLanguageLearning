@@ -1,4 +1,6 @@
 /** Le jour · everything the screen itself says, in the learner's language. */
+import { castDisplayName, castIdFor } from '@/lib/cast-faces';
+
 import type { Lang, Version } from './types';
 
 const de = {
@@ -15,6 +17,10 @@ const de = {
   over: 'Für heute geschafft!', sentences: (n: number): string => (n === 1 ? 'Satz auf Französisch geschrieben' : 'Sätze auf Französisch geschrieben'), found: 'gefunden', finish: 'Fertig',
   tomorrow: 'Morgen geht es weiter', early: 'Jetzt schon weiterspielen', all: 'Alle fünf Tage gespielt', next5: 'Weiter ab 5 Uhr', loading: 'Einen Moment …', empty: 'Schreib erst etwas.',
   prep: 'Deine Übungen werden geholt …', gapType: 'Schreib das fehlende Wort', writeType: 'Schreib, was du hörst', closer: 'Noch nicht ganz. Hier sind die Wörter:', dunno: 'Weiß ich nicht', gotIt: 'Verstanden',
+  believe: 'Glaubst du das?', fell: 'Reingefallen!',
+  evening: (n: number) => `Abend ${n}`, myFlat: 'Deine Wohnung', soon: 'Zieht bald ein', openIt: 'Öffnen', doorFor: (n: number): string => (n ? `Tür zu, ${n} Blattgold` : 'Tür zu'), leaves: 'Blattgold', leavesOf: (n: number) => `${n} Blattgold`, goldToday: 'heute verdient',
+  openDoor: 'Tür öffnen', opening: 'Die Tür geht auf …', stuck: 'Gerade keine Verbindung. Versuch es gleich noch mal.', missing: (n: number) => `Noch ${n} Blattgold`, earn: 'Blattgold gibt es für Regeln, die du richtig anwendest, und für eigene Sätze, die jemand versteht. Verlieren kannst du keins.',
+  enough: 'Du kannst eine Tür öffnen', toDoor: (n: number) => `Noch ${n} bis zur nächsten Tür`, fiveEvenings: '5 Abende, eine Geschichte', now: 'Läuft gerade', playThis: 'Diese Geschichte spielen', tomorrowThis: 'Morgen geht es hier weiter', toldAll: 'Zu Ende erzählt', againDoor: 'Noch einmal von vorn', nobody: 'Hier brennt noch kein Licht.', movesIn: (who: string) => `${who} zieht bald ein.`, hisSubject: 'Thema', shelf: 'Was du mitgebracht hast', story: 'Die Geschichte des Hauses',
   rule: 'Die Regel für heute', deck: 'Deine Karten', left: (n: number) => `Noch ${n}`, turn: 'Umdrehen', turnBack: 'Zurückdrehen', encore: 'Noch mal', knew: 'Gewusst', fresh: 'Neu', inFrench: 'Auf Französisch?', judge: 'Stimmt der Satz?', fine: 'Stimmt', broken: 'Fehler drin', listenTo: 'Anhören', cards: (k: number, n: number) => `${k} von ${n} Karten gewusst`, fix: 'Ein Fehler ist drin. Schreib es richtig',
    accent: (w: string) => `Achte auf den Akzent: ${w}`, typo: (w: string) => `Kleiner Tippfehler: ${w}`, gender: 'Das Wort stimmt, der Artikel nicht.', open: 'So kann man es sagen:',
   stand: 'Wo du stehst', standOpen: (n: number, m: number) => `${n} ${n === 1 ? 'sitzt' : 'sitzen'} · ${m} ${m === 1 ? 'wackelt' : 'wackeln'}`, standNone: 'Nach der ersten Übung siehst du hier, was sitzt.', wordsNailed: (n: number): string => (n === 1 ? 'Wort sitzt' : 'Wörter sitzen'), wordsShaky: (n: number): string => (n === 1 ? 'Wort wackelt' : 'Wörter wackeln'), nailedWords: 'Diese Wörter sitzen', shakyWords: 'Diese Wörter wackeln noch', nailedRules: 'Diese Regeln sitzen', shakyRules: 'Diese Regeln wackeln noch', more: (n: number) => `${n} weitere zeigen`,
@@ -43,6 +49,10 @@ const en: Mots = {
   over: 'Done for today!', sentences: (n) => (n === 1 ? 'sentence written in French' : 'sentences written in French'), found: 'found', finish: 'Done',
   tomorrow: 'It goes on tomorrow', early: 'Keep playing now', all: 'All five days played', next5: 'More from 5 am', loading: 'One moment…', empty: 'Write something first.',
   prep: 'Getting your exercises…', gapType: 'Write the missing word', writeType: 'Write what you hear', closer: 'Not quite. Here are the words:', dunno: 'I don’t know', gotIt: 'Got it',
+  believe: 'Do you believe it?', fell: 'You fell for it!',
+  evening: (n) => `Evening ${n}`, myFlat: 'Your flat', soon: 'Moving in soon', openIt: 'Open', doorFor: (n) => (n ? `Door closed, ${n} gold leaves` : 'Door closed'), leaves: 'gold leaves', leavesOf: (n) => `${n} gold leaves`, goldToday: 'earned today',
+  openDoor: 'Open the door', opening: 'The door is opening…', stuck: 'No connection right now. Try again in a moment.', missing: (n) => `${n} more gold leaves`, earn: 'Gold leaf is for rules you use correctly and for sentences of your own that somebody understands. You can’t lose any.',
+  enough: 'You can open a door', toDoor: (n) => `${n} more to the next door`, fiveEvenings: '5 evenings, one story', now: 'On right now', playThis: 'Play this story', tomorrowThis: 'It goes on here tomorrow', toldAll: 'Told to the end', againDoor: 'Once more from the start', nobody: 'No light here yet.', movesIn: (who) => `${who} is moving in soon.`, hisSubject: 'Subject', shelf: 'What you brought back', story: 'The story of the house',
   rule: 'Today’s rule', deck: 'Your cards', left: (n) => `${n} to go`, turn: 'Turn over', turnBack: 'Turn back', encore: 'Again', knew: 'I knew it', fresh: 'New', inFrench: 'In French?', judge: 'Is this sentence right?', fine: 'Right', broken: 'Has a mistake', listenTo: 'Listen', cards: (k, n) => `${k} of ${n} cards known`, fix: 'There is one mistake. Write it correctly',
    accent: (w) => `Mind the accent: ${w}`, typo: (w) => `Small typo: ${w}`, gender: 'The word is right, the article isn’t.', open: 'One way to say it:',
   stand: 'Where you stand', standOpen: (n, m) => `${n} nailed · ${m} shaky`, standNone: 'After your first practice you’ll see here what you have nailed.', wordsNailed: (n) => (n === 1 ? 'word nailed' : 'words nailed'), wordsShaky: (n) => (n === 1 ? 'word shaky' : 'words shaky'), nailedWords: 'Words you have nailed', shakyWords: 'Words that are still shaky', nailedRules: 'Rules you have nailed', shakyRules: 'Rules that are still shaky', more: (n) => `Show ${n} more`,
@@ -57,6 +67,8 @@ const en: Mots = {
   spoken: (n) => (n === 1 ? 'sentence said aloud in French' : 'sentences said aloud in French'), alsoWrote: (n) => `and ${n} ${n === 1 ? 'sentence' : 'sentences'} written yourself`,
 };
 export const mots = (lang: Lang): Mots => (lang === 'de' ? de : en);
+/** «Tag 3», or «Abend 2» behind a door. */
+export const nommer = (day: { n: number; soir?: number }, lang: Lang): string => (day.soir ? mots(lang).evening(day.soir) : mots(lang).day(day.n));
 
 /** For a screen reader: what can be touched. */
 const SPOTS: Record<string, [string, string]> = {
@@ -66,5 +78,12 @@ const SPOTS: Record<string, [string, string]> = {
   gare: ['Bahnhof', 'Station'], place: ['Sitzplatz', 'Seat'], stop: ['Halteknopf', 'Stop button'], jour: ['Tag', 'Day'], heure: ['Uhrzeit', 'Time'], vente: ['Überschrift', 'Headline'], nom: ['Name', 'Name'], coupure: ['Schnittkante', 'Cut edge'],
   date: ['Datum', 'Date'], gauche: ['Linke Seite', 'Left page'], blanc: ['Leere Seite', 'Blank page'], total: ['Summe', 'Total'], bus: ['Busnummer', 'Bus number'], trajet: ['Strecke', 'Route'], main: ['Handschrift', 'Handwriting'],
   etage: ['Stockwerk', 'Floor'], cle: ['Schlüssel', 'Key'], photo: ['Foto', 'Photo'], texte: ['Text', 'Text'], cachet: ['Siegel', 'Seal'],
+  chevalier: ['Ritter', 'Knight'], roi: ['König', 'King'], mousquetaire: ['Musketier', 'Musketeer'], empereur: ['Kaiser', 'Emperor'], monsieur: ['Mann mit Hut', 'Man with a hat'], globe: ['Globus', 'Globe'],
+  gateau: ['Kuchenform', 'Cake dish'], casseroles: ['Töpfe', 'Pans'], marmite: ['Suppentopf', 'Soup pot'], bocaux: ['Vorratsgläser', 'Jars'], four: ['Ofen', 'Oven'],
+  soleil: ['Die Sonne', 'The sun'], bougie: ['Die Kerze', 'The candle'], moyenne: ['Der Durchschnitt', 'The average'], poids: ['Gewicht', 'Weight'], annee: ['Jahr', 'Year'], tampon: ['Stempel', 'Stamp'], signature: ['Unterschrift', 'Signature'], titre: ['Schlagzeile', 'Headline'], plaque: ['Schild', 'Plate'], cadre: ['Rahmen', 'Frame'],
+  initiale: ['Buchstabe', 'Letter'], goutte: ['Tropfen', 'Drops'], couteau: ['Messer', 'Knife'], bouton: ['Knopf', 'Button'], fil: ['Faden', 'Thread'], miette: ['Krümel', 'Crumb'], farine: ['Mehl', 'Flour'], oeufs: ['Eier', 'Eggs'], tache: ['Fleck', 'Stain'], derniere: ['Letzte Zeile', 'Last line'],
+  recu: ['Nachricht', 'Message'], pieces: ['Münzen', 'Coins'], toi: ['Du', 'You'],
 };
-export const spotName = (id: string, lang: Lang): string => SPOTS[id]?.[lang === 'de' ? 0 : 1] ?? id;
+export const spotName = (id: string, lang: Lang): string => SPOTS[id]?.[lang === 'de' ? 0 : 1] ?? nameOf(id);
+/** The one name the learner reads for somebody of the cast. */
+export const nameOf = (who: string): string => castDisplayName(castIdFor(who) ?? who) ?? who;

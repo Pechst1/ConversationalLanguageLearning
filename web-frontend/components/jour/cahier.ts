@@ -8,9 +8,11 @@ import { spoken } from './engine';
 import { hole } from './pratique';
 import type { Carte, Phrase, Regle, Ronde } from './pratique';
 import drills from './script/drills.json';
-import { JOURS, JOURS_B1 } from './script';
+import { HISTOIRES, JOURS, JOURS_B1 } from './script';
 import type { Bilan, MotDit, Source } from './source';
-import type { Appris, Lang, Native, T } from './types';
+import { PORTE_IDS } from './portes';
+import type { Maison } from './portes';
+import type { Appris, Lang, Native, PorteId, T } from './types';
 
 type Drill = Omit<Phrase, 'concept_id' | 'tr'> & Native;
 type Card = { fr: string; tr: string; rule: string; wrong: string; right: string };
@@ -27,7 +29,12 @@ const PHRASES = { today: 4, due: 2 };
 
 type Mot = { box: number; due: string; last: string };
 type Rule = { rung: number; due: string; right: number; used: string[] };
-type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; /** words met in Romy's stories */ mots?: Appris[]; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
+/** Gold leaf as the server counts it (`app/services/jour/maison.py`): for what is known or said, once each a day. */
+type Bourse = { leaves: number; date: string; today: number; paid: Record<string, number>; open: PorteId[] };
+const BOURSE: Bourse = { leaves: 100, date: '', today: 0, paid: {}, open: [] };
+const PRIX = 100;
+const PLEIN = 90;
+type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; /** words met in Romy's stories */ mots?: Appris[]; /** the first door is a present here: there is no account it could have been earned on */ or?: Bourse; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
 const NEUF: Livre = { v: 1, words: {}, rules: {}, days: [], open: null };
 const KEY = 'atelier.jour.cahier.v1';
 
@@ -40,9 +47,10 @@ const phone: Memoire = {
 const DAY = 24 * 3600 * 1000;
 /** Days as text that can be compared: 2026-12-22. */
 const iso = (when: Date) => dayOf(when).split('-').map((n) => n.padStart(2, '0')).join('-');
+const TOUS = [...JOURS, ...JOURS_B1, ...Object.values(HISTOIRES).flat()];
 /** Every line of the days, with its meaning. */
-const LINES = new Map<string, T>([...JOURS, ...JOURS_B1].flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
-const STORY: Appris[] = [...JOURS, ...JOURS_B1].flatMap((d) => d.learn.words);
+const LINES = new Map<string, T>(TOUS.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
+const STORY: Appris[] = TOUS.flatMap((d) => d.learn.words);
 const everyOf = (b: Livre): Appris[] => [...STORY, ...(b.mots ?? [])];
 const KEPT = 80;
 
@@ -64,6 +72,21 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
     } catch { return structuredClone(NEUF); }
   };
   const write = (b: Livre) => memory.write(JSON.stringify(b));
+  const purses = new Set<(leaves: number) => void>();
+  /** Leaves for one thing, today; the better proof of the same thing pays the difference. */
+  const pay = (b: Livre, what: string, leaves: number) => {
+    const date = iso(now());
+    const or = b.or?.date === date ? b.or : { ...(b.or ?? BOURSE), date, today: 0, paid: {} };
+    const more = leaves - (or.paid[what] ?? 0);
+    b.or = or;
+    if (more <= 0 || or.today >= PLEIN) return;
+    b.or = { ...or, leaves: or.leaves + more, today: or.today + more, paid: { ...or.paid, [what]: leaves } };
+    purses.forEach((tell) => tell(more));
+  };
+  const maison = (): Maison => {
+    const or = read().or ?? BOURSE;
+    return { gold: { balance: or.leaves, today: or.date === iso(now()) ? or.today : 0 }, price: PRIX, doors: PORTE_IDS, open: or.open };
+  };
   const inDays = (n: number) => iso(new Date(now().getTime() + n * DAY));
 
   const rule = (b: Livre, unit: string, role: Regle['role'], lang: Lang): Regle => {
@@ -135,6 +158,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
         const unit = RULES[regle.concept_id - 1];
         const was = b.rules[unit] ?? { rung: 0, right: 0, due: date, used: [] };
         const proves = { card: 0, judge: 1, choose: 1, tiles: 2, type: 3, fix: 4, write: 4 }[reponse.format];
+        if (verite.ok && proves) pay(b, unit, proves > 2 ? 2 : 1);
         b.rules[unit] = {
           rung: verite.ok ? Math.max(was.rung, proves) : Math.max(0, was.rung - 1), right: verite.ok ? was.right + 1 : Math.max(0, was.right - 1),
           due: inDays(was.rung >= 3 ? 3 : 1), used: [...was.used.filter((id) => id !== reponse.id), reponse.id].slice(-30),
@@ -149,7 +173,22 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const date = iso(now());
       const lang = b.open?.lang ?? 'de';
       write({ ...b, open: null, days: [...b.days.filter((d) => d !== date), date].slice(-60) });
-      return standing(lang);
+      return { ...standing(lang), house: maison() };
+    },
+    maison: async () => maison(),
+    ouvrir: async (porte) => {
+      const b = read();
+      const or = b.or ?? BOURSE;
+      if (or.open.includes(porte)) return maison();
+      if (or.leaves < PRIX) return null;
+      write({ ...b, or: { ...or, leaves: or.leaves - PRIX, open: [...or.open, porte] } });
+      return maison();
+    },
+    gagne: (tell) => { purses.add(tell); return () => { purses.delete(tell); }; },
+    payer: (step, text, helped) => {
+      const b = read();
+      pay(b, `talk:${step.talk?.join(':') ?? step.help.fr}`, helped || text.trim().split(/\s+/).length < 4 ? 2 : 5);
+      write(b);
     },
     standing: async (lang) => standing(lang),
   };

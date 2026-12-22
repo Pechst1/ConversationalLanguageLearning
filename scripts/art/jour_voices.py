@@ -91,7 +91,8 @@ def likeness(line: str, clip: bytes) -> float:
 
 def record(line: dict) -> bytes | None:
     voice, how = spec(line["who"], line["band"])
-    how = "\n".join(filter(None, (how, FACES.get(line["face"]))))
+    alone = "" if " " in line["fr"] else "Un seul mot, dit nettement, voyelles bien ouvertes, comme dans un dictionnaire parlé."
+    how = "\n".join(filter(None, (how, FACES.get(line["face"]), alone)))
     best: tuple[float, bytes | None] = (-1.0, None)
     for _ in range(4):
         r = post("speech", json={"model": cv.STEERABLE_SPEECH_MODEL, "voice": voice, "input": spoken(line["fr"]),
@@ -118,30 +119,33 @@ def mouth(clip: bytes) -> str:
     return "".join(str(sum(level > top * step for step in (0.12, 0.42, 0.74))) for level in loud)
 
 
-def recorded() -> dict[str, bytes]:
+def recorded() -> tuple[dict[str, bytes], dict[str, str]]:
+    """What is there already: the clips, and how the mouth moves with them."""
     index = OUT / "voices.json"
     if not index.exists():
-        return {}
+        return {}, {}
     where = json.loads(index.read_text())
     packs = {day: (OUT / f"day-{day}.mp3").read_bytes() for day in {w[0] for w in where.values()}}
-    return {clip: packs[day][start:start + size] for clip, (day, start, size, _) in where.items()}
+    return {clip: packs[day][start:start + size] for clip, (day, start, size, _) in where.items()}, {clip: w[3] for clip, w in where.items()}
 
 
 if __name__ == "__main__":
     lines = json.loads(subprocess.run(["node", "scripts/jour-lines.mjs"], cwd=ROOT, check=True,  # noqa: S607
                                       capture_output=True, text=True).stdout)
     OUT.mkdir(parents=True, exist_ok=True)
-    have = recorded()
+    have, mouths = recorded()
     new = [line for line in lines if line["id"] not in have or line["id"] in sys.argv[1:]]
     with ThreadPoolExecutor(max_workers=12) as pool:
         for line, clip in zip(new, pool.map(record, new), strict=True):
             if clip:
                 have[line["id"]] = clip
+        fresh = [line["id"] for line in lines if line["id"] in have and (line in new or line["id"] not in mouths)]
+        mouths |= dict(zip(fresh, pool.map(mouth, [have[clip] for clip in fresh]), strict=True))
     where, packs = {}, {}
     for line in lines:
         if line["id"] in have:
             pack = packs.setdefault(line["day"], bytearray())
-            where[line["id"]] = [line["day"], len(pack), len(have[line["id"]]), mouth(have[line["id"]])]
+            where[line["id"]] = [line["day"], len(pack), len(have[line["id"]]), mouths[line["id"]]]
             pack += have[line["id"]]
     for day, pack in packs.items():
         (OUT / f"day-{day}.mp3").write_bytes(pack)

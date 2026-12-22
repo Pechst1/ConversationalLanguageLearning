@@ -12,10 +12,12 @@ from fastapi.testclient import TestClient
 
 from app.core.forge import Rung
 from app.db.models.atelier import AtelierSession
+from app.db.models.gold import GoldBalance, GoldLedgerEntry
 from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services import gold_ledger
 from app.services.atelier import AtelierScheduler
 from app.services.jour import practice, talk
 from app.services.jour.items import OPEN, RIGHT, WRONG, grade, meaning
@@ -316,7 +318,7 @@ def test_the_api_opens_answers_and_finishes_a_day_once(client: TestClient, catal
     item = data["rules"][0]["items"][0]
     answered = client.post(f"/api/v1/jour/practice/{data['id']}/answers", headers=headers,
                            json={"answers": [{"id": item["id"], "format": "choose", "answer": item["w"]}]})
-    assert answered.json() == {"results": {item["id"]: "right"}}
+    assert answered.json() == {"results": {item["id"]: "right"}, "gold": 1}
     assert client.get("/api/v1/analytics/summary", headers=headers).json()["current_streak"] == 0
     for _ in range(2):
         done = client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": data["id"]})
@@ -512,6 +514,73 @@ def test_the_talk_api_answers_and_only_voices_what_was_said(client: TestClient, 
     theirs = {"Authorization": f"Bearer {_token(client)}"}
     assert client.get(f"{url}/voice/{reply['clip']}", headers=theirs).status_code == 404
     assert client.post(f"{url}/talk", headers=theirs, json={"talk": "marchand-2", "turn": 1, "text": "x"}).json() == {"reply": None}
+
+
+def _gold(db, user_id, amount: int) -> None:
+    db.merge(GoldBalance(user_id=user_id, balance=amount, earned_total=amount, spent_total=0))
+    db.commit()
+
+
+def test_evidence_earns_gold_once_and_a_card_or_a_suggestion_earns_none_or_half(client: TestClient, catalog, monkeypatch):
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    words = [{"fr": w.fr, "tr": w.tr, "line": w.line, "line_tr": w.line_tr, "form": w.form} for w in STORY]
+    opened = client.post("/api/v1/jour/practice", headers=headers, json={"day": 1, "rules": [RULE], "words": words}).json()
+    url, items = f"/api/v1/jour/practice/{opened['id']}", opened["rules"][0]["items"]
+
+    def answer(item, fmt, given):
+        return client.post(f"{url}/answers", headers=headers, json={"answers": [{"id": item["id"], "format": fmt, "answer": given}]}).json()["gold"]
+
+    assert answer(opened["words"][0], "card", "su") == 0, "nobody pays themselves"
+    assert answer(items[0], "choose", items[0]["w"]) == 1
+    assert answer(items[0], "choose", items[0]["w"]) == 0, "the same request twice"
+    assert answer(items[1], "choose", items[1]["w"]) == 0, "a rule pays once a day, at its best"
+    assert answer(items[2], "fix", items[2]["fr"]) == 1, "a mistake put right is worth one more"
+    assert answer(items[3], "choose", items[3]["traps"][0]) == 0
+
+    said = {"on": True}
+    monkeypatch.setattr(talk, "_ask", lambda *_a, **_k: SimpleNamespace(content=json.dumps({"fr": "Bon.", "tr": "Gut.", **said}), cost=0.0, model="m", provider="p", total_tokens=1))
+
+    def say(turn, text, key="marchand-2", **more):
+        return client.post(f"{url}/talk", headers=headers, json={"talk": key, "turn": turn, "text": text, **more}).json()["reply"]["gold"]
+
+    assert say(1, "J'habite ici avec mon chat.") == 5
+    assert say(1, "J'habite ici avec mon chien.") == 0, "a turn pays once"
+    assert say(2, "Mon frère me manque beaucoup.", helped=True) == 2
+    assert say(2, "Oui.", key="margaux-3") == 2, "a word is not a sentence"
+    said["on"] = False
+    assert say(0, "Le canard est très beau.") == 0
+    assert say(0, "Il est petit et drôle.", again=True) == 0, "the second time anything is let be"
+
+    house = client.get("/api/v1/jour/house", headers=headers).json()
+    assert house == {"gold": {"balance": 11, "today": 11}, "price": 100, "doors": ["gus", "marin"], "open": []}
+    assert client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": opened["id"]}).json()["house"] == house
+
+
+def test_a_door_costs_its_leaves_once_and_stays_open(client: TestClient, catalog):
+    db, headers = catalog, {"Authorization": f"Bearer {_token(client)}"}
+    me = UUID(client.get("/api/v1/users/me", headers=headers).json()["id"])
+    door = lambda name: client.post(f"/api/v1/jour/doors/{name}", headers=headers)  # noqa: E731
+    refused = door("gus")
+    assert refused.status_code == 409 and refused.json()["detail"] == "jour_not_enough_gold"
+    assert door("personne").status_code == 404
+    _gold(db, me, 130)
+    assert door("gus").json() == {"gold": {"balance": 30, "today": 0}, "price": 100, "doors": ["gus", "marin"], "open": ["gus"]}
+    assert door("gus").json()["gold"]["balance"] == 30, "open is open"
+    assert door("marin").status_code == 409
+    # the nightly recount reads the same ledger and finds the door paid for
+    db.expire_all()
+    entry = db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == me).one()
+    assert (entry.amount, entry.entry_kind, entry.source_key) == (-100, "spend", "gold:door:gus")
+    livret = gold_ledger.recompute_balance(db, user_id=me)
+    assert (livret.earned_total, livret.spent_total) == (0, 100)
+
+
+def test_without_a_ledger_every_door_is_free(client: TestClient, catalog, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "ATELIER_GOLD_MODE", "off")
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    assert client.post("/api/v1/jour/doors/marin", headers=headers).json() == {"gold": None, "price": 0, "doors": ["gus", "marin"], "open": ["marin"]}
 
 
 def test_the_same_scene_can_be_played_at_two_levels(client: TestClient, catalog, monkeypatch):

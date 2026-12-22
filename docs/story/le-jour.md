@@ -23,6 +23,10 @@ rules, about 30 short exercises), the conversation with the learner's own senten
 | --- | --- |
 | The five days | `web-frontend/components/jour/script/day1.ts` … `day5.ts` |
 | The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
+| The house, its doors and their sheet | `web-frontend/components/jour/Maison.tsx`, `Seuil.tsx`; what a door is in `portes.ts`, its picture in `Scene.tsx` |
+| The evenings behind the doors | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
+| Their games | `Jeux.tsx`: `vrai` (true or Gus), `recette` (listen and cook) |
+| Gold: what pays, what a door costs, which are open | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |
 | Romy's true story of the day | `web-frontend/components/jour/nouvelle.ts`, her own lines in `script/presse.ts`, the paper in `Papier.tsx` |
 | Word meanings (tap a word) | `web-frontend/components/jour/script/words.json` |
 | The director: steps, answers, retries | `web-frontend/components/jour/regie.ts` |
@@ -116,6 +120,21 @@ budget. `ATELIER_SPOKEN_REPLY_ENABLED` turns it off everywhere: the round then s
 
 At the end the day says how many sentences were said aloud and, separately, how many were written.
 
+## The house and its doors
+
+The start page is the house (`docs/story/la-maison.md` has the whole idea). `programme()` in `carnet.ts` says which
+evening is on: the story last chosen, else the five days, else another open door, else a training day.
+
+- A rule used rightly pays 1 to 3 leaves, each rule once a day at its best. A sentence of one's own in a talk pays 5,
+  half with the words on the table or under four words. An offered sentence, a card or an evening as such pay nothing.
+- A door costs 100 leaves (`PRICE`), is paid once and stays open. `POST /jour/doors/{door}` locks the learner's balance, so
+  two taps never pay twice. With `ATELIER_GOLD_MODE` off, doors are free.
+- `vrai`: cards to believe or not. A wrong guess is explained and does not count against anybody; the source stands
+  under the last card. `recette`: a step is heard, the right thing goes into the bowl.
+- A new door needs: its entry in `PORTES` with every key it stores under `cles`, five evenings in `script/`, its five
+  talks in `talks.json`, a room in `Maison.tsx`, its name in `DOORS` on the server, voices. `portes.test.js` and
+  `jour.test.js` name what is missing.
+
 ## Romy's true story
 
 The news is the Revue's «Au comptoir» (`app/services/revue/`), not a second newsroom: the same dossiers, checks,
@@ -172,4 +191,5 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 - Where somebody is in the story, and what they decided, is kept on the device. Words, rules, streak and level are on the server.
 - The separate page has no server, so nobody can speak there.
-- There is one story. After it the days are practice and news; the next story has to be written.
+- The doors are told on B1 only, and four rooms of the house (Lila, M. Marchand, Camille, Romy) still wait for their story
+  behind closed shutters.

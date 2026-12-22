@@ -569,6 +569,8 @@ def record_answers(
     practice, not proof, and a request sent twice changes nothing.
     """
 
+    from app.services.jour.maison import pay_rule, rule_contact
+
     now = now or datetime.now(UTC)
     meta = _meta(session)
     filed = dict(meta.get("answers") or {})
@@ -577,6 +579,7 @@ def record_answers(
     state = ForgeState.from_dict(meta.get("state") or {})
     results: dict[str, str] = {}
     for answer in answers:
+        paid = 0
         key, fmt = str(answer.get("id") or ""), str(answer.get("format") or "")
         given = answer.get("answer")
         if key in filed:
@@ -585,14 +588,25 @@ def record_answers(
         if key in words and fmt in WORD_FORMATS:
             result = _file_word(db, user=user, card=words[key], fmt=fmt, given=given, ms=answer.get("ms"), now=now)
         elif key in rule_items and fmt in FORMATS:
-            result = _file_rule(db, user=user, state=state, item=rule_items[key], fmt=fmt, given=given, now=now)
+            item, rung = rule_items[key], int(FORMATS[fmt])
+            contact = rule_contact(db, user=user, item=item, rung=rung)
+            result = _file_rule(db, user=user, state=state, item=item, fmt=fmt, given=given, now=now)
+            if result == RIGHT:
+                paid = pay_rule(db, user=user, session=session, item=item, rung=rung, contact_before=contact, now=now)
         else:
             continue
-        filed[key] = {"format": fmt, "result": result, "at": now.isoformat()}
+        filed[key] = {"format": fmt, "result": result, "at": now.isoformat(), **({"gold": paid} if paid else {})}
         results[key] = result
     session.quote_payload = {**(session.quote_payload or {}), KEY: {**meta, "answers": filed, "state": state.to_dict()}}
     db.flush()
     return results
+
+
+def gold_of(session: AtelierSession, keys: Iterable[str]) -> int:
+    """The leaves these answers have brought (:mod:`app.services.jour.maison`)."""
+
+    answers = _meta(session).get("answers") or {}
+    return sum(int((answers.get(key) or {}).get("gold") or 0) for key in keys)
 
 
 def _file_word(
@@ -687,6 +701,7 @@ __all__ = [
     "StoryWord",
     "check_results",
     "finish_round",
+    "gold_of",
     "native_of",
     "noun_fields",
     "open_round",

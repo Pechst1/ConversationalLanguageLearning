@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { gloss } from './script/glossary';
+import { CROWN } from './Scene';
 import type { Head } from './Scene';
 import { mots } from './mots';
 import type { Lang, Say } from './types';
@@ -19,7 +20,7 @@ export const Speaker = ({ size = 20 }: { size?: number }) => (
 );
 
 /** French as it is set: the space before ? ! : ; never starts a new line. */
-export const serre = (text: string): string => text.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+export const serre = (text: string): string => text.replace(/'/g, '’').replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 
 /** French, word by word, each with its meaning under a finger. */
 export function Francais({ text, lang, all, onOpen, onShut }: { text: string; lang: Lang; /** words we have no meaning for open the whole line too */ all?: boolean; onOpen?: () => void; onShut?: () => void }) {
@@ -65,6 +66,8 @@ export type BulleProps = {
   /** `head`: over the speaker. `side`: next to them. `me`: the learner's own. */
   at: 'head' | 'side' | 'me';
   head: Head | null;
+  /** how far the picture is scrolled: the buttons at the top come with it */
+  from?: number;
   view: { w: number; h: number };
   veiled?: boolean;
   onHold: () => void;
@@ -72,7 +75,7 @@ export type BulleProps = {
   onAgain: (rate?: number) => void;
 };
 
-export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, onAgain }: BulleProps) {
+export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, onResume, onAgain }: BulleProps) {
   const t = mots(lang);
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -92,11 +95,14 @@ export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, on
     const left = Math.min(Math.max(14, x - width / 2), Math.max(14, view.w - 14 - width));
     style.left = left;
     // never under the buttons at the top
-    style.top = Math.max(TOP + height, (head ? head.y - head.r * 1.32 : view.h * 0.4) - 12);
+    style.top = Math.max(from + TOP + height, (head ? head.y - head.r * CROWN : view.h * 0.4) - 12);
     tail = { left: Math.min(Math.max(26, x - left), Math.max(26, width - 26)) };
   } else if (at === 'side') {
     style.left = Math.round((head ? head.x + head.r : view.w * 0.42) + 16);
-    style.top = Math.min(view.h - 20, Math.max(118, (head?.y ?? 150) + 4));
+    const y = Math.min(view.h - 20, (head?.y ?? 150) + 4);
+    style.top = Math.max(118, TOP + 14 + height / 2, y);
+    // a long line moves down from under the buttons, its tail stays at the mouth
+    tail = { top: `calc(50% - ${Math.round(Math.min(style.top - Math.max(118, y), Math.max(0, height / 2 - 24)))}px)` };
   }
   const hold = () => { setOpen(true); onHold(); };
   const shut = () => { setOpen(false); onResume(); };

@@ -9,7 +9,13 @@ import type { Heard } from './regie';
 export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'toi';
 export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire' | 'cuisine' | 'cabinet' | 'gerance' | 'redaction' | 'atelier' | 'chezmoi';
 export type ObjId =
-  | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre';
+  | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre'
+  // behind Gus's door, and behind Marin's
+  | 'programme' | 'toise' | 'vente' | 'une' | 'cadre'
+  | 'assiette' | 'miette' | 'recette' | 'monnaie' | 'far';
+
+/** The doors of the house with a story behind them (portes.ts). */
+export type PorteId = 'gus' | 'marin';
 
 /** A place in the learner's sentence to look at again, and why; never the answer. */
 export type Marque = { fr: string; why: string };
@@ -40,7 +46,7 @@ export type Placed = {
   up?: number;
 };
 
-export type Shot = { set: SetId; night?: boolean; cast: Placed[] };
+export type Shot = { set: SetId; night?: boolean; /** the kitchen without its cake */ vide?: boolean; cast: Placed[] };
 
 export type Option = T & {
   ok?: boolean;
@@ -121,16 +127,23 @@ export type Step = Base & (
   | { do: 'fin'; id: string; all: Array<T & { id: string }> }
   /** a handwritten page with holes: tap the words back in, in order */
   | { do: 'page'; ask: Native; text: string; extra: string[]; tr: Native }
+  /** «Vrai ou Gus ?»: one claim after another, swiped to one side or the other; then the reason */
+  | { do: 'vrai'; oui: T; non: T; items: Array<Say & { vrai: boolean; why: Native }>; source?: { name: string; url: string } }
+  /** «La recette»: a step is heard, and what it asks for goes into the pot */
+  | { do: 'recette'; ask: Native; table: Ingredient[]; tours: Array<{ line: Say; ok: string[] }> }
   /** the last word is crossed out: hold a finger on it */
   | { do: 'hold'; ask: Native; before: string; word: string; tr: Native }
   /** Romy's true story of the day, as her desk tells it (nouvelle.ts) */
   | { do: 'nouvelle' }
   /** a cutting from her paper: the story, or the page with the learner's own sentence on it */
-  | { do: 'papier'; titre: string; date: string; texte?: Say; source?: { name: string; url: string }; voix?: Array<{ who: Who; fr: string }>; mots?: Array<{ fr: string; tr: string }> }
+  | { do: 'papier'; titre: string; date: string; texte?: Say; source?: { name: string; url: string }; voix?: Array<{ who: Who; fr: string }>; mots?: Array<{ fr: string; tr: string | Native }>; /** another heading than her paper's, and what the words are for */ entete?: string; liste?: Native }
   /** getting ready: the day's own exercises, with somebody watching (pratique.ts) */
   | { do: 'prep'; coach: Who }
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
 );
+
+/** What stands on a kitchen table (ingredients.tsx draws it). */
+export type Ingredient = T & { id: string };
 
 /** A word to keep: with its article, and the line it is said in. */
 export type Appris = T & {
@@ -149,6 +162,9 @@ export type Day = {
   n: number;
   /** the file its voices are in, where that is not the day itself (`script/index.ts`) */
   voix?: number;
+  /** an evening behind a door: whose, and which one (portes.ts) */
+  porte?: PorteId;
+  soir?: number;
   day: T;
   title: T;
   /** who waits for you on the home page, where, and what they say */

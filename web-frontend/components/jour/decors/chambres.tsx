@@ -77,12 +77,21 @@ const Far = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
     {[[-32, -31], [-10, -37], [12, -36], [-14, -25]].map(([a, b]) => <ellipse key={a} cx={a} cy={b} rx={6} ry={3} fill="#3a1d12" />)}
   </g>
 );
-const CuisineFront = () => (
+/** … and the same dish afterwards: empty, and washed. */
+const PlatVide = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <ellipse cx={0} cy={0} rx={74} ry={15} fill="#ffffff" />
+    <ellipse cx={0} cy={-3} rx={60} ry={10} fill="#e4ecee" />
+    <L d="M-30,-6 Q0,-12 34,-5" c="#ffffff" w={4} />
+    <path d="M52,-24 q6,9 0,12 q-6,-3 0,-12 Z" fill="#7fb4d6" />
+  </g>
+);
+const CuisineFront = ({ vide }: { vide?: boolean }) => (
   <g>
     <L d="M136,352 L128,420 M472,352 L482,420" c={C.woodDark} w={14} />
     <R x={96} y={336} w={420} h={21} r={8} f={C.wood} />
     <R x={96} y={336} w={420} h={8} r={4} f={C.woodLight} />
-    <Far x={398} y={332} />
+    {vide ? <PlatVide x={398} y={332} /> : <Far x={398} y={332} />}
     <L d="M150,330 L212,322" c={C.stone} w={7} />
     <L d="M126,333 L152,330" c={C.woodDark} w={10} />
   </g>

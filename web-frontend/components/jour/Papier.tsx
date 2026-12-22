@@ -16,14 +16,14 @@ type Props = { step: StepOf<'papier'>; lang: Lang; avatar: AvatarConfig | null; 
 
 export function Papier({ step, lang, avatar, answer, speak }: Props) {
   const t = mots(lang);
-  const { texte, voix, mots: gardes, source } = step;
+  const { texte, voix, mots: gardes, source, entete, liste } = step;
   const [meant, setMeant] = useState(false);
   // she reads it to you; the text is there to read along
   useEffect(() => { if (texte) speak(texte); }, [texte, speak]);
   return (
     <>
       <article className="jr-journal" data-page={voix ? '' : undefined}>
-        <header><b lang="fr">{t.gazette}</b><small lang="fr">{step.date}</small></header>
+        <header><b lang="fr">{entete ?? t.gazette}</b><small lang="fr">{step.date}</small></header>
         <h2 lang="fr">{step.titre}</h2>
         {texte ? (
           <>
@@ -44,8 +44,8 @@ export function Papier({ step, lang, avatar, answer, speak }: Props) {
       </article>
       {gardes?.length ? (
         <section className="jr-gardes">
-          <p className="jr-label">{t.kept}</p>
-          <ul>{gardes.map((w) => <li key={w.fr}><b lang="fr">{w.fr}</b> {w.tr}</li>)}</ul>
+          <p className="jr-label">{liste ? liste[lang] : t.kept}</p>
+          <ul>{gardes.map((w) => <li key={w.fr}><b lang="fr">{w.fr}</b> {typeof w.tr === 'string' ? w.tr : w.tr[lang]}</li>)}</ul>
         </section>
       ) : null}
       <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.next}</button></div>

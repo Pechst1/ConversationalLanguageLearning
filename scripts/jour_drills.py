@@ -26,15 +26,18 @@ SCRIPT = ROOT / "web-frontend/components/jour/script"
 OUT = SCRIPT / "drills.json"
 CATALOGUE = ROOT / "app/data/grammar_catalog/french_core_grammar_v2.tsv"
 PER_RULE = 14
+#: The stories behind the doors of the house (``app/services/jour/maison.py``).
+DOORS = ("gus", "marin")
 
 
 def rules() -> list[str]:
-    """Every rule a day names, in the order of the days, the first version of the story before the second."""
+    """Every rule a day names, in the order of the days, the first version of the story before the second, then what is behind the doors."""
 
     named: list[str] = []
-    for day in sorted(SCRIPT.glob("day*.ts"), key=lambda day: (day.stem.endswith("b"), day.stem)):
-        found = re.search(r"learn: \{\s*rules: \[([^\]]*)\]", day.read_text(encoding="utf-8"))
-        named += re.findall(r"'([^']+)'", found.group(1)) if found else []
+    days = sorted(SCRIPT.glob("day*.ts"), key=lambda day: (day.stem.endswith("b"), day.stem))
+    for day in [*days, *(SCRIPT / f"{door}.ts" for door in DOORS)]:
+        for found in re.findall(r"learn: \{\s*rules: \[([^\]]*)\]", day.read_text(encoding="utf-8")):
+            named += re.findall(r"'([^']+)'", found)
     return list(dict.fromkeys(named))
 
 

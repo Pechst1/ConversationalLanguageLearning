@@ -4,18 +4,18 @@
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { castDisplayName, castIdFor } from '@/lib/cast-faces';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { Speaker, serre } from './Bulle';
 import { shuffled, tiles, words } from './engine';
 import type { Ask, StepOf } from './engine';
-import { mots, spotName } from './mots';
+import { mots, nameOf, spotName } from './mots';
 import { Objet } from './objets';
 import { typed } from './regie';
 import type { View } from './regie';
 import { Exercice, Saisie } from './Exercices';
+import { Recette, Vrai } from './Jeux';
 import { Dis, Micro } from './Parler';
 import type { Oral } from './Parler';
 import { choisir } from './oral';
@@ -41,7 +41,6 @@ export type TacheProps = {
 };
 
 /** As the learner knows them: one table for the whole app. */
-export const nameOf = (who: Who): string => castDisplayName(castIdFor(who) ?? who) ?? '';
 
 export function Consigne({ label, children }: { label: string; children?: React.ReactNode }) {
   return (
@@ -417,6 +416,10 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, f
           </div>
         </>
       );
+    case 'vrai':
+      return <Vrai step={step} view={view} lang={lang} avatar={avatar} answer={answer} speak={speak} />;
+    case 'recette':
+      return <Recette step={step} view={view} lang={lang} answer={answer} />;
     case 'papier':
       return <Papier step={step} lang={lang} avatar={avatar} answer={answer} speak={speak} />;
     case 'dis':

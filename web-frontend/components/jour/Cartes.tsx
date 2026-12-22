@@ -22,7 +22,7 @@ const curly = (fr: string): string => fr.replace(/'/g, '’');
 type Drag = { id: number; x: number; y: number; t: number; dx: number; vx: number; on: boolean };
 
 /** Drags a card sideways and says on which side it was let go. A tap stays a tap. */
-function useGlisse({ on, onSide }: { on: boolean; onSide: (side: SwipeSide) => void }) {
+export function useGlisse({ on, onSide }: { on: boolean; onSide: (side: SwipeSide) => void }) {
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   /** a release is not a tap */
@@ -96,7 +96,7 @@ function useGlisse({ on, onSide }: { on: boolean; onSide: (side: SwipeSide) => v
 }
 
 /** ← and → on a keyboard. */
-function useFleches(on: boolean, onSide: (side: SwipeSide) => void) {
+export function useFleches(on: boolean, onSide: (side: SwipeSide) => void) {
   useEffect(() => {
     if (!on) return undefined;
     const key = (e: KeyboardEvent) => {
@@ -109,7 +109,7 @@ function useFleches(on: boolean, onSide: (side: SwipeSide) => void) {
   }, [on, onSide]);
 }
 
-const Tampons = ({ no, yes }: { no: string; yes: string }) => (
+export const Tampons = ({ no, yes }: { no: string; yes: string }) => (
   <>
     <span className="jr-tampon" data-cote="no" aria-hidden="true">{no}</span>
     <span className="jr-tampon" data-cote="yes" aria-hidden="true">{yes}</span>

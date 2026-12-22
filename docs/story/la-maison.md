@@ -32,12 +32,13 @@ one person and their subject. A room that has been played stays lit. The lit hou
 
 | Room | Who | Subject | The story (five evenings) | Its own game | The French it needs | For life |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ground floor | Margaux | the café, the house | «Pourquoi Odile est partie» (the prologue, free) | asking the right question | past tense | ordering, small talk |
-| 3rd left | Marin | **food** | «Qui a volé le far ?»: the Sunday cake disappears, everybody has an alibi and an appetite | *La recette*: hear the steps, fill the pot | du/de la/en, quantities, imperative | shop, cook, order for a table; a recipe that works |
-| 3rd right | Gus | **history** | «Les mensonges de Gus»: his family was everywhere in French history. Half of it is true | *Vrai ou Gus ?*: swipe truth from lies | passé composé against imparfait, dates | tell a story in the past |
-| 2nd left | M. Marchand | **letters, offices** | «Avec accusé de réception»: a war of registered letters about a piano | *Le ton juste*: the same sentence, politer or sharper | conditional, vous, subjunctive | letters to landlords and offices |
+| Ground floor, le Mistral | Margaux | the café, the house | «Pourquoi Odile est partie» (the prologue, free) | asking the right question | past tense | ordering, small talk |
+| Top right | Marin | **food** | «Qui a volé le far ?»: the Sunday cake disappears, everybody has an alibi and an appetite | *La recette*: hear the steps, fill the pot | du/de la/en, quantities, imperative | shop, cook, order for a table; a recipe that works |
+| 4th right | Gus | **history** | «Les mensonges de Gus»: his family was everywhere in French history. Half of it is true | *Vrai ou Gus ?*: swipe truth from lies | passé composé against imparfait, dates | tell a story in the past |
+| 4th left | M. Marchand | **letters, offices** | «Avec accusé de réception»: a war of registered letters about a piano | *Le ton juste*: the same sentence, politer or sharper | conditional, vous, subjunctive | letters to landlords and offices |
 | 2nd right | Romy | **news, Québec** | «Édition spéciale»: one night in the newsroom, one source who lies | *La une*: fit the headline | passive, reported speech | read a paper, talk about it |
-| Roof left | Lila | **art** | «Le faux»: one of two pictures is a forgery, and the children in her class know which | *L’œil*: hear a description, find the picture | adjectives, relative clauses, comparison | describe, have an opinion |
+| Top left | Lila | **art** | «Le faux»: one of two pictures is a forgery, and the children in her class know which | *L’œil*: hear a description, find the picture | adjectives, relative clauses, comparison | describe, have an opinion |
+| 2nd left | Camille | **living in Paris** | still to be written; Camille's own story, after the prologue | — | — | find a flat, get on with neighbours |
 | Behind the bar | Margaux | **songs, the night** | «Après la fermeture»: the jukebox plays one song nobody put in | *Le juke-box*: the missing rhyme | spoken French, elision, imperfect | understand fast French |
 | Attic | everybody | **La Première** | once a month: a scene nobody has seen, without help | — | everything | the honest number |
 
@@ -71,9 +72,27 @@ to be reconstructed.
 | Missions | «for life» at the end of each story |
 | Seasons, 3D quarter | off Home; the sets and the cast live on in the rooms |
 
+## What is built (22 December 2026)
+
+- **The house is the start page of «Le jour»** (`Maison.tsx`, `Accueil.tsx`): six floors, whoever is on tonight is lit and
+  says something, the closed rooms are dark with somebody moving in them, rooms without a story have their shutters down.
+  The third floor is Odile's, the first is the learner's own flat, where the finds of the evenings stand on the shelf.
+- **Two doors open**: Gus (history, days 901–905) and Marin (food, days 911–915), B1 only. A door can be opened
+  whenever the gold reaches; the story one has just opened is on next, one evening a day, and the prologue waits where
+  it was (`programme` in `carnet.ts`).
+- **The gold is counted and spent on the server** (`app/services/jour/maison.py`): a rule used rightly pays 1 to 3 leaves,
+  once a day and rule; an own sentence somebody understood in a talk pays 5, or 2 with help or when it is very short.
+  Taking over an offered sentence pays nothing. Nothing is ever taken away except the 100 leaves of a door.
+  Without a server the notebook on the phone keeps a purse of its own (`cahier.ts`).
+- **The two games**: *Vrai ou Gus ?* and *La recette* (`Jeux.tsx`). Each evening of Gus's game names its source on
+  the last card; the recipe is one that can be cooked.
+
+An evening behind a door is about ten minutes, longer than the seven or eight aimed at above.
+
 ## Order of work
 
-1. Cards to swipe, a short rule, a day of eight minutes. The prologue on B1.
-2. The house as the way in; gold becomes visible; doors open.
-3. The first two doors: Marin (food) and Gus (history), so that the first choice is a real one.
-4. Letters, news, art, songs. Sunday dinner. La Première.
+1. ~~Cards to swipe, a short rule, the prologue on B1.~~
+2. ~~The house as the way in; gold becomes visible; doors open.~~
+3. ~~The first two doors: Marin (food) and Gus (history), so that the first choice is a real one.~~
+4. Letters, news, art, living in Paris, songs. Sunday dinner. La Première.
+5. The stories of the doors on A2 and B2.

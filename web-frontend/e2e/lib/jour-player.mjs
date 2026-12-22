@@ -140,9 +140,10 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       else { await field.fill(`${(await field.inputValue()).replace(/[.\s]+$/, '')} vraiment`); await press(go); }
       return { kind: 'news-fix' };
     }
-    // too short the first time: Romy asks for more
+    // too short the first time: Romy asks for more; at B1 she wants twelve words
     written += 1;
-    await field.fill(written === 1 && miss('news', n) ? 'oui' : own.news ?? 'c’est une tradition et les gens aiment ça');
+    const whole = /zwölf|twelve/.test(await said());
+    await field.fill(written === 1 && miss('news', n) ? 'oui' : own.news ?? `${whole ? 'Je suis d’accord, parce que ' : ''}c’est une tradition et les gens aiment ça${whole ? ' depuis longtemps.' : ''}`);
     await press(go);
     return { kind: 'news-write' };
   };
@@ -160,6 +161,8 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       gap: () => text.includes(nat(x.tr)),
       clue: () => text.includes(plain(x.name.fr)),
       fin: () => text.includes(plain(x.all.find((f) => f.id === x.id).fr)),
+      vrai: () => x.items.some((i) => text.includes(plain(i.fr))),
+      papier: () => text.includes(plain(x.titre)),
     }[kind] ?? (() => text.includes(nat(x.goal ?? x.ask))))());
   };
 
@@ -200,7 +203,21 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     } else if (kind === 'bet' || kind === 'choice') {
       const o = step.options.find((x) => x.id === pick[step.key]) ?? step.options[0];
       await press(page.locator('.jr-tache .jr-opt').filter({ hasText: plain(o.fr) }));
-    } else if (kind === 'clue' || kind === 'fin') await press(go);
+    } else if (kind === 'vrai') {
+      const now = page.locator('.jr-carte--vrai');
+      const fr = plain(await now.locator('.jr-carte__mot').innerText());
+      const item = step.items.find((i) => plain(i.fr) === fr);
+      if (!item) throw new Error(`«${fr}» is not in the game`);
+      await press(page.locator(`.jr-paire [data-cote=${item.vrai !== wrong ? 'yes' : 'no'}]`));
+      return { kind, wrong };
+    } else if (kind === 'recette') {
+      if (wrong) await press(page.locator(`[data-ingredient=${step.table.find((i) => !step.tours.some((t) => t.ok.includes(i.id))).id}]`));
+      // the bowl says which line of the recipe is being read
+      const turn = await page.locator('.jr-saladier li[data-state=done]').count();
+      for (const id of step.tours[turn]?.ok ?? []) await press(page.locator(`[data-ingredient=${id}]:not([disabled])`));
+      return { kind, wrong };
+    } else if (kind === 'papier') await press(go);
+    else if (kind === 'clue' || kind === 'fin') await press(go);
     else if (kind === 'hold') {
       const box = await page.locator('.jr-page--hold').boundingBox();
       await page.mouse.move(box.x + 50, box.y + 80);

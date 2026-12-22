@@ -2490,6 +2490,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/doors/{door}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open A Door
+         * @description A story of five evenings, for good; asked again, it is simply open.
+         */
+        post: operations["open_a_door_api_v1_jour_doors__door__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/finish": {
         parameters: {
             query?: never;
@@ -2501,9 +2521,26 @@ export interface paths {
         put?: never;
         /**
          * Finish Day
-         * @description The session is over: the day counts, and here is where the learner stands.
+         * @description The session is over: the day counts, and here is where the learner stands and what the house holds.
          */
         post: operations["finish_day_api_v1_jour_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/house": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read House */
+        get: operations["read_house_api_v1_jour_house_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17512,6 +17549,11 @@ export interface components {
             chosen?: {
                 [key: string]: string;
             };
+            /**
+             * Helped
+             * @default false
+             */
+            helped?: boolean;
             /** Talk */
             talk: string;
             /** Text */
@@ -23321,6 +23363,39 @@ export interface operations {
             };
         };
     };
+    open_a_door_api_v1_jour_doors__door__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                door: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     finish_day_api_v1_jour_finish_post: {
         parameters: {
             query?: never;
@@ -23352,6 +23427,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_house_api_v1_jour_house_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

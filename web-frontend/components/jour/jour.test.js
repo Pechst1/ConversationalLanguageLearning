@@ -24,9 +24,10 @@ const engine = require('./engine.ts');
 const { Regie, typed } = require('./regie.ts');
 const { Cran, FAUX, JUSTE, Pratique, SU } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
-const { JOURS, JOURS_B1, ORDINAIRES, jourDe, paquet, versionDe } = require('./script/index.ts');
-const BOTH = [...JOURS, ...JOURS_B1];
-const nom = (d) => `day ${d.n}${d.voix ? ' at B1' : ''}`;
+const { HISTOIRES, JOURS, JOURS_B1, ORDINAIRES, jourDe, paquet, versionDe } = require('./script/index.ts');
+const SOIREES = Object.values(HISTOIRES).flat();
+const BOTH = [...JOURS, ...JOURS_B1, ...SOIREES];
+const nom = (d) => (d.porte ? `${d.porte}, evening ${d.soir}` : `day ${d.n}${d.voix ? ' at B1' : ''}`);
 const { DIT, EXTRA, PAROLES, ROMY } = require('./script/presse.ts');
 const { kiosque, nouvelleDe } = require('./nouvelle.ts');
 const { LIGNES, poche } = require('./poche.ts');
@@ -40,7 +41,7 @@ const TALKS = { ...require('../../../app/data/jour/talks.json'), talks: juge.TAL
 const { DECORS } = require('./decors/index.ts');
 const { OBJETS } = require('./objets.tsx');
 const { spotName } = require('./mots.ts');
-const { nameOf } = require('./Taches.tsx');
+const { nameOf } = require('./mots.ts');
 
 const all = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...all(s.then), ...all(s.else)] : [s]));
 const steps = BOTH.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
@@ -71,6 +72,8 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
       case 'bet': case 'choice': return pick[s.key] ?? s.options[bad ? 1 : 0].id;
       case 'free': return s.lire ? own.presse?.(s) ?? s.draft ?? (s.help.fr || 'Non, je ne suis pas d’accord avec toi.') : bad ? 'xyz' : own[s.talk?.join(':')] ?? s.help.fr;
       case 'dis': return bad ? 'non' : 'oui';
+      case 'vrai': return s.items[regie.view.tour].vrai !== bad ? 'oui' : 'non';
+      case 'recette': return bad ? s.table.find((i) => !s.tours[regie.view.tour].ok.includes(i.id)).id : s.tours[regie.view.tour].ok.find((id) => !regie.view.dedans.includes(id));
       default: return 'done';
     }
   };
@@ -83,7 +86,7 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
   const look = () => {
     const v = regie.view;
     if (v.over || log.closed) return;
-    if (v.verdict && (!v.verdict.ok || v.verdict.better)) regie.next();
+    if (v.verdict && (!v.verdict.ok || v.verdict.better || v.verdict.why)) regie.next();
     else if (v.ex && v.ask?.do === 'prep' && !v.verdict && regie.reply) {
       const first = !seen.has(v.ex);
       seen.add(v.ex);
@@ -112,9 +115,10 @@ for (const day of BOTH) {
     assert.ok(regie.view.over);
     assert.equal(regie.tally.right, regie.tally.asked);
     assert.equal(log.said.at(-1), day.hook, 'the last word is about tomorrow');
-    assert.ok(log.asked.length >= 13 && log.asked.length <= 22, `${log.asked.length} questions: a few minutes`);
+    // an evening behind a door has a game with six to nine turns in it, which counts as one question here
+    assert.ok(log.asked.length >= (day.porte ? 12 : 13) && log.asked.length <= 22, `${log.asked.length} questions: a few minutes`);
     assert.ok(new Set(log.asked).size >= 7, 'never the same exercise all day');
-    assert.ok(regie.tally.said >= 5, `the learner speaks ${regie.tally.said} times`);
+    assert.ok(regie.tally.said >= (day.porte ? 4 : 5), `the learner speaks ${regie.tally.said} times`);
     assert.ok(log.typed.length >= 1, 'something is typed in the story, not tapped');
     const cards = log.drilled.filter((q) => q.kind === 'carte').length;
     const rest = log.drilled.length - cards;
@@ -194,7 +198,9 @@ test('every line has a recorded voice, and every recording a line', () => {
 });
 
 test('every word has a meaning in both languages, names apart', () => {
-  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy']);
+  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy',
+    // whoever Gus and Marin talk about
+    'auguste', 'augustin', 'gustave', 'roncourt', 'louis', 'xiv', 'versailles', 'louisiane', 'eiffel', 'victor', 'lustig', 'louvre', 'marseille', 'picasso', 'jeanne', "d'arc", 'yvonne', "d'yvonne", 'bretagne']);
   const missing = new Set();
   for (const l of lines) {
     for (const w of l.fr.replace(/ ([!?:;»])/g, '$1').split(' ')) {
@@ -270,11 +276,11 @@ test('nobody is angry with the learner, and Odile is only ever a voice and a pho
 test('a day opens at five in the morning, one after the other', () => {
   const at = (s) => new Date(2026, 11, ...s);
   const played = { ...VIDE, done: { 1: at([22, 23, 30]).toISOString() } };
-  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false });
+  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false, porte: null });
   assert.equal(programme(played, at([23, 1])).waiting, true, 'one in the morning is still the same day');
   assert.equal(programme(played, at([23, 6])).waiting, false);
   const five = Object.fromEntries([18, 19, 20, 21, 22].map((d, i) => [i + 1, at([d, 9]).toISOString()]));
-  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 6, waiting: false, finished: true }, 'the story is told, the days go on');
+  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 6, waiting: false, finished: true, porte: null }, 'the story is told, the days go on');
   assert.equal(programme({ ...VIDE, done: five }, at([22, 20])).waiting, true, 'and they too come one a day');
   // 22 December 2026 is a Tuesday
   assert.deepEqual(semaine({ ...VIDE, done: five }, at([22, 20])).map((d) => Number(d.done)), [1, 1, 0, 0, 0, 0, 0]);
@@ -343,8 +349,8 @@ test('after the last day the start page knows from which day another ending can 
   assert.equal(at({ verite: 'oui' }, ['bus', 'lettre']), 5);
   assert.equal(at({ verite: 'oui' }, ['bus', 'lettre', 'cafes']), null);
   const over = { ...VIDE, said: 90, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x', 5: 'x' }, chosen: { secret: 'dire' }, fins: ['bus'], dit: { journee: 'Rien.' } };
-  assert.deepEqual(encore(over, 5), { ...over, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x' } });
-  assert.deepEqual(encore(over), { ...over, done: {}, chosen: {}, dit: {} });
+  assert.deepEqual(encore(over, 5), { ...over, suit: undefined, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x' } });
+  assert.deepEqual(encore(over), { ...over, suit: undefined, done: {}, chosen: {}, dit: {} });
 });
 
 const live = (fr, more = {}) => ({ id: null, better: null, live: { on: true, say: { who: 'margaux', fr, de: 'x', en: 'x', live: '' }, help: null, ...more } });
@@ -412,7 +418,7 @@ test('every turn of every conversation has its scene, and the written line that 
     if (next === 'follow') assert.ok(free.some(({ s: x }) => x.talk[0] === key && x.talk[1] === turn + 1 && x.follow), `${key}:${turn}`);
     else if (lead) assert.ok(all(d.steps).some((x) => [...(x.lines ?? []), ...(x.after ?? []), ...(x.ask?.fr ? [x.ask] : [])].some((l) => l.fr === lead)), `${key}:${turn} «${lead}»`);
   }
-  for (const [name, options] of Object.entries(TALKS.choices)) assert.deepEqual(all(JOURS.flatMap((d) => d.steps)).find((s) => s.do === 'choice' && s.key === name).options.map((o) => o.id).sort(), Object.keys(options).sort(), name);
+  for (const [name, options] of Object.entries(TALKS.choices)) assert.deepEqual(all([...JOURS, ...SOIREES].flatMap((d) => d.steps)).find((s) => (s.do === 'choice' || s.do === 'bet') && s.key === name).options.map((o) => o.id).sort(), Object.keys(options).sort(), name);
 });
 
 test('on the private page an answer is checked before anybody sees it', () => {
@@ -593,9 +599,9 @@ test('a day is spoken: lines are said after somebody, answers are said, and both
     await inTime(done);
     const said = log.steps.filter((s) => s.do === 'dis');
     const own = log.asked.filter((x) => x === 'say' || x === 'free').length;
-    assert.ok(said.length >= 3 && said.length <= 5, `${nom(day)}: ${said.length} lines are repeated`);
+    assert.ok(said.length >= (day.porte ? 2 : 3) && said.length <= 5, `${nom(day)}: ${said.length} lines are repeated`);
     assert.equal(regie.tally.oral, said.length + own, nom(day));
-    assert.ok(regie.tally.oral >= 8 && regie.tally.oral <= 14, `${nom(day)}: ${regie.tally.oral} times aloud`);
+    assert.ok(regie.tally.oral >= (day.porte ? 7 : 8) && regie.tally.oral <= 14, `${nom(day)}: ${regie.tally.oral} times aloud`);
     for (const { line } of said) assert.ok(line.fr && line.de && line.en);
     // a sentence somebody has just said themselves is not said again by another voice
     assert.ok(log.said.filter((l) => l.who === 'toi').every((l) => l.de || !log.steps.some((s) => s.do === 'free' && s.help.fr === l.fr)));

@@ -393,7 +393,7 @@ export function HomeScreen({
       </header>
       <QuickSettings open={quickOpen} onClose={() => setQuickOpen(false)} />
 
-      {leads ? <div className="av2-home__section av2-home__section--first"><Porte language={language} /></div> : null}
+      {leads ? <div className="av2-home__section av2-home__section--first"><Porte /></div> : null}
       {editionChip && !chipRow ? <div className="av2-home__section av2-home__chips">{editionChip}</div> : null}
 
       {hero && editionHere && <div className={`av2-home__section${leads ? '' : ' av2-home__section--first'} av2-home__hero`}>{hero}</div>}

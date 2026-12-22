@@ -4,6 +4,7 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import { GoldGlyph } from '@/components/gold/GoldGlyph';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
@@ -12,12 +13,12 @@ import { marked, spoken } from './engine';
 import { canListen } from './micro';
 import type { Oral } from './Parler';
 import { mots, spotName } from './mots';
-import { Objet } from './objets';
+import { OBJETS, Objet } from './objets';
 import { Regie } from './regie';
 import type { Crew, Tally } from './regie';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
-import { Scene } from './Scene';
+import { CROWN, Scene } from './Scene';
 import { paquets } from './script';
 import type { Head } from './Scene';
 import { sound, wakeSounds } from './sounds';
@@ -47,6 +48,9 @@ export type JourProps = {
   entendre?: Oral['entendre'];
   /** what stands after the day: where the learner stands */
   after?: React.ReactNode;
+  /** the gold leaves this session has brought so far, and what the next door still costs once it is over */
+  leaves?: number;
+  porte?: { balance: number; price: number } | null;
   muted: boolean;
   onMute: () => void;
   onAt: (step: number) => void;
@@ -64,7 +68,7 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, porte, muted, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
@@ -74,7 +78,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   const regie = useMemo(
     () => new Regie(day, {
       say: (line) => say(line), hush, wait, sound,
-      judge: (step, text, again) => crew.current.judge?.(step, text, again) ?? Promise.resolve(null),
+      judge: (step, text, again, helped) => crew.current.judge?.(step, text, again, helped) ?? Promise.resolve(null),
       practice: () => crew.current.practice?.() ?? Promise.resolve(null),
       nouvelle: () => crew.current.nouvelle?.() ?? Promise.resolve(null),
       utter: (fr) => dire(fr), cran, oral: () => Boolean(crew.current.oral),
@@ -144,7 +148,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // as high as the question needs, within limits: the rest of the screen is the stage
   const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
-  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis');
+  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
 
   const tap = () => { unlock(); wakeSounds(); regie.next(); };
@@ -162,6 +166,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
       <header className="jr-haut">
         <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>
         <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}><i style={{ width: `${Math.max(4, view.progress * 100)}%` }} /></div>
+        {leaves && !view.over ? <span className="jr-or" key={leaves} aria-label={t.leavesOf(leaves)}><GoldGlyph size={17} />{leaves}</span> : null}
         <button type="button" className="jr-rondel" aria-label={muted ? t.soundOn : t.soundOff} onClick={onMute}><Haut on={!muted} /></button>
       </header>
 
@@ -169,7 +174,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
         <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled}
           onHold={regie.hold} onResume={regie.resume} onAgain={(rate) => void say(line, { rate })} />
       ) : null}
-      {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * 1.32 - 12) } : undefined}><i /><i /><i /></div> : null}
+      {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * CROWN - 12) } : undefined}><i /><i /><i /></div> : null}
       {mine && !panel && line ? (
         <div className="jr-moi">
           <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
@@ -186,8 +191,8 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
             </div>
           </div>
         ) : null}
-        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}`} regie={regie} lang={lang} /> : null}
-        {view.over ? <Fin tally={regie.tally} objects={objects} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} /> : null}
+        {view.over ? <Fin tally={regie.tally} objects={objects} leaves={leaves} porte={porte} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
@@ -198,10 +203,10 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
   const t = mots(lang);
   const { verdict: v, streak, turn } = regie.view;
   const button = useRef<HTMLButtonElement>(null);
-  const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) : false;
+  const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) || Boolean(v.why) : false;
   useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
   if (!v) return null;
-  const title = v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[turn % t.right.length]) : t.wrong;
+  const title = v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
   const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
   return (
     <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} role="status">
@@ -213,6 +218,7 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
       {v.better?.why ? <p className="jr-verdict__tip">{v.better.why}</p> : null}
       {!v.ok && v.answer ? <p className="jr-verdict__fr" lang={v.answer.fr ? 'fr' : lang}>{v.answer.fr ? curly(v.answer.fr) : v.answer[lang]}</p> : null}
       {!v.ok && v.answer?.fr && v.answer[lang] ? <p className="jr-verdict__tr">{v.answer[lang]}</p> : null}
+      {v.why ? <p className="jr-verdict__why">{v.why[lang]}</p> : null}
       {note ? <p className="jr-verdict__tip">{note}</p> : null}
       {v.tip ? <p className="jr-verdict__tip"><span lang="fr">{marked(v.tip.fr).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</span> {v.tip[lang]}</p> : null}
       {stop ? <button type="button" className="jr-go" data-tone={v.ok || v.open ? 'ok' : undefined} ref={button} onClick={regie.next}>{t.next}</button> : null}
@@ -231,7 +237,7 @@ function Compte({ to }: { to: number }) {
   return <>{n}</>;
 }
 
-function Fin({ tally, objects, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void }) {
+function Fin({ tally, objects, leaves, porte, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves' | 'porte'>) {
   const t = mots(lang);
   return (
     <div className="jr-fin">
@@ -240,7 +246,13 @@ function Fin({ tally, objects, lang, onDone }: { tally: Tally; objects: ReturnTy
       {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{t.alsoWrote(tally.said)}</p> : null}
       {tally.cartes.vu ? <p className="jr-tr jr-fin__first">{t.cards(tally.cartes.su, tally.cartes.vu)}</p> : null}
       {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
-      <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={o === 'caisse' || o === 'affiche' || o === 'polaroid' || o === 'page' || o === 'lettre' ? 84 : 128} /></span>)}</div>
+      {leaves ? (
+        <div className="jr-fin__or">
+          <p><GoldGlyph size={24} /><b>+<Compte to={leaves} /></b> {t.leaves}</p>
+          {porte && porte.price ? <><span className="jr-seuil__barre" aria-hidden="true"><i style={{ width: `${Math.min(100, (porte.balance / porte.price) * 100)}%` }} /></span><small>{porte.balance >= porte.price ? t.enough : t.toDoor(porte.price - porte.balance)}</small></> : null}
+        </div>
+      ) : null}
+      <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>
       <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>
     </div>
   );

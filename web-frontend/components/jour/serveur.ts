@@ -12,6 +12,7 @@ import { spoken } from './engine';
 import type { Carte, Reponse, Ronde } from './pratique';
 import type { Bilan, MotDit, Source } from './source';
 import { fetched } from './voice';
+import type { Maison } from './portes';
 import type { Day, Lang, Native, T } from './types';
 
 type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; clip: string | null; help: { fr: string; tr: string } | null };
@@ -27,16 +28,19 @@ const named = (w: Nom) => frenchHeadword({ word: w.fr, gender: w.gender, number:
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
+  const purses = new Set<(leaves: number) => void>();
+  const paid = (leaves?: number) => { if (leaves) purses.forEach((tell) => tell(leaves)); };
 
   const send = async () => {
     while (queue.length) {
       const { ronde } = queue[0];
       const batch = queue.filter((a) => a.ronde === ronde).slice(0, 50);
       try {
-        await api.answerJourPractice(ronde, batch.map((a) => a.reponse));
+        const { gold } = ((await api.answerJourPractice(ronde, batch.map((a) => a.reponse))) ?? {}) as { gold?: number };
+        paid(gold);
       } catch (error) {
         const status = (error as { response?: { status?: number } }).response?.status;
         // the server does not know this round, or not these answers: asking again changes nothing
@@ -90,11 +94,12 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
         return null;
       }
     },
-    parler: async (ronde, step, text, { chosen, again }, lang) => {
+    parler: async (ronde, step, text, { chosen, again, helped }, lang) => {
       if (!ronde.id || !step.talk) return null;
       const [talk, turn] = step.talk;
-      const { reply: r } = (await api.answerInJour(ronde.id, { talk, turn, text, chosen, again })) as { reply: Replique | null };
+      const { reply: r, gold } = (await api.answerInJour(ronde.id, { talk, turn, text, chosen, again, helped })) as { reply: Replique | null; gold?: number };
       if (!r) return null;
+      paid(gold);
       const both = (tr: string): Native => ({ de: '', en: '', [lang]: tr });
       const live = r.clip ? `${ronde.id}/voice/${r.clip}` : '';
       void fetched(live);
@@ -104,6 +109,10 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
         live: { on: r.on, say: r.fr ? { who, fr: r.fr, ...both(r.tr ?? ''), face: r.face ?? 'neutre', live } : null, help: r.help ? { fr: r.help.fr, ...both(r.help.tr) } : null },
       };
     },
+    // out of reach: what this phone remembers of the house stays as it is (JourApp)
+    maison: async () => { try { return (await api.getJourHouse()) as Maison; } catch { return null; } },
+    ouvrir: async (porte) => { try { return (await api.openJourDoor(porte)) as Maison; } catch { return null; } },
+    gagne: (tell) => { purses.add(tell); const phoned = phone.gagne(tell); return () => { purses.delete(tell); phoned(); }; },
     entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
     standing: async () => {
       try {

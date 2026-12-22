@@ -8,7 +8,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { Accueil } from './Accueil';
 import { Stand } from './Stand';
 import { cahier } from './cahier';
-import { VIDE, encore, local, programme, reprise, semaine, versionOf, versionOfLevel } from './carnet';
+import { VIDE, encore, local, programme, racontee, rejouer, reprise, semaine, veille, versionOf, versionOfLevel } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Jour } from './Jour';
 import { Cran, Pratique } from './pratique';
@@ -16,10 +16,12 @@ import type { Ronde } from './pratique';
 import type { StepOf } from './engine';
 import type { Affiche, Kiosque, Nouvelle } from './nouvelle';
 import type { Crew, Heard, Tally } from './regie';
-import { JOURS, JOURS_B1, jourDe, paquets, versionDe } from './script';
-import { setSounds, wakeSounds } from './sounds';
+import { PORTE_IDS, jouees, ouvertes } from './portes';
+import type { Maison } from './portes';
+import { HISTOIRES, JOURS, JOURS_B1, jourDe, paquets, versionDe } from './script';
+import { setSounds, sound, wakeSounds } from './sounds';
 import type { Bilan, How, Source } from './source';
-import type { Lang, Version } from './types';
+import type { Lang, PorteId, Version } from './types';
 import { prepare, setMuted, unlock, warm } from './voice';
 
 export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean };
@@ -82,6 +84,24 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     return () => { on = false; };
   }, [source, lang]);
   const ready = etat !== null;
+  // the house as the server last said; what this phone remembers of it until then, and without a net
+  const [maison, setMaison] = useState<Maison | null>(null);
+  const [neuve, setNeuve] = useState<PorteId | null>(null);
+  const habite = useCallback((m: Maison | null | undefined) => {
+    if (!m) return;
+    setMaison(m);
+    const open = ouvertes(m);
+    if (open.join() !== (latest.current.portes ?? []).join()) keep((e) => ({ ...e, portes: open }));
+  }, [keep]);
+  useEffect(() => {
+    if (!ready) return undefined;
+    let on = true;
+    void source.maison().catch(() => null).then((m) => { if (on) habite(m); });
+    return () => { on = false; };
+  }, [ready, source, habite]);
+  // the leaves of this session, as they are paid
+  const [leaves, setLeaves] = useState(0);
+  useEffect(() => source.gagne((n) => { setLeaves((all) => all + n); setTimeout(sound.leaf, 260); }), [source]);
   // the level decides how the story is told; a day that is being played stays as it is
   const band = bilan?.level?.band;
   useEffect(() => { if (ready && band && versionDe(band) !== latest.current.version) keep((e) => ({ ...e, version: versionDe(band) })); }, [ready, band, keep]);
@@ -130,9 +150,13 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
 
   if (!etat) return <div className="jr-app" />;
   // the app's server answers; on the private page Claude does (juge.ts)
-  const answers: Crew['judge'] = async (step, text, again) => {
-    const how = { chosen: latest.current.chosen, again };
-    if (judge) return judge(step, text, how);
+  const answers: Crew['judge'] = async (step, text, again, helped) => {
+    const how = { chosen: latest.current.chosen, again, helped };
+    if (judge) {
+      const heard = await judge(step, text, how);
+      if (heard?.live?.on && !again) source.payer?.(step, text, helped);
+      return heard;
+    }
     const ronde = await round.current?.ronde;
     return ronde && source.parler ? source.parler(ronde, step, text, how, lang) : null;
   };
@@ -146,7 +170,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     }
     const here = latest.current;
     // the story once more, for another ending
-    const back = n > 0 && n <= JOURS.length && plan.finished;
+    const back = n > 0 && n <= JOURS.length && racontee(here);
+    setLeaves(0);
+    setNeuve(null);
     if (back) keep((e) => encore(e, n));
     setPlaying({ n, from: back ? 0 : reprise(here, n), run: run + 1, version: versionOf(here) });
   };
@@ -162,6 +188,19 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const finish = async () => {
     const b = await source.finish((await round.current?.ronde) ?? null).catch(() => null);
     if (b) setBilan(b);
+    habite(b?.house);
+  };
+  const open = maison ? ouvertes(maison) : etat.portes ?? [];
+  const closed = PORTE_IDS.some((p) => !open.includes(p));
+  const ouvrir = async (porte: PorteId) => {
+    wakeSounds();
+    const m = await source.ouvrir(porte).catch(() => null);
+    if (!m || !m.open.includes(porte)) return false;
+    sound.door();
+    setNeuve(porte);
+    habite(m);
+    keep((e) => ({ ...e, suit: porte }));
+    return true;
   };
   const day = playing ? jourDe(playing.n, playing.version) : null;
   return (
@@ -169,6 +208,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
       {day && playing ? (
         <Jour
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
+          leaves={leaves} porte={closed && maison?.gold ? { balance: maison.gold.balance, price: maison.price } : null}
           after={day.n ? <Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} last /> : null}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => keep((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
@@ -184,7 +224,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         />
       ) : (
         <Accueil
-          days={version === 'B1' ? JOURS_B1 : JOURS} today={next} before={jourDe(Math.max(1, plan.n - 1), version)} done={Object.keys(etat.done).map(Number)} started={reprise(etat, plan.n) > 0} version={plan.finished ? null : version} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
+          days={plan.porte ? HISTOIRES[plan.porte] : version === 'B1' ? JOURS_B1 : JOURS} toutes={[...(version === 'B1' ? JOURS_B1 : JOURS), ...open.flatMap((p) => HISTOIRES[p])]} today={next} before={jourDe(veille(etat, plan.n), version)} done={Object.keys(etat.done).map(Number)} started={reprise(etat, plan.n) > 0} version={plan.finished || plan.porte ? null : version} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
+          porte={plan.porte} racontee={racontee(etat)} maison={{ open, soirs: Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>, price: maison?.price ?? 0, or: maison?.gold?.balance ?? null, neuve }}
+          onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p ?? undefined }))} onAgain={(p) => keep((e) => rejouer(e, p))}
           finished={plan.finished} semaine={semaine(etat, now())} affiche={affiche} lang={lang} avatar={avatar} onPlay={(n) => void play(n)} onLeave={onLeave} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}
