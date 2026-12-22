@@ -1,13 +1,18 @@
 /** Le jour · what is remembered between two visits. */
+import type { Version } from './types';
+
 export type Etat = {
   v: 1;
   /** day → when it was finished */
   done: Record<number, string>;
-  at: { day: number; step: number } | null;
+  at: { day: number; step: number; /** in which version; the other one begins the day again */ version?: Version } | null;
   chosen: Record<string, string>;
   said: number;
   /** how hard it is asked (pratique.ts) */
   cran?: number;
+  /** the story as this learner's level has it, and as they would rather have it */
+  version?: Version;
+  voulu?: Version;
   /** sentences of the learner's own that somebody comes back to */
   dit?: Record<string, string>;
   /** the endings reached so far, over every time it was played */
@@ -16,6 +21,12 @@ export type Etat = {
 export const VIDE: Etat = { v: 1, done: {}, at: null, chosen: {}, said: 0 };
 /** How many days the story has (`script/index.ts`), for whoever only wants to know where it is. */
 export const JOURS_ECRITS = 5;
+
+/** The version that plays, where anything is known about the learner. */
+export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
+export const versionOf = (e: Etat): Version => versionOfLevel(e) ?? 'A2';
+/** The step a day was left at, 0 if it has not begun. */
+export const reprise = (e: Etat, n: number): number => (e.at?.day === n && (e.at.version ?? 'A2') === versionOf(e) ? e.at.step : 0);
 
 /** The story from the beginning, or from one of its last days: what was decided is open again, what was reached stays. */
 export const encore = (e: Etat, n = 1): Etat => ({

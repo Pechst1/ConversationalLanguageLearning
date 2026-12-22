@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { randomAvatar } from '@/lib/avatar';
 import type { AvatarConfig } from '@/lib/avatar';
 
-import { local } from './carnet';
+import { VIDE, local } from './carnet';
 import type { Etat, Store } from './carnet';
 import { JourApp } from './JourApp';
 import { judgeWith } from './juge';
@@ -42,6 +42,8 @@ function look(): AvatarConfig {
 /** The browser's own memory first; where the page has a database, the further of the two wins. */
 const store: Store = (() => {
   let doc: Doc | null = null;
+  // nobody has measured a level here: the story is told the way people talk, and can be told more simply
+  const told = (e: Etat | null): Etat => ({ ...VIDE, ...e, version: e?.version ?? 'B1' });
   const far = (e: Etat | null) => (e ? Object.keys(e.done).length * 1000 + (e.at?.step ?? 0) : -1);
   return {
     load: async () => {
@@ -55,7 +57,7 @@ const store: Store = (() => {
         const there = snap.exists ? (JSON.parse(JSON.stringify(snap.data())) as Etat) : null;
         return there?.v === 1 && far(there) > far(here) ? there : here;
       };
-      return Promise.race([ask().catch(() => here), new Promise<Etat | null>((done) => setTimeout(() => done(here), 2500))]);
+      return told(await Promise.race([ask().catch(() => here), new Promise<Etat | null>((done) => setTimeout(() => done(here), 2500))]));
     },
     save: (e) => { local.save(e); doc?.set(e).catch(() => undefined); },
   };

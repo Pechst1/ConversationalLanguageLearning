@@ -52,11 +52,11 @@ function head(word: string): string {
   return rest.length && ARTICLES.has(first.toLowerCase()) ? rest.join(' ') : text;
 }
 
-/** The example with its first occurrence of the word marked (none found: nothing marked). */
-export function markExample(example: string, french: string): MarkedExample | null {
+/** The example with its first occurrence of the word marked (none found: nothing marked). `asWritten`: the form it has there. */
+export function markExample(example: string, french: string, asWritten?: string | null): MarkedExample | null {
   const sentence = String(example || '').trim();
   if (!sentence) return null;
-  for (const form of [head(french), String(french || '').trim()]) {
+  for (const form of [String(asWritten || '').trim(), head(french), String(french || '').trim()]) {
     if (!form) continue;
     const pattern = new RegExp(`(^|[^${LETTER}])(${escapeRegExp(form)})(?=$|[^${LETTER}])`, 'i');
     const match = pattern.exec(sentence);
@@ -96,12 +96,13 @@ export function cardFaces({
   meaning,
   example,
   exampleTranslation,
+  exampleForm,
   promptIsFrench,
-}: CardText & { mode: string; exampleTranslation?: string | null; promptIsFrench: boolean }): CardFaces {
+}: CardText & { mode: string; exampleTranslation?: string | null; exampleForm?: string | null; promptIsFrench: boolean }): CardFaces {
   const sentence = cardExample({ french, meaning, example });
   const translation = sentence ? String(exampleTranslation || '').trim() : '';
   if (mode === 'audio') return { frontExample: null, frontTranslation: '', backExample: null, backTranslation: '' };
-  const marked = markExample(sentence, String(french || ''));
+  const marked = markExample(sentence, String(french || ''), exampleForm);
   return {
     frontExample: mode === 'recognition' && promptIsFrench ? marked : null,
     frontTranslation: mode === 'production' ? translation : '',

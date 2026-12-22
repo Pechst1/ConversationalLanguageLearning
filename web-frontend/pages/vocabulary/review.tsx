@@ -1003,7 +1003,7 @@ export default function VocabularyReviewPage() {
   const example = current ? cardExample({ french, meaning, example: queueExample(current) }) : '';
   const exampleTranslation = current ? queueExampleTranslation(current) : '';
   // The front holds the word alone; the example and its translation are on the back.
-  const faces = cardFaces({ mode, french, meaning, example, exampleTranslation, promptIsFrench });
+  const faces = cardFaces({ mode, french, meaning, example, exampleTranslation, exampleForm: current?.example_form, promptIsFrench });
   const foot = deckFoot({ revealed, graded: false });
   const hint = current ? cardHint(t, current) : '';
 

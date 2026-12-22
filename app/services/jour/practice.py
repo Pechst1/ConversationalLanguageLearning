@@ -33,16 +33,24 @@ from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
+from app.services.word_examples import Example, example_of
 
 KEY = "jour"
 OPENED, DONE = "jour", "jour_done"
 
-#: About six minutes: a due word is asked once, a new one three times.
+#: Two to three minutes: one deck of cards to turn, then one rule. The story's words come first,
+#: then what is due; on the day of the check its cards take the place of the last ones.
+DECK = 14
 DUE_WORDS, SHAKY_WORDS, STORY_WORDS, NEW_WORDS = 8, 2, 5, 2
-RULE_ITEMS, REVIEW_ITEMS = 6, 3
-#: How the session poses a word → the review format it is graded and scheduled as.
-WORD_FORMATS = {"choose": "choice", "type": "typed", "line": "cloze", "hear": "audio"}
-CHECK_EVERY_DAYS, CHECK_WORDS, CHECK_NEEDS = 7, 8, 10
+RULE_ITEMS, REVIEW_ITEMS = 4, 2
+#: How the session poses a word → the review format it is graded and scheduled as. A card is
+#: turned and rated by the learner; the other formats are answered.
+CARD = "card"
+KNEW, FORGOT = "knew", "again"
+WORD_FORMATS = {CARD: "flashcard", "choose": "choice", "type": "typed", "line": "cloze", "hear": "audio"}
+#: The two buttons of the deck (``SWIPE_RATING`` in ``components/lexique/swipe.ts``).
+CARD_RATING = {KNEW: 2, FORGOT: 0}
+CHECK_EVERY_DAYS, CHECK_WORDS, CHECK_NEEDS = 7, 5, 10
 _BLANK = "_____"
 _MAX_TRIES = 200
 
@@ -88,6 +96,7 @@ def open_round(
     rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
     taken = {card["word_id"] for card in cards if card["word_id"]}
     check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
+    cards = cards[: DECK - len(check)]
 
     session = AtelierSession(
         user_id=user.id,
@@ -251,6 +260,7 @@ def _story_card(spoken: StoryWord, row: VocabularyWord | None, *, is_new: bool) 
         "tr": spoken.tr,
         "accept": list(dict.fromkeys([spoken.fr, _bare(spoken.fr)])),
         "line": _line(blank, spoken.line_tr),
+        "front": "fr" if is_new else "tr",
         "context": {"sentence": spoken.line, "form": spoken.form},
     }
 
@@ -276,13 +286,15 @@ def _deck_card(item: dict[str, Any], *, kind: str) -> dict[str, Any] | None:
     if not gloss or not word:
         return None
     cue = item.get("scene_cue") or {}
+    example = str(item.get("example_sentence") or "").strip()
+    form = str(item.get("example_form") or "")
     own_line = str(cue.get("sentence_fr") or "")
     if own_line:
         blank = {"sentence_fr": own_line, "expected_fr": cue.get("expected_fr") or word}
         translation = None
     else:
         head = word.split()[-1] if " " not in word or word.split()[0].lower() in {"le", "la", "les", "un", "une"} else word
-        blank = {"sentence_fr": blank_word(str(item.get("example_sentence") or ""), word) or "", "expected_fr": head}
+        blank = {"sentence_fr": blank_word(example, form or word) or "", "expected_fr": form or head}
         translation = item.get("example_translation")
     return {
         "id": f"w:{item['word_id']}",
@@ -293,6 +305,10 @@ def _deck_card(item: dict[str, Any], *, kind: str) -> dict[str, Any] | None:
         "tr": gloss,
         "accept": [word],
         "line": _line(blank, translation),
+        # an example in which the word was not found as it stands («il secoue» for «secouer»)
+        "example": {"fr": example, "tr": str(item.get("example_translation") or "")} if example else None,
+        # the side the word drill would ask from at this point of the ladder
+        "front": "fr" if item.get("ladder") in {None, "recognition", "audio"} else "tr",
     }
 
 
@@ -364,10 +380,20 @@ def _check_cards(
             **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
             "tr": meaning(gloss),
             "accept": [str(word.word)],
-            "line": None,
+            "line": _line_of(example, str(word.word)),
+            "example": {"fr": example.fr, "tr": example.tr} if example else None,
+            "front": "tr",
         }
         for word, gloss in picked
+        for example in [example_of(word, native)]
     ]
+
+
+def _line_of(example: Example | None, word: str) -> dict[str, Any] | None:
+    from app.services.recall_ladder import blank_word
+
+    form = (example and example.form) or word
+    return _line({"sentence_fr": blank_word(example.fr, form) or "", "expected_fr": form}, example.tr) if example else None
 
 
 # -- rules -----------------------------------------------------------------------
@@ -479,7 +505,24 @@ def _bank_items(
     for built in spare[: max(0, count - len(out))]:
         blocked.add(built["id"][2:])
         out.append(built)
+    _pose_as_judged(out, random.Random(f"{seed}:{concept.external_id}:lie"))  # noqa: S311 - variety, not security
     return out
+
+
+def _pose_as_judged(items: list[dict[str, Any]], rng: random.Random) -> None:
+    """Which sentences are shown with the rule's mistake in them when asked «right or wrong?».
+
+    Decided here, so that the answer can be graded again from what was really on the screen.
+    The first two are never both correct: a round without a mistake teaches nothing.
+    """
+
+    for item in items:
+        item["lie"] = bool(item["wrong"]) and rng.random() < 0.5
+    if len(items) >= 2 and not any(item["lie"] for item in items[:2]):
+        for item in items[:2]:
+            if item["wrong"]:
+                item["lie"] = True
+                break
 
 
 def rule_note(external_id: str | None, native: str) -> dict[str, Any] | None:
@@ -562,7 +605,10 @@ def _file_word(
     text = str(given or "").strip()
     line = card.get("line") or {}
     word = db.get(VocabularyWord, card["word_id"]) if card.get("word_id") else None
+    rated = fmt == CARD
     if word is None:
+        if rated:
+            return RIGHT if text == KNEW else "wrong"
         keys = line["accept"] if fmt == "line" and line else card["accept"]
         return RIGHT if judge(text, keys, article_optional=True).correct else "wrong"
     if card.get("context"):
@@ -577,15 +623,17 @@ def _file_word(
         user=user,
         word=word,
         # Without an answer («I don't know») the word is simply forgotten.
-        rating=0,
+        rating=CARD_RATING.get(text, 0) if rated else 0,
         review_format=WORD_FORMATS[fmt] if text else None,
-        answer_text=text or None,
+        answer_text=None if rated else text or None,
         response_time_ms=int(ms) if isinstance(ms, int | float) and 0 < ms < 600_000 else None,
         source="check" if card["kind"] == "check" else "drill",
         earned=True,
         # The word may remember another line; the learner answered this one.
         shown={"expected_fr": line["w"], "accepted": line["accept"]} if fmt == "line" and line else None,
     )
+    if rated:
+        return RIGHT if text == KNEW else "wrong"
     return RIGHT if review.verdict is not None and review.verdict.correct else "wrong"
 
 

@@ -18,7 +18,7 @@ import type { Head } from './Scene';
 import type { Bilan } from './source';
 import { Fins, clueObject } from './Taches';
 import { minutesDe, spreads } from './engine';
-import type { Day, Lang, ObjId, T } from './types';
+import type { Day, Lang, ObjId, T, Version } from './types';
 import { say } from './voice';
 
 export type AccueilProps = {
@@ -48,9 +48,12 @@ export type AccueilProps = {
   fins?: string[];
   other?: number | null;
   onStand?: () => void;
+  /** how the story is told, and the other way it could be; null once it is told */
+  version?: Version | null;
+  onVersion?: (v: Version) => void;
 };
 
-export function Accueil({ days, today: day, before: hier, done, started, waiting, finished, semaine, affiche, lang, avatar, onPlay, onLeave, extra, bilan, fins = [], other, onStand }: AccueilProps) {
+export function Accueil({ days, today: day, before: hier, done, started, waiting, finished, semaine, affiche, lang, avatar, onPlay, onLeave, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
   const t = mots(lang);
   const [head, setHead] = useState<{ head: Head | null; view: { w: number; h: number } }>({ head: null, view: { w: 390, h: 440 } });
   const onHead = useCallback((h: Head | null, v: { w: number; h: number }) => setHead({ head: h, view: v }), []);
@@ -92,7 +95,14 @@ export function Accueil({ days, today: day, before: hier, done, started, waiting
         )}
         {waiting ? <p className="jr-demain">{t.tomorrow}: <span lang="fr">{day.title.fr}</span></p> : (
           <>
-            <p className="jr-label">{`${t.day(day.n)} · ${day.day[lang]}`}</p>
+            <div className="jr-accueil__haut">
+              <p className="jr-label">{`${t.day(day.n)} · ${day.day[lang]}`}</p>
+              {version && onVersion ? (
+                <div className="jr-niveau" role="group" aria-label={t.told}>
+                  {(['A2', 'B1'] as const).map((v) => <button key={v} type="button" aria-pressed={v === version} aria-label={t.toldAs[v]} onClick={() => onVersion(v)}>{v}</button>)}
+                </div>
+              ) : null}
+            </div>
             <h1 lang="fr">{day.title.fr}</h1>
             <p className="jr-accueil__sous">{day.title[lang]}</p>
           </>

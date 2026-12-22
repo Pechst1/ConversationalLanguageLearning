@@ -18,6 +18,9 @@ export const Speaker = ({ size = 20 }: { size?: number }) => (
   </svg>
 );
 
+/** French as it is set: the space before ? ! : ; never starts a new line. */
+export const serre = (text: string): string => text.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+
 /** French, word by word, each with its meaning under a finger. */
 export function Francais({ text, lang, all, onOpen, onShut }: { text: string; lang: Lang; /** words we have no meaning for open the whole line too */ all?: boolean; onOpen?: () => void; onShut?: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -36,7 +39,7 @@ export function Francais({ text, lang, all, onOpen, onShut }: { text: string; la
   }, [open, onShut]);
   return (
     <span lang="fr">
-      {text.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').split(' ').map((w, i) => {
+      {serre(text).split(' ').map((w, i) => {
         const g = gloss(w, lang);
         if (!g && !(all && /[a-zà-ÿ]/i.test(w))) return <React.Fragment key={i}>{i ? ' ' : ''}{w}</React.Fragment>;
         return (

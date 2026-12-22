@@ -56,7 +56,7 @@ export type View = {
   over: boolean;
 };
 
-export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the exercises, first tries only */ first: { right: number; asked: number } };
+export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the rule's questions, first tries only */ first: { right: number; asked: number }; /** the cards, the first time they were turned */ cartes: { su: number; vu: number } };
 export type Heard = {
   id: string | null;
   better?: Verdict['better'];
@@ -98,14 +98,14 @@ export type Crew = {
 const suite = (debut: string, text: string): string => (/que$/.test(debut) && /^[aeiouyàâäéèêëîïôöûü]/i.test(text) ? `${debut.slice(0, -1)}’${text}` : `${debut} ${text}`);
 
 /** How many lines a day asks to be said after somebody, in the scenes and among the exercises. */
-const REPETE = { scene: 3, prep: 3 };
+const REPETE = { scene: 3, prep: 2 };
 
 /** How much of the day a step is, for the bar at the top. */
-const weight = (step: Step): number => (step.do === 'prep' ? 16 : step.do === 'nouvelle' ? 12 : 1);
+const weight = (step: Step): number => (step.do === 'prep' ? 8 : step.do === 'nouvelle' ? 12 : 1);
 
 export class Regie {
   view: View;
-  tally: Tally = { said: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 } };
+  tally: Tally = { said: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 }, cartes: { su: 0, vu: 0 } };
   private readonly watchers = new Set<() => void>();
   private reply: ((value: string) => void) | null = null;
   private skip: (() => void) | null = null;
@@ -334,13 +334,16 @@ export class Regie {
     this.set({ thinking: false });
     if (!table) return true;
     for (let ex = table.next(); ex && !this.closed; ex = table.next()) {
-      this.set({ ask: step, ex, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, missed: null, again: ex.again });
+      // the deck stays on the table while its cards change
+      const same = ex.kind === 'carte' && this.view.ex?.kind === 'carte';
+      this.set({ ask: step, ex, cran: this.cran.value, turn: this.view.turn + (same ? 0 : 1), verdict: null, missed: null, again: ex.kind !== 'carte' && ex.again });
       this.within(table.progress);
       const given = await this.wanted();
       if (this.closed) return true;
       const truth = table.answer(given);
       this.tally.first = { ...table.first };
-      // a rule read, a word met: nothing to be right about
+      this.tally.cartes = { ...table.cartes };
+      // a rule read, a card turned: nothing to be right about
       if (!truth) continue;
       const { ok, open, fr, tr } = truth;
       const note = truth.note ? { kind: truth.note, word: truth.word } : null;
@@ -348,11 +351,10 @@ export class Regie {
       await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr } });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);
       else await this.tapped();
-      if (ex.kind === 'regle' && ex.format !== 'choose' && ex.format !== 'type' && ok) {
-        this.tally.said += 1;
-        // a whole sentence, just put together: now by mouth
-        if (!open) await this.repeat({ fr, de: tr, en: tr }, 'prep');
-      }
+      if (ex.kind !== 'regle' || !ok) continue;
+      if (ex.format === 'tiles' || ex.format === 'fix' || ex.format === 'write') this.tally.said += 1;
+      // a whole sentence that has just come out right: now by mouth
+      if (ex.format !== 'judge' && !open) await this.repeat({ fr, de: tr, en: tr }, 'prep');
     }
     this.set({ ex: null, again: false });
     return true;

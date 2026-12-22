@@ -38,7 +38,7 @@ class PracticeRequest(BaseModel):
 
 class Answer(BaseModel):
     id: str = Field(..., min_length=1, max_length=120)
-    format: Literal["choose", "tiles", "type", "fix", "write", "line", "hear"]
+    format: Literal["card", "judge", "choose", "tiles", "type", "fix", "write", "line", "hear"]
     #: Empty when the learner did not know.
     answer: str = Field("", max_length=300)
     ms: int | None = Field(None, ge=0)

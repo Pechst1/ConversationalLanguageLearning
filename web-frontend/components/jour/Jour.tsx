@@ -18,7 +18,7 @@ import type { Crew, Tally } from './regie';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
 import { Scene } from './Scene';
-import { paquet } from './script';
+import { paquets } from './script';
 import type { Head } from './Scene';
 import { sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
@@ -91,7 +91,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   useEffect(() => {
     if (started.current === regie) return undefined;
     started.current = regie;
-    warm(paquet(day.n));
+    paquets(day).forEach(warm);
     if (day.steps.some((s) => s.do === 'nouvelle')) warm(0);
     void regie.play(from, (n) => crew.current.onAt(n));
     return undefined;
@@ -142,7 +142,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
-  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? tall * 0.5 : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
+  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
   const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
@@ -238,6 +238,7 @@ function Fin({ tally, objects, lang, onDone }: { tally: Tally; objects: ReturnTy
       <h2>{t.over}</h2>
       {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : t.sentences(tally.said)}</p> : null}
       {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{t.alsoWrote(tally.said)}</p> : null}
+      {tally.cartes.vu ? <p className="jr-tr jr-fin__first">{t.cards(tally.cartes.su, tally.cartes.vu)}</p> : null}
       {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
       <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={o === 'caisse' || o === 'affiche' || o === 'polaroid' || o === 'page' || o === 'lettre' ? 84 : 128} /></span>)}</div>
       <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>

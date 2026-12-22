@@ -143,6 +143,59 @@ def test_a_word_answer_moves_its_schedule_once_and_a_miss_is_a_miss(catalog):
     assert again == {f"w:{right.id}": RIGHT} and logs.count() == 3
 
 
+def test_a_card_is_rated_by_the_learner_and_moves_its_schedule_like_the_decks(catalog):
+    from app.db.models.gold import GoldLedgerEntry
+
+    db, user = catalog, _learner(catalog)
+    known, gone = _word(db, "table", "der Tisch", rank=200, gender="f"), _word(db, "fleur", "die Blume", rank=201, gender="f")
+    for word in (known, gone):
+        _progress(db, user, word, days_ago=9, stability=4)
+    db.commit()
+    opened, session = _open(db, user)
+    assert {card["front"] for card in opened["words"]} <= {"fr", "tr"}
+    results = practice.record_answers(db, user=user, session=session, answers=[
+        {"id": f"w:{known.id}", "format": "card", "answer": "knew", "ms": 2400},
+        {"id": f"w:{gone.id}", "format": "card", "answer": "again"},
+        {"id": "s:le truc-machin", "format": "card", "answer": "knew"},
+        # turned once more until it is known: practice, not proof
+        {"id": f"w:{gone.id}", "format": "card", "answer": "knew"},
+    ])
+    assert results == {f"w:{known.id}": RIGHT, f"w:{gone.id}": WRONG, "s:le truc-machin": RIGHT}
+    rows = {row.word_id: row for row in db.query(UserVocabularyProgress).filter(UserVocabularyProgress.user_id == user.id)}
+    assert rows[known.id].stability > 4 and rows[known.id].lapses in (0, None)
+    assert rows[gone.id].lapses == 1
+    formats = {log.format for log in db.query(ReviewLog).join(UserVocabularyProgress, ReviewLog.progress_id == UserVocabularyProgress.id)
+               .filter(UserVocabularyProgress.user_id == user.id)}
+    assert formats == {"flashcard"}
+    assert db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == user.id).count() == 0, "one's own word for it is no evidence"
+
+
+def test_the_day_is_one_deck_and_the_check_takes_its_place_in_it(catalog):
+    db, user = catalog, _learner(catalog)
+    for i in range(20):
+        _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
+    for i in range(12):
+        _progress(db, user, _word(db, f"su{i}", f"gekonnt {i}", rank=300 + i), days_ago=2, stability=60, due_in=30)
+    db.commit()
+    opened, _session = _open(db, user)
+    assert len(opened["words"]) + len(opened["check"]) == practice.DECK and len(opened["check"]) == practice.CHECK_WORDS
+    assert [card["kind"] for card in opened["words"][:3]] == ["story"] * 3
+
+
+def test_a_sentence_to_judge_is_graded_by_what_was_on_the_screen(catalog):
+    db, user = catalog, _learner(catalog)
+    opened, session = _open(db, user)
+    items = opened["rules"][0]["items"]
+    assert any(item["lie"] for item in items[:2]), "one of the first two holds the mistake"
+    assert all(item["wrong"] for item in items if item["lie"])
+    for item in items:
+        assert grade(item, "judge", "broken") == (RIGHT if item["lie"] else WRONG) != grade(item, "judge", "fine")
+        assert grade(item, "judge", "") == WRONG
+    first = items[0]
+    assert practice.record_answers(db, user=user, session=session, answers=[
+        {"id": first["id"], "format": "judge", "answer": "broken" if first["lie"] else "fine"}]) == {first["id"]: RIGHT}
+
+
 def test_a_story_word_is_scheduled_with_the_line_it_was_met_in(catalog):
     db, user = catalog, _learner(catalog)
     cut = _word(db, "couper", "schneiden", rank=20)
@@ -235,7 +288,7 @@ def test_once_a_week_the_app_checks_its_own_claim(catalog):
     practice.record_answers(db, user=user, session=session, answers=answers)
     db.commit()
     now = datetime.now(UTC)
-    assert standing(db, user=user)["check"] == {"asked": 8, "known": 7}
+    assert standing(db, user=user)["check"] == {"asked": practice.CHECK_WORDS, "known": practice.CHECK_WORDS - 1}
     assert practice.open_round(db, user=user, day=2, now=now + timedelta(days=3))["check"] == []
     assert len(practice.open_round(db, user=user, day=3, now=now + timedelta(days=8))["check"]) == practice.CHECK_WORDS
 
@@ -461,6 +514,23 @@ def test_the_talk_api_answers_and_only_voices_what_was_said(client: TestClient, 
     assert client.post(f"{url}/talk", headers=theirs, json={"talk": "marchand-2", "turn": 1, "text": "x"}).json() == {"reply": None}
 
 
+def test_the_same_scene_can_be_played_at_two_levels(client: TestClient, catalog, monkeypatch):
+    """At B1 the character may talk longer and freer; what they keep to themselves stays the same."""
+
+    easy, full = talk.book()["talks"]["marchand-2"], talk.book()["talks"]["marchand-2b"]
+    assert (easy["band"], full["band"]) == ("A2", "B1")
+    for same in ("who", "day", "scene", "facts", "secret", "never", "choices"):
+        assert easy[same] == full[same]
+    assert [t["next"] for t in easy["turns"]] == [t["next"] for t in full["turns"]]
+    assert "at most 11 words" in talk.rules_for("marchand-2") and "at most 18 words" in talk.rules_for("marchand-2b")
+    assert "{" + "length}" not in talk.rules_for("marchand-2") and "{" + "help}" not in talk.rules_for("marchand-2b")
+    long = "Si je vous écoutais, je garderais cette maison encore dix ans, et un jour mon toit tomberait sur les canards."
+    assert talk._speakable(long, full) and not talk._speakable(long, easy)
+    assert not talk._speakable("Je sais, elle a dit oui.", full)
+    # Played again at the other level it is still the same Sunday: nothing to come back to.
+    assert talk.scene("marchand-2b") == talk.scene("marchand-2") == "marchand-2"
+
+
 def test_every_scene_of_the_conversations_is_complete():
     book = talk.book()
     for key, scene in book["talks"].items():
@@ -535,6 +605,9 @@ def test_a_recording_the_first_ear_cannot_open_goes_to_the_other(aloud):
 
     answer, ear = aloud.hear(LLMProviderError("unsupported", status_code=400), "Bonjour.")
     assert answer.json() == {"text": "Bonjour."} and "language" not in ear.asked[1], "told to expect French, that one translates"
+    # Both tries fit into the time the phone waits (15 seconds, `hearInJour`).
+    first, second = (how["deadline_seconds"] for how in ear.asked)
+    assert first <= 12 and second <= first
     answer, ear = aloud.hear(LLMProviderError("down", status_code=503, retryable=True))
     assert answer.status_code == 502 and len(ear.asked) == 1
 

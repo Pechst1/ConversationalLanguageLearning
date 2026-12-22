@@ -1,4 +1,4 @@
-/* Inside: Odile's kitchen on the first floor, the landing in front of the Gérance, the notary's office. */
+/* Inside: Odile's kitchen on the third floor, the landing in front of the Gérance, the notary's office. */
 import React from 'react';
 import { C, Clock, Cup, Houses, L, Lamp, Plant, R } from './kit';
 import type { Decor } from './kit';

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from time import monotonic
 from typing import Any
 from uuid import UUID
 
@@ -39,6 +40,9 @@ MAX_BYTES = 2 * 1024 * 1024
 #: About ten minutes of talking: several times what a day asks for, played twice.
 MAX_USD_PER_ROUND = 0.03
 MAX_EXPECTED, MAX_EXPECTED_CHARS, MAX_TEXT = 4, 200, 300
+#: Both tries together. The phone stops waiting after 15 seconds (``hearInJour``) and lets the
+#: learner type; nothing may still be listened to, and paid for, after that.
+PATIENCE_SECONDS = 11.0
 
 NAMES = "Marin, Margaux, Lila, Gus, Camille, Romy, monsieur Marchand, Odile, Napoléon, le Mistral."
 #: What Whisper hears when nobody speaks.
@@ -109,13 +113,17 @@ def hear(
     lines = [" ".join(line.split())[:MAX_EXPECTED_CHARS] for line in expected[:MAX_EXPECTED]]
     hint = " ".join([NAMES, *(line for line in lines if line)])
     price = MODEL_USD_PER_MINUTE
+    since = monotonic()
     try:
-        text = llm.transcribe_audio(content, filename=filename, content_type=content_type, model=MODEL, language="fr", prompt=hint)
+        text = llm.transcribe_audio(
+            content, filename=filename, content_type=content_type, model=MODEL, language="fr", prompt=hint, deadline_seconds=PATIENCE_SECONDS
+        )
     except LLMProviderError as exc:
         if exc.retryable or exc.status_code not in (400, 415, 422):
             raise
-        # Without the language: told to expect French, this one translates.
-        text = llm.transcribe_audio(content, filename=filename, content_type=content_type, model=FALLBACK_MODEL)
+        # Without the language: told to expect French, this one translates. It has what is left of the wait.
+        left = max(2.0, PATIENCE_SECONDS - (monotonic() - since))
+        text = llm.transcribe_audio(content, filename=filename, content_type=content_type, model=FALLBACK_MODEL, deadline_seconds=left)
         price = USD_PER_MINUTE
     record_transcription_cost(
         db, user_id=user_id, byte_count=len(content), content_type=content_type, measured_seconds=measured,

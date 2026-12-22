@@ -29,10 +29,10 @@ PER_RULE = 14
 
 
 def rules() -> list[str]:
-    """Every rule a day names, in the order of the days."""
+    """Every rule a day names, in the order of the days, the first version of the story before the second."""
 
     named: list[str] = []
-    for day in sorted(SCRIPT.glob("day*.ts")):
+    for day in sorted(SCRIPT.glob("day*.ts"), key=lambda day: (day.stem.endswith("b"), day.stem)):
         found = re.search(r"learn: \{\s*rules: \[([^\]]*)\]", day.read_text(encoding="utf-8"))
         named += re.findall(r"'([^']+)'", found.group(1)) if found else []
     return list(dict.fromkeys(named))

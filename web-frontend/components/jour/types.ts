@@ -7,7 +7,7 @@ import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 import type { Heard } from './regie';
 
 export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'toi';
-export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire';
+export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire' | 'cuisine' | 'cabinet' | 'gerance' | 'redaction' | 'atelier' | 'chezmoi';
 export type ObjId =
   | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre';
 
@@ -142,8 +142,13 @@ export type Appris = T & {
   dit?: Native;
 };
 
+/** How the story is written: short sentences, or the way people really talk. */
+export type Version = 'A2' | 'B1';
+
 export type Day = {
   n: number;
+  /** the file its voices are in, where that is not the day itself (`script/index.ts`) */
+  voix?: number;
   day: T;
   title: T;
   /** who waits for you on the home page, where, and what they say */

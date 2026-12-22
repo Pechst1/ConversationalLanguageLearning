@@ -6336,7 +6336,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "choose" | "tiles" | "type" | "fix" | "write" | "line" | "hear";
+            format: "card" | "judge" | "choose" | "tiles" | "type" | "fix" | "write" | "line" | "hear";
             /** Id */
             id: string;
             /** Ms */
@@ -19002,6 +19002,8 @@ export interface components {
             episodic_anchor?: {
                 [key: string]: unknown;
             } | null;
+            /** Example Form */
+            example_form?: string | null;
             /** Example Sentence */
             example_sentence?: string | null;
             /** Example Translation */

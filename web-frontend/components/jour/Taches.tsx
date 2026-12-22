@@ -8,7 +8,7 @@ import { castDisplayName, castIdFor } from '@/lib/cast-faces';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
-import { Speaker } from './Bulle';
+import { Speaker, serre } from './Bulle';
 import { shuffled, tiles, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { mots, spotName } from './mots';
@@ -54,7 +54,7 @@ export function Consigne({ label, children }: { label: string; children?: React.
 
 type Mark = 'ok' | 'no' | 'out' | undefined;
 export const Choix = ({ children, onPick, mark, fr, off, qui }: { children: React.ReactNode; onPick: () => void; mark?: Mark; fr?: boolean; off?: boolean; /** somebody's head stands beside it */ qui?: Who }) => (
-  <button type="button" className="jr-opt" data-qui={qui} data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{children}</button>
+  <button type="button" className="jr-opt" data-qui={qui} data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{typeof children === 'string' ? serre(children) : children}</button>
 );
 
 /** Tiles fly from the table to the line and back. */
@@ -162,7 +162,7 @@ function Paires({ step, lang, answer, speak }: { step: StepOf<'pairs'>; lang: La
     <>
       <Consigne label={t.pairs} />
       <div className="jr-paires">
-        <div>{left.map((p) => <button key={p.fr} type="button" className="jr-opt" lang="fr" data-fr data-pair={state(p.fr, a)} disabled={done.includes(p.fr) || bad} onClick={() => { speak({ who: 'toi', fr: p.fr }); setA(p.fr); }}>{p.fr}</button>)}</div>
+        <div>{left.map((p) => <button key={p.fr} type="button" className="jr-opt" lang="fr" data-fr data-pair={state(p.fr, a)} disabled={done.includes(p.fr) || bad} onClick={() => { speak({ who: 'toi', fr: p.fr }); setA(p.fr); }}>{serre(p.fr)}</button>)}</div>
         <div>{right.map((p) => <button key={p.fr} type="button" className="jr-opt" data-pair={state(p.fr, b)} disabled={done.includes(p.fr) || bad} onClick={() => { sound.tap(); setB(p.fr); }}>{p[lang]}</button>)}</div>
       </div>
     </>
@@ -411,7 +411,7 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, f
           <div className="jr-opts">
             {step.options.map((o) => (
               <Choix key={o.id} fr qui={o.who} onPick={() => answer(o.id)}>
-                {o.who ? <><Tete who={o.who} avatar={avatar} width={54} /><span>{o.fr}<small lang="fr">{nameOf(o.who)}</small></span></> : <>{o.fr}{o[lang] ? <small>{o[lang]}</small> : null}</>}
+                {o.who ? <><Tete who={o.who} avatar={avatar} width={54} /><span>{serre(o.fr)}<small lang="fr">{nameOf(o.who)}</small></span></> : <>{serre(o.fr)}{o[lang] ? <small>{o[lang]}</small> : null}</>}
               </Choix>
             ))}
           </div>

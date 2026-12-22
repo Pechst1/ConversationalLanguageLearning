@@ -1,18 +1,31 @@
-import type { Day } from '../types';
+import type { Day, Version } from '../types';
 import { day1 } from './day1';
+import { day1b } from './day1b';
 import { day2 } from './day2';
+import { day2b } from './day2b';
 import { day3 } from './day3';
+import { day3b } from './day3b';
 import { day4 } from './day4';
+import { day4b } from './day4b';
 import { day5 } from './day5';
+import { day5b } from './day5b';
 import { ORDINAIRES, ordinaire } from './ordinaire';
 import { EXTRA } from './presse';
 
-/** The story. */
+/** The story, for whoever is finding their first sentences. */
 export const JOURS: Day[] = [day1, day2, day3, day4, day5];
+/** The same story for whoever can already hold a conversation: same decisions, same endings, other lines. */
+export const JOURS_B1: Day[] = [day1b, day2b, day3b, day4b, day5b];
+
+/** Which version a level plays. */
+export const versionDe = (band: string | null | undefined): Version => (/^(B|C)/.test(band ?? '') ? 'B1' : 'A2');
 
 /** Any day: the story's five, the ones after it, and 0 for Romy's story on its own. */
-export const jourDe = (n: number): Day => (n < 1 ? EXTRA : JOURS[n - 1] ?? ordinaire(n));
+export const jourDe = (n: number, version: Version = 'A2'): Day => (n < 1 ? EXTRA : (version === 'B1' ? JOURS_B1 : JOURS)[n - 1] ?? ordinaire(n));
+
+/** Where a day's voices are, nearest first: what both versions say is in the first one's file. */
+export const paquets = (d: Pick<Day, 'n' | 'voix'>): number[] => (d.voix ? [d.voix, d.n] : [paquet(d)]);
 
 /** Which file a day's voices are in (`voice.ts`); 0 is what Romy says every day. */
-export const paquet = (n: number): number => (n <= JOURS.length ? Math.max(0, n) : JOURS.length + 1 + ((n - JOURS.length - 1) % ORDINAIRES.length));
+export const paquet = ({ n, voix }: Pick<Day, 'n' | 'voix'>): number => voix ?? (n <= JOURS.length ? Math.max(0, n) : JOURS.length + 1 + ((n - JOURS.length - 1) % ORDINAIRES.length));
 export { ORDINAIRES };

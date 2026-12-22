@@ -880,6 +880,8 @@ export interface VocabularyRecommendationItem {
   };
   example_sentence?: string | null;
   example_translation?: string | null;
+  /** the word as it stands in that sentence («rit» for «rire») */
+  example_form?: string | null;
   /** Owner request, 1 Nov: the word appeared in today's scene; its example is that line. */
   scene_word?: boolean;
 }

@@ -23,7 +23,7 @@ const chercher = { id: 'chercher', ...t('Prenez le 46. Allez la chercher.', 'Neh
 const ecrire = { id: 'ecrire', ...t('Écrivez-lui une lettre.', 'Schreiben Sie ihr einen Brief.', 'Write her a letter.'), re: [M('Avec ce stylo ? …D’accord. Mais vous m’aidez.', 'Mit diesem Stift? … Einverstanden. Aber Sie helfen mir.', 'With this pen? …All right. But you’re helping me.', 'neutre', 'signature')] };
 const attendre = { id: 'attendre', ...t('Attendez-la. Elle va revenir.', 'Warten Sie auf sie. Sie kommt zurück.', 'Wait for her. She’ll come back.'), re: [M('Attendre, je sais faire. Mais cette fois, je sais pourquoi.', 'Warten kann ich. Aber diesmal weiß ich, warum.', 'Waiting, I can do. But this time I know why.', 'emu')] };
 
-const FINS = [
+export const FINS = [
   { id: 'bus', ...t('Le 46', 'Er fährt los und sucht sie.', 'He sets off to look for her.') },
   { id: 'lettre', ...t('La lettre', 'Er schreibt ihr, mit deinen Worten.', 'He writes to her, in your words.') },
   { id: 'cafes', ...t('Deux cafés', 'Er wartet, und diesmal weiß er, warum.', 'He waits, and this time he knows why.') },

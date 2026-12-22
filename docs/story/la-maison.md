@@ -1,0 +1,79 @@
+# La maison: one house, one light at a time
+
+Concept, 22 December 2026. The owner asked for one coherent, beautiful, funny app with depth, exercises that belong to a
+story or a theme (food, culture, history …), and themes that are earned and worth having.
+
+## The idea in one sentence
+
+**A house by the canal in Paris; behind every door lives somebody with a story; your French switches the lights on.**
+
+Home is the house in the evening, cut open like a doll's house. The café is lit, the other rooms are dark and
+somebody moves in them. Whoever plays a day earns gold leaf; gold leaf opens a door; behind it are five evenings with
+one person and their subject. A room that has been played stays lit. The lit house *is* the progress.
+
+## Why gold, and what it is for
+
+- L'or exists and is counted by the server (`app/core/gold.py`), with the rules the owner decided on 31 October: it pays for
+  French that was known or produced, never for minutes, opening the app or self-rated cards. It was invisible, and
+  nothing could be done with it.
+- **A door costs 100 leaves, about four good days.** Two or three doors are on offer, so there is always a choice.
+- Never a loss: no hearts, no countdown, no ranking, nothing to pay with real money. A missed day costs nothing; the
+  light in the café simply waits.
+
+## What a door gives, for good
+
+1. **A story**: five evenings, a riddle, a joke that comes back, a decision that matters.
+2. **Something true**: real history, real recipes, real songs, with the source.
+3. **Something for life**: one thing you can now do in France (order for a table, write to a landlord, tell a story in the past).
+4. **A regular's place**: the person keeps a small weekly game that only exists there.
+5. **A keepsake in your flat** on the first floor, engraved with the best sentence the learner wrote in that story.
+
+## The doors
+
+| Room | Who | Subject | The story (five evenings) | Its own game | The French it needs | For life |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ground floor | Margaux | the café, the house | «Pourquoi Odile est partie» (the prologue, free) | asking the right question | past tense | ordering, small talk |
+| 3rd left | Marin | **food** | «Qui a volé le far ?»: the Sunday cake disappears, everybody has an alibi and an appetite | *La recette*: hear the steps, fill the pot | du/de la/en, quantities, imperative | shop, cook, order for a table; a recipe that works |
+| 3rd right | Gus | **history** | «Les mensonges de Gus»: his family was everywhere in French history. Half of it is true | *Vrai ou Gus ?*: swipe truth from lies | passé composé against imparfait, dates | tell a story in the past |
+| 2nd left | M. Marchand | **letters, offices** | «Avec accusé de réception»: a war of registered letters about a piano | *Le ton juste*: the same sentence, politer or sharper | conditional, vous, subjunctive | letters to landlords and offices |
+| 2nd right | Romy | **news, Québec** | «Édition spéciale»: one night in the newsroom, one source who lies | *La une*: fit the headline | passive, reported speech | read a paper, talk about it |
+| Roof left | Lila | **art** | «Le faux»: one of two pictures is a forgery, and the children in her class know which | *L’œil*: hear a description, find the picture | adjectives, relative clauses, comparison | describe, have an opinion |
+| Behind the bar | Margaux | **songs, the night** | «Après la fermeture»: the jukebox plays one song nobody put in | *Le juke-box*: the missing rhyme | spoken French, elision, imperfect | understand fast French |
+| Attic | everybody | **La Première** | once a month: a scene nobody has seen, without help | — | everything | the honest number |
+
+Each story exists in three depths (A2, B1, B2). The same door can be opened again one floor deeper.
+
+## A day: seven or eight minutes, three acts
+
+1. **La scène** (2 min): something happens, and it stops at the wrong moment.
+2. **Le coup de main** (2–3 min): whoever needs you hands you what is needed: a deck of cards to turn and swipe (about 14, 90
+   seconds), then one rule in four quick moves. Dressed as the subject: Marin's cards are recipe cards, Gus's are portraits.
+3. **À toi** (2–3 min): one real conversation with a goal, aloud or written. What is said decides how it goes on.
+
+Then the lights: the gold counts up, the door comes closer, the last line is a reason to come back tomorrow.
+
+The rule of the day is always the one the subject needs. Nobody practises «du, de la» for its own sake: there is a cake
+to be reconstructed.
+
+## The week and the month
+
+- **Sunday, «Le dîner»**: everybody at one table. The week's words turn up in what they say; ten minutes, no exercises.
+- **Once a month, «La Première»**: an unseen scene at the learner's level, without help. The number is compared with the last one.
+
+## What becomes of the rest of the app
+
+| Today | In the house |
+| --- | --- |
+| Le Lexique | the card box on Margaux's counter: the same deck, for whoever wants more |
+| La Forge / grammar | inside the stories; the full map stays in the notebook |
+| Romy's journal, Radio | Romy's room and Margaux's jukebox |
+| Bibliothèque | a shelf in your flat |
+| Missions | «for life» at the end of each story |
+| Seasons, 3D quarter | off Home; the sets and the cast live on in the rooms |
+
+## Order of work
+
+1. Cards to swipe, a short rule, a day of eight minutes. The prologue on B1.
+2. The house as the way in; gold becomes visible; doors open.
+3. The first two doors: Marin (food) and Gus (history), so that the first choice is a real one.
+4. Letters, news, art, songs. Sunday dinner. La Première.

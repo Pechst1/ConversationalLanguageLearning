@@ -18,7 +18,8 @@ export async function readScript() {
 
 const every = (steps) => steps.flatMap((s) => (s.do === 'when' ? [...every(s.then), ...every(s.else)] : [s]));
 const plain = (s) => String(s).replace(/'/g, '’').replace(/\s+/g, ' ').trim();
-const exactly = (s) => new RegExp(`^${plain(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+/** The app sets « ? ! : with a space that never breaks: any space will do. */
+const exactly = (s) => new RegExp(`^${plain(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}$`, 'i');
 const NAMES = { marchand: 'M. Marchand', margaux: 'Margaux', marin: 'Marin', gus: 'Gus', lila: 'Lila', camille: 'Camille' };
 
 /** Chromium with a microphone that is always allowed; what it hears is decided by `mouth`. */
@@ -75,19 +76,41 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   };
   const oneTile = () => press(page.locator('.jr-table .jr-mot:not(.jr-mot--ghost)'));
 
-  /** One exercise between the scenes. */
+  /** One exercise between the scenes: a card, the rule, or a question about it. */
   const exercise = async (text, n) => {
     const round = ronde();
-    const phrase = round.rules.flatMap((r) => r.items).find((i) => text.includes(plain(i.tr)));
     if (await page.locator('.jr-regle').count()) { await press(go); return { kind: 'note' }; }
-    const single = page.locator('.jr-mot-seul span');
-    if (await single.count()) {
-      const shown = plain(await single.first().innerText());
-      const card = [...round.check, ...round.words].find((c) => [c.fr, c.show].some((x) => x && plain(x) === shown) || plain(`${c.fr}`).endsWith(shown.split(/[ ’]/).pop()));
-      if (!(await page.locator('.jr-tache .jr-opt').count())) { await press(go); return { kind: 'meet' }; }
-      const wrong = miss('choose', n);
-      await press(wrong ? page.locator('.jr-tache .jr-opt').filter({ hasNotText: exactly(card.tr) }) : option(card.tr));
-      return { kind: 'choose', wrong };
+    const card = page.locator('.jr-carte[data-carte]');
+    if (await card.count()) {
+      const wrong = miss('card', n);
+      if ((await card.getAttribute('data-face')) === 'front') {
+        // turned by a tap on the card or by the button, whichever comes to hand
+        await (n % 2 ? card.click({ position: { x: 24, y: 24 }, timeout: 1500 }) : press(go));
+        await page.locator(".jr-carte[data-face='back']").waitFor({ timeout: 1500 });
+        await page.waitForTimeout(440);
+        await onScreen('card-back', n);
+      }
+      // every third card is swiped, the others go by the buttons
+      if (n % 3 === 0) {
+        const box = await card.boundingBox();
+        const y = box.y + 40;
+        const way = wrong ? -1 : 1;
+        await page.mouse.move(box.x + box.width / 2, y);
+        await page.mouse.down();
+        for (let i = 1; i <= 6; i += 1) await page.mouse.move(box.x + box.width / 2 + way * i * 26, y);
+        await onScreen('card-swipe', n);
+        await page.mouse.up();
+      } else await press(page.locator(`.jr-paire [data-cote=${wrong ? 'no' : 'yes'}]`));
+      return { kind: 'card', wrong };
+    }
+    const phrase = round.rules.flatMap((r) => r.items).find((i) => text.includes(plain(i.tr)));
+    if (await page.locator('.jr-carte--phrase').count()) {
+      const wrong = miss('judge', n);
+      await onScreen('judge', n);
+      await press(page.locator(`.jr-paire [data-cote=${Boolean(phrase.lie) !== wrong ? 'no' : 'yes'}]`));
+      await page.waitForTimeout(420);
+      await onScreen('judged', n);
+      return { kind: 'judge', wrong };
     }
     if (await page.locator('.jr-tache .jr-opt').count()) {
       const wrong = miss('rule', n);
@@ -95,20 +118,11 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       return { kind: 'rule', wrong };
     }
     if (await page.locator('.jr-tache .jr-table').count()) { await tiles(phrase.fr); await press(go); return { kind: 'tiles' }; }
-    const hole = page.locator('.jr-tache .jr-blanc');
     const field = page.locator('.jr-tache .jr-champ');
-    const dunno = () => press(page.locator('.jr-tache .jr-link').last());
-    if (await hole.count()) {
-      const card = round.words.find((c) => c.line && text.includes(plain(c.line.tr)));
-      const wrong = miss('line', n);
-      if (wrong) await dunno(); else { await hole.fill(phrase ? phrase.w : card.line.w); await press(go); }
-      return { kind: phrase ? 'rule-type' : 'line', wrong };
-    }
     if (await field.count()) {
-      const card = [...round.check, ...round.words].find((c) => text.includes(plain(c.tr)));
-      const wrong = miss('type', n) || (!phrase && !card);
-      if (wrong) await dunno(); else { await field.fill(phrase ? phrase.fr : card.fr); await press(go); }
-      return { kind: phrase ? 'write' : card ? 'type' : 'hear', wrong };
+      const wrong = miss('write', n);
+      if (wrong) await press(page.locator('.jr-tache .jr-link').last()); else { await field.fill(phrase.fr); await press(go); }
+      return { kind: 'write', wrong };
     }
     return null;
   };

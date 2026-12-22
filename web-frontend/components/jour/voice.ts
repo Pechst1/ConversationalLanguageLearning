@@ -223,9 +223,6 @@ export const fetched = (ref: string): Promise<ArrayBuffer | null> => {
   return answers.get(ref) as Promise<ArrayBuffer | null>;
 };
 
-/** Can this be understood from the ear alone right now: recorded, or said well by the studio? */
-export const canSay = (fr: string): boolean => !muted && (Boolean(known && recorded(known, fr)) || studio !== null || deviceVoice() !== null);
-
 const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? pickFrenchVoice(window.speechSynthesis.getVoices()) : null);
 
 /** The learner's own voice if there is one, else whoever says it in the story. */

@@ -8,7 +8,7 @@ import { spoken } from './engine';
 import { hole } from './pratique';
 import type { Carte, Phrase, Regle, Ronde } from './pratique';
 import drills from './script/drills.json';
-import { JOURS } from './script';
+import { JOURS, JOURS_B1 } from './script';
 import type { Bilan, MotDit, Source } from './source';
 import type { Appris, Lang, Native, T } from './types';
 
@@ -22,6 +22,8 @@ const RULES = Object.keys(DRILLS);
 const WAITS = [1, 1, 3, 7, 14, 30];
 const NAILED = 2;
 const DUE = 8;
+/** How many sentences today's rule gets, and an older one. */
+const PHRASES = { today: 4, due: 2 };
 
 type Mot = { box: number; due: string; last: string };
 type Rule = { rung: number; due: string; right: number; used: string[] };
@@ -39,8 +41,8 @@ const DAY = 24 * 3600 * 1000;
 /** Days as text that can be compared: 2026-12-22. */
 const iso = (when: Date) => dayOf(when).split('-').map((n) => n.padStart(2, '0')).join('-');
 /** Every line of the days, with its meaning. */
-const LINES = new Map<string, T>(JOURS.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
-const STORY: Appris[] = JOURS.flatMap((d) => d.learn.words);
+const LINES = new Map<string, T>([...JOURS, ...JOURS_B1].flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
+const STORY: Appris[] = [...JOURS, ...JOURS_B1].flatMap((d) => d.learn.words);
 const everyOf = (b: Livre): Appris[] => [...STORY, ...(b.mots ?? [])];
 const KEPT = 80;
 
@@ -50,7 +52,7 @@ function lineOf(w: Appris, lang: Lang): Carte['line'] {
   return found && said ? { ...found, accept: [found.w], tr: said[lang] } : null;
 }
 const card = (w: Appris, lang: Lang, kind: 'story' | 'due', is_new: boolean): Carte => ({
-  id: `l:${w.fr}`, word_id: null, kind, is_new, fr: w.fr, tr: w[lang], accept: [w.fr], line: lineOf(w, lang),
+  id: `l:${w.fr}`, word_id: null, kind, is_new, front: is_new ? 'fr' : 'tr', fr: w.fr, tr: w[lang], accept: [w.fr], line: lineOf(w, lang),
   gender: /^(la|une) /.test(w.fr) ? 'f' : /^(le|un) /.test(w.fr) ? 'm' : null,
 });
 
@@ -64,15 +66,16 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
   const write = (b: Livre) => memory.write(JSON.stringify(b));
   const inDays = (n: number) => iso(new Date(now().getTime() + n * DAY));
 
-  const rule = (b: Livre, unit: string, role: Regle['role'], count: number, lang: Lang): Regle => {
+  const rule = (b: Livre, unit: string, role: Regle['role'], lang: Lang): Regle => {
     const mine = b.rules[unit];
     const all = DRILLS[unit].items;
     // sentences not seen yet first
-    const fresh = [...all.filter((i) => !mine?.used.includes(i.id)), ...all.filter((i) => mine?.used.includes(i.id))].slice(0, count);
+    const fresh = [...all.filter((i) => !mine?.used.includes(i.id)), ...all.filter((i) => mine?.used.includes(i.id))].slice(0, PHRASES[role]);
     const concept_id = RULES.indexOf(unit) + 1;
     return {
       concept_id, role, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], card: DRILLS[unit].card[lang],
-      items: fresh.map(({ de, en, ...i }) => ({ ...i, concept_id, tr: lang === 'de' ? de : en })),
+      // one of the first two is shown with its mistake, and which one is not the same every day
+      items: fresh.map(({ de, en, ...i }, at) => ({ ...i, concept_id, lie: Boolean(i.wrong) && (at + (mine?.used.length ?? 0)) % 2 === 1, tr: lang === 'de' ? de : en })),
     };
   };
 
@@ -101,7 +104,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
     open: async (day, lang) => {
       const b = read();
       const date = iso(now());
-      if (b.open && b.open.day === day.n && b.open.date === date && b.open.lang === lang) return b.open.ronde;
+      if (b.open && b.open.day === (day.voix ?? day.n) && b.open.date === date && b.open.lang === lang) return b.open.ronde;
       const mine = new Set(day.learn.words.map((w) => w.fr));
       b.mots = [...(b.mots ?? []).filter((w) => !mine.has(w.fr)), ...day.learn.words.filter((w) => w.dit)].slice(-KEPT);
       const every = everyOf(b);
@@ -114,9 +117,9 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const ronde: Ronde = {
         id: null, check: [], answers: {},
         words: [...story, ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
-        rules: [...(today ? [rule(b, today, 'today', 6, lang)] : []), ...(back ? [rule(b, back, 'due', 3, lang)] : [])],
+        rules: [...(today ? [rule(b, today, 'today', lang)] : []), ...(back ? [rule(b, back, 'due', lang)] : [])],
       };
-      write({ ...b, open: { day: day.n, date, lang, ronde } });
+      write({ ...b, open: { day: day.voix ?? day.n, date, lang, ronde } });
       return ronde;
     },
     file: (ronde, reponse, verite) => {
@@ -131,7 +134,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       if (regle && !verite.open) {
         const unit = RULES[regle.concept_id - 1];
         const was = b.rules[unit] ?? { rung: 0, right: 0, due: date, used: [] };
-        const proves = { choose: 1, tiles: 2, type: 3, fix: 4, write: 4, line: 0, hear: 0 }[reponse.format];
+        const proves = { card: 0, judge: 1, choose: 1, tiles: 2, type: 3, fix: 4, write: 4 }[reponse.format];
         b.rules[unit] = {
           rung: verite.ok ? Math.max(was.rung, proves) : Math.max(0, was.rung - 1), right: verite.ok ? was.right + 1 : Math.max(0, was.right - 1),
           due: inDays(was.rung >= 3 ? 3 : 1), used: [...was.used.filter((id) => id !== reponse.id), reponse.id].slice(-30),

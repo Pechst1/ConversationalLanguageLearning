@@ -11,7 +11,7 @@ import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
 import type { ControlLanguage } from '@/types/daily-journey';
 
-import { VIDE, local, programme, semaine } from './carnet';
+import { VIDE, lire, local, programme, reprise, semaine, versionOf } from './carnet';
 import type { Etat } from './carnet';
 import { Coche, OuTuEnEs } from './Marques';
 import { mots } from './mots';
@@ -19,7 +19,7 @@ import { minutesDe } from './engine';
 import { kiosque } from './nouvelle';
 import type { Affiche } from './nouvelle';
 import { Scene } from './Scene';
-import { JOURS, jourDe } from './script';
+import { JOURS, jourDe, versionDe } from './script';
 import type { Bilan } from './source';
 import type { Lang } from './types';
 
@@ -35,7 +35,12 @@ export function Porte({ language, standing = () => apiService.getJourStanding() 
   useEffect(() => {
     let on = true;
     void Promise.resolve(local.load()).then((e) => { if (on) setEtat(e ?? VIDE); });
-    void Promise.resolve().then(standing).then((b) => { if (on) setBilan(b); }).catch(() => undefined);
+    void Promise.resolve().then(standing).then((b) => {
+      if (!on) return;
+      setBilan(b);
+      // the story is told the way this level can follow it
+      if (b?.level) setEtat((e) => { const here = { ...(e ?? lire() ?? VIDE), version: versionDe(b.level?.band) }; local.save(here); return here; });
+    }).catch(() => undefined);
     return () => { on = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -49,9 +54,9 @@ export function Porte({ language, standing = () => apiService.getJourStanding() 
   }, [waiting, lang]);
   if (!etat) return <div className="jr-porte" aria-hidden="true" />;
   const plan = programme(etat, new Date());
-  const day = jourDe(plan.n);
+  const day = jourDe(plan.n, versionOf(etat));
   const { shot, line } = plan.waiting && news ? jourDe(0).cover : day.cover;
-  const words = plan.waiting ? (news ? t.news : t.tomorrow) : etat.at?.day === plan.n && etat.at.step > 0 ? t.resume : t.start;
+  const words = plan.waiting ? (news ? t.news : t.tomorrow) : reprise(etat, plan.n) > 0 ? t.resume : t.start;
   const title = plan.waiting && news ? news.question?.fr ?? news.titre : day.title.fr;
   const kicker = plan.waiting && news ? t.newsToday : t.day(day.n);
   const dots = plan.finished ? semaine(etat, new Date()) : JOURS.map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }));

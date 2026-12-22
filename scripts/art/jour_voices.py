@@ -55,11 +55,11 @@ TRIM = "silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.04"
 CUT = f"{TRIM},areverse,{TRIM.replace('0.04', '0.14')},areverse"
 
 
-def spec(who: str) -> tuple[str, str]:
+def spec(who: str, band: str) -> tuple[str, str]:
     if who in OWN:
         voice, persona = OWN[who]
-        return voice, "\n".join((cv._ACCENT_PARIS, persona, cv._PACE_TEXT["a2"]))
-    return cv.voice_for_character(WHO[who]), cv.speech_instructions(WHO[who], "A2")
+        return voice, "\n".join((cv._ACCENT_PARIS, persona, cv._PACE_TEXT[band.lower()]))
+    return cv.voice_for_character(WHO[who]), cv.speech_instructions(WHO[who], band)
 
 
 def post(path: str, **kwargs) -> httpx.Response | None:
@@ -90,7 +90,7 @@ def likeness(line: str, clip: bytes) -> float:
 
 
 def record(line: dict) -> bytes | None:
-    voice, how = spec(line["who"])
+    voice, how = spec(line["who"], line["band"])
     how = "\n".join(filter(None, (how, FACES.get(line["face"]))))
     best: tuple[float, bytes | None] = (-1.0, None)
     for _ in range(4):
