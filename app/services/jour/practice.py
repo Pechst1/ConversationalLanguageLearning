@@ -120,6 +120,8 @@ def open_round(
 
 
 def view(session: AtelierSession) -> dict[str, Any]:
+    from app.services.jour.ear import enabled
+
     meta = _meta(session)
     return {
         "id": str(session.id),
@@ -129,6 +131,8 @@ def view(session: AtelierSession) -> dict[str, Any]:
         "rules": meta.get("rules") or [],
         "check": meta.get("check") or [],
         "answers": {key: value["result"] for key, value in (meta.get("answers") or {}).items()},
+        # whether the learner may say things aloud today
+        "aloud": enabled(),
     }
 
 

@@ -163,9 +163,9 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
 }
 
 /** One clip on the one element; resolves when it is over, or somebody else speaks. */
-async function sound(el: HTMLAudioElement, data: ArrayBuffer, rate: number, me: number, onFrame?: () => void): Promise<boolean> {
+async function sound(el: HTMLAudioElement, data: ArrayBuffer | Blob, rate: number, me: number, onFrame?: () => void): Promise<boolean> {
   if (url) URL.revokeObjectURL(url);
-  url = URL.createObjectURL(new Blob([data], { type: 'audio/mpeg' }));
+  url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'audio/mpeg' }));
   el.src = url;
   el.playbackRate = rate;
   let frame = 0;
@@ -263,6 +263,13 @@ export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise
     setTimeout(end(false), speechSafetyMs(fr));
     window.speechSynthesis.speak(u);
   });
+}
+
+/** What the learner has just said, once more. */
+export async function rejouer(take: Blob): Promise<boolean> {
+  hush();
+  const el = audio();
+  return muted || !el ? false : sound(el, take, 1, turn);
 }
 
 /** Ask for a voice before it is needed. */

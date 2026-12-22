@@ -17,7 +17,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { playDay, readScript } from './lib/jour-player.mjs';
+import { EARS, mouth, playDay, readScript } from './lib/jour-player.mjs';
 import { registerLearner } from './lib/session.mjs';
 import { startStack } from './lib/stack.mjs';
 
@@ -37,7 +37,7 @@ const SECRET = 'jour-walk-secret-not-for-production';
 mkdirSync(OUT, { recursive: true });
 
 const given = opt('stack', null);
-const stack = given ? JSON.parse(readFileSync(given, 'utf8')) : await startStack({ logDir: OUT, secret: SECRET, tokenMinutes: 240, grammar: true, revue: true, comptoir: true });
+const stack = given ? JSON.parse(readFileSync(given, 'utf8')) : await startStack({ logDir: OUT, secret: SECRET, tokenMinutes: 240, grammar: true, revue: true, comptoir: true, aloud: true });
 const secret = stack.secret ?? SECRET;
 const failures = [];
 const check = (ok, text) => { if (!ok) { failures.push(text); console.log(`  ✖ ${text}`); } };
@@ -50,10 +50,11 @@ const post = async (path, body) => {
 let browser;
 try {
   const { jourDe, words } = await readScript();
-  browser = await chromium.launch(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {});
+  browser = await chromium.launch({ args: EARS, ...(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {}) });
   const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: 'A2', tag: 'jour' });
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin' });
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
   const page = await ctx.newPage();
+  const dire = await mouth(page);
   let round = null;
   let standing = null;
   page.on('pageerror', (e) => check(false, `page error: ${e.message}`));
@@ -103,6 +104,8 @@ try {
     const from = Date.now();
     const log = await playDay(page, {
       day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
+      // aloud on every other day; on the others the learner is somewhere they cannot speak
+      dire: n % 2 ? dire : null,
       onScreen: async () => {
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
@@ -118,7 +121,9 @@ try {
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/${LANG}-${n}-end.png` });
     const wrong = log.filter((x) => x.wrong).length;
-    console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · nailed ${standing?.words.nailed}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
+    const aloud = log.filter((x) => x.kind === 'dis' || x.kind === 'free-aloud').length;
+    check(n % 2 ? aloud >= 3 : aloud === 0 && log.filter((x) => x.kind === 'dis-no').length === 1, `day ${n}: ${aloud} sentences said aloud, asked and declined ${log.filter((x) => x.kind === 'dis-no').length} times`);
+    console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${aloud} aloud, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · nailed ${standing?.words.nailed}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
     check(standing?.streak?.days === n, `day ${n}: the streak says ${standing?.streak?.days}`);
     check(standing?.words.nailed + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
     const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === 'news-write');

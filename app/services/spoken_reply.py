@@ -221,6 +221,7 @@ class FakeTranscriber:
         *,
         filename: str | None = None,
         content_type: str | None = None,
+        **_how: Any,
     ) -> str:
         self.calls += 1
         content = file if isinstance(file, (bytes, bytearray)) else b""

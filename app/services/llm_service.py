@@ -574,8 +574,11 @@ class OpenAIProvider:
         *,
         filename: str | None = None,
         content_type: str | None = None,
+        model: str = "whisper-1",
+        language: str | None = None,
+        prompt: str | None = None,
     ) -> str:
-        """Transcribe audio using OpenAI Whisper.
+        """Transcribe audio using OpenAI (Whisper unless another model is named).
 
         Retried (WP-70 policy) only when the upload is bytes — a file object
         cannot be re-sent — and only on a retryable error.
@@ -590,7 +593,7 @@ class OpenAIProvider:
             try:
                 with httpx.Client(base_url=self.base_url, timeout=timeout) as client:
                     files = {"file": (upload_filename, file, upload_content_type)}
-                    data = {"model": "whisper-1"}
+                    data = {"model": model, **({"language": language} if language else {}), **({"prompt": prompt} if prompt else {})}
                     response = client.post(
                         "/audio/transcriptions",
                         files=files,
@@ -1116,6 +1119,7 @@ class LLMService:
         *,
         filename: str | None = None,
         content_type: str | None = None,
+        **how: Any,
     ) -> str:
         """Transcribe audio using the primary provider (must be OpenAI)."""
         # Find OpenAI provider
@@ -1127,6 +1131,7 @@ class LLMService:
             file,
             filename=filename,
             content_type=content_type,
+            **how,
         )
 
     def text_to_speech(

@@ -32,6 +32,7 @@ const { gloss, key } = require('./script/glossary.ts');
 const { VIDE, encore, programme, semaine } = require('./carnet.ts');
 const { clipId } = require('./voice.ts');
 const juge = require('./juge.ts');
+const { Silence, choisir, compris, enLettres, nombre } = require('./oral.ts');
 const { autre } = require('./JourApp.tsx');
 const TALKS = require('../../../app/data/jour/talks.json');
 const { DECORS } = require('./decors/index.ts');
@@ -44,7 +45,7 @@ const steps = JOURS.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
 const lines = [...JOURS, ...ORDINAIRES].flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]).concat(PAROLES);
 
 /** A learner without a screen: what they do when asked. */
-function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {} } = {}) {
+function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {}, oral = false } = {}) {
   const log = { said: [], asked: [], typed: [], drilled: [], chosen: { ...chosen }, at: [], steps: [], kept: { ...dit }, fins: [] };
   const cran = new Cran(level);
   let kept = null;
@@ -54,7 +55,7 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
     say: async (l) => { log.said.push(l); }, hush() {}, wait: async () => {},
     sound: { right() {}, wrong() {}, found() {}, end() {} }, judge, nouvelle, chosen: log.chosen, choose: (k, v) => { log.chosen[k] = v; },
     said: log.kept, keep: (k, v) => { log.kept[k] = v; }, fin: (id) => log.fins.push(id),
-    cran, practice: async () => { const ronde = await book.open(day, 'de'); return new Pratique(ronde, { cran, file: (r, v) => book.file(ronde, r, v) }); },
+    cran, oral: () => oral, practice: async () => { const ronde = await book.open(day, 'de'); return new Pratique(ronde, { cran, file: (r, v) => book.file(ronde, r, v) }); },
   });
   const reply = (s, bad) => {
     switch (s.do) {
@@ -67,6 +68,7 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
       case 'who': return bad ? s.not[0] : s.ok;
       case 'bet': case 'choice': return pick[s.key] ?? s.options[bad ? 1 : 0].id;
       case 'free': return s.lire ? own.presse?.(s) ?? s.draft ?? (s.help.fr || 'Non, je ne suis pas d’accord avec toi.') : bad ? 'xyz' : own[s.talk?.join(':')] ?? s.help.fr;
+      case 'dis': return bad ? 'non' : 'oui';
       default: return 'done';
     }
   };
@@ -91,7 +93,7 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
       seen.add(s);
       if (first) { log.asked.push(s.do); log.steps.push(s); }
       if (first && typed(s, v.cran)) log.typed.push(s);
-      regie.answer(reply(s, wrongFirst && first));
+      regie.answer(reply(s, wrongFirst && first), oral && ['say', 'free'].includes(s.do) && !s.lire);
     }
     setImmediate(look);
   };
@@ -364,6 +366,8 @@ test('Margaux comes back to the learner’s own sentence, or says nothing about 
 
 test('every turn of every conversation has its scene, and the written line that follows is the one the scene names', () => {
   const free = JOURS.flatMap((d) => all(d.steps).map((s) => ({ s, d }))).filter(({ s }) => s.do === 'free');
+  // the talks of the days after the story, too
+  free.push(...ORDINAIRES.flatMap((d) => all(d.steps).filter((s) => s.do === 'free').map((s) => ({ s, d }))));
   assert.deepEqual(free.map(({ s }) => s.talk.join(':')).sort(), Object.entries(TALKS.talks).flatMap(([k, t]) => t.turns.map((_, i) => `${k}:${i}`)).sort());
   for (const { s, d } of free) {
     const [key, turn] = s.talk;
@@ -499,7 +503,12 @@ test('after the story the days go round, each with practice first and the news a
     const d = jourDe(n);
     assert.equal(d.n, n);
     assert.equal(jourDe(n), d, 'the same object, or the screen starts it again and again');
-    assert.deepEqual(d.steps.filter((s) => s.do !== 'lines').map((s) => s.do), ['prep', 'nouvelle']);
+    assert.deepEqual(d.steps.filter((s) => s.do !== 'lines').map((s) => s.do), ['prep', 'free', 'free', 'free', 'nouvelle']);
+    // whatever a learner says in French is an answer there; German is not
+    for (const s of d.steps.filter((x) => x.do === 'free')) {
+      for (const said of [s.help.fr, 'Oui, bien sûr', 'J’aime les chats']) assert.equal(engine.meaning(s, said), 'phrase', said);
+      for (const said of ['Das weiß ich nicht', 'Du bist nett', 'no idea', '...']) assert.equal(engine.meaning(s, said), null, said);
+    }
     assert.notEqual(d.title.fr, jourDe(n + 1).title.fr);
     assert.equal(clips[clipId(d.cover.line.who, d.cover.line.fr)][0], paquet(n), 'its voices are in the file that is fetched');
   }
@@ -517,4 +526,65 @@ test('Home knows how many days are written, and one phone can switch the session
   try { assert.equal(leJourOn(), true); } finally { delete global.window; }
   global.window = { localStorage: { getItem: () => 'off' } };
   try { assert.equal(leJourOn(), false); } finally { delete global.window; }
+});
+
+// ---- said aloud ---------------------------------------------------------------------------------
+
+const missed = (line, heard) => compris(line, heard).filter((w) => !w.ok).map((w) => w.mot);
+
+test('a line said aloud is understood word by word, however the recogniser spells it', () => {
+  for (const [line, heard] of [
+    ['Vous étiez ici à six heures ?', 'Vous étiez ici à 6h.'], ['Le ticket dit six heures douze.', 'Le ticket dit 6h12'], ['À sept euros.', 'A 7 €'],
+    ['Qui a coupé la page ?', 'Qui a couper la page ?'], ['Je peux m’asseoir ici, monsieur ?', 'Je peux m\'asseoir ici monsieur'], ['Il n’est pas trop tard.', 'Il est pas trop tard'],
+    ['C’est Marin. Il pleure.', 'C\'est Marat, il pleure.'], ['On la rend à Margaux.', 'On la rend à Margot.'], ['Elle oubliait ses mots.', 'Elle oubliais ces mots'], ['« M. », c’est peut-être lui.', 'Aime, c’est peut être lui.'],
+  ]) assert.deepEqual(missed(line, heard).filter((w) => !w.includes('M.')), [], `${line} / ${heard}`);
+  assert.deepEqual(missed('Il vend parce qu’il ne connaît pas la vérité.', 'Il vend parce qu’il connaît la mairie'), ['ne', 'pas', 'vérité.']);
+  assert.ok(missed('On la rend à Margaux.', 'xxx').includes('Margaux.'), 'a name alone is not understood by itself');
+  assert.equal(missed('Vous travaillez ici depuis quand ?', '').length, 5);
+});
+
+test('of the lines on the screen the one that was said is taken, or none', () => {
+  const says = [...JOURS, ...ORDINAIRES].flatMap((d) => all(d.steps)).filter((s) => s.do === 'say').map((s) => s.options.map((o) => o.fr));
+  for (const options of says) for (const o of options) assert.equal(choisir(options, o.toUpperCase().replace(/[’!?.,…]/g, (c) => (c === '’' ? "'" : ''))), o, o);
+  const time = ['À sept heures.', 'À sept euros.', 'Il est sept heures.'];
+  assert.equal(choisir(time, 'A 7h'), 'À sept heures.');
+  assert.equal(choisir(time, 'Il est 7 heures.'), 'Il est sept heures.');
+  assert.equal(choisir(time, 'À sept'), null, 'it could be either');
+  for (const other of ['', 'Say, key?', 'Je voudrais un café.', 'Keine Ahnung.']) assert.equal(choisir(['C’est qui ?', 'C’est quoi ?', 'C’est où ?'], other), null, other);
+});
+
+test('a day is spoken: lines are said after somebody, answers are said, and both are counted for what they are', async () => {
+  for (const day of JOURS) {
+    const { regie, log, done } = player(day, { oral: true });
+    await inTime(done);
+    const said = log.steps.filter((s) => s.do === 'dis');
+    const own = log.asked.filter((x) => x === 'say' || x === 'free').length;
+    assert.ok(said.length >= 4 && said.length <= 6, `day ${day.n}: ${said.length} lines are repeated`);
+    assert.equal(regie.tally.oral, said.length + own, `day ${day.n}`);
+    assert.ok(regie.tally.oral >= 9 && regie.tally.oral <= 14, `day ${day.n}: ${regie.tally.oral} times aloud`);
+    for (const { line } of said) assert.ok(line.fr && line.de && line.en);
+    // a sentence somebody has just said themselves is not said again by another voice
+    assert.ok(log.said.filter((l) => l.who === 'toi').every((l) => l.de || !log.steps.some((s) => s.do === 'free' && s.help.fr === l.fr)));
+  }
+  const quiet = player(JOURS[0]);
+  await inTime(quiet.done);
+  assert.equal(quiet.regie.tally.oral, 0);
+  assert.ok(!quiet.log.asked.includes('dis'), 'nobody is asked to speak where nobody listens');
+});
+
+test('numbers are written out the way they are said', () => {
+  assert.deepEqual([0, 16, 21, 46, 70, 71, 80, 81, 91, 99].map(nombre), ['zéro', 'seize', 'vingt et un', 'quarante-six', 'soixante-dix', 'soixante et onze', 'quatre-vingts', 'quatre-vingt-un', 'quatre-vingt-onze', 'quatre-vingt-dix-neuf']);
+  assert.equal(enLettres('on prend le 46 à 1h30'), 'On prend le quarante-six à une heure trente');
+  assert.equal(enLettres('En 1998, 3,5 km, 20 %.'), 'En 1998, 3,5 km, vingt %.');
+});
+
+test('the microphone stops by itself: after the sentence, not in the middle of it, and not in a noisy room', () => {
+  const run = (levels, ear = new Silence()) => { for (let i = 0; i < levels.length; i += 1) { const r = ear.hear(levels[i], i * 60); if (r !== 'on') return [r, i * 60]; } return ['on', levels.length * 60]; };
+  const of = (level, ms) => new Array(Math.round(ms / 60)).fill(level);
+  const [why, at] = run([...of(0.004, 600), ...of(0.2, 1200), ...of(0.005, 900), ...of(0.18, 700), ...of(0.004, 4000)]);
+  assert.equal(why, 'fini');
+  assert.ok(at > 4700 && at < 5300, `${at}: a breath in the middle is not the end`);
+  assert.equal(run([...of(0.03, 700), ...of(0.25, 1500), ...of(0.03, 4000)])[0], 'fini', 'in a room that hums');
+  assert.deepEqual(run(of(0.004, 9000))[0], 'rien');
+  assert.equal(run([...of(0.004, 400), 0.3, ...of(0.004, 9000)])[0], 'rien', 'a knock on the table is not a word');
 });

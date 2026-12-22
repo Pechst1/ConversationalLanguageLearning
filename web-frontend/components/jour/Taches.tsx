@@ -16,6 +16,9 @@ import { Objet } from './objets';
 import { typed } from './regie';
 import type { View } from './regie';
 import { Exercice, Saisie } from './Exercices';
+import { Dis, Micro } from './Parler';
+import type { Oral } from './Parler';
+import { choisir } from './oral';
 import { Papier } from './Papier';
 import { sound } from './sounds';
 import type { Lang, Marque, Native, ObjId, Say, T, Who } from './types';
@@ -27,7 +30,9 @@ export type TacheProps = {
   view: View;
   lang: Lang;
   avatar: AvatarConfig | null;
-  answer: (value: string) => void;
+  answer: (value: string, aloud?: boolean) => void;
+  /** the microphone, where there is one and it may be used */
+  oral?: Oral;
   speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
@@ -244,34 +249,50 @@ function Souligne({ text, marks }: { text: string; marks: Marque[] }) {
   return <span className="jr-souligne" lang="fr">{parts}{rest}</span>;
 }
 
-function Libre({ step, view, lang, answer }: { step: StepOf<'free'>; view: View; lang: Lang; answer: (v: string) => void }) {
+function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view: View; lang: Lang } & Pick<TacheProps, 'answer' | 'oral'>) {
   const t = mots(lang);
   const [text, setText] = useState(step.draft ?? '');
-  const [help, setHelp] = useState(view.helped);
+  // a sentence for the paper is written; anything one says to somebody is said
+  const [how, setHow] = useState<'voix' | 'ecrit' | 'mots'>(view.helped ? 'mots' : oral && !step.lire ? 'voix' : 'ecrit');
+  const [heard, setHeard] = useState(false);
+  const help = how === 'mots';
+  const voix = how === 'voix' && oral;
   const [sent, setSent] = useState(false);
   const [empty, setEmpty] = useState(false);
   const send = (said: string) => {
     if (sent) return;
     if (!said.trim()) { setEmpty(true); return; }
     setSent(true);
-    answer(said.trim());
+    answer(said.trim(), heard && how === 'ecrit');
   };
+  const link = (to: typeof how, words: string) => <button type="button" className="jr-link" onClick={() => setHow(to)}>{words}</button>;
+  const words = step.help.fr && !step.marks ? link('mots', t.words) : null;
   return (
     <>
       <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
       {step.marks?.some((m) => m.why) ? <ul className="jr-marques">{step.marks.filter((m) => m.why).map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null}
       {step.debut && !step.marks ? <p className="jr-debut" lang="fr">{step.debut} …</p> : null}
-      {help ? (
+      {voix ? (
+        <>
+          <Micro oral={oral} lang={lang} onTexte={(said) => { setText(said); setHeard(true); setEmpty(false); setHow('ecrit'); }} />
+          <div className="jr-liens">{link('ecrit', t.type)}{words}</div>
+        </>
+      ) : help ? (
         <>
           <Atelier fr={step.help.fr} extra={step.extra} off={sent} onDone={send} button={t.send} />
-          {sent ? null : <button type="button" className="jr-link" onClick={() => setHelp(false)}>{t.type}</button>}
+          {sent ? null : <div className="jr-liens">{oral ? link('voix', t.speak) : null}{link('ecrit', t.type)}</div>}
         </>
       ) : (
         <>
           <textarea className="jr-champ" lang="fr" rows={2} value={text} placeholder={t.placeholder} aria-label={t.free} autoCapitalize="sentences" spellCheck={false} maxLength={240} disabled={sent}
             onChange={(e) => { setText(e.target.value); setEmpty(false); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); } }} />
-          {empty ? <p className="jr-tr" role="status">{t.empty}</p> : null}
-          {step.lache ? <button type="button" className="jr-link" disabled={sent} onClick={() => { setSent(true); answer(''); }}>{t.showIt}</button> : step.help.fr && !step.marks ? <button type="button" className="jr-link" onClick={() => setHelp(true)}>{t.words}</button> : null}
+          {empty ? <p className="jr-tr" role="status">{t.empty}</p> : heard ? <p className="jr-tr" role="status">{t.heardThis}</p> : null}
+          {sent ? null : (
+            <div className="jr-liens">
+              {oral && !step.marks ? link('voix', heard ? t.disEncore : t.speak) : null}
+              {step.lache ? <button type="button" className="jr-link" onClick={() => { setSent(true); answer(''); }}>{t.showIt}</button> : heard ? null : words}
+            </div>
+          )}
           <div className="jr-foot"><button type="button" className="jr-go" disabled={sent} onClick={() => send(text)}>{t.send}</button></div>
         </>
       )}
@@ -295,7 +316,7 @@ export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'
   );
 }
 
-export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = [] }: TacheProps) {
+export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, fins = [] }: TacheProps) {
   const t = mots(lang);
   const over = Boolean(view.verdict);
   const write = typed(step, view.cran) && !view.helped;
@@ -310,6 +331,14 @@ export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = 
           <div className="jr-opts">
             {step.options.map((o) => <Choix key={o.fr} fr mark={view.tried.includes(o.fr) ? 'out' : undefined} onPick={() => answer(o.fr)}>{o.fr}</Choix>)}
           </div>
+          {oral ? (
+            <Micro key={view.tried.length} row oral={oral} lang={lang} lignes={step.options.map((o) => o.fr)} max={12000} idle={t.sayAloud} onTexte={(heard) => {
+              const mine = choisir(step.options.map((o) => o.fr), heard);
+              if (!mine || view.tried.includes(mine)) return t.microLequel(heard);
+              answer(mine, true);
+              return undefined;
+            }} />
+          ) : null}
         </>
       );
     case 'build':
@@ -390,6 +419,8 @@ export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = 
       );
     case 'papier':
       return <Papier step={step} lang={lang} avatar={avatar} answer={answer} speak={speak} />;
+    case 'dis':
+      return <Dis step={step} lang={lang} oral={oral} answer={answer} speak={speak} />;
     case 'clue':
       return (
         <div className="jr-trouvaille">
@@ -411,7 +442,7 @@ export function Tache({ step, view, lang, avatar, answer, speak, onHelp, fins = 
         </div>
       );
     case 'free':
-      return <Libre key={`${view.turn}${view.helped}`} step={step} view={view} lang={lang} answer={answer} />;
+      return <Libre key={`${view.turn}${view.helped}`} step={step} view={view} lang={lang} answer={answer} oral={oral} />;
     default:
       return null;
   }

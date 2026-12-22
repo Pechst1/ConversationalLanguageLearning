@@ -420,3 +420,36 @@
 .jr-app .jr-carnet__fins .jr-fins { display: flex; margin: 12px auto 16px; }
 .jr-app .jr-carnet__fins .jr-fins li { display: grid; gap: 0; padding: 6px 14px; border-radius: 12px; }
 .jr-carnet__fins h3 { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 1.3rem; }
+
+/* ---- saying it aloud --------------------------------------------------------------------- */
+.jr-micro { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.jr-app .jr-micro__b { --voix: 0; position: relative; flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--av2-red); color: var(--av2-on-red); box-shadow: 0 6px 0 var(--av2-red-deep); transition: transform 0.08s, box-shadow 0.08s; }
+.jr-micro__b svg { position: relative; width: 44%; height: 44%; }
+.jr-app .jr-micro__b:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--av2-red-deep); }
+.jr-app .jr-micro__b:disabled { cursor: default; }
+/* it hears you: the ring goes with the voice */
+.jr-micro__b::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--av2-red); opacity: 0; transform: scale(calc(1.06 + var(--voix) * 0.6)); transition: transform 0.09s linear; }
+.jr-micro[data-etat='ecoute'] .jr-micro__b::before { opacity: 0.22; }
+.jr-micro[data-etat='ecoute'] .jr-micro__b { box-shadow: none; }
+.jr-micro__lit { display: flex; gap: 5px; }
+.jr-micro__lit i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: jr-pense 0.9s infinite alternate; }
+.jr-micro__lit i:nth-child(2) { animation-delay: 0.2s; } .jr-micro__lit i:nth-child(3) { animation-delay: 0.4s; }
+.jr-app .jr-micro__mots { min-height: 1.4em; font-weight: 600; font-size: 1.02rem; line-height: 1.35; text-align: center; text-wrap: balance; color: var(--av2-ink-2); }
+.jr-app .jr-micro__mots[data-note] { font-weight: 500; font-size: 0.96rem; color: var(--av2-ink); }
+.jr-micro[data-row] { flex-direction: row; justify-content: center; gap: 14px; margin: 16px 0 0; }
+.jr-app .jr-micro[data-row] .jr-micro__b { width: 60px; height: 60px; box-shadow: 0 4px 0 var(--av2-red-deep); }
+.jr-app .jr-micro[data-row][data-etat='ecoute'] .jr-micro__b { box-shadow: none; }
+.jr-app .jr-micro[data-row] .jr-micro__mots { text-align: left; }
+.jr-app .jr-micro[data-etat='compris'] .jr-micro__b { background: var(--av2-green); color: var(--av2-on-green); box-shadow: none; animation: jr-bond 0.3s; }
+.jr-micro[data-etat='compris'] { padding-bottom: calc(1.4em + 12px); }
+.jr-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.jr-dis { display: flex; flex-direction: column; }
+.jr-app .jr-dis__fr { font-size: 1.76rem; }
+.jr-dis__fr [data-ok] { color: var(--av2-green); }
+.jr-app .jr-dis__mot { display: inline; font: inherit; color: inherit; border-bottom: 3px dotted var(--av2-blue); }
+.jr-dis__sons { display: flex; gap: 8px; margin: -4px 0 6px; }
+.jr-app .jr-dis__sons .jr-ecoute__slow { display: inline-flex; align-items: center; gap: 7px; background: var(--av2-card); }
+.jr-dis .jr-foot { display: flex; flex-direction: column; }
+.jr-panneau[data-tight] .jr-micro__b { width: 70px; height: 70px; }
+@media (max-height: 700px) { .jr-app .jr-micro:not([data-row]) .jr-micro__b { width: 76px; height: 76px; } .jr-micro { gap: 9px; margin-top: 4px; } .jr-app .jr-dis__fr { font-size: 1.5rem; } }
+@media (prefers-reduced-motion: reduce) { .jr-micro__b::before { transition: none; } .jr-micro__lit i { animation: none; } }
