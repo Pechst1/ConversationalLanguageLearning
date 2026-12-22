@@ -2490,6 +2490,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Day
+         * @description The session is over: the day counts, and here is where the learner stands.
+         */
+        post: operations["finish_day_api_v1_jour_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Practice
+         * @description Today's round for this story day; asked again, the same round with its answers.
+         */
+        post: operations["open_practice_api_v1_jour_practice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/practice/{practice_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Practice */
+        post: operations["answer_practice_api_v1_jour_practice__practice_id__answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/standing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Standing */
+        get: operations["read_standing_api_v1_jour_standing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal/{entry_id}/followup": {
         parameters: {
             query?: never;
@@ -6192,6 +6266,28 @@ export interface components {
             /** Stack */
             stack?: string | null;
         };
+        /** Answer */
+        Answer: {
+            /**
+             * Answer
+             * @default
+             */
+            answer?: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "choose" | "tiles" | "type" | "fix" | "write" | "line" | "hear";
+            /** Id */
+            id: string;
+            /** Ms */
+            ms?: number | null;
+        };
+        /** AnswersRequest */
+        AnswersRequest: {
+            /** Answers */
+            answers: components["schemas"]["Answer"][];
+        };
         /**
          * AchievementRead
          * @description Achievement with unlock status.
@@ -8959,6 +9055,11 @@ export interface components {
              * @default false
              */
             wants_reply?: boolean;
+        };
+        /** FinishRequest */
+        FinishRequest: {
+            /** Practice Id */
+            practice_id?: string | null;
         };
         /** FollowupRequest */
         FollowupRequest: {
@@ -11856,6 +11957,15 @@ export interface components {
             translation?: string | null;
             /** Word */
             word: string;
+        };
+        /** PracticeRequest */
+        PracticeRequest: {
+            /** Day */
+            day: number;
+            /** Rules */
+            rules?: string[];
+            /** Words */
+            words?: components["schemas"]["StoryWordIn"][];
         };
         /** PredictionCheck */
         PredictionCheck: {
@@ -17213,6 +17323,22 @@ export interface components {
             themes?: string[];
             /** Title */
             title: string;
+        };
+        /** StoryWordIn */
+        StoryWordIn: {
+            /** Form */
+            form?: string | null;
+            /** Fr */
+            fr: string;
+            /** Line */
+            line: string;
+            /**
+             * Line Tr
+             * @default
+             */
+            line_tr?: string;
+            /** Tr */
+            tr: string;
         };
         /**
          * StreakCalendarDay
@@ -23102,6 +23228,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_day_api_v1_jour_finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_practice_api_v1_jour_practice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_practice_api_v1_jour_practice__practice_id__answers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswersRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_standing_api_v1_jour_standing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

@@ -11,6 +11,15 @@ const de = {
   clue: 'Neu in deinem Heft', book: 'Heft', bookEmpty: 'Hier landet, was du findest.', bookBet: 'Deine Wette',
   over: 'Für heute geschafft!', sentences: (n: number): string => (n === 1 ? 'Satz auf Französisch gesagt' : 'Sätze auf Französisch gesagt'), found: 'gefunden', finish: 'Fertig',
   tomorrow: 'Morgen geht es weiter', early: 'Jetzt schon weiterspielen', all: 'Alle fünf Tage gespielt', next5: 'Weiter ab 5 Uhr', loading: 'Einen Moment …', empty: 'Schreib erst etwas.',
+  prep: 'Deine Übungen werden geholt …', gapType: 'Schreib das fehlende Wort', writeType: 'Schreib, was du hörst', closer: 'Noch nicht ganz. Hier sind die Wörter:', dunno: 'Weiß ich nicht', gotIt: 'Verstanden',
+  rule: 'Die Regel für heute', meet: 'Neues Wort', check1: 'Überraschungs-Check: Sitzt das noch?', chooseWord: 'Was bedeutet das?', typeWord: 'Wie heißt das auf Französisch?', hearWord: 'Schreib das Wort, das du hörst', fix: 'Ein Fehler ist drin. Schreib es richtig',
+  like: 'wie in:', accent: (w: string) => `Achte auf den Akzent: ${w}`, typo: (w: string) => `Kleiner Tippfehler: ${w}`, gender: 'Das Wort stimmt, der Artikel nicht.', open: 'So kann man es sagen:',
+  stand: 'Wo du stehst', standOpen: (n: number, m: number) => `${n} sitzen · ${m} wackeln`, standNone: 'Nach der ersten Übung siehst du hier, was sitzt.', wordsNailed: (n: number): string => (n === 1 ? 'Wort sitzt' : 'Wörter sitzen'), wordsShaky: (n: number): string => (n === 1 ? 'Wort wackelt' : 'Wörter wackeln'), nailedWords: 'Diese Wörter sitzen', shakyWords: 'Diese Wörter wackeln noch', nailedRules: 'Diese Regeln sitzen', shakyRules: 'Diese Regeln wackeln noch', more: (n: number) => `${n} weitere zeigen`,
+  toLevel: (b: string) => `Auf dem Weg zu ${b}`,
+  coverage: (k: number, n: number) => `${k} von ${n} Wörtern`, held: (k: number, n: number) => `${k} von ${n} Regeln`, back: (n: number): string => (n === 1 ? 'Wort kommt morgen wieder' : 'Wörter kommen morgen wieder'), backNow: (n: number): string => (n === 1 ? 'Wort ist noch dran' : 'Wörter sind noch dran'),
+  checkTitle: 'Der Check', checked: (k: number, n: number) => `${n} Wörter ohne Vorwarnung gefragt, ${k} gewusst.`, checkNone: 'Einmal pro Woche fragen wir „sitzende“ Wörter ohne Vorwarnung ab. Dann siehst du, ob die Zahl stimmt.',
+  days: (n: number): string => (n === 1 ? 'Tag in Folge' : 'Tage in Folge'), what: 'Ein Wort „sitzt“, wenn du es an verschiedenen Tagen selbst gewusst hast und es auch jetzt noch wissen müsstest.', firstTry: (k: number, n: number) => `${k} von ${n} auf Anhieb richtig`,
+  offline: 'Gerade keine Verbindung. Deine Antworten sind gespeichert.',
 };
 type Mots = typeof de;
 const en: Mots = {
@@ -23,6 +32,15 @@ const en: Mots = {
   clue: 'New in your notebook', book: 'Notebook', bookEmpty: 'What you find ends up here.', bookBet: 'Your bet',
   over: 'Done for today!', sentences: (n) => (n === 1 ? 'sentence said in French' : 'sentences said in French'), found: 'found', finish: 'Done',
   tomorrow: 'It goes on tomorrow', early: 'Keep playing now', all: 'All five days played', next5: 'More from 5 am', loading: 'One moment…', empty: 'Write something first.',
+  prep: 'Getting your exercises…', gapType: 'Write the missing word', writeType: 'Write what you hear', closer: 'Not quite. Here are the words:', dunno: 'I don’t know', gotIt: 'Got it',
+  rule: 'Today’s rule', meet: 'New word', check1: 'Surprise check: do you still know it?', chooseWord: 'What does it mean?', typeWord: 'What is it in French?', hearWord: 'Write the word you hear', fix: 'There is one mistake. Write it correctly',
+  like: 'as in:', accent: (w) => `Mind the accent: ${w}`, typo: (w) => `Small typo: ${w}`, gender: 'The word is right, the article isn’t.', open: 'One way to say it:',
+  stand: 'Where you stand', standOpen: (n, m) => `${n} nailed · ${m} shaky`, standNone: 'After your first practice you’ll see here what you have nailed.', wordsNailed: (n) => (n === 1 ? 'word nailed' : 'words nailed'), wordsShaky: (n) => (n === 1 ? 'word shaky' : 'words shaky'), nailedWords: 'Words you have nailed', shakyWords: 'Words that are still shaky', nailedRules: 'Rules you have nailed', shakyRules: 'Rules that are still shaky', more: (n) => `Show ${n} more`,
+  toLevel: (b) => `On the way to ${b}`,
+  coverage: (k, n) => `${k} of ${n} words`, held: (k, n) => `${k} of ${n} rules`, back: (n) => (n === 1 ? 'word comes back tomorrow' : 'words come back tomorrow'), backNow: (n) => (n === 1 ? 'word is still due' : 'words are still due'),
+  checkTitle: 'The check', checked: (k, n) => `Asked ${n} words without warning, you knew ${k}.`, checkNone: 'Once a week we ask “nailed” words without warning, so you can see whether the number is true.',
+  days: (n) => (n === 1 ? 'day in a row' : 'days in a row'), what: 'A word is “nailed” when you have known it by yourself on different days and should still know it now.', firstTry: (k, n) => `${k} of ${n} right first time`,
+  offline: 'No connection right now. Your answers are saved.',
 };
 export const mots = (lang: Lang): Mots => (lang === 'de' ? de : en);
 

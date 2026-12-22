@@ -93,8 +93,18 @@ export type Step = Base & (
   | { do: 'page'; ask: Native; text: string; extra: string[]; tr: Native }
   /** the last word is crossed out: hold a finger on it */
   | { do: 'hold'; ask: Native; before: string; word: string; tr: Native }
+  /** getting ready: the day's own exercises, with somebody watching (pratique.ts) */
+  | { do: 'prep'; coach: Who }
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
 );
+
+/** A word to keep: with its article, and the line it is said in. */
+export type Appris = T & {
+  /** a line of the day, word for word */
+  line: string;
+  /** the form it has there, when that is not the word itself */
+  form?: string;
+};
 
 export type Day = {
   n: number;
@@ -102,6 +112,8 @@ export type Day = {
   title: T;
   /** who waits for you on the home page, where, and what they say */
   cover: { shot: Shot; line: Say };
+  /** what is learned today: words out of the day's own lines, and the rule they turn on */
+  learn: { rules: string[]; words: Appris[] };
   steps: Step[];
   /** where the last word is said, if not where the day began */
   end?: Shot;

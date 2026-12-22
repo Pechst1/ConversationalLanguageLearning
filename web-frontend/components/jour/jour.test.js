@@ -21,7 +21,9 @@ const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom
 global.React = React;
 
 const engine = require('./engine.ts');
-const { Regie } = require('./regie.ts');
+const { Regie, typed } = require('./regie.ts');
+const { Cran, Pratique } = require('./pratique.ts');
+const { cahier } = require('./cahier.ts');
 const { JOURS } = require('./script/index.ts');
 const { gloss, key } = require('./script/glossary.ts');
 const { VIDE, programme } = require('./carnet.ts');
@@ -34,22 +36,27 @@ const { nameOf } = require('./Taches.tsx');
 
 const all = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...all(s.then), ...all(s.else)] : [s]));
 const steps = JOURS.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
-const lines = JOURS.flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook]);
+const lines = JOURS.flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]);
 
 /** A learner without a screen: what they do when asked. */
-function player(day, { wrongFirst = false, judge, chosen = {} } = {}) {
-  const log = { said: [], asked: [], chosen: { ...chosen }, at: [] };
+function player(day, { wrongFirst = false, judge, chosen = {}, level = 2 } = {}) {
+  const log = { said: [], asked: [], typed: [], drilled: [], chosen: { ...chosen }, at: [] };
+  const cran = new Cran(level);
+  let kept = null;
+  const book = cahier({ memory: { read: () => kept, write: (x) => { kept = x; } } });
   const seen = new Set();
   const regie = new Regie(day, {
     say: async (l) => { log.said.push(l); }, hush() {}, wait: async () => {},
     sound: { right() {}, wrong() {}, found() {}, end() {} }, judge, chosen: log.chosen, choose: (k, v) => { log.chosen[k] = v; },
+    cran, practice: async () => { const ronde = await book.open(day, 'de'); return new Pratique(ronde, { cran, file: (r, v) => book.file(ronde, r, v) }); },
   });
   const reply = (s, bad) => {
     switch (s.do) {
       case 'say': return s.options.find((o) => Boolean(o.ok) !== bad).fr;
       case 'build': return bad ? 'non' : engine.tiles(s.fr).length ? s.fr : '';
       case 'write': return bad ? 'non' : s.line.fr;
-      case 'gap': case 'hear': case 'pick': return bad ? 'no' : 'ok';
+      case 'gap': return bad ? s.not[0] : s.w;
+      case 'hear': case 'pick': return bad ? 'no' : 'ok';
       case 'find': return bad ? Object.keys(s.miss)[0] : s.ok;
       case 'who': return bad ? s.not[0] : s.ok;
       case 'bet': case 'choice': return s.options[bad ? 1 : 0].id;
@@ -57,15 +64,27 @@ function player(day, { wrongFirst = false, judge, chosen = {} } = {}) {
       default: return 'done';
     }
   };
+  const right = ({ kind, format, carte, phrase }) => {
+    if (kind === 'note' || kind === 'meet') return 'ok';
+    if (kind === 'mot') return format === 'choose' ? carte.tr : format === 'line' ? carte.line.w : carte.fr;
+    return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;
+  };
   const look = () => {
     const v = regie.view;
     if (v.over || log.closed) return;
     if (v.verdict && (!v.verdict.ok || v.verdict.better)) regie.next();
+    else if (v.ex && v.ask?.do === 'prep' && !v.verdict && regie.reply) {
+      const first = !seen.has(v.ex);
+      seen.add(v.ex);
+      if (first) log.drilled.push(v.ex);
+      regie.answer(wrongFirst && !v.ex.again ? '' : right(v.ex));
+    } else if (v.ask?.do === 'prep') { /* the table is being laid */ }
     else if (v.ask && !v.live && !v.thinking && !v.verdict && !v.found && regie.reply) {
       const s = v.ask;
       const first = !seen.has(s);
       seen.add(s);
       if (first) log.asked.push(s.do);
+      if (first && typed(s, v.cran)) log.typed.push(s);
       regie.answer(reply(s, wrongFirst && first));
     }
     setImmediate(look);
@@ -85,6 +104,11 @@ for (const day of JOURS) {
     assert.ok(log.asked.length >= 13 && log.asked.length <= 22, `${log.asked.length} questions: a few minutes`);
     assert.ok(new Set(log.asked).size >= 7, 'never the same exercise all day');
     assert.ok(regie.tally.said >= 6, `the learner speaks ${regie.tally.said} times`);
+    assert.ok(log.typed.length >= 1, 'something is typed in the story, not tapped');
+    const n = log.drilled.length;
+    assert.ok(n >= 20 && n <= 44, `${n} exercises`);
+    const self = log.drilled.filter((q) => ['line', 'type', 'hear', 'write', 'fix', 'tiles'].includes(q.format)).length;
+    assert.ok(self / n > 0.55, `most answers come out of one's own head (${self} of ${n})`);
   });
   test(`day ${day.n} plays to its end when every first answer is wrong, and brings back at most four`, async () => {
     const { regie, log, done } = player(day, { wrongFirst: true });
@@ -94,6 +118,29 @@ for (const day of JOURS) {
     assert.equal(log.said.at(-1), day.hook);
   });
 }
+
+test('the day gets ready before the learner has to speak for themselves', () => {
+  for (const d of JOURS) {
+    const flat = engine.flat(d.steps, {}).map((s) => s.do);
+    assert.equal(flat.filter((x) => x === 'prep').length, 1, `day ${d.n}`);
+    assert.ok(flat.indexOf('prep') < flat.indexOf('free'), `day ${d.n}`);
+  }
+});
+
+test('every word to keep is said in the story, with one hole to put it in', () => {
+  const { hole } = require('./pratique.ts');
+  const drills = require('./script/drills.json');
+  const keep = JOURS.flatMap((d) => d.learn.words.map((w) => w.fr));
+  assert.equal(new Set(keep).size, keep.length, 'no word twice');
+  for (const d of JOURS) {
+    const said = [...engine.spoken(d.steps), d.hook].map((l) => l.fr);
+    for (const w of d.learn.words) {
+      assert.ok(said.includes(w.line), `day ${d.n}: «${w.line}»`);
+      assert.ok(hole(w.line, w.form ?? w.fr.replace(/^(l’|le |la )/, '')), `day ${d.n}: ${w.fr} in «${w.line}»`);
+    }
+    for (const id of d.learn.rules) assert.ok(drills[id]?.items.length >= 9 && drills[id].title.de && drills[id].card.en, id);
+  }
+});
 
 test('a day can be left and taken up again where it was, in the same room', async () => {
   const [day] = JOURS;

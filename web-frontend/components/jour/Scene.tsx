@@ -13,8 +13,8 @@ import { DECORS, WORLD } from './decors';
 import type { Placed, Shot, Who } from './types';
 
 export type Playing = Partial<Record<Who, { face?: ExpressionId; act?: GestureId | null; take?: number; loop?: boolean }>>;
-/** `wide`: the story. `talk`: a question, the partner on the left. `room`: look for something. */
-export type Frame = 'wide' | 'talk' | 'room';
+/** `wide`: the story. `talk`: a question, the partner on the left. `coach`: exercises, somebody watching. `room`: look for something. */
+export type Frame = 'wide' | 'talk' | 'coach' | 'room';
 export type Head = { x: number; y: number; r: number };
 
 const heightOf = (p: Placed) => p.h ?? 300;
@@ -27,10 +27,10 @@ export type Camera = { zoom: number; tx: number; ty: number };
 export function camera(view: { w: number; h: number }, cast: Placed[], who: Who | null, frame: Frame, sought?: number | null): Camera {
   const across = (zoom: number, x: number, at: number) => Math.round(Math.min(0, Math.max(view.w - WORLD.w * zoom, at - x * zoom)));
   const star = cast.find((p) => p.who === who) ?? cast[0];
-  if (frame === 'talk' && star) {
+  if ((frame === 'talk' || frame === 'coach') && star) {
     const [hx, hy] = headOf(star);
     const zoom = Math.max(view.w / WORLD.w, (view.h * 0.62) / (heightOf(star) * 0.46));
-    return { zoom, tx: across(zoom, hx, view.w * (view.w > 700 ? 0.34 : 0.24)), ty: Math.round(view.h * 0.5 - hy * zoom) };
+    return { zoom, tx: across(zoom, hx, view.w * (frame === 'coach' ? 0.5 : view.w > 700 ? 0.34 : 0.24)), ty: Math.round(view.h * 0.5 - hy * zoom) };
   }
   if (frame === 'room') {
     const zoom = Math.max(view.w / WORLD.w, Math.min((view.h * 0.74) / WORLD.h, view.w / 400));

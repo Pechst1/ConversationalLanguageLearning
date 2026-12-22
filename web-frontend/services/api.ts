@@ -2658,6 +2658,23 @@ class ApiService {
     return this.atelierPost('/anki/review', data);
   }
 
+  // «Le jour»: the daily session's practice (components/jour/serveur.ts).
+  async openJourPractice(data: components['schemas']['PracticeRequest']): Promise<unknown> {
+    return this.atelierPost('/jour/practice', data);
+  }
+
+  async answerJourPractice(id: string, answers: components['schemas']['Answer'][]): Promise<unknown> {
+    return this.atelierPost(`/jour/practice/${id}/answers`, { answers });
+  }
+
+  async finishJour(practiceId: string | null): Promise<unknown> {
+    return this.atelierPost('/jour/finish', { practice_id: practiceId });
+  }
+
+  async getJourStanding(): Promise<unknown> {
+    return this.atelierGet('/jour/standing');
+  }
+
   async getWordProgress(wordId: number) {
     return this.get(`/progress/${wordId}`);
   }

@@ -59,12 +59,44 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
         "fill": item_bank.target_answers(bare),
         "accept": list(dict.fromkeys([bare.sentence, *bare.accepted])),
         "strict": _accents_strict(bare),
+        "verb": _verb(bare),
         "help": [
             {"fr": word["fr"], "tr": word["gloss"].get(native) or ""}
             for word in item_bank.word_help(bare)
-            if word["gloss"].get(native)
+            if word["gloss"].get(native) and not _is_name(word["fr"], bare.sentence)
         ],
     }
+
+
+def _verb(item: Any) -> str | None:
+    """The infinitive a typed gap asks for, when the gap holds a verb: «(dîner)»."""
+
+    from app.services.answer_acceptance import strip_accents
+
+    said = [strip_accents(word) for word in re.split(r"[\s'-]+", fold(item.target))]
+    for _slot, bound in item.bindings:
+        infinitive = str(bound.get("inf") or "") if isinstance(bound, dict) else ""
+        if not infinitive:
+            continue
+        stem, past = strip_accents(infinitive.split()[-1])[:2], strip_accents(str(bound.get("pp") or "-"))
+        if any(word.startswith(stem) or word.startswith(past) for word in said if len(word) > 2 or word == past):
+            return infinitive
+    return None
+
+
+def akin(item: dict[str, Any], others: list[dict[str, Any]]) -> bool:
+    """The same verb or the same rest of the sentence as one already chosen: a repeat, to a learner."""
+
+    def verb(one: dict[str, Any]) -> str:
+        return fold(one["w"]).split()[-1]
+
+    return any(verb(item) == verb(other) or (item["b"] and item["b"] == other["b"]) for other in others)
+
+
+def _is_name(word: str, sentence: str) -> bool:
+    """«Marin» the person, not «marin» the adjective: a capital inside the sentence is a name."""
+
+    return re.search(rf"(?<=[\\w,;] ){re.escape(word.capitalize())}\\b", sentence) is not None
 
 
 def _accents_strict(item: Any) -> bool:
@@ -111,4 +143,4 @@ def grade(item: dict[str, Any], fmt: str, given: Any) -> str:
     return WRONG if any(f" {fold(trap)} " in said for trap in item["traps"]) else OPEN
 
 
-__all__ = ["FORMATS", "OPEN", "RIGHT", "WRONG", "fold", "grade", "rule_item"]
+__all__ = ["FORMATS", "OPEN", "RIGHT", "WRONG", "akin", "fold", "grade", "rule_item"]

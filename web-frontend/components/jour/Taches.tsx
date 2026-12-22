@@ -13,7 +13,9 @@ import { shuffled, tiles, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { mots, spotName } from './mots';
 import { Objet } from './objets';
+import { typed } from './regie';
 import type { View } from './regie';
+import { Exercice, Saisie } from './Exercices';
 import { sound } from './sounds';
 import type { Lang, Native, ObjId, Say, T, Who } from './types';
 
@@ -25,13 +27,15 @@ export type TacheProps = {
   lang: Lang;
   avatar: AvatarConfig | null;
   answer: (value: string) => void;
-  speak: (line: Pick<Say, 'who' | 'fr'>) => void;
+  speak: (line: Pick<Say, 'who' | 'fr'>, how?: { good?: boolean; rate?: number }) => void;
+  /** the words on the table, instead of the keyboard */
+  onHelp: () => void;
 };
 
 /** As the learner knows them: one table for the whole app. */
 export const nameOf = (who: Who): string => castDisplayName(castIdFor(who) ?? who) ?? '';
 
-function Consigne({ label, children }: { label: string; children?: React.ReactNode }) {
+export function Consigne({ label, children }: { label: string; children?: React.ReactNode }) {
   return (
     <header className="jr-consigne">
       <p className="jr-label">{label}</p>
@@ -41,7 +45,7 @@ function Consigne({ label, children }: { label: string; children?: React.ReactNo
 }
 
 type Mark = 'ok' | 'no' | 'out' | undefined;
-const Choix = ({ children, onPick, mark, fr, off }: { children: React.ReactNode; onPick: () => void; mark?: Mark; fr?: boolean; off?: boolean }) => (
+export const Choix = ({ children, onPick, mark, fr, off }: { children: React.ReactNode; onPick: () => void; mark?: Mark; fr?: boolean; off?: boolean }) => (
   <button type="button" className="jr-opt" data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{children}</button>
 );
 
@@ -65,7 +69,7 @@ function useFlight(root: React.RefObject<HTMLElement>, when: unknown) {
 }
 
 /** Words on a table, and the line they are put on. */
-function Atelier({ fr, extra, off, mark, onReady, onDone, button }: { fr: string; extra?: string[]; off: boolean; mark?: Mark; onReady?: (ready: boolean) => void; onDone: (said: string) => void; button: string }) {
+export function Atelier({ fr, extra, off, mark, onReady, onDone, button }: { fr: string; extra?: string[]; off: boolean; mark?: Mark; onReady?: (ready: boolean) => void; onDone: (said: string) => void; button: string }) {
   const all = useMemo(() => tiles(fr, extra), [fr, extra]);
   const [line, setLine] = useState<number[]>([]);
   const root = useRef<HTMLDivElement>(null);
@@ -101,7 +105,7 @@ function Atelier({ fr, extra, off, mark, onReady, onDone, button }: { fr: string
 }
 
 /** One right answer among a few. */
-function Parmi({ label, title, ok, not, seed, fr, view, answer, children }: { label: string; title?: React.ReactNode; ok: string; not: string[]; seed: string; fr?: boolean; view: View; answer: (v: string) => void; children?: React.ReactNode }) {
+export function Parmi({ label, title, ok, not, seed, fr, raw, view, answer, children }: { label: string; title?: React.ReactNode; ok: string; not: string[]; seed: string; fr?: boolean; /** answers with the words themselves */ raw?: boolean; view: Pick<View, 'verdict'>; answer: (v: string) => void; children?: React.ReactNode }) {
   const list = useMemo(() => shuffled([ok, ...not], seed), [ok, not, seed]);
   const [picked, pick] = useState<string | null>(null);
   const mark = (o: string): Mark => (picked === null ? undefined : o === ok && view.verdict ? 'ok' : o === picked ? (o === ok ? 'ok' : 'no') : 'out');
@@ -110,7 +114,7 @@ function Parmi({ label, title, ok, not, seed, fr, view, answer, children }: { la
       <Consigne label={label}>{title}</Consigne>
       {children}
       <div className="jr-opts" data-short={fr && list.every((o) => o.length < 14) ? true : undefined}>
-        {list.map((o) => <Choix key={o} fr={fr} mark={mark(o)} off={picked !== null} onPick={() => { pick(o); answer(o === ok ? 'ok' : o); }}>{o}</Choix>)}
+        {list.map((o) => <Choix key={o} fr={fr} mark={mark(o)} off={picked !== null} onPick={() => { pick(o); answer(o === ok && !raw ? 'ok' : o); }}>{o}</Choix>)}
       </div>
     </>
   );
@@ -262,7 +266,7 @@ const Tete = ({ who, avatar, width = 92 }: { who: Who; avatar: AvatarConfig | nu
 );
 
 /** What a sentence with a hole looks like; filled in once it is answered. */
-function Trou({ step, done }: { step: StepOf<'gap'>; done: boolean }) {
+export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'>; done: boolean }) {
   const tight = /[’']$/.test(step.a);
   return (
     <p className="jr-phrase" lang="fr">
@@ -273,10 +277,14 @@ function Trou({ step, done }: { step: StepOf<'gap'>; done: boolean }) {
   );
 }
 
-export function Tache({ step, view, lang, avatar, answer, speak }: TacheProps) {
+export function Tache({ step, view, lang, avatar, answer, speak, onHelp }: TacheProps) {
   const t = mots(lang);
   const over = Boolean(view.verdict);
+  const write = typed(step, view.cran) && !view.helped;
+  const shown = view.helped && typed(step, view.cran) && !over ? <p className="jr-tr" role="status">{t.closer}</p> : null;
   switch (step.do) {
+    case 'prep':
+      return <Exercice view={view} lang={lang} answer={answer} speak={speak} />;
     case 'say':
       return (
         <>
@@ -290,21 +298,28 @@ export function Tache({ step, view, lang, avatar, answer, speak }: TacheProps) {
       return (
         <>
           <Consigne label={t.build}>{step.goal[lang]}</Consigne>
-          <Atelier fr={step.fr} extra={step.extra} off={over} mark={over ? (view.verdict?.ok ? 'ok' : 'no') : undefined} onDone={answer} button={t.check} />
+          {write ? <Saisie lang={lang} rows={2} over={over} mark={view.verdict} answer={answer} help={onHelp} /> : <>{shown}<Atelier fr={step.fr} extra={step.extra} off={over} mark={over ? (view.verdict?.ok ? 'ok' : 'no') : undefined} onDone={answer} button={t.check} /></>}
         </>
       );
     case 'write':
       return (
         <>
-          <Consigne label={t.write} />
-          <Atelier fr={step.line.fr} extra={step.extra} off={over} mark={over ? (view.verdict?.ok ? 'ok' : 'no') : undefined} onDone={answer} button={t.check} />
+          <Consigne label={write ? t.writeType : t.write} />
+          {write ? <Saisie lang={lang} rows={2} over={over} mark={view.verdict} answer={answer} help={onHelp} />
+            : <Atelier fr={step.line.fr} extra={step.extra} off={over} mark={over ? (view.verdict?.ok ? 'ok' : 'no') : undefined} onDone={answer} button={t.check} />}
         </>
       );
     case 'gap':
-      return (
-        <Parmi label={t.gap} ok={step.w} not={step.not} seed={step.a + step.b} fr view={view} answer={answer}>
+      return write ? (
+        <>
+          <Consigne label={t.gapType} />
+          <Saisie lang={lang} hole={step} over={over} mark={view.verdict} answer={answer} help={onHelp}><p className="jr-tr">{step.tr[lang]}</p></Saisie>
+        </>
+      ) : (
+        <Parmi label={t.gap} ok={step.w} not={step.not} seed={step.a + step.b} fr raw view={view} answer={answer}>
           <Trou step={step} done={over} />
           <p className="jr-tr">{step.tr[lang]}</p>
+          {shown}
         </Parmi>
       );
     case 'hear':

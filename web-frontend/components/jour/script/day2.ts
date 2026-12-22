@@ -10,6 +10,17 @@ export const day2: Day = {
     shot: { set: 'arret', cast: [{ who: 'lila', x: 440, face: 'joie' }] },
     line: L('Le bus arrive ! Tu viens ?', 'Der Bus kommt! Kommst du?', 'The bus is coming! Are you coming?', 'joie', 'salut'),
   },
+  learn: {
+    rules: ['FR2_A21_PC_ETRE', 'FR2_A22_IMPARFAIT'],
+    words: [
+      { fr: 'la clé', de: 'der Schlüssel', en: 'the key', line: 'Tenez. Regardez cette clé.' },
+      { fr: 'l’étage', de: 'das Stockwerk', en: 'the floor', line: 'Elle est neuve. Elle ouvre quel étage ?' },
+      { fr: 'l’habitude', de: 'die Gewohnheit', en: 'the habit', line: 'J’achète toujours deux croissants. C’est une habitude.' },
+      { fr: 'la réponse', de: 'die Antwort', en: 'the answer', line: 'C’est une réponse, non ?' },
+      { fr: 'descendre', de: 'aussteigen, hinuntergehen', en: 'to get off, to go down', line: 'Je descends ici. Venez.', form: 'descends' },
+      { fr: 'la raison', de: 'der Grund', en: 'the reason', line: 'Donnez-moi une raison. Une seule.' },
+    ],
+  },
   end: { set: 'mistral', cast: [{ who: 'gus', x: 300 }] },
   steps: [
     {
@@ -29,6 +40,12 @@ export const day2: Day = {
         { ...t('Il a très faim.', 'Er hat großen Hunger.', 'He’s very hungry.'), re: [L('Et toi, tu ne regardes que les croissants !', 'Und du siehst nur die Croissants!', 'And all you see is the croissants!', 'malice')] },
         { ...t('Je rentre chez moi.', 'Ich gehe nach Hause.', 'I’m going home.'), re: [L('Ah non ! Tu restes !', 'Oh nein! Du bleibst!', 'Oh no! You’re staying!', 'surprise')] },
       ],
+    },
+    {
+      do: 'prep', coach: 'lila',
+      shot: { set: 'arret', cast: [{ who: 'lila', x: 340 }] },
+      lines: [L('Mais d’abord, on répète. Il n’est pas facile.', 'Aber erst üben wir. Er ist nicht einfach.', 'But first we rehearse. He isn’t easy.', 'malice', 'montre')],
+      after: [L('Bien ! Il est tout seul. Vas-y !', 'Gut! Er sitzt ganz allein da. Los!', 'Good! He’s all alone. Go!', 'joie', 'bravo')],
     },
     {
       do: 'say',

@@ -1,6 +1,7 @@
 /**
  * Le jour · the daily session as one path with one button, played on a stage by la troupe vivante
  * (components/jour). The story is written by hand and lies in the build: nothing to wait for.
+ * The exercises between its scenes are the learner's own words and rules, from the server.
  *
  * The page is always served; Home leads to it while `leJour` is on (`lib/launch-flags.ts`).
  * A learner's own sentence is read here by the written patterns (components/jour/engine.ts).
@@ -15,7 +16,7 @@ import { enterImmersiveSurface } from '@/lib/immersive-surface';
 import { useLearnerAvatar } from '@/lib/learner-avatar';
 import { quartierNative, useLearnerLanguage } from '@/lib/learner-language';
 
-const JourApp = dynamic(() => import('@/components/jour/JourApp').then((m) => m.JourApp), { ssr: false });
+const JourServi = dynamic(() => import('@/components/jour/JourServi').then((m) => m.JourServi), { ssr: false });
 
 export default function JourPage() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function JourPage() {
   return (
     <AtelierV2Root as="main" language={language}>
       <Head><title>Le jour · L’Atelier</title></Head>
-      <JourApp lang={quartierNative(language)} avatar={avatar} onLeave={() => { void router.push('/atelier'); }} />
+      <JourServi lang={quartierNative(language)} avatar={avatar} onLeave={() => { void router.push('/atelier'); }} />
     </AtelierV2Root>
   );
 }

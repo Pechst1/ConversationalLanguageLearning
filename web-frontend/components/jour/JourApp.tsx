@@ -1,23 +1,44 @@
 /**
  * Le jour · the way in and the day itself, and what is kept of them.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Accueil } from './Accueil';
+import { Stand } from './Stand';
+import { cahier } from './cahier';
 import { VIDE, local, programme } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Jour } from './Jour';
+import { Cran, Pratique } from './pratique';
+import type { Ronde } from './pratique';
 import type { Crew, Tally } from './regie';
 import { JOURS } from './script';
 import { setSounds, wakeSounds } from './sounds';
+import type { Bilan, Source } from './source';
 import type { Lang } from './types';
-import { setMuted, unlock, warm } from './voice';
+import { canSay, prepare, setMuted, unlock, warm } from './voice';
 
-export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; judge?: Crew['judge']; store?: Store; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; /** one more thing for the way in */ extra?: React.ReactNode };
+export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; judge?: Crew['judge']; store?: Store; /** the learner's words and rules */ source?: Source; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; /** one more thing for the way in */ extra?: React.ReactNode };
 
-export function JourApp({ lang, avatar, judge, store = local, onLeave, now = () => new Date(), play: straight, from: at, extra }: JourAppProps) {
+const RESERVE = JOURS.flatMap((d) => d.learn.words);
+
+/** The keyboard takes half the screen: the session keeps to the half that is left. */
+function useVisible(): React.CSSProperties {
+  const [box, setBox] = useState<React.CSSProperties>({});
+  useEffect(() => {
+    const visual = window.visualViewport;
+    if (!visual) return undefined;
+    const read = () => setBox(window.innerHeight - visual.height > 90 ? { height: Math.round(visual.height), top: Math.round(visual.offsetTop), bottom: 'auto' } : {});
+    visual.addEventListener('resize', read);
+    visual.addEventListener('scroll', read);
+    return () => { visual.removeEventListener('resize', read); visual.removeEventListener('scroll', read); };
+  }, []);
+  return box;
+}
+
+export function JourApp({ lang, avatar, judge, store = local, source: given, onLeave, now = () => new Date(), play: straight, from: at, extra }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [playing, setPlaying] = useState<{ n: number; from: number; run: number } | null>(straight ? { n: straight, from: at ?? 0, run: 1 } : null);
   const [muted, mute] = useState(false);
@@ -37,6 +58,29 @@ export function JourApp({ lang, avatar, judge, store = local, onLeave, now = () 
     store.save(latest.current);
   }, [store]);
 
+  const visible = useVisible();
+  const own = useMemo(() => cahier(), []);
+  const source = given ?? own;
+  const [bilan, setBilan] = useState<Bilan | null>(null);
+  const [stand, setStand] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void source.standing(lang).then((b) => { if (on && b) setBilan(b); });
+    return () => { on = false; };
+  }, [source, lang]);
+  const ready = etat !== null;
+  const run = playing?.run ?? 0;
+  // one stair for the day, from where it was left; it moves by itself while playing
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cran = useMemo(() => new Cran(latest.current.cran), [run, ready]);
+  // today's round is asked for when the day begins, so it is there when it is needed
+  const round = useRef<{ run: number; ronde: Promise<Ronde | null> } | null>(null);
+  useEffect(() => {
+    const day = JOURS.find((d) => d.n === playing?.n);
+    if (!ready || !day || round.current?.run === run) return;
+    round.current = { run, ronde: source.open(day, lang).catch(() => null) };
+  }, [playing?.n, run, ready, source, lang]);
+
   const plan = programme(etat ?? VIDE, JOURS.length, now());
   useEffect(() => { warm(plan.n); }, [plan.n]);
 
@@ -45,26 +89,41 @@ export function JourApp({ lang, avatar, judge, store = local, onLeave, now = () 
     unlock();
     wakeSounds();
     if (plan.finished) keep((e) => ({ ...VIDE, said: e.said }));
-    setPlaying({ n, from: !plan.finished && etat.at?.day === n ? etat.at.step : 0, run: (playing?.run ?? 0) + 1 });
+    setPlaying({ n, from: !plan.finished && etat.at?.day === n ? etat.at.step : 0, run: run + 1 });
+  };
+  const practice = async () => {
+    const ronde = await round.current?.ronde;
+    if (!ronde || ronde.done) return null;
+    ronde.words.slice(0, 12).forEach((w) => prepare(w.fr));
+    return new Pratique(ronde, {
+      cran, audible: canSay, reserve: RESERVE.map((w) => w[lang]),
+      file: (reponse, verite) => { source.file(ronde, reponse, verite); keep((e) => ({ ...e, cran: cran.value })); },
+    });
+  };
+  const finish = async () => {
+    const b = await source.finish((await round.current?.ronde) ?? null).catch(() => null);
+    if (b) setBilan(b);
   };
   const day = JOURS.find((d) => d.n === playing?.n);
   return (
-    <div className="jr-app">
+    <div className="jr-app" style={visible}>
       {day && playing ? (
         <Jour
-          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={judge} muted={muted}
+          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={judge} practice={practice} cran={cran} muted={muted}
+          after={<Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} last />}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => keep((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
           onAt={(step) => keep((e) => ({ ...e, at: { day: day.n, step } }))}
-          onDone={(tally: Tally) => keep((e) => ({ ...e, at: null, said: e.said + tally.said, done: { ...e.done, [day.n]: now().toISOString() } }))}
+          onDone={(tally: Tally) => { keep((e) => ({ ...e, at: null, said: e.said + tally.said, cran: cran.value, done: { ...e.done, [day.n]: now().toISOString() } })); void finish(); }}
           onLeave={() => setPlaying(null)}
         />
       ) : (
         <Accueil
           days={JOURS} today={JOURS[plan.n - 1]} done={Object.keys(etat.done).map(Number)} started={etat.at?.day === plan.n && etat.at.step > 0} waiting={plan.waiting}
-          lang={lang} avatar={avatar} onPlay={play} onLeave={onLeave} extra={extra}
+          lang={lang} avatar={avatar} onPlay={play} onLeave={onLeave} extra={extra} bilan={bilan} onStand={() => setStand(true)}
         />
       )}
+      {stand && !playing ? <Stand bilan={bilan} lang={lang} onLeave={() => setStand(false)} /> : null}
     </div>
   );
 }

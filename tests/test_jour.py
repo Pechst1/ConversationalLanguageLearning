@@ -270,3 +270,21 @@ def test_grading_forgives_typing_not_the_rule():
     assert grade(item, "write", "Hier, elle est ouverte le carton.") == WRONG
     assert grade(item, "write", "Elle a ouvert une boîte.") == OPEN
     assert grade(item, "type", "") == WRONG
+
+
+def test_the_phone_and_the_server_read_an_answer_alike():
+    """The same cases run against ``jugement.ts`` in web-frontend/components/jour/pratique.test.js."""
+
+    import json
+    from pathlib import Path
+
+    from app.services.answer_acceptance import judge
+
+    cases = json.loads((Path(__file__).parent / "fixtures" / "jour_grading.json").read_text())["cases"]
+    wrong = []
+    for case in cases:
+        verdict = judge(case["given"], case["accept"], accents="strict" if case.get("strict") else "lenient",
+                        article_optional=bool(case.get("article")))
+        if verdict.correct != case["ok"] or (case.get("note") and verdict.note != case["note"]):
+            wrong.append((case["given"], case["accept"], verdict.correct, verdict.note))
+    assert not wrong, wrong

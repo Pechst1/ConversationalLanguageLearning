@@ -6,6 +6,9 @@
 import type { Playing } from './Scene';
 import { RETRY, answerOf, flat, isAsk, meaning, sentence } from './engine';
 import type { Ask, StepOf } from './engine';
+import { juger } from './jugement';
+import { Cran } from './pratique';
+import type { Pratique, Question } from './pratique';
 import type { Day, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
 
 export type Verdict = {
@@ -15,6 +18,10 @@ export type Verdict = {
   tip?: Tip | null;
   /** a better way to put the learner's own sentence */
   better?: { fr: string; why: string } | null;
+  /** right but for an accent or a slip of the finger; or the reason it was wrong */
+  note?: { kind: 'accent' | 'typo' | 'gender'; word?: string } | null;
+  /** neither: one way to say it, next to the learner's own */
+  open?: boolean;
 };
 
 export type View = {
@@ -28,6 +35,10 @@ export type View = {
   veiled: boolean;
   obj: ObjId | null;
   ask: Ask | null;
+  /** the exercise on the table, while getting ready */
+  ex: Question | null;
+  /** how hard it is asked, 0–4 (pratique.ts); a question keeps the level it came with */
+  cran: number;
   /** goes up with every question, so a screen knows it is a new one */
   turn: number;
   verdict: Verdict | null;
@@ -43,7 +54,7 @@ export type View = {
   over: boolean;
 };
 
-export type Tally = { said: number; right: number; asked: number };
+export type Tally = { said: number; right: number; asked: number; /** the exercises, first tries only */ first: { right: number; asked: number } };
 export type Heard = { id: string | null; better?: Verdict['better'] };
 
 export type Crew = {
@@ -55,11 +66,19 @@ export type Crew = {
   judge?: (step: StepOf<'free'>, text: string) => Promise<Heard | null>;
   chosen: Record<string, string>;
   choose: (key: string, value: string) => void;
+  /** today's words and rules; without them the scene simply goes on */
+  practice?: () => Promise<Pratique | null>;
+  /** a word or a sentence nobody recorded */
+  utter?: (fr: string) => Promise<unknown>;
+  cran?: Cran;
 };
+
+/** How much of the day a step is, for the bar at the top. */
+const weight = (step: Step): number => (step.do === 'prep' ? 16 : 1);
 
 export class Regie {
   view: View;
-  tally: Tally = { said: 0, right: 0, asked: 0 };
+  tally: Tally = { said: 0, right: 0, asked: 0, first: { right: 0, asked: 0 } };
   private readonly watchers = new Set<() => void>();
   private reply: ((value: string) => void) | null = null;
   private skip: (() => void) | null = null;
@@ -68,10 +87,12 @@ export class Regie {
   private release: (() => void) | null = null;
   private closed = false;
   private take = 0;
+  private readonly cran: Cran;
 
   constructor(private readonly day: Day, private readonly crew: Crew) {
+    this.cran = crew.cran ?? new Cran();
     this.view = {
-      shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, turn: 0,
+      shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, ex: null, cran: this.cran.value, turn: 0,
       verdict: null, tried: [], found: null, missed: null, helped: false, thinking: false, again: false, progress: 0, streak: 0, over: false,
     };
   }
@@ -145,7 +166,10 @@ export class Regie {
     }
     for (let i = from; i < steps.length && !this.closed; i += 1) {
       at?.(i);
-      this.set({ progress: i / (steps.length + 1) });
+      const done = steps.slice(0, i).reduce((n, s) => n + weight(s), 0);
+      const whole = steps.reduce((n, s) => n + weight(s), 1);
+      this.within = (part) => this.set({ progress: (done + part * weight(steps[i])) / whole });
+      this.within(0);
       const fine = await this.step(steps[i]);
       if (!fine && RETRY.has(steps[i].do)) retry.push(steps[i]);
       steps = flat(this.day.steps, this.crew.chosen);
@@ -166,6 +190,8 @@ export class Regie {
     this.set({ over: true });
     await this.line(this.day.hook, true);
   }
+
+  private within: (part: number) => void = () => undefined;
 
   private async step(step: Step): Promise<boolean> {
     if (step.shot) this.set({ shot: step.shot, playing: {}, speaker: null, line: null });
@@ -223,6 +249,11 @@ export class Regie {
   }
 
   private async verdict(v: Verdict, { act = true } = {}): Promise<void> {
+    if (v.open) {
+      this.set({ verdict: v });
+      this.crew.sound.right(0);
+      return;
+    }
     const streak = v.ok ? this.view.streak + 1 : 0;
     this.tally.asked += 1;
     if (v.ok) {
@@ -232,12 +263,38 @@ export class Regie {
     this.set({ verdict: v, streak });
     // the one who asked answers with their whole body: always when it went wrong, now and then when it went right
     if (act && (!v.ok || streak % 3 === 0)) this.react(v.ok);
-    if (v.ok && !v.better) await this.crew.wait(v.tip ? 0 : 520);
+    if (v.ok && !v.better) await this.crew.wait(v.note ? 1700 : 520);
+  }
+
+  /** Getting ready: one exercise after another until everything has been right once. */
+  private async prep(step: StepOf<'prep'>): Promise<boolean> {
+    this.set({ ask: step, ex: null, thinking: true, line: null, speaker: step.coach });
+    const table = (await this.crew.practice?.().catch(() => null)) ?? null;
+    this.set({ thinking: false });
+    if (!table) return true;
+    for (let ex = table.next(); ex && !this.closed; ex = table.next()) {
+      this.set({ ask: step, ex, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, missed: null, again: ex.again });
+      this.within(table.progress);
+      const given = await this.wanted();
+      if (this.closed) return true;
+      const truth = table.answer(given);
+      this.tally.first = { ...table.first };
+      // a rule read, a word met: nothing to be right about
+      if (!truth) continue;
+      const { ok, open, fr, tr } = truth;
+      const note = truth.note ? { kind: truth.note, word: truth.word } : null;
+      const heard = this.crew.utter?.(fr) ?? Promise.resolve();
+      await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr } });
+      if (ok) await Promise.race([heard, this.crew.wait(1500)]);
+      else await this.tapped();
+    }
+    this.set({ ex: null, again: false });
+    return true;
   }
 
   private async ask(step: Ask): Promise<boolean> {
     this.set({
-      ask: step, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, helped: false, veiled: step.do === 'hear' || step.do === 'write',
+      ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, helped: false, veiled: step.do === 'hear' || step.do === 'write',
       ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who } : {}),
       ...(step.do === 'find' ? { line: step.ask, speaker: step.ask.who } : {}),
     });
@@ -246,6 +303,7 @@ export class Regie {
       case 'find': return this.find(step);
       case 'who': return this.point(step);
       case 'free': return this.free(step);
+      case 'prep': return this.prep(step);
       case 'pairs':
       case 'page':
         await this.wanted();
@@ -287,17 +345,29 @@ export class Regie {
     }
     const said = await this.wanted();
     if (this.closed) return true;
-    const ok =
-      step.do === 'build' ? sentence(step, said)
-        : step.do === 'write' ? sentence(step.line, said)
-          : said === 'ok';
+    const j = this.read(step, said);
+    // typed by oneself, and it is not that: once more with the words on the table
+    if (!j.ok && !this.view.helped && typed(step, this.view.cran) && step.do !== 'write') {
+      this.crew.sound.wrong();
+      this.set({ helped: true, streak: 0 });
+      return this.graded(step);
+    }
+    const { ok } = j;
+    if (!this.view.again && !(ok && this.view.helped)) this.cran.note(ok);
     const tip = 'tip' in step ? step.tip ?? null : null;
     this.set({ veiled: false });
-    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip });
+    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip, note: ok && j.note ? { kind: j.note, word: j.word } : null });
     if (!ok) await this.tapped();
     // your sentence, out loud
     if (step.do === 'build' || (step.do === 'gap' && (step.who ?? 'toi') === 'toi')) await this.line({ ...(answerOf(step) as T), who: 'toi' });
     return ok;
+  }
+
+  private read(step: StepOf<'build'> | StepOf<'write'> | StepOf<'gap'> | StepOf<'hear'> | StepOf<'pick'>, said: string): ReturnType<typeof juger> {
+    if (step.do === 'hear' || step.do === 'pick') return { ok: said === 'ok' };
+    if (step.do === 'gap') return step.not.includes(said) ? { ok: false } : juger(said, [step.w]);
+    const whole = step.do === 'write' ? step.line : step;
+    return sentence(whole, said) ? { ok: true } : typed(step, this.view.cran) && !this.view.helped ? juger(said, [whole.fr, ...('alt' in whole ? whole.alt ?? [] : [])]) : { ok: false };
   }
 
   private async pickLine(step: StepOf<'say'>): Promise<boolean> {
@@ -391,3 +461,6 @@ export class Regie {
     }
   }
 }
+
+/** From which level a question is answered with the keyboard instead of with words to tap. */
+export const typed = (step: Pick<Step, 'do'>, cran: number): boolean => (step.do === 'gap' || step.do === 'write' ? cran >= 2 : step.do === 'build' ? cran >= 3 : false);

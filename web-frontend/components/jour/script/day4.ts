@@ -10,6 +10,17 @@ export const day4: Day = {
     shot: { set: 'odile', night: true, cast: [{ who: 'lila', x: 330, face: 'emu' }] },
     line: L('Entre. J’ai allumé la lampe.', 'Komm rein. Ich habe die Lampe angemacht.', 'Come in. I’ve lit the lamp.', 'emu'),
   },
+  learn: {
+    rules: ['FR2_A21_PC_NEGATION', 'FR2_A21_NEG_WORDS'],
+    words: [
+      { fr: 'la vérité', de: 'die Wahrheit', en: 'the truth', line: 'Il vend parce qu’il ne connaît pas la vérité.' },
+      { fr: 'oublier', de: 'vergessen', en: 'to forget', line: 'Elle oubliait tout.', form: 'oubliait' },
+      { fr: 'croire', de: 'glauben', en: 'to believe', line: 'Il vend parce qu’il croit que c’est non.', form: 'croit' },
+      { fr: 'la peur', de: 'die Angst', en: 'the fear', line: 'Lis, toi. Moi, j’ai trop peur.' },
+      { fr: 'l’argent', de: 'das Geld', en: 'the money', line: 'Il vend parce qu’il n’a plus d’argent.' },
+      { fr: 'têtu', de: 'stur', en: 'stubborn', line: 'Vieux, triste et têtu ! Tu le connais !' },
+    ],
+  },
   end: { set: 'palier', night: true, cast: [{ who: 'camille', x: 300 }] },
   steps: [
     {
@@ -77,6 +88,11 @@ export const day4: Day = {
         { ...t('Il est quelle heure ?', 'Wie spät ist es?', 'What time is it?'), re: [L('Vingt-deux heures ! Il est très tard !', 'Zweiundzwanzig Uhr! Es ist sehr spät!', 'Ten at night! It’s very late!', 'panique')] },
         { ...t('Il est comment ?', 'Wie ist er so?', 'What is he like?'), re: [L('Vieux, triste et têtu ! Tu le connais !', 'Alt, traurig und stur! Du kennst ihn doch!', 'Old, sad and stubborn! You know him!', 'surprise')] },
       ],
+    },
+    {
+      do: 'prep', coach: 'lila',
+      lines: [L('Camille n’écoute que les bons arguments. On se prépare ?', 'Camille hört nur auf gute Argumente. Bereiten wir uns vor?', 'Camille only listens to good arguments. Shall we get ready?', 'neutre', 'reflechit')],
+      after: [L('Voilà, c’est clair. Monte !', 'So, das ist klar und deutlich. Geh hoch!', 'There, that’s clear. Go up!', 'joie', 'bravo')],
     },
     {
       do: 'say',

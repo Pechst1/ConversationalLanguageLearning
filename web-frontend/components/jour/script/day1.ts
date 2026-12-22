@@ -10,6 +10,17 @@ export const day1: Day = {
     shot: { set: 'porte', cast: [{ who: 'gus', x: 300, face: 'panique' }] },
     line: G('Te voilà ! Viens vite !', 'Da bist du ja! Komm schnell!', 'There you are! Come quick!', 'panique', 'salut'),
   },
+  learn: {
+    rules: ['FR2_A21_PC_AVOIR'],
+    words: [
+      { fr: 'l’immeuble', de: 'das Haus, das Gebäude', en: 'the building', line: 'Tu veux acheter l’immeuble ?' },
+      { fr: 'vendre', de: 'verkaufen', en: 'to sell', line: 'On cherche pourquoi il vend. Et moi, je fais un plan.', form: 'vend' },
+      { fr: 'le carnet', de: 'das Heft, das Notizbuch', en: 'the notebook', line: 'Hier, j’ai trouvé son carnet !' },
+      { fr: 'couper', de: 'schneiden', en: 'to cut', line: 'Qui a coupé la page ?', form: 'coupé' },
+      { fr: 'fermé', de: 'geschlossen', en: 'closed', line: 'Donc, à six heures, il est fermé !' },
+      { fr: 'promettre', de: 'versprechen', en: 'to promise', line: 'J’ai promis à Odile. Il ne doit jamais savoir.', form: 'promis' },
+    ],
+  },
   steps: [
     {
       do: 'find', obj: 'affiche',
@@ -115,6 +126,11 @@ export const day1: Day = {
       ok: 'margaux', not: ['gus', 'marin'],
       miss: L('Lui ? À six heures, il dort !', 'Der? Um sechs schläft der noch!', 'Him? At six he’s asleep!', 'joie'),
       after: [L('Margaux… Va lui parler. À moi, elle ne dit rien.', 'Margaux … Geh und rede mit ihr. Mir sagt sie nichts.', 'Margaux… Go and talk to her. She won’t tell me anything.', 'malice')],
+    },
+    {
+      do: 'prep', coach: 'lila',
+      lines: [L('Attends. Avec Margaux, il faut les bons mots. On s’entraîne !', 'Warte. Bei Margaux brauchst du die richtigen Wörter. Wir üben!', 'Wait. With Margaux you need the right words. Let’s practise!', 'malice', 'montre')],
+      after: [L('Voilà. Tu sais tout. Vas-y !', 'So. Du kannst alles. Los!', 'There. You know it all. Go!', 'joie', 'bravo')],
     },
     {
       do: 'say',

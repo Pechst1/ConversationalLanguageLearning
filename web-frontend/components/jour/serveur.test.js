@@ -1,0 +1,124 @@
+/* Le jour · the exercises from the server: nothing answered gets lost, and a dead line costs no day.
+ *   node --test components/jour/serveur.test.js
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const Module = require('node:module');
+
+require('../../node_modules/sucrase/register/ts');
+require('../../node_modules/sucrase/register/tsx');
+const ROOT = path.resolve(__dirname, '../..');
+const originalResolve = Module._resolveFilename;
+Module._resolveFilename = function resolve(request, ...rest) {
+  if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
+  return originalResolve.call(this, request, ...rest);
+};
+const kept = new Map();
+const { serveur } = require('./serveur.ts');
+const { cahier } = require('./cahier.ts');
+const { JOURS } = require('./script/index.ts');
+// only now: the toasts inside the API client take a window for a whole browser
+globalThis.window = { localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); } } };
+
+const QUEUE = 'atelier.jour.attente.v1';
+const waiting = () => JSON.parse(kept.get(QUEUE) ?? '[]');
+const settle = () => new Promise((done) => { setTimeout(done, 5); });
+const bilan = (words = []) => ({ level: null, words: { nailed: words.length, shaky: 0, due_now: 0, due_tomorrow: 0, nailed_list: words, shaky_list: [] }, rules: { nailed: 0, shaky: 0, nailed_list: [], shaky_list: [] }, check: null, streak: { days: 1, today: true } });
+const reponse = (id) => ({ id, format: 'type', answer: 'x', ms: 900 });
+const verite = { ok: true, open: false };
+
+/** A server that notes what it is sent; `down` cuts the line, `status` refuses. */
+function line() {
+  const got = [];
+  const state = { got, down: false, status: 0, opened: null };
+  const guard = () => {
+    if (state.down) throw new Error('Network Error');
+    if (state.status) throw Object.assign(new Error('refused'), { response: { status: state.status } });
+  };
+  state.api = {
+    openJourPractice: async (body) => { guard(); state.opened = body; return { id: 'r1', words: [{ id: 'w:1', kind: 'due', fr: 'maison', gender: 'f', tr: 'Haus', accept: ['maison'] }], rules: [], check: [], answers: {} }; },
+    answerJourPractice: async (id, answers) => { guard(); got.push([id, answers.map((a) => a.id)]); return {}; },
+    finishJour: async (id) => { guard(); state.finished = id; return bilan([{ fr: 'l\'ami', tr: 'Freund' }]); },
+    getJourStanding: async () => { guard(); return bilan(); },
+  };
+  return state;
+}
+const phone = () => { let page = null; return cahier({ memory: { read: () => page, write: (x) => { page = x; } }, now: () => new Date(2026, 11, 22, 9) }); };
+
+test.beforeEach(() => kept.clear());
+
+test('a day asks the server for the story’s words with their lines, and dresses the learner’s own', async () => {
+  const s = line();
+  const ronde = await serveur({ api: s.api, phone: phone() }).open(JOURS[0], 'de');
+  assert.equal(ronde.id, 'r1');
+  assert.equal(ronde.words[0].show, 'la maison');
+  assert.equal(s.opened.day, 1);
+  assert.equal(s.opened.words.length, JOURS[0].learn.words.length);
+  for (const w of s.opened.words) assert.ok(w.tr && w.line && w.line_tr, `${w.fr} has a meaning and a translated line`);
+});
+
+test('answers given in a tunnel arrive afterwards, once and in order', async () => {
+  const s = line();
+  const source = serveur({ api: s.api, phone: phone() });
+  const ronde = await source.open(JOURS[0], 'de');
+  s.down = true;
+  for (const id of ['a', 'b', 'c']) source.file(ronde, reponse(id), verite);
+  await settle();
+  assert.equal(waiting().length, 3);
+  s.down = false;
+  source.file(ronde, reponse('d'), verite);
+  await settle();
+  assert.deepEqual(s.got.flatMap(([, items]) => items), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(waiting(), []);
+});
+
+test('answers outlive the app being closed', async () => {
+  const s = line();
+  const first = serveur({ api: s.api, phone: phone() });
+  const ronde = await first.open(JOURS[0], 'de');
+  s.down = true;
+  first.file(ronde, reponse('a'), verite);
+  await settle();
+  s.down = false;
+  await serveur({ api: s.api, phone: phone() }).open(JOURS[0], 'de');
+  assert.deepEqual(s.got, [['r1', ['a']]]);
+});
+
+test('a round the server does not know blocks nothing behind it', async () => {
+  const s = line();
+  const source = serveur({ api: s.api, phone: phone() });
+  const ronde = await source.open(JOURS[0], 'de');
+  s.status = 404;
+  source.file(ronde, reponse('a'), verite);
+  await settle();
+  assert.deepEqual(waiting(), []);
+  s.status = 0;
+  source.file(ronde, reponse('b'), verite);
+  await settle();
+  assert.deepEqual(s.got, [['r1', ['b']]]);
+});
+
+test('without a server the notebook on the phone opens the day, and keeps its answers', async () => {
+  const s = line();
+  s.down = true;
+  const source = serveur({ api: s.api, phone: phone() });
+  const ronde = await source.open(JOURS[0], 'de');
+  assert.equal(ronde.id, null);
+  assert.ok(ronde.words.length > 3);
+  source.file(ronde, { ...reponse(ronde.words[0].id), answer: ronde.words[0].fr }, verite);
+  await settle();
+  assert.deepEqual(waiting(), [], 'nothing is queued for a round the server never opened');
+  assert.equal(await source.finish(ronde), null, 'no made-up numbers when the server cannot be asked');
+});
+
+test('the end of a day sends what is left and brings back where somebody stands', async () => {
+  const s = line();
+  const source = serveur({ api: s.api, phone: phone() });
+  const ronde = await source.open(JOURS[0], 'de');
+  source.file(ronde, reponse('a'), verite);
+  const b = await source.finish(ronde);
+  assert.equal(s.finished, 'r1');
+  assert.deepEqual(s.got, [['r1', ['a']]]);
+  assert.equal(b.words.nailed_list[0].fr.includes('\''), false, 'typographic apostrophes only');
+});

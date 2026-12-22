@@ -6,14 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { outputFiles } = await build({
-  stdin: { contents: `export { JOURS } from './components/jour/script'; export { spoken } from './components/jour/engine'; export { clipId } from './components/jour/voice'; export { key } from './components/jour/script/glossary';`, resolveDir: root, loader: 'ts' },
+  stdin: { contents: `export { JOURS } from './components/jour/script'; export { appris, spoken } from './components/jour/engine'; export { clipId } from './components/jour/voice'; export { key } from './components/jour/script/glossary';`, resolveDir: root, loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': root }, external: ['@capacitor/*'], logLevel: 'error',
 });
-const { JOURS, spoken, clipId, key } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { JOURS, appris, spoken, clipId, key } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 const lines = new Map();
 for (const day of JOURS) {
-  for (const l of [day.cover.line, ...spoken(day.steps), day.hook]) {
+  for (const l of [day.cover.line, ...spoken(day.steps), day.hook, ...appris(day)]) {
     if (!l.fr || lines.has(clipId(l.who, l.fr))) continue;
     lines.set(clipId(l.who, l.fr), { id: clipId(l.who, l.fr), day: day.n, who: l.who, fr: l.fr, de: l.de, en: l.en, face: l.face ?? 'neutre' });
   }

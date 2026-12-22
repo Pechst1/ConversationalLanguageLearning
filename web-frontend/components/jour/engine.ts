@@ -3,7 +3,8 @@
  */
 import { CAST_NAMES } from '@/lib/generated/cast';
 
-import type { Say, Step, T } from './types';
+import drills from './script/drills.json';
+import type { Day, Say, Step, T } from './types';
 
 export type Ask = Exclude<Step, { do: 'lines' } | { do: 'when' }>;
 export type StepOf<K extends Step['do']> = Extract<Step, { do: K }>;
@@ -131,6 +132,17 @@ export function spoken(steps: Step[]): Say[] {
   }
   return out;
 }
+
+/** What the exercises say of a day: its words, and the example of its rules. */
+export const appris = (day: Day): Say[] => [
+  ...day.learn.words.map((w): Say => ({ who: 'toi', fr: w.fr, de: w.de, en: w.en })),
+  ...day.learn.rules.flatMap((id) => {
+    const card = (drills as unknown as Record<string, { card: Record<'de' | 'en', { fr: string; tr: string }> }>)[id]?.card;
+    return card ? [{ who: 'toi' as const, fr: plain(card.de.fr), de: card.de.tr, en: card.en.tr }] : [];
+  }),
+];
+/** Printed French without the marks. */
+export const plain = (fr: string): string => fr.replace(/\*/g, '').replace(/'/g, '’');
 
 /** What a typed sentence means here, from the written meanings; the first that fits. */
 export function meaning(step: StepOf<'free'>, text: string): string | null {

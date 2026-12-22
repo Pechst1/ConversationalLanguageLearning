@@ -6,6 +6,8 @@ export type Etat = {
   at: { day: number; step: number } | null;
   chosen: Record<string, string>;
   said: number;
+  /** how hard it is asked (pratique.ts) */
+  cran?: number;
 };
 export const VIDE: Etat = { v: 1, done: {}, at: null, chosen: {}, said: 0 };
 

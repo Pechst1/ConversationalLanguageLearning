@@ -32,7 +32,7 @@ from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
-from app.services.jour.items import FORMATS, OPEN, RIGHT, grade, rule_item
+from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, rule_item
 
 KEY = "jour"
 OPENED, DONE = "jour", "jour_done"
@@ -453,6 +453,7 @@ def _bank_items(
     state = story_state_of(db, user)
     bank = item_bank.default_bank()
     out: list[dict[str, Any]] = []
+    spare: list[dict[str, Any]] = []
     for unit in item_bank.units_for_external_id(concept.external_id):
         stream = bank.sample(
             unit,
@@ -467,10 +468,17 @@ def _bank_items(
             built = rule_item(candidate, concept_id=concept.id, native=native)
             if built is None or candidate.fingerprint in blocked:
                 continue
+            if akin(built, out):
+                spare.append(built)
+                continue
             blocked.add(candidate.fingerprint)
             out.append(built)
         if len(out) >= count:
             break
+    # a repeat is still better than a short round
+    for built in spare[: max(0, count - len(out))]:
+        blocked.add(built["id"][2:])
+        out.append(built)
     return out
 
 

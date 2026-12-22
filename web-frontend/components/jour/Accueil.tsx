@@ -11,6 +11,7 @@ import { mots } from './mots';
 import { Objet } from './objets';
 import { Scene } from './Scene';
 import type { Head } from './Scene';
+import type { Bilan } from './source';
 import { clueObject } from './Taches';
 import type { Day, Lang, ObjId, T } from './types';
 import { say } from './voice';
@@ -29,11 +30,14 @@ export type AccueilProps = {
   onPlay: (n: number) => void;
   onLeave?: () => void;
   extra?: React.ReactNode;
+  /** where the learner stands; a line here, a page behind it */
+  bilan?: Bilan | null;
+  onStand?: () => void;
 };
 
 const Coche = () => <svg viewBox="0 0 20 20" width={18} height={18} aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-export function Accueil({ days, today, done, started, waiting, lang, avatar, onPlay, onLeave, extra }: AccueilProps) {
+export function Accueil({ days, today, done, started, waiting, lang, avatar, onPlay, onLeave, extra, bilan, onStand }: AccueilProps) {
   const t = mots(lang);
   const [head, setHead] = useState<{ head: Head | null; view: { w: number; h: number } }>({ head: null, view: { w: 390, h: 440 } });
   const onHead = useCallback((h: Head | null, v: { w: number; h: number }) => setHead({ head: h, view: v }), []);
@@ -79,7 +83,13 @@ export function Accueil({ days, today, done, started, waiting, lang, avatar, onP
               <p className="jr-demain">{t.tomorrow}</p>
               <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button>
             </>
-          ) : <button type="button" className="jr-go" onClick={() => onPlay(day.n)}>{started ? t.resume : t.start}<small>{t.minutes(5)}</small></button>}
+          ) : <button type="button" className="jr-go" onClick={() => onPlay(day.n)}>{started ? t.resume : t.start}<small>{t.minutes(15)}</small></button>}
+        {bilan && onStand && bilan.words.nailed + bilan.words.shaky > 0 ? (
+          <button type="button" className="jr-ou" onClick={onStand}>
+            <span className="jr-ou__barre" aria-hidden="true"><i style={{ flexGrow: bilan.words.nailed }} /><i data-shaky style={{ flexGrow: bilan.words.shaky }} /></span>
+            {t.standOpen(bilan.words.nailed, bilan.words.shaky)}<svg width={9} height={14} viewBox="0 0 9 14" aria-hidden="true"><path d="m1.5 1.5 5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        ) : null}
       </div>
       {book ? (
         <div className="jr-carnet" role="dialog" aria-modal="true" aria-label={t.book}>

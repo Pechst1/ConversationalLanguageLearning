@@ -10,8 +10,25 @@ export const day5: Day = {
     shot: { set: 'porte', cast: [{ who: 'lila', x: 330, face: 'neutre' }] },
     line: L('C’est l’heure. Respire !', 'Es ist so weit. Atme!', 'It’s time. Breathe!', 'surprise', 'salut'),
   },
+  learn: {
+    rules: ['FR2_A22_IMP_VS_PC', 'FR2_A22_IMPARFAIT'],
+    words: [
+      { fr: 'signer', de: 'unterschreiben', en: 'to sign', line: 'Aujourd’hui, je ne signe rien.', form: 'signe' },
+      { fr: 'attendre', de: 'warten', en: 'to wait', line: 'Deux ? Vous attendez quelqu’un ?', form: 'attendez' },
+      { fr: 'le stylo', de: 'der Stift, der Kugelschreiber', en: 'the pen', line: 'Non, pas le contrat. Le stylo.' },
+      { fr: 'comprendre', de: 'verstehen', en: 'to understand', line: 'Je ne comprends pas. Elle a répondu quoi ?', form: 'comprends' },
+      { fr: 'lourd', de: 'schwer (vom Gewicht)', en: 'heavy', line: 'Les livres ? C’est un peu lourd. Le stylo !' },
+      { fr: 'quelqu’un', de: 'jemand', en: 'someone', line: 'Grand-père. Quelqu’un veut te parler.' },
+    ],
+  },
   end: { set: 'mistral', night: true, cast: [{ who: 'marin', x: 190 }, { who: 'gus', x: 320 }, { who: 'margaux', x: 470, behind: true }] },
   steps: [
+    {
+      do: 'prep', coach: 'lila',
+      shot: { set: 'porte', cast: [{ who: 'lila', x: 330 }] },
+      lines: [L('On a dix minutes. Une dernière fois, on répète tout.', 'Wir haben zehn Minuten. Ein letztes Mal üben wir alles.', 'We have ten minutes. One last time, we go over everything.', 'neutre', 'montre')],
+      after: [L('C’est bon. Respire. On y va !', 'Das sitzt. Atme. Los geht’s!', 'You’ve got it. Breathe. Let’s go!', 'joie', 'bravo')],
+    },
     {
       do: 'say',
       shot: { set: 'notaire', cast: [{ who: 'marchand', x: 290, behind: true }, { who: 'camille', x: 450, behind: true }] },

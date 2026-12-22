@@ -13,6 +13,17 @@ export const day3: Day = {
     shot: { set: 'mistral', night: true, cast: [{ who: 'gus', x: 300, face: 'malice' }] },
     line: G('Chut ! J’ai un plan.', 'Pst! Ich habe einen Plan.', 'Shh! I have a plan.', 'malice', 'signature'),
   },
+  learn: {
+    rules: ['FR2_A22_IMPARFAIT', 'FR2_A21_TIME_PREPOSITIONS'],
+    words: [
+      { fr: 'le bruit', de: 'das Geräusch, der Lärm', en: 'the noise', line: 'C’est quoi, ce bruit ?' },
+      { fr: 'pleurer', de: 'weinen', en: 'to cry', line: 'C’est Marin. Il pleure.', form: 'pleure' },
+      { fr: 'rater', de: 'verpassen', en: 'to miss (a bus)', line: 'D’abord j’ai raté le bus, et puis il a plu.', form: 'raté' },
+      { fr: 'mentir', de: 'lügen', en: 'to lie, to tell a lie', line: 'Je sais. Tu mens très mal. J’aime bien.', form: 'mens' },
+      { fr: 'rendre', de: 'zurückgeben', en: 'to give back', line: 'On la rend à Margaux.', form: 'rend' },
+      { fr: 'laisser', de: 'dalassen, lassen', en: 'to leave behind', line: 'Odile a laissé ça aussi. C’est pour qui ? Lis.', form: 'laissé' },
+    ],
+  },
   end: { set: 'porte', night: true, cast: [{ who: 'lila', x: 330 }] },
   steps: [
     {
@@ -48,6 +59,11 @@ export const day3: Day = {
       do: 'pairs',
       lines: [G('Et voilà tes armes !', 'Und hier sind deine Waffen!', 'And here are your weapons!', 'fier')],
       pairs: [t('depuis quand ?', 'seit wann?', 'since when?'), t('d’abord', 'zuerst', 'first'), t('et puis', 'und dann', 'and then'), t('le matin', 'morgens', 'in the morning')],
+    },
+    {
+      do: 'prep', coach: 'gus',
+      lines: [G('Et maintenant, on répète. Margaux entend tout.', 'Und jetzt üben wir. Margaux hört alles.', 'And now we rehearse. Margaux hears everything.', 'fier', 'montre')],
+      after: [G('Parfait. Margaux n’a aucune chance.', 'Perfekt. Margaux hat keine Chance.', 'Perfect. Margaux doesn’t stand a chance.', 'fier', 'signature')],
     },
     {
       do: 'say',
