@@ -1,0 +1,112 @@
+/**
+ * Le jour · what a day is made of. A day is a list of small steps; each step plays a few spoken
+ * lines, asks for one thing, and lets the characters answer. Nothing here knows how it looks.
+ */
+import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
+
+export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'toi';
+export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire';
+export type ObjId =
+  | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre';
+
+/** In the learner's own language. */
+export type Native = { de: string; en: string };
+export type T = Native & { fr: string };
+
+/** One spoken line, and how it is acted. */
+export type Say = T & { who: Who; face?: ExpressionId; act?: GestureId };
+
+export type Placed = {
+  who: Who;
+  /** where the feet are, in the set's own units (0–720) */
+  x: number;
+  face?: ExpressionId;
+  /** a rest pose held between lines */
+  act?: GestureId;
+  /** height in the set's units; 300 is an adult in front */
+  h?: number;
+  /** drawn behind the set's front layer (the counter, the seats) */
+  behind?: boolean;
+  /** lifts the feet off the floor line (a seat, a stool) */
+  up?: number;
+};
+
+export type Shot = { set: SetId; night?: boolean; cast: Placed[] };
+
+export type Option = T & {
+  ok?: boolean;
+  /** what the others say when this is picked */
+  re?: Say[];
+};
+
+type Base = {
+  id?: string;
+  /** a new place, or the same place with other people in it */
+  shot?: Shot;
+  /** an object held up in front of the scene; `null` puts it away */
+  obj?: ObjId | null;
+  /** said before the question */
+  lines?: Say[];
+  /** said once it is answered */
+  after?: Say[];
+};
+
+export type Tip = Native & {
+  /** the French the tip is about, with the part that matters between `*` */
+  fr: string;
+};
+
+export type Step = Base & (
+  | { do: 'lines' }
+  /** pick what you say; the scene answers */
+  | { do: 'say'; goal: Native; options: Option[] }
+  /** put the words in order */
+  | { do: 'build'; goal: Native; fr: string; extra?: string[]; alt?: string[]; tip?: Tip }
+  /** the same from the ear alone */
+  | { do: 'write'; line: Say; extra?: string[]; tip?: Tip }
+  /** one word is missing */
+  | { do: 'gap'; a: string; w: string; b: string; not: string[]; tr: Native; who?: Who; tip?: Tip }
+  /** what did they say? The line is heard, not shown */
+  | { do: 'hear'; line: Say; ok: Native; not: Native[] }
+  /** a question about what just happened */
+  | { do: 'pick'; ask: Native; ok: T | Native; not: Array<T | Native> }
+  /** touch it, in the room or on the object */
+  | { do: 'find'; ask: Say; ok: string; miss: Record<string, Say>; }
+  | { do: 'pairs'; pairs: T[] }
+  /** touch somebody */
+  | { do: 'who'; ask: Native; ok: Who; not: Who[]; miss?: Say }
+  /** your own words */
+  | {
+      do: 'free';
+      goal: Native;
+      /** a good answer, offered as tiles to whoever wants them */
+      help: T;
+      extra?: string[];
+      /** what the sentence can mean: the first that fits is answered with its lines */
+      hears: Array<{ id: string; desc: string; kw: RegExp; lines: Say[]; ok?: boolean }>;
+      other: Say[];
+    }
+  | { do: 'clue'; name: T }
+  | { do: 'bet'; key: string; ask: Native; options: Array<T & { id: string; who?: Who }> }
+  | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string }> }
+  /** a handwritten page with holes: tap the words back in, in order */
+  | { do: 'page'; ask: Native; text: string; extra: string[]; tr: Native }
+  /** the last word is crossed out: hold a finger on it */
+  | { do: 'hold'; ask: Native; before: string; word: string; tr: Native }
+  | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
+);
+
+export type Day = {
+  n: number;
+  day: T;
+  title: T;
+  /** who waits for you on the home page, where, and what they say */
+  cover: { shot: Shot; line: Say };
+  steps: Step[];
+  /** where the last word is said, if not where the day began */
+  end?: Shot;
+  /** the last thing said, about tomorrow */
+  hook: Say;
+};
+
+export type Lang = 'de' | 'en';

@@ -37,6 +37,8 @@ import '@/styles/cast-rig.css';
 import '@/styles/cameo.css';
 // La troupe vivante: the jointed cast acting (components/cast/vivant), all stoppable by reduced motion.
 import '@/styles/cast-vivant.css';
+// Le jour: the daily session on a stage (/jour)
+import '@/styles/jour.css';
 // WP-119: La Revue de Romy (components/revue), scoped under `.av2`.
 import '@/styles/revue.css';
 import '@/styles/revue-comptoir.css';

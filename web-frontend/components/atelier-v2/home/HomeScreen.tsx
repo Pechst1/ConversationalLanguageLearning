@@ -26,6 +26,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 
 import { GoldPill } from '@/components/gold/GoldPill';
 import { PlacementOfferChip } from '@/components/onboarding/PlacementOfferChip';
@@ -51,7 +52,7 @@ import {
   type DayMarkState,
 } from '@/components/atelier-v2/journey/day-mark';
 import { atelierChrome, atelierCopy, type AtelierCopy } from '@/lib/atelier-v2-copy';
-import { QUARTIER_VISIBLE } from '@/lib/launch-flags';
+import { QUARTIER_VISIBLE, leJourOn } from '@/lib/launch-flags';
 import { frenchQuote } from '@/lib/french-typography';
 import type { ControlLanguage } from '@/types/daily-journey';
 import { ShellCorner } from '@/components/layout/ShellCorner';
@@ -172,6 +173,9 @@ export type HomeEpisode = {
   onOpen?: (() => void) | null;
   ariaLabel?: string;
 };
+
+/** Le jour: the daily session on a stage, while `leJour` is on. */
+const Porte = dynamic(() => import('@/components/jour/Porte').then((m) => m.Porte), { ssr: false });
 
 export type HomeScreenProps = {
   /** The one headline on this screen: the edition's date. */
@@ -312,6 +316,9 @@ export function HomeScreen({
   const quartierInRow = oneThing && shownChips.length > 0;
   const streakWord = streak === 1 ? copy.home_streak_first : copy.home_streak_days;
   const [quickOpen, setQuickOpen] = React.useState(false);
+  // read after the first paint: one phone may have it on when the build has not
+  const [jourOn, setJourOn] = React.useState(false);
+  React.useEffect(() => setJourOn(leJourOn()), []);
   const quickLabel = settingsCopy(resolveSettingsLanguage(language)).quick_open;
   return (
     <AtelierV2Root as="main" language={language} className="av2-home" aria-label={copy.home_label}>
@@ -363,6 +370,8 @@ export function HomeScreen({
         <GoldPill />
       </header>
       <QuickSettings open={quickOpen} onClose={() => setQuickOpen(false)} />
+
+      {jourOn ? <div className="av2-home__section av2-home__section--first"><Porte language={language} /></div> : null}
 
       {hero && <div className="av2-home__section av2-home__section--first av2-home__hero">{hero}</div>}
 

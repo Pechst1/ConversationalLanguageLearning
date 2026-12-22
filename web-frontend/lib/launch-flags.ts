@@ -58,3 +58,24 @@ export function grammarPilotOn(): boolean {
   }
   return Boolean((launchFlags as Record<string, unknown>).grammarPilot) || process.env.NODE_ENV === 'development';
 }
+
+/** This device's override of `leJour` (`on`/`off`), for the owner's phone. */
+export const LE_JOUR_STORAGE_KEY = 'atelier.leJour';
+
+/**
+ * Le jour (`/jour`): the daily session on a stage, one path and one button. Off until the owner
+ * says so: five days are written. `leJour` in `launch-flags.json`, or `atelier.leJour` = `on` on
+ * one device, puts its door on Home; the page itself is always served. Read at call time.
+ */
+export function leJourOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(LE_JOUR_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).leJour);
+}

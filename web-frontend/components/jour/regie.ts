@@ -1,0 +1,393 @@
+/**
+ * Le jour · the director. Walks through a day's steps, cues the lines, waits for the learner, and
+ * lets the scene answer. It holds the state of the stage and tells whoever is watching; how that
+ * looks is somebody else's job (Jour.tsx), so a test can play a whole day without a screen.
+ */
+import type { Playing } from './Scene';
+import { RETRY, answerOf, flat, isAsk, meaning, sentence } from './engine';
+import type { Ask, StepOf } from './engine';
+import type { Day, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
+
+export type Verdict = {
+  ok: boolean;
+  /** the right answer, when it has to be shown */
+  answer?: Partial<T> | null;
+  tip?: Tip | null;
+  /** a better way to put the learner's own sentence */
+  better?: { fr: string; why: string } | null;
+};
+
+export type View = {
+  shot: Shot;
+  playing: Playing;
+  speaker: Who | null;
+  line: Say | null;
+  /** the line is on air (the button fills up) */
+  live: boolean;
+  /** heard, not shown */
+  veiled: boolean;
+  obj: ObjId | null;
+  ask: Ask | null;
+  /** goes up with every question, so a screen knows it is a new one */
+  turn: number;
+  verdict: Verdict | null;
+  /** options already tried */
+  tried: string[];
+  found: string | null;
+  missed: string | null;
+  helped: boolean;
+  thinking: boolean;
+  again: boolean;
+  progress: number;
+  streak: number;
+  over: boolean;
+};
+
+export type Tally = { said: number; right: number; asked: number };
+export type Heard = { id: string | null; better?: Verdict['better'] };
+
+export type Crew = {
+  say: (line: Say) => Promise<unknown>;
+  hush: () => void;
+  wait: (ms: number) => Promise<void>;
+  sound: { right: (streak: number) => void; wrong: () => void; found: () => void; end: () => void };
+  /** what a typed sentence means; without it the written patterns decide */
+  judge?: (step: StepOf<'free'>, text: string) => Promise<Heard | null>;
+  chosen: Record<string, string>;
+  choose: (key: string, value: string) => void;
+};
+
+export class Regie {
+  view: View;
+  tally: Tally = { said: 0, right: 0, asked: 0 };
+  private readonly watchers = new Set<() => void>();
+  private reply: ((value: string) => void) | null = null;
+  private skip: (() => void) | null = null;
+  private go: (() => void) | null = null;
+  private held: Promise<void> | null = null;
+  private release: (() => void) | null = null;
+  private closed = false;
+  private take = 0;
+
+  constructor(private readonly day: Day, private readonly crew: Crew) {
+    this.view = {
+      shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, turn: 0,
+      verdict: null, tried: [], found: null, missed: null, helped: false, thinking: false, again: false, progress: 0, streak: 0, over: false,
+    };
+  }
+
+  watch = (fn: () => void) => {
+    this.watchers.add(fn);
+    return () => {
+      this.watchers.delete(fn);
+    };
+  };
+
+  snapshot = () => this.view;
+
+  private set(change: Partial<View>) {
+    if (this.closed) return;
+    this.view = { ...this.view, ...change };
+    this.watchers.forEach((fn) => fn());
+  }
+
+  // ---- what the learner does --------------------------------------------------------------
+
+  /** An answer, a spot, a choice: always a string. */
+  answer = (value: string) => {
+    const reply = this.reply;
+    this.reply = null;
+    reply?.(value);
+  };
+
+  /** On from a line, or on from a verdict. */
+  next = () => {
+    if (this.go) {
+      const go = this.go;
+      this.go = null;
+      go();
+    } else this.skip?.();
+  };
+
+  /** Reading a word's meaning: nothing moves on until `resume`. */
+  hold = () => {
+    if (!this.held) this.held = new Promise((done) => { this.release = done; });
+  };
+
+  resume = () => {
+    this.release?.();
+    this.held = null;
+    this.release = null;
+  };
+
+  again = () => {
+    if (this.view.line) void this.crew.say(this.view.line);
+  };
+
+  help = () => this.set({ helped: true });
+
+  close = () => {
+    this.closed = true;
+    this.crew.hush();
+    this.watchers.clear();
+  };
+
+  // ---- the day ----------------------------------------------------------------------------
+
+  /** Plays from step `from`; `at` is called with the place to come back to. */
+  async play(from = 0, at?: (step: number) => void): Promise<void> {
+    const retry: Step[] = [];
+    let steps = flat(this.day.steps, this.crew.chosen);
+    // coming back in the middle: the room as it was
+    for (const s of steps.slice(0, from)) {
+      if (s.shot) this.set({ shot: s.shot, playing: {}, speaker: null });
+      if (s.obj !== undefined) this.set({ obj: s.obj });
+    }
+    for (let i = from; i < steps.length && !this.closed; i += 1) {
+      at?.(i);
+      this.set({ progress: i / (steps.length + 1) });
+      const fine = await this.step(steps[i]);
+      if (!fine && RETRY.has(steps[i].do)) retry.push(steps[i]);
+      steps = flat(this.day.steps, this.crew.chosen);
+    }
+    if (retry.length && !this.closed) {
+      this.set({ again: true, obj: null });
+      for (const s of retry.slice(0, 4)) {
+        if (this.closed) return;
+        await this.step({ ...s, lines: undefined, after: undefined, shot: undefined, obj: undefined } as Step);
+      }
+      this.set({ again: false });
+    }
+    if (this.closed) return;
+    this.set({ progress: 1, ask: null, obj: null, shot: this.day.end ?? this.day.cover.shot });
+    const star = this.view.shot.cast.some((p) => p.who === this.day.hook.who);
+    if (!star) this.set({ shot: { ...this.view.shot, cast: [{ who: this.day.hook.who, x: 360 }] } });
+    this.crew.sound.end();
+    this.set({ over: true });
+    await this.line(this.day.hook, true);
+  }
+
+  private async step(step: Step): Promise<boolean> {
+    if (step.shot) this.set({ shot: step.shot, playing: {}, speaker: null, line: null });
+    const hold = () => {
+      if (step.obj === undefined) return;
+      this.set({ obj: step.obj, found: null, missed: null });
+      if (step.obj && this.view.shot.cast.length === 0) this.crew.sound.found();
+    };
+    // a thing is held up when it is asked about; with nobody on the stage it is what one looks at
+    if (!step.obj || this.view.shot.cast.length === 0) hold();
+    for (const l of step.lines ?? []) await this.line(l);
+    hold();
+    if (this.closed) return true;
+    const fine = isAsk(step) ? await this.ask(step) : true;
+    for (const l of step.after ?? []) await this.line(l);
+    return fine;
+  }
+
+  /** One line: the speaker acts, the voice plays, and then it goes on by itself. */
+  private async line(l: Say, stay = false): Promise<void> {
+    if (this.closed) return;
+    this.take += 1;
+    const mine = { face: l.face ?? 'neutre', act: l.act ?? null, take: this.take };
+    this.set({
+      line: l, speaker: l.who, live: true, veiled: false, ask: null, verdict: null, missed: null, found: null,
+      playing: l.who === 'toi' ? this.view.playing : { ...this.view.playing, [l.who]: mine },
+    });
+    if (l.who === 'toi') this.tally.said += 1;
+    const skipped = new Promise<true>((done) => { this.skip = () => done(true); });
+    const cut = await Promise.race([this.crew.say(l).then(() => false), skipped]);
+    if (cut) this.crew.hush();
+    else if (!stay) {
+      // a breath to finish reading; longer lines get a little more
+      await Promise.race([this.crew.wait(420 + l.fr.length * 9), skipped]);
+    }
+    while (this.held && !this.closed) await this.held;
+    this.skip = null;
+    if (!stay) this.set({ live: false });
+  }
+
+  private wanted(): Promise<string> {
+    return new Promise((done) => { this.reply = done; });
+  }
+
+  private tapped(): Promise<void> {
+    return new Promise((done) => { this.go = done; });
+  }
+
+  private react(ok: boolean) {
+    const { speaker, shot, playing } = this.view;
+    const who = shot.cast.find((p) => p.who === speaker)?.who ?? shot.cast.find((p) => p.who !== 'toi')?.who;
+    if (!who || who === 'toi') return;
+    this.take += 1;
+    this.set({ playing: { ...playing, [who]: { face: ok ? 'joie' : 'neutre', act: ok ? 'bravo' : 'oups', take: this.take } } });
+  }
+
+  private async verdict(v: Verdict, { act = true } = {}): Promise<void> {
+    const streak = v.ok ? this.view.streak + 1 : 0;
+    this.tally.asked += 1;
+    if (v.ok) {
+      this.tally.right += 1;
+      this.crew.sound.right(streak - 1);
+    } else this.crew.sound.wrong();
+    this.set({ verdict: v, streak });
+    // the one who asked answers with their whole body: always when it went wrong, now and then when it went right
+    if (act && (!v.ok || streak % 3 === 0)) this.react(v.ok);
+    if (v.ok && !v.better) await this.crew.wait(v.tip ? 0 : 520);
+  }
+
+  private async ask(step: Ask): Promise<boolean> {
+    this.set({
+      ask: step, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, helped: false, veiled: step.do === 'hear' || step.do === 'write',
+      ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who } : {}),
+      ...(step.do === 'find' ? { line: step.ask, speaker: step.ask.who } : {}),
+    });
+    switch (step.do) {
+      case 'say': return this.pickLine(step);
+      case 'find': return this.find(step);
+      case 'who': return this.point(step);
+      case 'free': return this.free(step);
+      case 'pairs':
+      case 'page':
+        await this.wanted();
+        this.tally.right += 1;
+        this.tally.asked += 1;
+        return true;
+      case 'clue':
+        this.crew.sound.found();
+        await this.wanted();
+        return true;
+      case 'hold':
+        await this.wanted();
+        this.crew.sound.found();
+        await this.crew.wait(1100);
+        return true;
+      case 'bet': {
+        this.crew.choose(step.key, await this.wanted());
+        this.crew.sound.right(0);
+        await this.crew.wait(500);
+        return true;
+      }
+      case 'choice': {
+        const id = await this.wanted();
+        this.crew.choose(step.key, id);
+        const mine = step.options.find((o) => o.id === id);
+        if (mine) await this.line({ ...mine, who: 'toi' });
+        return true;
+      }
+      default: return this.graded(step);
+    }
+  }
+
+  /** One right answer: words in order, a missing word, a meaning. */
+  private async graded(step: StepOf<'build'> | StepOf<'write'> | StepOf<'gap'> | StepOf<'hear'> | StepOf<'pick'>): Promise<boolean> {
+    if (step.do === 'hear' || step.do === 'write') {
+      this.take += 1;
+      this.set({ playing: { ...this.view.playing, [step.line.who]: { face: step.line.face ?? 'neutre', act: step.line.act ?? null, take: this.take } } });
+      void this.crew.say(step.line);
+    }
+    const said = await this.wanted();
+    if (this.closed) return true;
+    const ok =
+      step.do === 'build' ? sentence(step, said)
+        : step.do === 'write' ? sentence(step.line, said)
+          : said === 'ok';
+    const tip = 'tip' in step ? step.tip ?? null : null;
+    this.set({ veiled: false });
+    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip });
+    if (!ok) await this.tapped();
+    // your sentence, out loud
+    if (step.do === 'build' || (step.do === 'gap' && (step.who ?? 'toi') === 'toi')) await this.line({ ...(answerOf(step) as T), who: 'toi' });
+    return ok;
+  }
+
+  private async pickLine(step: StepOf<'say'>): Promise<boolean> {
+    let first = true;
+    for (;;) {
+      const fr = await this.wanted();
+      if (this.closed) return true;
+      const o = step.options.find((x) => x.fr === fr);
+      if (!o) continue;
+      const { tried, turn } = this.view;
+      if (o.ok) this.crew.sound.right(first ? this.view.streak : 0);
+      await this.line({ ...o, who: 'toi' });
+      if (o.ok) {
+        this.tally.asked += 1;
+        if (first) {
+          this.tally.right += 1;
+          this.set({ streak: this.view.streak + 1 });
+        }
+        for (const l of o.re ?? []) await this.line(l);
+        return true;
+      }
+      first = false;
+      this.set({ streak: 0 });
+      for (const l of o.re ?? []) await this.line(l);
+      this.set({ ask: step, turn, tried: [...tried, fr] });
+    }
+  }
+
+  private async find(step: StepOf<'find'>): Promise<boolean> {
+    void this.crew.say(step.ask);
+    let misses = 0;
+    for (;;) {
+      const id = await this.wanted();
+      if (this.closed) return true;
+      if (id === step.ok) {
+        this.set({ found: id, missed: null });
+        await this.verdict({ ok: true }, { act: false });
+        return misses < 2;
+      }
+      misses += 1;
+      this.crew.sound.wrong();
+      this.set({ missed: id, streak: 0 });
+      const back = this.view;
+      const re = step.miss[id] ?? step.miss.other;
+      if (re) await this.line(re);
+      this.set({ ask: step, turn: back.turn, line: re ?? step.ask, missed: null, helped: misses > 1 });
+    }
+  }
+
+  private async point(step: StepOf<'who'>): Promise<boolean> {
+    let fine = true;
+    for (;;) {
+      const who = await this.wanted();
+      if (this.closed) return true;
+      if (who === step.ok) {
+        this.set({ found: who });
+        await this.verdict({ ok: true }, { act: false });
+        return fine;
+      }
+      fine = false;
+      const { tried, turn } = this.view;
+      this.crew.sound.wrong();
+      this.set({ streak: 0 });
+      if (step.miss) await this.line(step.miss);
+      this.set({ ask: step, turn, tried: [...tried, who] });
+    }
+  }
+
+  /** The learner's own words. It is never a dead end: the second time the scene goes on. */
+  private async free(step: StepOf<'free'>): Promise<boolean> {
+    for (let i = 0; ; i += 1) {
+      const text = await this.wanted();
+      if (this.closed) return true;
+      this.set({ thinking: true });
+      const own = sentence({ fr: step.help.fr }, text);
+      const heard: Heard = own ? { id: step.hears.find((h) => h.ok)?.id ?? null } : (await this.crew.judge?.(step, text).catch(() => null)) ?? { id: meaning(step, text) };
+      this.set({ thinking: false });
+      const said: Say = { who: 'toi', fr: text, de: '', en: '' };
+      await this.line(own ? { ...step.help, who: 'toi' } : said);
+      const hit = step.hears.find((h) => h.id === heard.id);
+      if (heard.better) {
+        this.set({ ask: step, verdict: { ok: Boolean(hit), better: heard.better } });
+        this.crew.sound.right(0);
+        await this.tapped();
+      }
+      this.tally.asked += 1;
+      if (hit?.ok) this.tally.right += 1;
+      for (const l of hit?.lines ?? step.other) await this.line(l);
+      if (hit?.ok || i > 0) return true;
+      this.set({ ask: step, turn: this.view.turn, helped: true });
+    }
+  }
+}

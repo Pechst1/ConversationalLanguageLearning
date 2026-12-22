@@ -337,6 +337,16 @@ export const PLACES: Place[] = [
     entries: [file('web-frontend/components/atelier-v2/home/HomeScreen.tsx')],
   },
   {
+    route: '/jour',
+    name: same('Le jour'),
+    kind: 'step',
+    parent: '/atelier',
+    ownShell: true,
+    access: 'signed_in',
+    gate: ALWAYS,
+    entries: [file('web-frontend/components/jour/Porte.tsx')],
+  },
+  {
     route: '/mur',
     name: same('Le mur du Mistral'),
     kind: 'child',

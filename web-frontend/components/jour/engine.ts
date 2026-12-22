@@ -1,0 +1,144 @@
+/**
+ * Le jour · the pure half: what counts as right, how words become tiles, what comes back later.
+ */
+import { CAST_NAMES } from '@/lib/generated/cast';
+
+import type { Say, Step, T } from './types';
+
+export type Ask = Exclude<Step, { do: 'lines' } | { do: 'when' }>;
+export type StepOf<K extends Step['do']> = Extract<Step, { do: K }>;
+
+/** Letters and words only: capitals, commas and curly apostrophes are not mistakes. */
+export function norm(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’‘`´]/g, "'")
+    .replace(/[«»"“”.,!?…:;–—()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export const words = (fr: string): string[] => fr.replace(/[«».,!?…:;]/g, ' ').split(/\s+/).filter(Boolean);
+
+/** The same order every time for the same question, so a reload shows the same screen. */
+export function shuffled<X>(list: readonly X[], seed: string): X[] {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const next = () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The words on the table: the sentence's own, lower-cased unless they are names, and the decoys. */
+export function tiles(fr: string, extra: string[] = []): string[] {
+  // a capital would give away which word begins a sentence
+  const own = words(fr.replace(/(^|[.!?…]\s+)([«\s]*)(\S+)/g, (_, a: string, b: string, w: string) => a + b + (NAMES.has(w) ? w : w.charAt(0).toLowerCase() + w.slice(1))));
+  const all = shuffled([...own, ...extra], fr);
+  // a table that already reads as the answer is no question
+  return norm(all.join(' ')) === norm(own.join(' ')) && all.length > 1 ? [...all.slice(1), all[0]] : all;
+}
+const NAMES = new Set([...Object.values(CAST_NAMES).flatMap((name) => name.split(' ')), 'Mistral', 'Napoléon', 'Paris', 'Lancry']);
+
+export const sentence = (step: { fr: string; alt?: string[] }, said: string): boolean =>
+  [step.fr, ...(step.alt ?? [])].some((ok) => norm(ok) === norm(said));
+
+/** The questions that come back at the end of the day when they went wrong. */
+export const RETRY = new Set<Step['do']>(['build', 'write', 'gap', 'hear', 'pick']);
+
+/** «Frag sie: Waren Sie hier?» → what the sentence itself means. */
+const meant = (goal: string): string => {
+  const said = /^[^:]{2,60}: (.+)$/.exec(goal)?.[1] ?? goal;
+  return said.charAt(0).toUpperCase() + said.slice(1);
+};
+
+/** What the learner is shown as the right answer. */
+export function answerOf(step: Step): Partial<T> | null {
+  switch (step.do) {
+    case 'build':
+      return { fr: step.fr, de: meant(step.goal.de), en: meant(step.goal.en) };
+    case 'write':
+      return step.line;
+    case 'gap':
+      return { fr: `${step.a} ${step.w}${/^[.,…]/.test(step.b) ? '' : ' '}${step.b}`.replace(/’ /g, '’').trim(), ...step.tr };
+    case 'hear':
+      return { fr: step.line.fr, ...step.ok };
+    case 'pick':
+      return step.ok;
+    default:
+      return null;
+  }
+}
+
+export const isAsk = (step: Step): step is Ask => step.do !== 'lines' && step.do !== 'when';
+
+/** The steps a player will really go through, given what they chose. */
+export function flat(steps: Step[], chosen: Record<string, string>): Step[] {
+  return steps.flatMap((s) => (s.do === 'when' ? [{ ...s, do: 'lines' } as Step, ...flat(chosen[s.key] === s.is ? s.then : s.else, chosen)] : [s]));
+}
+
+/** Everything somebody says in a day, for the recordings and the word list. */
+export function spoken(steps: Step[]): Say[] {
+  const out: Say[] = [];
+  const me = (t: T): Say => ({ who: 'toi', fr: t.fr, de: t.de, en: t.en });
+  for (const s of steps) {
+    out.push(...(s.lines ?? []));
+    switch (s.do) {
+      case 'say':
+        for (const o of s.options) out.push(me(o), ...(o.re ?? []));
+        break;
+      case 'build':
+        out.push(me(answerOf(s) as T));
+        break;
+      case 'write':
+      case 'hear':
+        out.push(s.line);
+        break;
+      case 'gap': {
+        const a = answerOf(s) as T;
+        out.push(s.who && s.who !== 'toi' ? { ...a, who: s.who } : me(a));
+        break;
+      }
+      case 'find':
+        out.push(s.ask, ...Object.values(s.miss));
+        break;
+      case 'who':
+        if (s.miss) out.push(s.miss);
+        break;
+      case 'free':
+        out.push(me(s.help), ...s.hears.flatMap((h) => h.lines), ...s.other);
+        break;
+      case 'choice':
+        out.push(...s.options.map(me));
+        break;
+      case 'pairs':
+        out.push(...s.pairs.map(me));
+        break;
+      case 'when':
+        out.push(...spoken(s.then), ...spoken(s.else));
+        break;
+      default:
+        break;
+    }
+    out.push(...(s.after ?? []));
+  }
+  return out;
+}
+
+/** What a typed sentence means here, from the written meanings; the first that fits. */
+export function meaning(step: StepOf<'free'>, text: string): string | null {
+  const said = norm(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!said) return null;
+  return step.hears.find((h) => h.kw.test(said))?.id ?? (sentence({ fr: step.help.fr }, text) ? step.hears.find((h) => h.ok)?.id ?? null : null);
+}
+
+/** `Elle est *partie*.` as plain text and as marked pieces. */
+export const marked = (text: string): Array<[string, boolean]> =>
+  text.split('*').map((part, i): [string, boolean] => [part, i % 2 === 1]).filter(([part]) => part);
