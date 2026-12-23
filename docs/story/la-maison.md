@@ -1,5 +1,8 @@
 # La maison: one house, one light at a time
 
+> Since 23 December 2026 the story and the themes are two places: `docs/story/themen.md`. The doors described here become journeys in
+> the cabinet, and the house belongs to the story alone. What is said below about gold, games and sources still holds.
+
 Concept, 22 December 2026. The owner asked for one coherent, beautiful, funny app with depth, exercises that belong to a
 story or a theme (food, culture, history …), and themes that are earned and worth having.
 

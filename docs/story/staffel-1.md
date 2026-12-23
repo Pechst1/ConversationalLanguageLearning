@@ -211,6 +211,9 @@ Six new words an episode, as now: about 150 more by the end. They live in Odile'
 
 ## 7. The two free days, and going away
 
+*Doors, tickets and «Romy sur place» are themes and live in their own place since 23 December 2026 (`docs/story/themen.md`). The
+story rests on its free days and starts nothing by itself. Sunday dinner stays with the story.*
+
 - **A door** (gold): an evening with Gus, Marin and later the others. Side stories, played whenever one likes; they are set in the six weeks and never decide anything in the main one.
 - **«Romy sur place»**: once a week Romy rings from where something happened one or two days ago. It uses the checked news that already exists; new are the place, a map and nine
   drawn backdrops (harbour, mountains, market, museum, stadium, station, village square, beach, street). You ask her three questions; she answers only from the checked facts. No tragedies. The place stays on the map in your flat.

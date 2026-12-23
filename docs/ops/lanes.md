@@ -8,7 +8,7 @@ everybody are in `CLAUDE.md`. At most three lanes build at the same time; the Pr
 | Lane | Owns | Reads first |
 | --- | --- | --- |
 | **Geschichte** | `web-frontend/components/jour/script/`, `components/jour/decors/`, `components/cast/vivant/`, `studio.tsx`, `portrait.tsx`, `objets.tsx`, `app/data/jour/`, `web-frontend/public/jour/`, `scripts/art/jour_*`, `docs/story/` | `docs/story/staffel-1.md`, `docs/story/le-jour.md` |
-| **Spiel & Lernen** | everything else in `web-frontend/components/jour/`, `styles/jour.css`, `components/atelier-v2/home/`, `app/services/jour/`, `app/api/v1/endpoints/jour.py`, `app/data/grammar_templates/`, the level (`cefr_progress`, `level_*`, `can_do`, `placement`), the review plan and gold | `docs/story/le-jour.md`, `docs/story/la-maison.md` |
+| **Spiel & Lernen** | everything else in `web-frontend/components/jour/`, `styles/jour.css`, `components/atelier-v2/home/`, `app/services/jour/`, `app/api/v1/endpoints/jour.py`, `app/data/grammar_templates/`, the level (`cefr_progress`, `level_*`, `can_do`, `placement`), the review plan and gold | `docs/story/le-jour.md`, `docs/story/themen.md`, `docs/story/la-maison.md` |
 | **Fundament** | the rest of `app/`, `alembic/`, `render.yaml`, `.github/`, `scripts/`, `tests/` of old surfaces, and the old surfaces themselves, to switch them off and remove them | `docs/ops/backend-audit-2026-12-23.md` |
 | **Prüfer** | reports in `docs/ops/`, `web-frontend/e2e/`, issues. Never changes the app | `docs/ops/walk-rubric.md` |
 | **Leitstelle** | `CLAUDE.md`, this file, the order of work. Builds nothing | everything above |
@@ -32,12 +32,12 @@ second waits, or merges `main` after the first one is in.
 
 | Lane | Task | Waits for |
 | --- | --- | --- |
-| Spiel & Lernen | 1. A learner can move up a level through Le jour alone | — |
+| Spiel & Lernen | 1. Story and themes become two places (`docs/story/themen.md`, part 1) · 2. A learner can move up a level through Le jour alone | — |
 | Fundament | 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
 | Geschichte | 1. Week 3, «Le feu du 14 mars»: the text in A2 and B1 | the owner has played week 2; voices only after the text is approved |
 | Prüfer | The nightly walk plays Le jour instead of the old serial | the owner has read the new instruction |
 
-Next, in this order: the old serial off for two weeks by its switch and then removed (only after the level no longer hangs on it);
+Next, in this order: the app opens in Le jour and the old surfaces leave the navigation (`docs/story/themen.md`, part 2); the old serial off for two weeks by its switch and then removed (only after the level no longer hangs on it);
 the privacy and cost work that must be done before the app opens to everybody; week 4 with the map; an own beginning for A1.
 
 The Leitstelle keeps this table current.
