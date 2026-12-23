@@ -61,7 +61,7 @@ export type View = {
   over: boolean;
 };
 
-export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the rule's questions, first tries only */ first: { right: number; asked: number }; /** the cards, the first time they were turned */ cartes: { su: number; vu: number } };
+export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the rule's questions, first tries only */ first: { right: number; asked: number }; /** the cards, the first time they were turned */ cartes: { su: number; vu: number }; /** what was understood by ear alone, first tries only */ ouie: { right: number; asked: number }; /** the learner's own sentences, as they were understood */ phrases: string[] };
 export type Heard = {
   id: string | null;
   better?: Verdict['better'];
@@ -110,7 +110,7 @@ const weight = (step: Step): number => (step.do === 'prep' ? 8 : step.do === 'no
 
 export class Regie {
   view: View;
-  tally: Tally = { said: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 }, cartes: { su: 0, vu: 0 } };
+  tally: Tally = { said: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 }, cartes: { su: 0, vu: 0 }, ouie: { right: 0, asked: 0 }, phrases: [] };
   private readonly watchers = new Set<() => void>();
   private reply: ((value: string) => void) | null = null;
   private skip: (() => void) | null = null;
@@ -193,7 +193,7 @@ export class Regie {
   // ---- the day ----------------------------------------------------------------------------
 
   /** Plays from step `from`; `at` is called with the place to come back to. */
-  async play(from = 0, at?: (step: number) => void): Promise<void> {
+  async play(from = 0, at?: (step: number, fait: string) => void): Promise<void> {
     const retry: Step[] = [];
     let steps = flat(this.day.steps, this.crew.chosen);
     // coming back in the middle: the room as it was
@@ -202,7 +202,7 @@ export class Regie {
       if (s.obj !== undefined) this.set({ obj: s.obj });
     }
     for (let i = from; i < steps.length && !this.closed; i += 1) {
-      at?.(i);
+      at?.(i, steps[i].do);
       const done = steps.slice(0, i).reduce((n, s) => n + weight(s), 0);
       const whole = steps.reduce((n, s) => n + weight(s), 1);
       this.within = (part) => this.set({ progress: (done + part * weight(steps[i])) / whole });
@@ -464,6 +464,10 @@ export class Regie {
     }
     const { ok } = j;
     if (!this.view.again && !(ok && this.view.helped)) this.cran.note(ok);
+    if (!this.view.again && (step.do === 'hear' || step.do === 'write')) {
+      this.tally.ouie.asked += 1;
+      if (ok) this.tally.ouie.right += 1;
+    }
     const tip = 'tip' in step ? step.tip ?? null : null;
     this.set({ veiled: false });
     await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip, note: ok && j.note ? { kind: j.note, word: j.word } : null });
@@ -640,6 +644,7 @@ export class Regie {
       if (fine || aloud) this.count();
       if (fine) {
         this.tally.right += 1;
+        if (!own) this.tally.phrases.push(text);
         if (step.keep) this.crew.keep?.(step.keep, heard.better?.fr ?? text);
       }
       for (const l of live?.say ? [live.say] : live && !fine ? step.other : hit?.lines ?? step.other) await this.line(l);

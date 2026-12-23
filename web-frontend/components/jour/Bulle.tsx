@@ -90,6 +90,8 @@ export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, on
 
   const style: React.CSSProperties = {};
   let tail: React.CSSProperties = {};
+  // whoever stands at the right edge of the stage has their line on the left
+  const gauche = at === 'side' && Boolean(head) && view.w - (head as Head).x - (head as Head).r - 28 < 150 && (head as Head).x > view.w / 2;
   if (at === 'head') {
     const x = head?.x ?? view.w / 2;
     const left = Math.min(Math.max(14, x - width / 2), Math.max(14, view.w - 14 - width));
@@ -98,7 +100,8 @@ export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, on
     style.top = Math.max(from + TOP + height, (head ? head.y - head.r * CROWN : view.h * 0.4) - 12);
     tail = { left: Math.min(Math.max(26, x - left), Math.max(26, width - 26)) };
   } else if (at === 'side') {
-    style.left = Math.round((head ? head.x + head.r : view.w * 0.42) + 16);
+    if (gauche && head) { style.left = 12; style.right = Math.round(view.w - head.x + head.r + 16); style.marginLeft = 'auto'; }
+    else style.left = Math.round((head ? head.x + head.r : view.w * 0.42) + 16);
     const y = Math.min(view.h - 20, (head?.y ?? 150) + 4);
     style.top = Math.max(118, TOP + 14 + height / 2, y);
     // a long line moves down from under the buttons, its tail stays at the mouth
@@ -108,7 +111,7 @@ export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, on
   const shut = () => { setOpen(false); onResume(); };
   const native = line[lang];
   return (
-    <div className="jr-bulle" data-at={at} data-who={line.who} ref={ref} style={style} data-ready={width > 0 || undefined}>
+    <div className="jr-bulle" data-at={at} data-who={line.who} ref={ref} style={style} data-ready={width > 0 || undefined} data-gauche={gauche || undefined} data-serre={(at === 'side' && view.h < 260) || undefined}>
       {veiled ? (
         <span className="jr-ecoute">
           <button type="button" className="jr-ecoute__play" aria-label={t.replay} onClick={() => onAgain(1)}><Speaker size={30} /></button>

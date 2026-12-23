@@ -8,11 +8,11 @@ import { spoken } from './engine';
 import { hole } from './pratique';
 import type { Carte, Phrase, Regle, Ronde } from './pratique';
 import drills from './script/drills.json';
-import { HISTOIRES, JOURS, JOURS_B1 } from './script';
+import { HISTOIRES, episodeDe } from './script';
 import type { Bilan, MotDit, Source } from './source';
 import { PORTE_IDS } from './portes';
 import type { Maison } from './portes';
-import type { Appris, Lang, Native, PorteId, T } from './types';
+import type { Appris, Day, Lang, Native, PorteId, T } from './types';
 
 type Drill = Omit<Phrase, 'concept_id' | 'tr'> & Native;
 type Card = { fr: string; tr: string; rule: string; wrong: string; right: string };
@@ -47,16 +47,25 @@ const phone: Memoire = {
 const DAY = 24 * 3600 * 1000;
 /** Days as text that can be compared: 2026-12-22. */
 const iso = (when: Date) => dayOf(when).split('-').map((n) => n.padStart(2, '0')).join('-');
-const TOUS = [...JOURS, ...JOURS_B1, ...Object.values(HISTOIRES).flat()];
-/** Every line of the days, with its meaning. */
-const LINES = new Map<string, T>(TOUS.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l]));
-const STORY: Appris[] = TOUS.flatMap((d) => d.learn.words);
-const everyOf = (b: Livre): Appris[] => [...STORY, ...(b.mots ?? [])];
+/** Every episode that is here by now, and every evening behind the doors. */
+const tous = (): Day[] => {
+  const story: Day[] = [];
+  for (const version of ['A2', 'B1'] as const) for (let n = 1, d = episodeDe(n, version); d; n += 1, d = episodeDe(n, version)) story.push(d);
+  return [...story, ...Object.values(HISTOIRES).flat()];
+};
+/** Every line of the days, with its meaning, and every word. */
+let known: { many: number; lines: Map<string, T>; words: Appris[] } | null = null;
+const histoire = () => {
+  const days = tous();
+  if (known?.many !== days.length) known = { many: days.length, lines: new Map<string, T>(days.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l])), words: days.flatMap((d) => d.learn.words) };
+  return known;
+};
+const everyOf = (b: Livre): Appris[] => [...histoire().words, ...(b.mots ?? [])];
 const KEPT = 80;
 
 function lineOf(w: Appris, lang: Lang): Carte['line'] {
   const found = hole(w.line, w.form ?? w.fr.replace(/^(l’|les |le |la |une |un )/, ''));
-  const said = w.dit ?? LINES.get(w.line);
+  const said = w.dit ?? histoire().lines.get(w.line);
   return found && said ? { ...found, accept: [found.w], tr: said[lang] } : null;
 }
 const card = (w: Appris, lang: Lang, kind: 'story' | 'due', is_new: boolean): Carte => ({

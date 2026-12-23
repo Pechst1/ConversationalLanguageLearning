@@ -49,6 +49,9 @@
 .jr-bulle[data-at='me'] { position: relative; background: var(--av2-blue); color: var(--av2-on-blue); font-size: 1.36rem; max-width: 100%; align-self: flex-end; margin-bottom: 64px; border-bottom-right-radius: 6px; }
 .jr-bulle__tail { position: absolute; width: 20px; height: 13px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); bottom: -11px; transform: translateX(-50%); }
 .jr-bulle[data-at='side'] .jr-bulle__tail { left: -10px; bottom: auto; top: 50%; width: 12px; height: 20px; transform: translateY(-50%); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.jr-bulle[data-gauche] .jr-bulle__tail { left: auto; right: -10px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* a small phone with a table full of words: the line is set smaller, so that it stands whole above the panel */
+.jr-bulle[data-serre] { font-size: 1.06rem; line-height: 1.25; padding: 9px 13px 10px; }
 .jr-app .jr-bulle__play { position: absolute; right: -5px; top: -19px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--av2-blue); color: var(--av2-on-blue); box-shadow: 0 0 0 3px var(--av2-card); }
 .jr-bulle__play::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 .jr-bulle__tr { display: block; margin-top: 7px; padding-top: 7px; border-top: 1.5px solid var(--av2-line); font-family: var(--av2-sans); font-style: normal; font-size: 0.92rem; line-height: 1.35; color: var(--av2-muted); }
@@ -529,9 +532,16 @@
 .jr-saladier li { width: 11px; height: 11px; border-radius: 50%; background: rgba(20, 17, 13, 0.2); }
 .jr-saladier li[data-state='now'] { background: #fff; }
 .jr-saladier li[data-state='done'] { background: var(--av2-ink); }
+/* Lucien's canvas in place of the bowl */
+.jr-saladier[data-toile] { width: min(150px, 40%); }
+.jr-saladier[data-toile] ol { bottom: 2%; }
+.jr-saladier[data-toile] li { width: 8px; height: 8px; background: rgba(255, 255, 255, 0.45); }
+.jr-saladier[data-toile] li[data-state='now'] { background: #fff; }
+.jr-touche { animation: jr-touche 0.5s ease-out; }
+@keyframes jr-touche { from { opacity: 0; transform: translateY(-6px); } }
 .jr-pate { transition: rx 0.3s, ry 0.3s; }
-@media (max-height: 700px) { .jr-app .jr-ingredient { min-height: 66px; } .jr-ingredient svg { width: 46px; height: 46px; } .jr-saladier { width: 150px; } .jr-medaillon { width: 58px; height: 58px; } }
-@media (prefers-reduced-motion: reduce) { .jr-sceau { animation: none; } }
+@media (max-height: 700px) { .jr-app .jr-ingredient { min-height: 66px; } .jr-ingredient svg { width: 46px; height: 46px; } .jr-saladier { width: 150px; } .jr-saladier[data-toile] { width: 104px; } .jr-medaillon { width: 58px; height: 58px; } }
+@media (prefers-reduced-motion: reduce) { .jr-sceau, .jr-touche { animation: none; } }
 
 /* ---- la maison: the house, and the gold that opens its doors -------------------------------- */
 .jr-maison { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; background: linear-gradient(#1a2a5c 60%, #14285f 60%); }
@@ -610,3 +620,14 @@
 .jr-fin__or .jr-seuil__barre { max-width: none; margin: 0 0 5px; }
 .jr-fin__or small { color: var(--av2-ink-2); font-size: 0.92rem; }
 @media (prefers-reduced-motion: reduce) { .jr-piece__qui[data-ombre], .jr-piece__prix[data-assez], .jr-piece[data-neuve] .jr-piece__in, .jr-or { animation: none; } }
+
+/* the season: what has happened so far, an episode on its way, and who answers */
+.jr-app .jr-accueil__note { max-width: 330px; margin: 0 auto 14px; text-align: center; text-wrap: balance; }
+.jr-app .jr-bref h3 { margin: 6px 0 10px; font-size: 1.06rem; font-weight: 700; }
+.jr-app .jr-bref__liste { display: grid; gap: 14px; margin: 0 0 22px; padding: 0; list-style: none; }
+.jr-carnet .jr-bref__liste li { align-items: flex-start; gap: 14px; }
+.jr-bref__liste li > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--av2-blue); color: var(--av2-on-blue, #fff); font-style: normal; font-weight: 700; }
+.jr-app .jr-carnet .jr-bref__liste p[lang='fr'] { margin-top: 5px; font-size: 1.02rem; line-height: 1.4; color: var(--av2-ink); }
+.jr-app .jr-bref__liste .jr-link { min-height: 44px; margin: 0 0 -8px; padding: 0; }
+.jr-app .jr-neuf { margin-top: 22px; text-align: center; }
+.jr-app .jr-ia { margin: 0 0 10px; font-size: 0.84rem; line-height: 1.35; color: var(--av2-muted); }

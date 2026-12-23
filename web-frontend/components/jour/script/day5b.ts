@@ -30,13 +30,13 @@ const attendre = { id: 'attendre', ...t('Si j’étais vous, je l’attendrais i
 
 /** Wednesday at B1: what one would do in his place. */
 export const day5b: Day = {
-  n: 5, voix: 25, day: day5.day, title: day5.title,
+  n: 5, voix: 25, day: day5.day, title: day5.title, bref: day5.bref,
   cover: {
     shot: day5.cover.shot,
     line: L('Te voilà. J’ai repassé ma chemise trois fois.', 'Da bist du ja. Ich habe meine Bluse dreimal gebügelt.', 'There you are. I’ve ironed my shirt three times.', 'surprise', 'salut'),
   },
   learn: {
-    rules: ['FR2_B11_SI_TYPE2', 'FR2_A22_IMP_VS_PC'],
+    rules: ['FR2_B11_SI_TYPE2', 'FR2_B12_SUBJ_FORM', 'FR2_A22_IMP_VS_PC'],
     words: [
       { fr: 'le courage', de: 'der Mut', en: 'the courage', line: 'Ça y est, tu as tout. Et si tu n’as pas de courage, fais semblant.', form: 'courage' },
       { fr: 'le silence', de: 'das Schweigen, die Stille', en: 'the silence', line: 'Elle est partie sans un mot. J’ai pris son silence pour une réponse.' },

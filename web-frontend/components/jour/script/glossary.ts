@@ -7,6 +7,9 @@ const WORDS = words as unknown as Record<string, [de: string, en: string]>;
 /** The word as it is looked up: small letters, no punctuation, straight apostrophes. */
 export const key = (w: string) => w.toLowerCase().replace(/[’‘]/g, "'").replace(/^[«"(…\s]+|[».,!?…:;")\s]+$/g, '').trim();
 
+/** The words of an episode that came from the server (saison.ts). */
+export const ajouterMots = (more: Record<string, [de: string, en: string]>): void => { Object.assign(WORDS, more); };
+
 /** Words of today's true story, as Romy's desk explains them: in the learner's own language only. */
 const presse = new Map<string, string>();
 export const expliquer = (fr: string, means: string): void => {

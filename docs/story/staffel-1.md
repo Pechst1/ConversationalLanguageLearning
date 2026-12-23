@@ -1,7 +1,6 @@
 # Season 1: «Les mots d'Odile»
 
-*Plan, 22 December 2026. The owner asked for the season before anything else is merged. Nothing here is built yet except
-week 1. French lines are drafts for the script, B1 unless marked.*
+*Plan, 22 December 2026. The owner asked for the season before anything else is merged. Weeks 1 and 2 are built. French lines are drafts for the script, B1 unless marked.*
 
 **The season in one sentence.** Odile is losing her words while you are finding yours, and a house full of people who
 never ask each other anything learns to ask.
@@ -77,7 +76,15 @@ Each entry: place · what happens · **choice** (key) · last line.
 1. **La page qui manque** · 2. **Deux croissants** · 3. **La Méthode** · 4. **Les mots perdus** · 5. **Dix heures**
 Choices `secret`, `promesse`, `page`, `verite`, `fin`. Last line, Odile's letter: «Rue de Lancry, au troisième étage, quelqu'un m'attend. Depuis 1970.»
 
-### Week 2 · «Troisième étage»
+### Week 2 · «Troisième étage» · built (A2 and B1)
+
+As written it differs from the plan in small things only. Her visits stay on the street side: she walked over the bridge every morning,
+he watched and never opened the window. The back of the picture says «Pour L. Elle a tes mains. Le 3 mars 1971.» There are two more
+decisions, because every day has one: `rival` (7: does Lucien hear about M. Marchand) and `croissant` (8: cut it, or give it to one of
+them); and `portrait` (10: the face stays empty until she comes, or Lila draws it), which episode 11 has to pick up. A bet in 6 (`aubry`,
+who Lucien is) and one in 8 (`elle`, who has his hands) are answered later. What the learner says is kept as `modele`, `famille`, `appris`.
+Nobody says in front of M. Marchand that Odile forgets things.
+
 
 *Who has been waiting since 1970? Subject: painting, and Paris in 1970. True story: the motorway planned over the Canal Saint-Martin, dropped in 1971.*
 
@@ -193,7 +200,7 @@ The house is the app's home, so it is never lost. What changes is what it cost.
 | Week | A2 | B1 | Talks: by Friday one can | Its own game |
 | --- | --- | --- | --- | --- |
 | 1 | past tenses, first steps | conditional, past perfect, si | ask, and stay polite about it | — |
-| 2 | qui/que/où, comparing | dont, telling a story in three tenses | describe a person and a picture | *Le portrait*: hear it, find it |
+| 2 | qui/que/où, comparing, asking politely | dont, ce qui/ce que, telling a story in three tenses | describe a person and a picture | *Le portrait*: hear it, find it |
 | 3 | reflexive past, cause and consequence | indirect questions, reported speech in the past | say what happened, and object | *L'alibi*: which sentence cannot be true |
 | 4 | future, y and en | subjunctive after vouloir and il faut | say what one wants for somebody else | *Les étiquettes*: write the words that fell off |
 | 5 | tu devrais, meilleur/mieux | opinion with subjunctive, opposition | persuade five people for five reasons | *Porte à porte*: the right reason for each door |
@@ -226,7 +233,7 @@ Six new words an episode, as now: about 150 more by the end. They live in Odile'
 | 5 | stairs exist, auction room; canal, newsroom exist | auctioneer (half figure) |
 | 6 | the long table at night, gare de l'Est; bus, lake, notary exist | the person at the door (silhouette) |
 
-Order: (1) story progress in the account on the server, instead of only on the phone; (2) week 2 in A2 and B1, played by the owner before the next one is recorded; (3) weeks 3 to 6
+Order: (1) story progress in the account on the server, instead of only on the phone: done; (2) week 2 in A2 and B1: done, to be played by the owner before the next one is recorded; (3) weeks 3 to 6
 the same way; (4) the map with «Romy sur place» right after week 4; (5) the Feuilleton off when week 2 is live. After that B2, and an own beginning for A1, which most new learners need.
 
 ## 10. Facts, with sources

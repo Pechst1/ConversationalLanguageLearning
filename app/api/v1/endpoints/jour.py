@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -60,8 +61,44 @@ class TalkRequest(BaseModel):
     chosen: dict[str, str] = Field(default_factory=dict, max_length=60)
 
 
+class Share(BaseModel):
+    right: int = Field(0, ge=0, le=500)
+    asked: int = Field(0, ge=0, le=500)
+
+
+class EpisodeResult(BaseModel):
+    """How an episode went, for the comparison at the end of the season."""
+
+    day: int = Field(..., ge=1, le=500)
+    version: Literal["A2", "B1"]
+    #: What was understood by ear alone, and what was asked in all, at the first try.
+    heard: Share = Field(default_factory=Share)
+    first: Share = Field(default_factory=Share)
+    said: int = Field(0, ge=0, le=500)
+    aloud: int = Field(0, ge=0, le=500)
+    #: The learner's own sentences.
+    sentences: list[str] = Field(default_factory=list, max_length=20)
+
+
 class FinishRequest(BaseModel):
     practice_id: UUID | None = None
+    episode: EpisodeResult | None = None
+
+
+class StateRequest(BaseModel):
+    #: The revision this phone has seen; 0 for none.
+    rev: int = Field(..., ge=0)
+    #: Whose story it is, as the phone knows it: never written into another account.
+    owner: str = Field(..., max_length=64)
+    #: What the session remembers (``components/jour/carnet.ts``).
+    etat: dict[str, Any]
+
+
+class StateView(BaseModel):
+    #: Whose story it is: a phone may be used by somebody else tomorrow.
+    owner: str
+    rev: int
+    etat: dict[str, Any] | None
 
 
 @router.post("/practice")
@@ -199,6 +236,7 @@ def finish_day(
     """The session is over: the day counts, and here is where the learner stands and what the house holds."""
 
     from app.services.analytics import AnalyticsService
+    from app.services.jour.etat import garder_bilan
     from app.services.jour.maison import house
     from app.services.jour.practice import finish_round, round_of
     from app.services.jour.standing import standing
@@ -212,7 +250,77 @@ def finish_day(
     record_practice_day(db, current_user)
     db.commit()
     AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
-    return {**standing(db, user=current_user), "house": house(db, user=current_user)}
+    stand = standing(db, user=current_user)
+    if (played := payload.episode) is not None:
+        garder_bilan(
+            db, user=current_user, day=played.day, version=played.version, sentences=played.sentences, standing=stand,
+            tally={"heard": played.heard.model_dump(), "first": played.first.model_dump(), "said": played.said, "aloud": played.aloud},
+        )
+        db.commit()
+    return {**stand, "house": house(db, user=current_user)}
+
+
+@router.get("/state", response_model=StateView)
+def read_state(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """How far the story is; ``etat`` is null for somebody who has not begun."""
+
+    from app.services.jour import etat
+
+    return etat.view(current_user, etat.read(db, user=current_user))
+
+
+@router.put("/state", response_model=StateView, responses={409: {"model": StateView, "description": "More was played elsewhere: here it is"}})
+def write_state(
+    payload: StateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> Any:
+    from app.services.jour import etat
+
+    try:
+        state = etat.write(db, user=current_user, owner=payload.owner, rev=payload.rev, etat=payload.etat)
+    except etat.TooMuch as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="jour_state_too_large") from exc
+    except etat.Overtaken as newer:
+        kept = etat.view(current_user, newer.state)
+        db.rollback()
+        return JSONResponse(kept, status_code=status.HTTP_409_CONFLICT)
+    view = etat.view(current_user, state)
+    db.commit()
+    return view
+
+
+@router.get("/season")
+def read_season(current_user: User = Depends(get_atelier_user)) -> dict[str, Any]:
+    """The episodes there are (``scripts/jour-saison.mjs`` in the front end writes the list)."""
+
+    from app.services.jour.saison import season
+
+    return season()
+
+
+@router.get("/episodes/{n}/{version}")
+def read_episode(n: int, version: str, current_user: User = Depends(get_atelier_user)) -> FileResponse:
+    from app.services.jour.saison import script
+
+    return _file(script(n, version), "application/json")
+
+
+@router.get("/voices/{pack}")
+def read_voices(pack: int, current_user: User = Depends(get_atelier_user)) -> FileResponse:
+    from app.services.jour.saison import voices
+
+    return _file(voices(pack), "audio/mpeg")
+
+
+def _file(path: Any, kind: str) -> FileResponse:
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not written yet")
+    return FileResponse(path, media_type=kind, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/standing")

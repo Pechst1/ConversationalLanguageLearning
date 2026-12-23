@@ -9,12 +9,13 @@ export const day3: Day = {
   n: 3,
   day: t('lundi', 'Montag', 'Monday'),
   title: t('La Méthode', 'Die Methode', 'The Method'),
+  bref: t('La nuit, Gus cherche la page. C’est Margaux qui l’a coupée, pour garder un secret.', 'In der Nacht sucht Gus die Seite. Margaux hat sie herausgeschnitten, um ein Geheimnis zu bewahren.', 'At night Gus looks for the page. It was Margaux who cut it out, to keep a secret.'),
   cover: {
     shot: { set: 'mistral', night: true, cast: [{ who: 'gus', x: 300, face: 'malice' }] },
     line: G('Chut ! J’ai un plan.', 'Pst! Ich habe einen Plan.', 'Shh! I have a plan.', 'malice', 'signature'),
   },
   learn: {
-    rules: ['FR2_A22_IMPARFAIT', 'FR2_A21_TIME_PREPOSITIONS'],
+    rules: ['FR2_A22_IMPARFAIT', 'FR2_A21_TIME_PREPOSITIONS', 'FR2_A12_CONNECTORS'],
     words: [
       { fr: 'le bruit', de: 'das Geräusch, der Lärm', en: 'the noise', line: 'C’est quoi, ce bruit ?' },
       { fr: 'pleurer', de: 'weinen', en: 'to cry', line: 'C’est Marin. Il pleure.', form: 'pleure' },

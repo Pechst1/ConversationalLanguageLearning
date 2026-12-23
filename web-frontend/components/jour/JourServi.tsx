@@ -7,9 +7,11 @@ import React, { useEffect, useState } from 'react';
 import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
 
+import { leCompte } from './compte';
 import { JourApp } from './JourApp';
 import type { JourAppProps } from './JourApp';
 import { kiosque } from './nouvelle';
+import { laSaison } from './saison';
 import { serveur } from './serveur';
 import { setLive, setStudio } from './voice';
 
@@ -21,7 +23,7 @@ async function voix(ref: string): Promise<ArrayBuffer | null> {
   return clip ? (await apiService.getDailyJourneyLineAudio(clip)).arrayBuffer() : null;
 }
 
-export function JourServi(props: Omit<JourAppProps, 'source' | 'presse'>) {
+export function JourServi(props: Omit<JourAppProps, 'source' | 'presse' | 'store' | 'saison'>) {
   const [source] = useState(() => serveur());
   const [presse] = useState(() => kiosque(revueClient()));
   useEffect(() => {
@@ -29,5 +31,5 @@ export function JourServi(props: Omit<JourAppProps, 'source' | 'presse'>) {
     setLive(voix);
     return () => { setStudio(null); setLive(null); };
   }, []);
-  return <JourApp {...props} source={source} presse={presse} />;
+  return <JourApp {...props} source={source} presse={presse} store={leCompte()} saison={laSaison()} />;
 }

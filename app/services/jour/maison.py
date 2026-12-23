@@ -13,6 +13,7 @@ rest of the app (its pill and its «journée pleine»). Without a ledger a door 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from functools import lru_cache
 from typing import Any
 
 from loguru import logger
@@ -25,18 +26,26 @@ from app.db.models.gold import GoldBalance, GoldLedgerEntry
 from app.db.models.user import User
 from app.db.savepoint import best_effort
 from app.services import gold_ledger
+from app.services.jour.talk import book
 
 SOURCE_RULE = "jour_rule"
 SOURCE_TALK = "jour_talk"
 SOURCE_DOOR = "door"
 ENTRY_SPEND = "spend"
 
-#: The stories that are written, and what a door costs: about four or five evenings of a session.
-DOORS = ("gus", "marin")
+#: What a door costs: about four or five evenings of a session.
 PRICE = 100
 _DOOR_KEY = "gold:door:"
 #: From how many words on an answer is a sentence.
 SENTENCE = 4
+
+
+@lru_cache(maxsize=1)
+def doors() -> tuple[str, ...]:
+    """The stories that are written: whoever speaks on the first evening behind a door (days 901, 911 …)."""
+
+    first = sorted((talk["day"], talk["who"]) for talk in book()["talks"].values() if talk["day"] > 900 and talk["day"] % 10 == 1)
+    return tuple(who for _, who in first)
 
 
 class NotEnough(Exception):
@@ -115,7 +124,7 @@ def house(db: Session, *, user: User, now: datetime | None = None) -> dict[str, 
     return {
         "gold": {"balance": int(balance.balance) if balance else 0, "today": _today(db, user, now or datetime.now(UTC))} if visible else None,
         "price": PRICE if visible else 0,
-        "doors": list(DOORS),
+        "doors": list(doors()),
         "open": _open(db, user),
     }
 
@@ -146,7 +155,7 @@ def _today(db: Session, user: User, now: datetime) -> int:
 def open_door(db: Session, *, user: User, door: str, now: datetime | None = None) -> dict[str, Any]:
     """Opens a door for good; asked again, it is simply open. ``KeyError``: nobody lives there yet."""
 
-    if door not in DOORS:
+    if door not in doors():
         raise KeyError(door)
     now = now or datetime.now(UTC)
     # Two taps must not pay twice, nor two doors with the same leaves.
@@ -175,4 +184,4 @@ def open_door(db: Session, *, user: User, door: str, now: datetime | None = None
     return house(db, user=user, now=now)
 
 
-__all__ = ["DOORS", "PRICE", "NotEnough", "house", "open_door", "pay_reply", "pay_rule", "rule_contact"]
+__all__ = ["PRICE", "NotEnough", "doors", "house", "open_door", "pay_reply", "pay_rule", "rule_contact"]

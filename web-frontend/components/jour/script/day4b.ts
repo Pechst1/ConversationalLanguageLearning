@@ -4,13 +4,13 @@ import { C, L, V, X, entend, n, pareil, t, tip } from './dire';
 
 /** Tuesday night at B1: what she wrote, and a door that only opens to arguments. */
 export const day4b: Day = {
-  n: 4, voix: 24, day: day4.day, title: day4.title,
+  n: 4, voix: 24, day: day4.day, title: day4.title, bref: day4.bref,
   cover: {
     shot: day4.cover.shot,
     line: L('Entre, et ferme la porte. J’ai fait du café. Beaucoup de café.', 'Komm rein und mach die Tür zu. Ich habe Kaffee gekocht. Viel Kaffee.', 'Come in and shut the door. I’ve made coffee. A lot of coffee.', 'emu'),
   },
   learn: {
-    rules: ['FR2_B11_SI_TYPE1', 'FR2_A21_PC_NEGATION'],
+    rules: ['FR2_B11_SI_TYPE1', 'FR2_B11_CE_QUI_CE_QUE', 'FR2_A21_PC_NEGATION'],
     words: [
       { fr: 'par cœur', de: 'auswendig', en: 'by heart', line: 'Lis, toi. Moi, je la connais par cœur.' },
       { fr: 'échapper', de: 'entkommen, entfallen', en: 'to escape, to slip away', line: 'Regarde, il y a des trous. Les mots commençaient à lui échapper.' },
@@ -47,9 +47,9 @@ export const day4b: Day = {
       do: 'page',
       lines: [L('Regarde, il y a des trous. Les mots commençaient à lui échapper.', 'Sieh mal, da sind Lücken. Die Wörter fingen an, ihr zu entgleiten.', 'Look, there are gaps. The words were starting to slip away from her.', 'surprise')],
       ask: n('Tippe die fünf Wörter der Reihe nach an.', 'Tap the five words in order.'),
-      text: '13 mars. M. m’a proposé de [vivre] chez lui.\n15 mars. Hier soir, j’ai laissé le gaz allumé. À cause de moi, la maison aurait pu [brûler].\nCe matin, j’ai cherché le [nom] de ma propre rue.\nUn jour, c’est lui que je vais [oublier].\nAlors, je pars avant. Il croira que je ne l’[aimais] pas.',
+      text: '13 mars. M. m’a proposé de [vivre] chez lui.\n15 mars. Hier soir, j’ai laissé le gaz allumé. La cuisine a brûlé un peu. À cause de moi, toute la maison aurait pu [disparaître].\nCe matin, j’ai cherché le [nom] de ma propre rue.\nUn jour, c’est lui que je vais [oublier].\nAlors, je pars avant. Il croira que je ne l’[aimais] pas.',
       extra: ['aimer'],
-      tr: n('M. hat mir vorgeschlagen, bei ihm zu leben. Gestern Abend habe ich das Gas angelassen. Meinetwegen hätte das Haus abbrennen können. Heute Morgen habe ich nach dem Namen meiner eigenen Straße gesucht. Eines Tages werde ich ihn vergessen. Also gehe ich vorher. Er wird glauben, ich hätte ihn nicht geliebt.', 'M. suggested I live with him. Last night I left the gas on. Because of me the house could have burned down. This morning I searched for the name of my own street. One day it’s him I’ll forget. So I’m leaving before that. He’ll think I didn’t love him.'),
+      tr: n('M. hat mir vorgeschlagen, bei ihm zu leben. Gestern Abend habe ich das Gas angelassen. Die Küche hat ein bisschen gebrannt. Meinetwegen hätte das ganze Haus verschwinden können. Heute Morgen habe ich nach dem Namen meiner eigenen Straße gesucht. Eines Tages werde ich ihn vergessen. Also gehe ich vorher. Er wird glauben, ich hätte ihn nicht geliebt.', 'M. suggested I live with him. Last night I left the gas on. The kitchen burned a little. Because of me the whole house could have disappeared. This morning I searched for the name of my own street. One day it’s him I’ll forget. So I’m leaving before that. He’ll think I didn’t love him.'),
     },
     {
       do: 'pick',

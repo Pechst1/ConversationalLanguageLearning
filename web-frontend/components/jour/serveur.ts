@@ -84,12 +84,12 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       waiting.write(queue);
       void flush();
     },
-    finish: async (ronde) => {
+    finish: async (ronde, episode) => {
       await flush();
       // what is still under way stays in the queue; the day itself counts now
       if (ronde && !ronde.id) await phone.finish(ronde);
       try {
-        return seen((await api.finishJour(ronde?.id ?? null)) as Bilan);
+        return seen((await api.finishJour(ronde?.id ?? null, episode)) as Bilan);
       } catch {
         return null;
       }

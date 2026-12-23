@@ -21178,6 +21178,161 @@
     ],
     "tags": []
    }
+  ],
+  "iq_what": [
+   {"id": "iq_what_1", "fr": "où il habite", "t1": "où habite-t-il", "t2": "où est-ce qu'il habite", "en": "where he lives", "tags": []},
+   {"id": "iq_what_2", "fr": "s'il vient ce soir", "t1": "si il vient ce soir", "t2": "est-ce qu'il vient ce soir", "en": "if he is coming tonight", "tags": []},
+   {"id": "iq_what_3", "fr": "ce qu'elle veut", "t1": "qu'est-ce qu'elle veut", "t2": "que elle veut", "en": "what she wants", "tags": []},
+   {"id": "iq_what_4", "fr": "pourquoi elle est partie", "t1": "pourquoi est-elle partie", "t2": "pourquoi est-ce qu'elle est partie", "en": "why she left", "tags": []},
+   {"id": "iq_what_5", "fr": "comment ça marche", "t1": "comment est-ce que ça marche", "t2": "comment que ça marche", "en": "how it works", "tags": []},
+   {"id": "iq_what_6", "fr": "quand le train arrive", "t1": "quand est-ce que le train arrive", "t2": "quand le train arrive-t-il", "en": "when the train arrives", "tags": []},
+   {"id": "iq_what_7", "fr": "combien ça coûte", "t1": "combien est-ce que ça coûte", "t2": "combien ça coûte-t-il", "en": "how much it costs", "tags": []},
+   {"id": "iq_what_8", "fr": "qui a peint ce tableau", "t1": "qui est-ce qui a peint ce tableau", "t2": "ce qui a peint ce tableau", "en": "who painted this picture", "tags": []},
+   {"id": "iq_what_9", "fr": "ce qui se passe", "t1": "qu'est-ce qui se passe", "t2": "ce que se passe", "en": "what is going on", "tags": []},
+   {"id": "iq_what_10", "fr": "quelle heure il est", "t1": "quelle heure est-il", "t2": "quelle heure est-ce qu'il est", "en": "what time it is", "tags": []},
+   {"id": "iq_what_11", "fr": "si le musée est ouvert", "t1": "est-ce que le musée est ouvert", "t2": "que le musée est ouvert", "en": "if the museum is open", "tags": []},
+   {"id": "iq_what_12", "fr": "à quelle heure ça commence", "t1": "à quelle heure est-ce que ça commence", "t2": "quelle heure ça commence", "en": "what time it starts", "tags": []},
+   {"id": "iq_what_13", "fr": "ce qu'ils ont dit", "t1": "qu'est-ce qu'ils ont dit", "t2": "que ils ont dit", "en": "what they said", "tags": []},
+   {"id": "iq_what_14", "fr": "s'ils ont faim", "t1": "si ils ont faim", "t2": "est-ce qu'ils ont faim", "en": "if they are hungry", "tags": []},
+   {"id": "iq_what_15", "fr": "quel bus il faut prendre", "t1": "quel bus faut-il prendre", "t2": "quel bus est-ce qu'il faut prendre", "en": "which bus to take", "tags": []},
+   {"id": "iq_what_16", "fr": "comment elle s'appelle", "t1": "comment s'appelle-t-elle", "t2": "comment est-ce qu'elle s'appelle", "en": "what her name is", "tags": []}
+  ],
+  "cq_start": [
+   {"id": "cq_start_1", "fr": "Ce qui me plaît", "t1": "Ce que me plaît", "t2": "Qu'est-ce qui me plaît", "en": "What I like", "tags": []},
+   {"id": "cq_start_2", "fr": "Ce que j'aime", "t1": "Ce qui j'aime", "t2": "Qu'est-ce que j'aime", "en": "What I love", "tags": []},
+   {"id": "cq_start_3", "fr": "Ce qui m'intéresse", "t1": "Ce que m'intéresse", "t2": "Qu'est-ce qui m'intéresse", "en": "What interests me", "tags": []},
+   {"id": "cq_start_4", "fr": "Ce que je préfère", "t1": "Ce qui je préfère", "t2": "Qu'est-ce que je préfère", "en": "What I like best", "tags": []},
+   {"id": "cq_start_5", "fr": "Ce dont j'ai besoin", "t1": "Ce que j'ai besoin", "t2": "Ce dont j'en ai besoin", "en": "What I need", "tags": []},
+   {"id": "cq_start_6", "fr": "Ce qui me manque", "t1": "Ce que me manque", "t2": "Ce dont me manque", "en": "What I miss", "tags": []},
+   {"id": "cq_start_7", "fr": "Ce dont je rêve", "t1": "Ce que je rêve", "t2": "Ce dont j'en rêve", "en": "What I dream of", "tags": []},
+   {"id": "cq_start_8", "fr": "Ce que je cherche", "t1": "Ce qui je cherche", "t2": "Qu'est-ce que je cherche", "en": "What I'm looking for", "tags": []}
+  ],
+  "cq_thing": [
+   {"id": "cq_thing_1", "fr": "le calme", "en": "peace and quiet", "tags": []},
+   {"id": "cq_thing_2", "fr": "la mer", "en": "the sea", "tags": []},
+   {"id": "cq_thing_3", "fr": "la musique", "en": "music", "tags": []},
+   {"id": "cq_thing_4", "fr": "le soleil", "en": "the sun", "tags": []},
+   {"id": "cq_thing_5", "fr": "une vraie amitié", "en": "a real friendship", "tags": []},
+   {"id": "cq_thing_6", "fr": "un travail intéressant", "en": "an interesting job", "tags": []},
+   {"id": "cq_thing_7", "fr": "la vie à la campagne", "en": "life in the country", "tags": []}
+  ],
+  "cq_clause": [
+   {"id": "cq_clause_1", "fr": "ce que tu dis", "t1": "ce qui tu dis", "t2": "qu'est-ce que tu dis", "en": "what you are saying", "tags": []},
+   {"id": "cq_clause_2", "fr": "ce qui se passe", "t1": "ce que se passe", "t2": "qu'est-ce qui se passe", "en": "what is happening", "tags": []},
+   {"id": "cq_clause_3", "fr": "ce qu'elle veut", "t1": "ce qui elle veut", "t2": "qu'est-ce qu'elle veut", "en": "what she wants", "tags": []},
+   {"id": "cq_clause_4", "fr": "ce qui est arrivé", "t1": "ce que est arrivé", "t2": "qu'est-ce qui est arrivé", "en": "what happened", "tags": []},
+   {"id": "cq_clause_5", "fr": "ce que vous faites", "t1": "ce qui vous faites", "t2": "qu'est-ce que vous faites", "en": "what you are doing", "tags": []},
+   {"id": "cq_clause_6", "fr": "ce dont il parle", "t1": "ce qu'il parle", "t2": "ce dont il en parle", "en": "what he is talking about", "tags": []}
+  ],
+  "nq_drink": [
+   {"id": "nq_drink_1", "fr": "de l'eau", "en": "water", "tags": []},
+   {"id": "nq_drink_2", "fr": "du thé", "en": "tea", "tags": []},
+   {"id": "nq_drink_3", "fr": "du café noir", "en": "black coffee", "tags": []},
+   {"id": "nq_drink_4", "fr": "du lait", "en": "milk", "tags": []},
+   {"id": "nq_drink_5", "fr": "du jus d'orange", "en": "orange juice", "tags": []},
+   {"id": "nq_drink_6", "fr": "du cidre", "en": "cider", "tags": []},
+   {"id": "nq_drink_7", "fr": "de la limonade", "en": "lemonade", "tags": []}
+  ],
+  "nq_eat": [
+   {"id": "nq_eat_1", "fr": "des légumes", "en": "vegetables", "tags": []},
+   {"id": "nq_eat_2", "fr": "du pain", "en": "bread", "tags": []},
+   {"id": "nq_eat_3", "fr": "des pâtes", "en": "pasta", "tags": []},
+   {"id": "nq_eat_4", "fr": "des fruits", "en": "fruit", "tags": []},
+   {"id": "nq_eat_5", "fr": "du poisson", "en": "fish", "tags": []},
+   {"id": "nq_eat_6", "fr": "du riz", "en": "rice", "tags": []},
+   {"id": "nq_eat_7", "fr": "de la soupe", "en": "soup", "tags": []}
+  ],
+  "nq_have": [
+   {"id": "nq_have_1", "fr": "cinq minutes", "en": "five minutes", "tags": []},
+   {"id": "nq_have_2", "fr": "deux chaises", "en": "two chairs", "tags": []},
+   {"id": "nq_have_3", "fr": "vingt euros", "en": "twenty euros", "tags": []},
+   {"id": "nq_have_4", "fr": "trois jours", "en": "three days", "tags": []},
+   {"id": "nq_have_5", "fr": "quatre assiettes", "en": "four plates", "tags": []},
+   {"id": "nq_have_6", "fr": "trois photos d'elle", "en": "three photos of her", "tags": []},
+   {"id": "nq_have_7", "fr": "des amis ici", "en": "friends here", "tags": []}
+  ],
+  "nq_left": [
+   {"id": "nq_left_1", "fr": "deux places", "en": "There are only two seats", "tags": []},
+   {"id": "nq_left_2", "fr": "trois jours", "en": "There are only three days", "tags": []},
+   {"id": "nq_left_3", "fr": "dix minutes", "en": "There are only ten minutes", "tags": []},
+   {"id": "nq_left_4", "fr": "six croissants", "en": "There are only six croissants", "tags": []},
+   {"id": "nq_left_5", "fr": "quatre pages", "en": "There are only four pages", "tags": []},
+   {"id": "nq_left_6", "fr": "de la soupe", "en": "There is only soup", "tags": []},
+   {"id": "nq_left_7", "fr": "du pain", "en": "There is only bread", "tags": []}
+  ],
+  "nq_talk": [
+   {"id": "nq_talk_1", "fr": "de peinture", "en": "painting", "tags": []},
+   {"id": "nq_talk_2", "fr": "de son travail", "en": "her job", "tags": []},
+   {"id": "nq_talk_3", "fr": "de ses enfants", "en": "her children", "tags": []},
+   {"id": "nq_talk_4", "fr": "du temps", "en": "the weather", "tags": []},
+   {"id": "nq_talk_5", "fr": "d'argent", "en": "money", "tags": []},
+   {"id": "nq_talk_6", "fr": "de musique", "en": "music", "tags": []},
+   {"id": "nq_talk_7", "fr": "de ses vacances", "en": "her holidays", "tags": []}
+  ],
+  "nq_see": [
+   {"id": "nq_see_1", "fr": "la moitié du film", "en": "half the film", "tags": []},
+   {"id": "nq_see_2", "fr": "trois photos", "en": "three photos", "tags": []},
+   {"id": "nq_see_3", "fr": "la porte", "en": "the door", "tags": []},
+   {"id": "nq_see_4", "fr": "son dos", "en": "his back", "tags": []},
+   {"id": "nq_see_5", "fr": "deux tableaux", "en": "two pictures", "tags": []},
+   {"id": "nq_see_6", "fr": "le premier étage", "en": "the first floor", "tags": []},
+   {"id": "nq_see_7", "fr": "la fin du match", "en": "the end of the match", "tags": []}
+  ],
+  "mr_who": [
+   {"id": "mr_who_1", "who": "moi", "fr": "qui ai", "t1": "qui a", "t2": "que j'ai", "en": "I'm the one who", "tags": []},
+   {"id": "mr_who_2", "who": "toi", "fr": "qui as", "t1": "qui a", "t2": "que tu as", "en": "You're the one who", "tags": []},
+   {"id": "mr_who_3", "who": "lui", "fr": "qui a", "t1": "que a", "t2": "qu'il a", "en": "He's the one who", "tags": []},
+   {"id": "mr_who_4", "who": "elle", "fr": "qui a", "t1": "que a", "t2": "qu'elle a", "en": "She's the one who", "tags": []},
+   {"id": "mr_who_5", "who": "nous", "fr": "qui avons", "t1": "qui ont", "t2": "que nous avons", "en": "We're the ones who", "tags": []},
+   {"id": "mr_who_6", "who": "vous", "fr": "qui avez", "t1": "qui ont", "t2": "que vous avez", "en": "You are the ones who", "tags": []}
+  ],
+  "mr_did": [
+   {"id": "mr_did_1", "fr": "fermé la porte", "en": "closed the door", "tags": []},
+   {"id": "mr_did_2", "fr": "préparé le café", "en": "made the coffee", "tags": []},
+   {"id": "mr_did_3", "fr": "trouvé la clé", "en": "found the key", "tags": []},
+   {"id": "mr_did_4", "fr": "choisi le film", "en": "chose the film", "tags": []},
+   {"id": "mr_did_5", "fr": "peint ce mur", "en": "painted this wall", "tags": []},
+   {"id": "mr_did_6", "fr": "écrit cette lettre", "en": "wrote this letter", "tags": []},
+   {"id": "mr_did_7", "fr": "payé l'addition", "en": "paid the bill", "tags": []},
+   {"id": "mr_did_8", "fr": "cassé le verre", "en": "broke the glass", "tags": []}
+  ],
+  "mr_where": [
+   {"id": "mr_where_1", "at": "ici", "fr": "qu'elle habite", "t1": "qui elle habite", "t2": "où elle habite", "en": "This is where she lives", "tags": []},
+   {"id": "mr_where_2", "at": "là", "fr": "qu'on s'est rencontrés", "t1": "qui on s'est rencontrés", "t2": "où on s'est rencontrés", "en": "That's where we met", "tags": []},
+   {"id": "mr_where_3", "at": "demain", "fr": "qu'il arrive", "t1": "qui il arrive", "t2": "quand il arrive", "en": "Tomorrow is when he arrives", "tags": []},
+   {"id": "mr_where_4", "at": "lundi", "fr": "que tout commence", "t1": "qui tout commence", "t2": "quand tout commence", "en": "Monday is when it all starts", "tags": []},
+   {"id": "mr_where_5", "at": "hier", "fr": "que je l'ai vue", "t1": "qui je l'ai vue", "t2": "quand je l'ai vue", "en": "Yesterday is when I saw her", "tags": []},
+   {"id": "mr_where_6", "at": "ici", "fr": "que nous descendons", "t1": "qui nous descendons", "t2": "où nous descendons", "en": "This is where we get off", "tags": []}
+  ],
+  "pv_thing": [
+   {"id": "pv_thing_1", "cap": "Le tableau", "fr": "a été vendu", "t1": "a été vendue", "t2": "a vendu", "en": "The picture was sold", "tags": []},
+   {"id": "pv_thing_2", "cap": "La lettre", "fr": "a été écrite", "t1": "a été écrit", "t2": "a écrite", "en": "The letter was written", "tags": []},
+   {"id": "pv_thing_3", "cap": "Les clés", "fr": "ont été trouvées", "t1": "ont été trouvé", "t2": "ont trouvées", "en": "The keys were found", "tags": []},
+   {"id": "pv_thing_4", "cap": "La photo", "fr": "a été envoyée", "t1": "a été envoyé", "t2": "a envoyée", "en": "The photo was sent", "tags": []},
+   {"id": "pv_thing_5", "cap": "Les gâteaux", "fr": "ont été préparés", "t1": "ont été préparé", "t2": "ont préparés", "en": "The cakes were made", "tags": []},
+   {"id": "pv_thing_6", "cap": "La porte", "fr": "a été ouverte", "t1": "a été ouvert", "t2": "a ouverte", "en": "The door was opened", "tags": []},
+   {"id": "pv_thing_7", "cap": "Le chat", "fr": "a été retrouvé", "t1": "a été retrouvée", "t2": "a retrouvé", "en": "The cat was found again", "tags": []},
+   {"id": "pv_thing_8", "cap": "Les fleurs", "fr": "ont été choisies", "t1": "ont été choisi", "t2": "ont choisies", "en": "The flowers were chosen", "tags": []}
+  ],
+  "pv_by": [
+   {"id": "pv_by_1", "fr": "ma grand-mère", "en": "my grandmother", "tags": []},
+   {"id": "pv_by_2", "fr": "un voisin", "en": "a neighbour", "tags": []},
+   {"id": "pv_by_3", "fr": "une amie", "en": "a friend", "tags": []},
+   {"id": "pv_by_4", "fr": "un inconnu", "en": "a stranger", "tags": []},
+   {"id": "pv_by_5", "fr": "mon frère", "en": "my brother", "tags": []},
+   {"id": "pv_by_6", "fr": "la gardienne", "en": "the caretaker", "tags": []}
+  ],
+  "pv_built": [
+   {"id": "pv_built_1", "cap": "La maison", "fr": "a été vendue", "t1": "a été vendu", "t2": "a vendue", "en": "The house was sold", "tags": []},
+   {"id": "pv_built_2", "cap": "Le pont", "fr": "a été réparé", "t1": "a été réparée", "t2": "a réparé", "en": "The bridge was repaired", "tags": []},
+   {"id": "pv_built_3", "cap": "L'école", "fr": "a été fermée", "t1": "a été fermé", "t2": "a fermée", "en": "The school was closed", "tags": []},
+   {"id": "pv_built_4", "cap": "Les voisins", "fr": "ont été invités", "t1": "ont été invité", "t2": "ont invités", "en": "The neighbours were invited", "tags": []}
+  ],
+  "pv_when": [
+   {"id": "pv_when_1", "fr": "hier soir", "en": "last night", "tags": []},
+   {"id": "pv_when_2", "fr": "ce matin", "en": "this morning", "tags": []},
+   {"id": "pv_when_3", "fr": "la semaine dernière", "en": "last week", "tags": []},
+   {"id": "pv_when_4", "fr": "au printemps", "en": "in spring", "tags": []}
   ]
  }
 }

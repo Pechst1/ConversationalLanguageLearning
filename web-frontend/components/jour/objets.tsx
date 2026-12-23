@@ -9,6 +9,7 @@ import { CastRig } from '@/components/cast/CastRig';
 import { Acteur } from './Acteur';
 import { C, L, R } from './decors/kit';
 import { PIECES } from './pieces';
+import { STUDIO } from './studio';
 import { HAND, MONO, Photo, SERIF, Text } from './traits';
 import type { Obj } from './traits';
 import type { ObjId } from './types';
@@ -23,8 +24,7 @@ const affiche: Obj = {
       <Text x={130} y={36} s={24} f="#fff" b={700}>AVIS</Text>
       <Text x={130} y={92} s={19} b={700}>VENTE DE L’IMMEUBLE</Text>
       <L d="M40,108 L220,108" c={C.stone} w={2} />
-      <Text x={130} y={148} s={28} font={SERIF} i b={600}>mercredi</Text>
-      <Text x={130} y={176} s={20} font={SERIF} i>23 décembre</Text>
+      <Text x={130} y={162} s={32} font={SERIF} i b={600}>mercredi</Text>
       <Text x={130} y={216} s={30} b={700} f={C.red}>10 h</Text>
       <Text x={130} y={252} s={13} f={C.slate}>chez Maître Vasseur, notaire</Text>
       <Text x={130} y={276} s={13} f={C.slate}>M. Marchand, propriétaire</Text>
@@ -178,7 +178,7 @@ const page: Obj = {
   ),
 };
 
-export const OBJETS: Record<ObjId, Obj> = { affiche, carnet, caisse, ticket, cle, polaroid, enveloppe, lettre, page, ...PIECES };
+export const OBJETS: Record<ObjId, Obj> = { affiche, carnet, caisse, ticket, cle, polaroid, enveloppe, lettre, page, ...PIECES, ...STUDIO };
 
 export type ObjetProps = {
   id: ObjId;

@@ -407,8 +407,16 @@ def _rule_sets(
     from app.services.forge import PickedUnit, forge_units
     from app.services.forge_picker import ROLE_TODAY, forge_plan
 
-    plan = forge_plan(db, user, now, preferred_concept_id=_story_rule(db, user, rules), origin="journey")
-    units = forge_units(db, user, [PickedUnit(unit.concept_id, unit.role) for unit in plan.units], now=now)
+    plan = forge_plan(db, user, now, preferred_concept_id=_story_rule(db, user, rules, now=now), origin="journey")
+    picked = [PickedUnit(unit.concept_id, unit.role) for unit in plan.units]
+    # the picker does not know which rules have exercises: a day is not left without one for that
+    chosen = {unit.concept_id for unit in picked}
+    todays = [db.get(GrammarConcept, unit.concept_id) for unit in picked if unit.role == ROLE_TODAY]
+    if not any(concept is not None and _practised(concept) for concept in todays):
+        other = _another_rule(db, user, without=chosen, now=now)
+        if other is not None:
+            picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY)]
+    units = forge_units(db, user, picked, now=now)
     blocked = set(served_fingerprints(db, user))
     concepts = {
         concept.id: concept
@@ -445,29 +453,84 @@ def _rule_sets(
     return sets, state, fingerprints
 
 
-def _story_rule(db: Session, user: User, rules: list[str]) -> int | None:
-    """The first of the story's rules this learner does not hold yet."""
+def _story_rule(db: Session, user: User, rules: list[str], *, now: datetime) -> int | None:
+    """The first of the story's rules that is this learner's next step, or ``None``: then the picker has its own.
 
-    from app.services.concept_life import is_held
+    An episode is written around three or four rules, from different places on the way. What a learner holds is
+    left out, and so is what lies above their level, has something under it they have not met yet, or cannot be
+    practised. One they have begun may go on; a new one only when the week still has room for it.
+    """
+
+    from app.services.concept_life import introduction_due, is_held
 
     if not rules:
         return None
     by_id = {
         concept.external_id: concept
-        for concept in db.query(GrammarConcept).filter(GrammarConcept.external_id.in_(rules))
+        for concept in db.query(GrammarConcept).filter(GrammarConcept.external_id.in_(rules), GrammarConcept.active.is_(True))
     }
+    begun = {
+        progress.concept_id: progress
+        for progress in db.query(UserGrammarProgress).filter(
+            UserGrammarProgress.user_id == user.id, UserGrammarProgress.concept_id.in_([c.id for c in by_id.values()] or [-1])
+        )
+    }
+    fits = _next_step(db, user)
+    room: bool | None = None
     for external_id in rules:
         concept = by_id.get(external_id)
-        if concept is None:
+        if concept is None or not _practised(concept):
             continue
-        progress = (
-            db.query(UserGrammarProgress)
-            .filter(UserGrammarProgress.user_id == user.id, UserGrammarProgress.concept_id == concept.id)
-            .one_or_none()
-        )
-        if progress is None or not is_held(progress):
+        progress = begun.get(concept.id)
+        if progress is not None:
+            if not is_held(progress):
+                return int(concept.id)
+            continue
+        if not fits(concept):
+            continue
+        if room is None:
+            room = introduction_due(db, user, now=now)
+        if room:
             return int(concept.id)
     return None
+
+
+def _next_step(db: Session, user: User) -> Any:
+    """``fits(concept)``: at or below the learner's level, with everything it stands on already met."""
+
+    from app.services.atelier import AtelierScheduler, _cefr_levels_at_or_below, placement_band
+
+    levels = set(_cefr_levels_at_or_below(user, placement=placement_band(db, user)))
+    ready = AtelierScheduler(db)._readiness(user)
+    return lambda concept: concept.level in levels and ready(concept)
+
+
+def _practised(concept: GrammarConcept) -> bool:
+    from app.services import item_bank
+
+    return bool(item_bank.units_for_external_id(concept.external_id))
+
+
+def _another_rule(db: Session, user: User, *, without: set[int], now: datetime) -> int | None:
+    """What to practise on a day whose own rule has no exercises: the next new one that has, else the one longest due."""
+
+    from app.services.atelier import AtelierScheduler
+    from app.services.concept_life import introduction_due, is_held
+
+    if introduction_due(db, user, now=now):
+        for concept in AtelierScheduler(db).next_new_concepts(user, limit=40, exclude_ids=without):
+            if _practised(concept):
+                return int(concept.id)
+    rows = (
+        db.query(UserGrammarProgress, GrammarConcept)
+        .join(GrammarConcept, GrammarConcept.id == UserGrammarProgress.concept_id)
+        .filter(UserGrammarProgress.user_id == user.id, GrammarConcept.active.is_(True), GrammarConcept.id.notin_(without or {-1}))
+        .order_by(UserGrammarProgress.next_review.asc().nulls_last(), GrammarConcept.id.asc())
+        .all()
+    )
+    usable = [(progress, concept) for progress, concept in rows if _practised(concept)]
+    pick = next((pair for pair in usable if not is_held(pair[0])), usable[0] if usable else None)
+    return int(pick[1].id) if pick else None
 
 
 def _bank_items(

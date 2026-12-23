@@ -1,11 +1,12 @@
 # Le jour: the daily session on a stage
 
-`/jour` is the one daily session: first a five-day story, «Pourquoi Odile est partie», then training days, and
+`/jour` is the one daily session: a story in episodes, one a day, five a week, with two free days after each week, and
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
 rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
 
-The five days are week 1 of a season of thirty episodes; the plan is in `docs/story/staffel-1.md` (22 December 2026,
-waiting for the owner's word).
+The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
+and 2 («Troisième étage») are written and recorded, each in A2 and B1. Week 1 is part of the app; from episode 6 on the phone
+fetches text and voices from the server, so a new week needs no new version of the app.
 
 ## The rules it is built on
 
@@ -24,14 +25,20 @@ waiting for the owner's word).
 
 | What | File |
 | --- | --- |
-| The five days | `web-frontend/components/jour/script/day1.ts` … `day5.ts` |
+| The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1); in order in `livre.ts` |
+| Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; doors from 901 |
+| Fetching an episode | `saison.ts`, kept on the phone by `reserve.ts`; plain JSON written by `scripts/jour-saison.mjs`, read back by `texte.ts` |
+| The episodes and voices the server hands out | `app/data/jour/saison/`, `app/data/jour/voix/`, `app/services/jour/saison.py` |
+| How far one is, in the account | `compte.ts` on the phone, `app/services/jour/etat.py` and the table `jour_states` on the server |
+| The morning reminder | `app/services/jour/rappel.py` |
+| Lucien's portrait game | `Jeux.tsx` (`recette` with `toile`), pictures in `portrait.tsx`; his objects in `studio.tsx` |
 | The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
 | The house, its doors and their sheet | `web-frontend/components/jour/Maison.tsx`, `Seuil.tsx`; what a door is in `portes.ts`, its picture in `Scene.tsx` |
 | The evenings behind the doors | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
 | Their games | `Jeux.tsx`: `vrai` (true or Gus), `recette` (listen and cook) |
 | Gold: what pays, what a door costs, which are open | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |
 | Romy's true story of the day | `web-frontend/components/jour/nouvelle.ts`, her own lines in `script/presse.ts`, the paper in `Papier.tsx` |
-| Word meanings (tap a word) | `web-frontend/components/jour/script/words.json` |
+| Word meanings (tap a word) | `web-frontend/components/jour/script/words.json`; for the fetched episodes `words-saison.json` |
 | The director: steps, answers, retries | `web-frontend/components/jour/regie.ts` |
 | What counts as right | `web-frontend/components/jour/engine.ts` |
 | What a day teaches | `learn` in `script/dayN.ts`: six words with the line they come from, one or two rules |
@@ -46,7 +53,7 @@ waiting for the owner's word).
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
-| Voices | `web-frontend/public/jour/audio/`, recorded by `scripts/art/jour_voices.py` |
+| Voices | `web-frontend/public/jour/audio/`, from episode 6 on `app/data/jour/voix/`; recorded by `scripts/art/jour_voices.py` |
 
 ## The exercises
 
@@ -160,18 +167,20 @@ see it printed. A story left in the middle goes on where it was.
   the last two weeks the learner has not played, else a story of the season (`_spares` in `encounter.py`).
 - No story at all, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
 
-## After the fifth day
+## Days without an episode
 
-`jourDe(n)` gives seven training days in turn (`ORDINAIRES`): a short joke of the house, about 30 exercises on the
+After every five episodes come two free days, and after the last written one the days go on until there is another. Nothing
+expires: whoever stays away finds the story where they left it. `jourDe(n)` gives seven training days in turn (`ORDINAIRES`): a short joke of the house, about 30 exercises on the
 learner's own words and the next rule, a talk of three turns with whoever is there, then the news. The exercises come from the review plan, so they are new
-every day even when a scene comes round again. The story stays in the notebook, with the endings found.
+every day even when a scene comes round again. The paper offers one story a week inside such a day. The story stays in the notebook, with the endings found.
 
 ## Changing a line
 
 1. Edit it in `script/dayN.ts`, `ordinaire.ts` or `presse.ts`.
 2. `node web-frontend/scripts/jour-lines.mjs` lists the lines; `python3 scripts/art/jour_voices.py`
    records the ones without a voice.
-3. `node --test web-frontend/components/jour/jour.test.js` names any line without a voice, any word
+3. `node web-frontend/scripts/jour-saison.mjs` writes the episodes from 6 on for the server (`--check` says whether they are current).
+4. `node --test web-frontend/components/jour/jour.test.js` names any line without a voice, any word
    without a meaning and any question that cannot be answered.
 
 `node web-frontend/scripts/jour-page.mjs <folder>` builds the session as a page of its own, without a login. Its news are three
@@ -192,7 +201,7 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 ## What it does not do yet
 
-- Where somebody is in the story, and what they decided, is kept on the device. Words, rules, streak and level are on the server.
+- Playing it does not yet move the learner's level (A2.1 → A2.2): only an exam of the old daily journey or a placement test does.
 - The separate page has no server, so nobody can speak there.
 - The doors are told on B1 only, and four rooms of the house (Lila, M. Marchand, Camille, Romy) still wait for their story
   behind closed shutters.

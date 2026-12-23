@@ -34,12 +34,13 @@ export const day5: Day = {
   n: 5,
   day: t('mercredi', 'Mittwoch', 'Wednesday'),
   title: t('Dix heures', 'Zehn Uhr', 'Ten o’clock'),
+  bref: t('Chez le notaire, monsieur Marchand ne vend pas. Et Odile t’a écrit : rue de Lancry, quelqu’un l’attend depuis 1970.', 'Beim Notar verkauft Monsieur Marchand nicht. Und Odile hat dir geschrieben: In der Rue de Lancry wartet jemand auf sie, seit 1970.', 'At the notary’s, Monsieur Marchand doesn’t sell. And Odile has written to you: in the rue de Lancry someone has been waiting for her since 1970.'),
   cover: {
     shot: { set: 'porte', cast: [{ who: 'lila', x: 330, face: 'neutre' }] },
     line: L('C’est l’heure. Respire !', 'Es ist so weit. Atme!', 'It’s time. Breathe!', 'surprise', 'salut'),
   },
   learn: {
-    rules: ['FR2_A22_IMP_VS_PC', 'FR2_A22_IMPARFAIT'],
+    rules: ['FR2_A22_IMP_VS_PC', 'FR2_A21_CAUSE_CONSEQUENCE', 'FR2_A22_IMPARFAIT'],
     words: [
       { fr: 'signer', de: 'unterschreiben', en: 'to sign', line: 'Aujourd’hui, je ne signe rien.', form: 'signe' },
       { fr: 'attendre', de: 'warten', en: 'to wait', line: 'Deux ? Vous attendez quelqu’un ?', form: 'attendez' },

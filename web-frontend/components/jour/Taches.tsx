@@ -270,6 +270,7 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
     <>
       <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
       {step.marks?.some((m) => m.why) ? <ul className="jr-marques">{step.marks.filter((m) => m.why).map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null}
+      {step.talk?.[1] === 0 ? <p className="jr-ia">{t.ai(nameOf(step.other[0].who))}</p> : null}
       {step.debut && !step.marks ? <p className="jr-debut" lang="fr">{step.debut} …</p> : null}
       {voix ? (
         <>

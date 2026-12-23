@@ -53,7 +53,7 @@ export type JourProps = {
   porte?: { balance: number; price: number } | null;
   muted: boolean;
   onMute: () => void;
-  onAt: (step: number) => void;
+  onAt: (step: number, fait?: string) => void;
   onDone: (tally: Tally) => void;
   onLeave: () => void;
 };
@@ -97,7 +97,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
     started.current = regie;
     paquets(day).forEach(warm);
     if (day.steps.some((s) => s.do === 'nouvelle')) warm(0);
-    void regie.play(from, (n) => crew.current.onAt(n));
+    void regie.play(from, (n, fait) => crew.current.onAt(n, fait));
     return undefined;
     // starts once: `from` is where the day was left, not where it is now
     // eslint-disable-next-line react-hooks/exhaustive-deps

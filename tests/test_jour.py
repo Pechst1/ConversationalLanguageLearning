@@ -66,7 +66,7 @@ def _progress(db, user, word, *, days_ago: float, stability: float, reps: int = 
 
 def _learner(db) -> User:
     user = _user(db)
-    user.native_language = "de"
+    user.native_language, user.cefr_estimate, user.proficiency_level = "de", "A2.1", "A2"
     db.commit()
     return user
 

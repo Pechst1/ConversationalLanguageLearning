@@ -4,13 +4,13 @@ import { G, L, N, V, X, entend, n, pareil, t, tip } from './dire';
 
 /** Saturday, for whoever already speaks some French (B1): the same page is missing, the talk about it is faster. */
 export const day1b: Day = {
-  n: 1, voix: 21, day: day1.day, title: day1.title,
+  n: 1, voix: 21, day: day1.day, title: day1.title, bref: day1.bref,
   cover: {
     shot: day1.cover.shot,
     line: G('Enfin ! On est dans de beaux draps !', 'Endlich! Wir sitzen ganz schön in der Patsche!', 'At last! We’re in a right mess!', 'panique', 'salut'),
   },
   learn: {
-    rules: ['FR2_B11_CONDITIONAL', 'FR2_A21_PC_AVOIR'],
+    rules: ['FR2_B11_CONDITIONAL', 'FR2_A21_SAVOIR_CONNAITRE', 'FR2_A21_PC_AVOIR'],
     words: [
       { fr: 'faire semblant', de: 'so tun, als ob', en: 'to pretend', line: 'Je pourrais faire semblant de ne pas comprendre. Mais tu m’amuses. Continue.' },
       { fr: 'la preuve', de: 'der Beweis', en: 'the proof', line: 'Mais sans preuve, tu n’obtiendras rien d’elle. Elle ment très bien.' },

@@ -72,7 +72,7 @@ test('an opened story comes first, then the story of the house, then whatever el
   const e = { ...VIDE, done: { 1: at(20).toISOString() }, portes: ['marin'] };
   assert.equal(programme(e, now).n, 2, 'open is not chosen');
   const chosen = { ...e, suit: 'marin' };
-  assert.deepEqual(programme(chosen, now), { n: 911, waiting: false, finished: false, porte: 'marin' });
+  assert.deepEqual(programme(chosen, now), { n: 911, waiting: false, finished: false, porte: 'marin', libre: null });
   const met = { ...chosen, done: { ...chosen.done, 911: at(22, 8).toISOString() } };
   assert.deepEqual([programme(met, now).n, programme(met, now).waiting], [912, true], 'one evening a day, here too');
   assert.equal(programme(met, at(23)).waiting, false);
@@ -80,8 +80,8 @@ test('an opened story comes first, then the story of the house, then whatever el
   const told = { ...chosen, done: { ...chosen.done, ...Object.fromEntries([911, 912, 913, 914, 915].map((n) => [n, at(21).toISOString()])) } };
   assert.equal(suite(told.done, 'marin'), null);
   assert.equal(programme(told, now).n, 2, 'and back to where the house was left');
-  assert.deepEqual(programme({ ...VIDE, done: five, portes: ['gus'] }, now), { n: 901, waiting: false, finished: false, porte: 'gus' }, 'after the story an open door is what comes next');
-  assert.equal(programme({ ...VIDE, done: five, suit: 'gus' }, now).n, 6, 'a door the server does not know as open stays closed');
+  assert.deepEqual(programme({ ...VIDE, done: five, portes: ['gus'] }, now), { n: 901, waiting: false, finished: false, porte: 'gus', libre: null }, 'after the story an open door is what comes next');
+  assert.equal(programme({ ...VIDE, done: five, suit: 'gus' }, now).n, 501, 'a door the server does not know as open stays closed');
 });
 
 test('one story can be told again and the others keep what happened', () => {

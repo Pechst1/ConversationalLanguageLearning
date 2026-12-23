@@ -13,6 +13,7 @@ export const M = voice('marchand');
 export const C = voice('camille');
 export const O = voice('odile');
 export const R = voice('romy');
+export const U = voice('lucien');
 /** the learner, in a sentence of the script */
 export const V = voice('toi');
 

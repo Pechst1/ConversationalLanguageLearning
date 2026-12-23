@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** The script of the days, as the app has it. */
 export async function readScript() {
   const built = await require('esbuild').build({
-    stdin: { contents: "export { JOURS, jourDe } from './components/jour/script'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { JOURS } from './components/jour/script'; import { jourDe as brought } from './components/jour/script'; import { LIVRE } from './components/jour/script/livre'; export const jourDe = (n: number, version: 'A2' | 'B1' = 'A2') => LIVRE[version].find((d) => d.n === n) ?? brought(n, version); export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': ROOT }, external: ['@capacitor/*'], logLevel: 'error',
   });
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
@@ -20,7 +20,7 @@ const every = (steps) => steps.flatMap((s) => (s.do === 'when' ? [...every(s.the
 const plain = (s) => String(s).replace(/'/g, '’').replace(/\s+/g, ' ').trim();
 /** The app sets « ? ! : with a space that never breaks: any space will do. */
 const exactly = (s) => new RegExp(`^${plain(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}$`, 'i');
-const NAMES = { marchand: 'M. Marchand', margaux: 'Margaux', marin: 'Marin', gus: 'Gus', lila: 'Lila', camille: 'Camille' };
+const NAMES = { marchand: 'M. Marchand', margaux: 'Margaux', marin: 'Marin', gus: 'Gus', lila: 'Lila', camille: 'Camille', lucien: 'Lucien' };
 
 /** Chromium with a microphone that is always allowed; what it hears is decided by `mouth`. */
 export const EARS = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];

@@ -6,12 +6,13 @@ export const day4: Day = {
   n: 4,
   day: t('mardi', 'Dienstag', 'Tuesday'),
   title: t('Les mots perdus', 'Die verlorenen Wörter', 'The lost words'),
+  bref: t('Tu lis la page avec Lila. Odile oubliait ses mots. Elle aimait monsieur Marchand, et elle est partie.', 'Du liest die Seite mit Lila. Odile vergaß ihre Wörter. Sie liebte Monsieur Marchand, und sie ist gegangen.', 'You read the page with Lila. Odile was forgetting her words. She loved Monsieur Marchand, and she left.'),
   cover: {
     shot: { set: 'odile', night: true, cast: [{ who: 'lila', x: 330, face: 'emu' }] },
     line: L('Entre. J’ai allumé la lampe.', 'Komm rein. Ich habe die Lampe angemacht.', 'Come in. I’ve lit the lamp.', 'emu'),
   },
   learn: {
-    rules: ['FR2_A21_PC_NEGATION', 'FR2_A21_NEG_WORDS'],
+    rules: ['FR2_A21_PC_NEGATION', 'FR2_A21_NEG_WORDS', 'FR2_A11_NEGATION'],
     words: [
       { fr: 'la vérité', de: 'die Wahrheit', en: 'the truth', line: 'Il vend parce qu’il ne connaît pas la vérité.' },
       { fr: 'oublier', de: 'vergessen', en: 'to forget', line: 'Elle oubliait tout.', form: 'oubliait' },

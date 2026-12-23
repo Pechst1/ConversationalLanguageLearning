@@ -243,6 +243,43 @@
     "de": "Du schummelst! Auf Französisch!",
     "en": "You’re cheating! In French!"
    }
+  },
+  "lucien": {
+   "name": "Lucien",
+   "character_id": "lucien_aubry",
+   "address": "vous",
+   "how": "Lucien Aubry, 80, a painter in the rue de Lancry. Gallant, playful, vain about his hands, a little deaf when it suits him. He looks at people the way a painter does: noses, light, colours. Offers tea, never coffee. Melancholy underneath, never bitter. He is on formal terms with everybody.",
+   "sounds_like": [
+    [
+     "J’ai mal dormi.",
+     "Ça se voit sous l’œil gauche. C’est une jolie ombre."
+    ],
+    [
+     "J’aime le bleu.",
+     "Tout le monde aime le bleu. Osez le jaune."
+    ],
+    [
+     "Mon père était boulanger.",
+     "Alors, il connaissait la lumière de quatre heures."
+    ],
+    [
+     "Je dessine mal.",
+     "Moi aussi. Depuis soixante ans."
+    ],
+    [
+     "Vous avez froid ?",
+     "Non. C’est mon poêle qui a froid."
+    ],
+    [
+     "Je suis en retard.",
+     "Moi, on m’a fait attendre plus longtemps."
+    ]
+   ],
+   "french_please": {
+    "fr": "Pardon ? Je n’entends que le français.",
+    "de": "Wie bitte? Ich höre nur Französisch.",
+    "en": "Pardon? I only hear French."
+   }
   }
  },
  "choices": {
@@ -291,6 +328,27 @@
   "verite_far": {
    "dire": "The learner advised Marin to say out loud at dinner what each of them did.",
    "attendre": "The learner advised Marin to say nothing, serve the far and wait."
+  },
+  "fin": {
+   "chercher": "The learner advised Monsieur Marchand to take the 46 and look for Odile.",
+   "ecrire": "The learner advised Monsieur Marchand to write Odile a letter.",
+   "attendre": "The learner advised Monsieur Marchand to wait for Odile."
+  },
+  "attente": {
+   "dire": "The learner has told Lucien Odile's message: he should stop waiting for her.",
+   "garder": "The learner has told Lucien that there is a message from Odile, but not what it says."
+  },
+  "rival": {
+   "dire": "The learner has told Lucien that Monsieur Marchand is waiting for Odile too.",
+   "taire": "The learner did not tell Lucien about Monsieur Marchand; he guessed that there is somebody."
+  },
+  "croissant": {
+   "couper": "The learner cut the last croissant in half for the two gentlemen.",
+   "donner": "The learner gave the last croissant to Monsieur Marchand."
+  },
+  "mains": {
+   "dire": "The learner told Lucien last night that Lila is his granddaughter.",
+   "laisser": "Lila went to Lucien on her own at midnight and showed him her hands."
   }
  },
  "talks": {
@@ -456,7 +514,7 @@
   },
   "gus-6": {
    "who": "gus",
-   "day": 6,
+   "day": 501,
    "choices": [],
    "scene": "At the café Le Mistral. Gus had an enormous idea, forgot it, and is now collecting the learner's. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -489,7 +547,7 @@
   },
   "marin-7": {
    "who": "marin",
-   "day": 7,
+   "day": 502,
    "choices": [],
    "scene": "At the café Le Mistral. Marin is writing a very short poem and needs words from the learner. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -522,7 +580,7 @@
   },
   "lila-8": {
    "who": "lila",
-   "day": 8,
+   "day": 503,
    "choices": [],
    "scene": "At the café Le Mistral. Lila plays school with the learner; Gus is the headmaster and puts the chairs away. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -555,7 +613,7 @@
   },
   "margaux-9": {
    "who": "margaux",
-   "day": 9,
+   "day": 504,
    "choices": [],
    "scene": "At the café Le Mistral, a quiet moment. The coffee machine has just stopped being on strike, and Margaux has time to listen. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -588,7 +646,7 @@
   },
   "marchand-10": {
    "who": "marchand",
-   "day": 10,
+   "day": 505,
    "choices": [],
    "scene": "On the bench by the lake with a bag of bread. Monsieur Marchand is in a good mood and asks the learner about home. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -621,7 +679,7 @@
   },
   "camille-11": {
    "who": "camille",
-   "day": 11,
+   "day": 506,
    "choices": [],
    "scene": "At the café Le Mistral. Camille is doing sums with words instead of euros and asks the learner about their day, as if for a statistic. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -654,7 +712,7 @@
   },
   "margaux-12": {
    "who": "margaux",
-   "day": 12,
+   "day": 507,
    "choices": [],
    "scene": "At the café Le Mistral on cleaning day. Margaux wipes the counter and questions the learner about housework, dryly. The story of the page is over. An ordinary day; nothing has to be found out.",
    "facts": [
@@ -1149,6 +1207,290 @@
     },
     {
      "asked": "say what they will bring next Sunday",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "lucien-6": {
+   "who": "lucien",
+   "day": 6,
+   "choices": [],
+   "scene": "Saturday, in Lucien's studio in the rue de Lancry, third floor, no lift. He has painted the same woman since 1970, always from behind: Odile, whom he loved and who left. The learner and Gus came dressed as lift inspectors and have just admitted that they are here because of Odile. Lucien meets the learner for the first time.",
+   "facts": [
+    "Odile lived here with him in 1970. One evening she went out and did not come back.",
+    "He never moved house, so that she can find him.",
+    "He has never been to the café Le Mistral, five minutes away: he does not drink coffee.",
+    "Every picture shows his own street or the canal."
+   ],
+   "secret": "He does not know why Odile left, where she is, or anything about her family, and he does not guess. He does not ask yet whether there is a message for him: that comes later.",
+   "never": "enceinte|petite-fille|grand-père|mémoire|elle oubli|douarnenez|le feu|l’incendie",
+   "turns": [
+    {
+     "asked": "introduce themselves and say how they know about Odile",
+     "must": null,
+     "next": "react",
+     "lead": "Regardez bien mes tableaux. Qu’est-ce que vous voyez ?"
+    },
+    {
+     "asked": "describe what they see in the pictures",
+     "must": null,
+     "next": "react",
+     "lead": "Et elle ? Racontez-moi. Elle va bien ?"
+    },
+    {
+     "asked": "tell him something they know about Odile",
+     "must": null,
+     "next": "react",
+     "lead": "Elle vous a donné quelque chose pour moi ?"
+    }
+   ]
+  },
+  "lucien-7": {
+   "who": "lucien",
+   "day": 7,
+   "choices": [
+    "attente"
+   ],
+   "scene": "Sunday, in Lucien's studio. He has shown the learner the portrait of Odile that he never finished: the face is missing. Now he asks the learner to describe somebody dear to them, and listens like a painter.",
+   "facts": [
+    "In 1970 he painted banners against a motorway over the canal.",
+    "He was waiting for Odile to come back and sit for him, so that he could paint her face.",
+    "He believes that a character shows in the eyebrows."
+   ],
+   "secret": "He has often seen Odile walk past his window and never called out. He does not say so: that comes later. He knows nothing about her family.",
+   "never": "enceinte|petite-fille|grand-père|mémoire|elle oubli|douarnenez|le feu|l’incendie|ma fenêtre|marchand",
+   "turns": [
+    {
+     "asked": "describe somebody they love",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "tell him what this person is like",
+     "must": null,
+     "next": "react",
+     "lead": "Voilà. Maintenant, je vois un visage."
+    }
+   ]
+  },
+  "marchand-8": {
+   "who": "marchand",
+   "day": 8,
+   "choices": [
+    "fin",
+    "rival",
+    "croissant"
+   ],
+   "scene": "Monday, at the café Le Mistral. Monsieur Marchand has just met Lucien Aubry, 80, a painter, who loved Odile in 1970 and still waits for her, as he does. They have been extremely polite to each other for half an hour. Lucien is at the counter; for a moment Monsieur Marchand is alone with the learner and wants to know what sort of man that is, and whether he himself compares.",
+   "facts": [
+    "Lucien has painted Odile some fifty times, always from behind.",
+    "Monsieur Marchand once mended a tap for Odile.",
+    "He is fifteen years younger than Lucien and proud of his hat."
+   ],
+   "secret": "He never says anything nasty about Lucien. He does not say why Odile left, nor that she was unwell.",
+   "never": "mémoire|elle oubli|enceinte|douarnenez|imbécile|idiot",
+   "turns": [
+    {
+     "asked": "tell him what Lucien is like",
+     "must": null,
+     "next": "react",
+     "lead": "Et moi ? Qu’est-ce que j’ai de mieux que lui ?"
+    },
+    {
+     "asked": "tell him what he is better at than Lucien",
+     "must": null,
+     "next": "react",
+     "lead": "Et vous, vous êtes jaloux, quelquefois ?"
+    },
+    {
+     "asked": "say whether they are ever jealous",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "lila-9": {
+   "who": "lila",
+   "day": 9,
+   "choices": [
+    "croissant"
+   ],
+   "scene": "Tuesday morning, in Lila's room. She has worked out on paper that her mother was born seven months after Odile left Lucien: Lucien is her grandfather, and he does not know it. She is shaken, and jokes about it. She shows the learner her crooked thumb, which is the same as his.",
+   "facts": [
+    "Lucien Aubry is a painter and lives five minutes away.",
+    "Lila draws, and she always begins with the hands.",
+    "Her mother is called Claire and does not know yet."
+   ],
+   "secret": "She has not decided who is to tell Lucien: she asks the learner that later. She does not bring up why Odile left the house three years ago.",
+   "never": "mémoire|elle oubli|douarnenez|le feu|l’incendie",
+   "turns": [
+    {
+     "asked": "tell her whom they take after in their family",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say whether they like that or not",
+     "must": null,
+     "next": "react",
+     "lead": "Il faut le dire à Lucien. Il ne sait rien. Et moi, j’ai peur."
+    },
+    {
+     "asked": "give her advice on how to tell Lucien",
+     "must": null,
+     "next": "react",
+     "lead": "Alors… Tu lui dis, ou je lui dis ?"
+    }
+   ]
+  },
+  "lucien-10": {
+   "who": "lucien",
+   "day": 10,
+   "choices": [
+    "mains"
+   ],
+   "scene": "Wednesday, in Lucien's studio. Since last night he knows that Lila is his granddaughter. They have been drawing together and both make the same mistake: the thumb on the wrong side. For a moment he is alone with the learner while the paint dries. He is happy and does not quite know what to do with it.",
+   "facts": [
+    "Lila calls him Lucien and says vous to him.",
+    "He learned to paint from a neighbour who painted doors.",
+    "The portrait of Odile still has no face."
+   ],
+   "secret": "He does not know where Odile is or why she left, and does not speculate about it.",
+   "never": "mémoire|elle oubli|douarnenez|le feu|l’incendie",
+   "turns": [
+    {
+     "asked": "tell him who taught them something important",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say whether they have thanked that person",
+     "must": null,
+     "next": "react",
+     "lead": "Un jour, Odile va entrer ici. Qu’est-ce que je lui dis ?"
+    },
+    {
+     "asked": "tell him what he should say to Odile",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "lucien-6b": {
+   "like": "lucien-6",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "introduce themselves and explain what connects them with Odile",
+     "must": null,
+     "next": "react",
+     "lead": "Regardez-les tranquillement. Qu’est-ce que vous diriez de cette femme ?"
+    },
+    {
+     "asked": "say what they would guess about the woman in the pictures",
+     "must": null,
+     "next": "react",
+     "lead": "Et maintenant ? Qu’est-ce qu’elle est devenue ?"
+    },
+    {
+     "asked": "tell him what they know about Odile's life",
+     "must": null,
+     "next": "react",
+     "lead": "Vous tournez cette photo dans vos mains depuis que vous êtes là. Il y a un message, n’est-ce pas ?"
+    }
+   ]
+  },
+  "lucien-7b": {
+   "like": "lucien-7",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "describe somebody whose face they know by heart",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "tell him what one does not see at first glance about this person",
+     "must": null,
+     "next": "react",
+     "lead": "Vous voyez, vous savez regarder. C’est les trois quarts du métier."
+    }
+   ]
+  },
+  "marchand-8b": {
+   "like": "marchand-8",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "describe Lucien to him, honestly and tactfully",
+     "must": null,
+     "next": "react",
+     "lead": "Il a peint cinquante portraits d’elle. Moi, je lui ai réparé un robinet."
+    },
+    {
+     "asked": "comfort him: what does he have that Lucien does not",
+     "must": null,
+     "next": "react",
+     "lead": "Vous est-il déjà arrivé d’être jaloux, vous ?"
+    },
+    {
+     "asked": "say whether they have ever been jealous",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "lila-9b": {
+   "like": "lila-9",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell her what is passed on in their family and from whom they have it",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say whether they like that, and why",
+     "must": null,
+     "next": "react",
+     "lead": "Il a raté cinquante anniversaires. Je ne sais pas par où commencer."
+    },
+    {
+     "asked": "advise her how to begin with her grandfather",
+     "must": null,
+     "next": "react",
+     "lead": "Quelqu’un doit le lui annoncer. Je préférerais que ce soit… Non. Je ne sais pas ce que je préférerais."
+    }
+   ]
+  },
+  "lucien-10b": {
+   "like": "lucien-10",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell him who passed something on to them for life",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say whether that person knows, and why or why not",
+     "must": null,
+     "next": "react",
+     "lead": "Imaginez qu’Odile pousse cette porte. J’ai eu cinquante ans pour y réfléchir, et je n’ai rien."
+    },
+    {
+     "asked": "tell him what they would say to Odile first",
      "must": null,
      "next": "react",
      "lead": ""

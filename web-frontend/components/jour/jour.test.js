@@ -25,13 +25,16 @@ const { Regie, typed } = require('./regie.ts');
 const { Cran, FAUX, JUSTE, Pratique, SU } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
 const { HISTOIRES, JOURS, JOURS_B1, ORDINAIRES, jourDe, paquet, versionDe } = require('./script/index.ts');
+const { LIVRE } = require('./script/livre.ts');
+const { ajouterMots, gloss, key } = require('./script/glossary.ts');
 const SOIREES = Object.values(HISTOIRES).flat();
-const BOTH = [...JOURS, ...JOURS_B1, ...SOIREES];
-const nom = (d) => (d.porte ? `${d.porte}, evening ${d.soir}` : `day ${d.n}${d.voix ? ' at B1' : ''}`);
+// the first week and the ones the phone fetches
+const BOTH = [...LIVRE.A2, ...LIVRE.B1, ...SOIREES];
+const nom = (d) => (d.porte ? `${d.porte}, evening ${d.soir}` : `day ${d.n}${LIVRE.B1.includes(d) ? ' at B1' : ''}`);
 const { DIT, EXTRA, PAROLES, ROMY } = require('./script/presse.ts');
 const { kiosque, nouvelleDe } = require('./nouvelle.ts');
 const { LIGNES, poche } = require('./poche.ts');
-const { gloss, key } = require('./script/glossary.ts');
+ajouterMots(require('./script/words-saison.json'));
 const { VIDE, encore, programme, reprise, semaine, versionOf } = require('./carnet.ts');
 const { clipId } = require('./voice.ts');
 const juge = require('./juge.ts');
@@ -153,7 +156,8 @@ test('every word to keep is said in the story, with one hole to put it in', () =
       assert.ok(said.includes(w.line), `day ${d.n}: «${w.line}»`);
       assert.ok(hole(w.line, w.form ?? w.fr.replace(/^(l’|le |la )/, '')), `day ${d.n}: ${w.fr} in «${w.line}»`);
     }
-    for (const id of d.learn.rules) assert.ok(drills[id]?.items.length >= 9 && drills[id].title.de && drills[id].card.en, id);
+    // the days the phone fetches get their exercises from the server
+    if (!(d.voix > 200)) for (const id of d.learn.rules) assert.ok(drills[id]?.items.length >= 9 && drills[id].title.de && drills[id].card.en, id);
   }
 });
 
@@ -186,19 +190,21 @@ test('what is chosen on one day is remembered on the next', () => {
 });
 
 test('every line has a recorded voice, and every recording a line', () => {
-  const clips = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/jour/audio/voices.json'), 'utf8'));
+  const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+  const served = path.join(ROOT, '../app/data/jour/voix');
+  const clips = { ...read(path.join(ROOT, 'public/jour/audio/voices.json')), ...read(path.join(served, 'voices.json')) };
   const said = [...lines, ...LIGNES];
   const wanted = new Set(said.map((l) => clipId(l.who, l.fr)));
   assert.deepEqual(said.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
   assert.deepEqual(Object.keys(clips).filter((id) => !wanted.has(id)), []);
   for (const [id, [day, start, length, mouth]] of Object.entries(clips)) {
-    const size = fs.statSync(path.join(ROOT, `public/jour/audio/day-${day}.mp3`)).size;
+    const size = fs.statSync(day >= 200 ? path.join(served, `${day}.mp3`) : path.join(ROOT, `public/jour/audio/day-${day}.mp3`)).size;
     assert.ok(start + length <= size && length > 500 && /[1-3]/.test(mouth), id);
   }
 });
 
 test('every word has a meaning in both languages, names apart', () => {
-  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy',
+  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy', 'lucien', 'aubry', 'claire', 'l', 'o', 'saint-martin', "qu'odile",
     // whoever Gus and Marin talk about
     'auguste', 'augustin', 'gustave', 'roncourt', 'louis', 'xiv', 'versailles', 'louisiane', 'eiffel', 'victor', 'lustig', 'louvre', 'marseille', 'picasso', 'jeanne', "d'arc", 'yvonne', "d'yvonne", 'bretagne']);
   const missing = new Set();
@@ -276,11 +282,11 @@ test('nobody is angry with the learner, and Odile is only ever a voice and a pho
 test('a day opens at five in the morning, one after the other', () => {
   const at = (s) => new Date(2026, 11, ...s);
   const played = { ...VIDE, done: { 1: at([22, 23, 30]).toISOString() } };
-  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false, porte: null });
+  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false, porte: null, libre: null });
   assert.equal(programme(played, at([23, 1])).waiting, true, 'one in the morning is still the same day');
   assert.equal(programme(played, at([23, 6])).waiting, false);
   const five = Object.fromEntries([18, 19, 20, 21, 22].map((d, i) => [i + 1, at([d, 9]).toISOString()]));
-  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 6, waiting: false, finished: true, porte: null }, 'the story is told, the days go on');
+  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 501, waiting: false, finished: true, porte: null, libre: null }, 'the story is told, the days go on');
   assert.equal(programme({ ...VIDE, done: five }, at([22, 20])).waiting, true, 'and they too come one a day');
   // 22 December 2026 is a Tuesday
   assert.deepEqual(semaine({ ...VIDE, done: five }, at([22, 20])).map((d) => Number(d.done)), [1, 1, 0, 0, 0, 0, 0]);
@@ -290,9 +296,11 @@ test('a day opens at five in the morning, one after the other', () => {
 const PATHS = ['garder', 'dire'].flatMap((secret) => ['oui', 'non'].flatMap((promesse) => ['rendre', 'lire'].flatMap((page) => ['tout', 'oui'].flatMap((verite) => (verite === 'tout' ? ['chercher', 'ecrire'] : ['attendre', 'ecrire']).map((fin) => ({ secret, promesse, page, verite, fin }))))));
 
 test('one real decision a day, and every one of them is heard of again on a later day', () => {
-  for (const story of [JOURS, JOURS_B1]) {
+  for (const story of [LIVRE.A2, LIVRE.B1]) {
     for (const d of story) assert.equal(new Set(all(d.steps).filter((s) => s.do === 'choice').map((s) => s.key)).size, 1, nom(d));
-    for (const key of ['secret', 'promesse', 'page', 'verite']) {
+    // what is decided on the last day that is written is heard of on the next one
+    const last = story[story.length - 1].n;
+    for (const key of story.flatMap((d) => all(d.steps).filter((s) => s.do === 'choice' && d.n !== last).map((s) => s.key))) {
       const made = story.find((d) => all(d.steps).some((s) => s.do === 'choice' && s.key === key)).n;
       assert.ok(story.some((d) => d.n > made && all(d.steps).some((s) => s.do === 'when' && s.key === key)), key);
     }
@@ -302,8 +310,8 @@ test('one real decision a day, and every one of them is heard of again on a late
 test('the story can be told at two levels, and whoever changes in the middle loses nothing', () => {
   const asked = (d, kind) => all(d.steps).filter((s) => s.do === kind).map((s) => [s.key ?? s.id, ...(s.options?.map((o) => o.id) ?? [])].join(' ')).sort();
   const own = (d) => new Set([d.cover.line, ...engine.spoken(d.steps)].map((l) => l.fr));
-  JOURS.forEach((a, i) => {
-    const b = JOURS_B1[i];
+  LIVRE.A2.forEach((a, i) => {
+    const b = LIVRE.B1[i];
     assert.equal(b.n, a.n);
     assert.deepEqual([b.title, b.day], [a.title, a.day]);
     // the same decisions, clues and endings, so the days before and after fit either way
@@ -312,10 +320,9 @@ test('the story can be told at two levels, and whoever changes in the middle los
     const [easy, full] = [own(a), own(b)];
     const same = [...full].filter((fr) => easy.has(fr)).length;
     assert.ok(same / full.size < 0.3, `${nom(b)}: ${same} of ${full.size} lines are the easy ones`);
-    assert.equal(jourDe(a.n, 'B1'), b);
-    assert.equal(jourDe(a.n), a);
+    if (a.n <= JOURS.length) assert.deepEqual([jourDe(a.n, 'B1'), jourDe(a.n)], [b, a]);
   });
-  assert.equal(jourDe(7, 'B1'), jourDe(7), 'after the story there is one version');
+  assert.equal(jourDe(502, 'B1'), jourDe(502), 'after the story there is one version');
   assert.deepEqual([null, 'A1', 'A2.2', 'B1.1', 'B2', 'C1'].map(versionDe), ['A2', 'A2', 'A2', 'B1', 'B1', 'B1']);
 });
 
@@ -349,8 +356,8 @@ test('after the last day the start page knows from which day another ending can 
   assert.equal(at({ verite: 'oui' }, ['bus', 'lettre']), 5);
   assert.equal(at({ verite: 'oui' }, ['bus', 'lettre', 'cafes']), null);
   const over = { ...VIDE, said: 90, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x', 5: 'x' }, chosen: { secret: 'dire' }, fins: ['bus'], dit: { journee: 'Rien.' } };
-  assert.deepEqual(encore(over, 5), { ...over, suit: undefined, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x' } });
-  assert.deepEqual(encore(over), { ...over, suit: undefined, done: {}, chosen: {}, dit: {} });
+  assert.deepEqual(encore(over, 5), { ...over, suit: undefined, vite: undefined, tour: 1, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x' } });
+  assert.deepEqual(encore(over), { ...over, suit: undefined, vite: undefined, tour: 1, done: {}, chosen: {}, dit: {} });
 });
 
 const live = (fr, more = {}) => ({ id: null, better: null, live: { on: true, say: { who: 'margaux', fr, de: 'x', en: 'x', live: '' }, help: null, ...more } });
@@ -418,7 +425,7 @@ test('every turn of every conversation has its scene, and the written line that 
     if (next === 'follow') assert.ok(free.some(({ s: x }) => x.talk[0] === key && x.talk[1] === turn + 1 && x.follow), `${key}:${turn}`);
     else if (lead) assert.ok(all(d.steps).some((x) => [...(x.lines ?? []), ...(x.after ?? []), ...(x.ask?.fr ? [x.ask] : [])].some((l) => l.fr === lead)), `${key}:${turn} «${lead}»`);
   }
-  for (const [name, options] of Object.entries(TALKS.choices)) assert.deepEqual(all([...JOURS, ...SOIREES].flatMap((d) => d.steps)).find((s) => (s.do === 'choice' || s.do === 'bet') && s.key === name).options.map((o) => o.id).sort(), Object.keys(options).sort(), name);
+  for (const [name, options] of Object.entries(TALKS.choices)) assert.deepEqual([...new Set(all([...LIVRE.A2, ...SOIREES].flatMap((d) => d.steps)).filter((s) => (s.do === 'choice' || s.do === 'bet') && s.key === name).flatMap((s) => s.options.map((o) => o.id)))].sort(), Object.keys(options).sort(), name);
 });
 
 test('on the private page an answer is checked before anybody sees it', () => {
@@ -441,7 +448,7 @@ test('on the private page an answer is checked before anybody sees it', () => {
 test('every set and every object is drawn, and everybody has the name the app gives them', () => {
   for (const d of Object.values(DECORS)) for (const Art of [d.Back, d.Front].filter(Boolean)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Art, { night: true }))), /<path|<rect/);
   for (const o of Object.values(OBJETS)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(o.Art))), /<path|<rect/);
-  assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile']);
+  assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile', 'lucien'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile', 'Lucien']);
 });
 
 // ---- the days after the story, and Romy's true story --------------------------------------------
@@ -539,7 +546,7 @@ test('without news a day of practice is whole, and her story alone says why it s
 
 test('after the story the days go round, each with practice first and the news after it', () => {
   const clips = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/jour/audio/voices.json'), 'utf8'));
-  for (let n = 6; n < 6 + ORDINAIRES.length * 2; n += 1) {
+  for (let n = 501; n < 501 + ORDINAIRES.length * 2; n += 1) {
     const d = jourDe(n);
     assert.equal(d.n, n);
     assert.equal(jourDe(n), d, 'the same object, or the screen starts it again and again');

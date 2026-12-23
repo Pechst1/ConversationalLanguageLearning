@@ -49,7 +49,7 @@ export function prompt(key: string, turn: number, text: string, { chosen, again 
 }
 
 /** The answer as the learner may see it, or null when it breaks a rule of the scene. */
-export function read(key: string, turn: number, text: string, r: unknown, again: boolean, lang: Lang, who: 'margaux' | 'marchand' | 'camille'): Heard | null {
+export function read(key: string, turn: number, text: string, r: unknown, again: boolean, lang: Lang, who: 'margaux' | 'marchand' | 'camille' | 'lucien'): Heard | null {
   const talk = TALKS[key];
   const band = book.bands[talk.band];
   const { next } = talk.turns[turn];

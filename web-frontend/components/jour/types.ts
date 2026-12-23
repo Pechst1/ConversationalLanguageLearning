@@ -6,13 +6,15 @@ import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 
 import type { Heard } from './regie';
 
-export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'toi';
-export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire' | 'cuisine' | 'cabinet' | 'gerance' | 'redaction' | 'atelier' | 'chezmoi';
+export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'lucien' | 'toi';
+export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire' | 'cuisine' | 'cabinet' | 'gerance' | 'redaction' | 'atelier' | 'chezmoi' | 'lancry' | 'peintre';
 export type ObjId =
   | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre'
   // behind Gus's door, and behind Marin's
   | 'programme' | 'toise' | 'vente' | 'une' | 'cadre'
-  | 'assiette' | 'miette' | 'recette' | 'monnaie' | 'far';
+  | 'assiette' | 'miette' | 'recette' | 'monnaie' | 'far'
+  // with Lucien
+  | 'badge' | 'dos' | 'calcul' | 'mains';
 
 /** The doors of the house with a story behind them (portes.ts). */
 export type PorteId = 'gus' | 'marin';
@@ -129,8 +131,8 @@ export type Step = Base & (
   | { do: 'page'; ask: Native; text: string; extra: string[]; tr: Native }
   /** «Vrai ou Gus ?»: one claim after another, swiped to one side or the other; then the reason */
   | { do: 'vrai'; oui: T; non: T; items: Array<Say & { vrai: boolean; why: Native }>; source?: { name: string; url: string } }
-  /** «La recette»: a step is heard, and what it asks for goes into the pot */
-  | { do: 'recette'; ask: Native; table: Ingredient[]; tours: Array<{ line: Say; ok: string[] }> }
+  /** «La recette»: a step is heard, and what it asks for goes into the pot; `toile`: onto Lucien's canvas */
+  | { do: 'recette'; toile?: boolean; ask: Native; table: Ingredient[]; tours: Array<{ line: Say; ok: string[] }> }
   /** the last word is crossed out: hold a finger on it */
   | { do: 'hold'; ask: Native; before: string; word: string; tr: Native }
   /** Romy's true story of the day, as her desk tells it (nouvelle.ts) */
@@ -142,7 +144,7 @@ export type Step = Base & (
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
 );
 
-/** What stands on a kitchen table (ingredients.tsx draws it). */
+/** What stands on a kitchen table (ingredients.tsx draws it), or can be on a portrait (portrait.tsx). */
 export type Ingredient = T & { id: string };
 
 /** A word to keep: with its article, and the line it is said in. */
@@ -162,6 +164,10 @@ export type Day = {
   n: number;
   /** the file its voices are in, where that is not the day itself (`script/index.ts`) */
   voix?: number;
+  /** which text of it this is, where it came from the server (saison.ts) */
+  texte?: string;
+  /** what happened in it, for whoever comes back after a while */
+  bref?: T;
   /** an evening behind a door: whose, and which one (portes.ts) */
   porte?: PorteId;
   soir?: number;

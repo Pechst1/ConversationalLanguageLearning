@@ -9,7 +9,8 @@ best of four is kept. Silence at both ends is cut, so the scene keeps its pace.
 The lines, the clip names and the face a line is said with come from the script itself
 (``web-frontend/scripts/jour-lines.mjs``), so an edited line is simply a new clip, and one that is gone is dropped.
 All clips of a day are one file, ``day-<n>.mp3``; ``voices.json`` says where each clip starts and how open the
-mouth is, ten times a second: ``{id: [day, first byte, length, "0132…"]}``.
+mouth is, ten times a second: ``{id: [day, first byte, length, "0132…"]}``. The files of the episodes the phone
+fetches (from 200 on, ``script/index.ts``) lie with the server, ``app/data/jour/voix``.
 Voices and how they speak are the app's own (``app.services.cast_voices``), so a recorded line and a live one
 sound the same; Odile only ever reads out what she wrote, so her voice is set here.
 """
@@ -35,10 +36,13 @@ from app.services import cast_voices as cv  # noqa: E402
 
 ROOT = REPO / "web-frontend"
 OUT = ROOT / "public/jour/audio"
+#: From here on a file is fetched, not brought along.
+FETCHED = 200
+SERVED = REPO / "app/data/jour/voix"
 KEY = os.environ.get("OPENAI_API_KEY", "")
 WHO = {"margaux": "margaux_barman", "marchand": "landlord_marchand", "lila": "lila_bonnet",
        "gus": "augustin_de_roncourt", "marin": "marin_leveque", "camille": "camille_marchand",
-       "romy": "romy_tremblay"}
+       "romy": "romy_tremblay", "lucien": "lucien_aubry"}
 OWN = {
     "toi": (cv.LEARNER_VOICE, "Une personne qui parle bien français, avec naturel. Voix chaleureuse, simple, nette, ni très "
                      "grave ni très aiguë. Une seule phrase, dite à quelqu'un, comme dans une vraie conversation."),
@@ -119,13 +123,16 @@ def mouth(clip: bytes) -> str:
     return "".join(str(sum(level > top * step for step in (0.12, 0.42, 0.74))) for level in loud)
 
 
+def file(day: int) -> Path:
+    return SERVED / f"{day}.mp3" if day >= FETCHED else OUT / f"day-{day}.mp3"
+
+
 def recorded() -> tuple[dict[str, bytes], dict[str, str]]:
     """What is there already: the clips, and how the mouth moves with them."""
-    index = OUT / "voices.json"
-    if not index.exists():
-        return {}, {}
-    where = json.loads(index.read_text())
-    packs = {day: (OUT / f"day-{day}.mp3").read_bytes() for day in {w[0] for w in where.values()}}
+    where = {}
+    for index in (OUT / "voices.json", SERVED / "voices.json"):
+        where |= json.loads(index.read_text()) if index.exists() else {}
+    packs = {day: file(day).read_bytes() for day in {w[0] for w in where.values()}}
     return {clip: packs[day][start:start + size] for clip, (day, start, size, _) in where.items()}, {clip: w[3] for clip, w in where.items()}
 
 
@@ -133,6 +140,7 @@ if __name__ == "__main__":
     lines = json.loads(subprocess.run(["node", "scripts/jour-lines.mjs"], cwd=ROOT, check=True,  # noqa: S607
                                       capture_output=True, text=True).stdout)
     OUT.mkdir(parents=True, exist_ok=True)
+    SERVED.mkdir(parents=True, exist_ok=True)
     have, mouths = recorded()
     new = [line for line in lines if line["id"] not in have or line["id"] in sys.argv[1:]]
     with ThreadPoolExecutor(max_workers=12) as pool:
@@ -148,6 +156,7 @@ if __name__ == "__main__":
             where[line["id"]] = [line["day"], len(pack), len(have[line["id"]]), mouths[line["id"]]]
             pack += have[line["id"]]
     for day, pack in packs.items():
-        (OUT / f"day-{day}.mp3").write_bytes(pack)
-    (OUT / "voices.json").write_text(json.dumps(where, indent=0) + "\n")
+        file(day).write_bytes(pack)
+    for folder, mine in ((OUT, {c: w for c, w in where.items() if w[0] < FETCHED}), (SERVED, {c: w for c, w in where.items() if w[0] >= FETCHED})):
+        (folder / "voices.json").write_text(json.dumps(mine, indent=0) + "\n")
     print(f"{len(new)} recorded, {len(where)} of {len(lines)} lines have a voice")

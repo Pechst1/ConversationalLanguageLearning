@@ -1,6 +1,7 @@
 /**
  * Le jour · the games that only exist behind a door: Gus's «Vrai ou Gus ?», swiped like a card, and
- * Marin's «La recette», where what is heard goes into the bowl.
+ * Marin's «La recette», where what is heard goes into the bowl, and
+ * Lucien's «Le portrait», the same with a canvas.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -14,6 +15,7 @@ import { shuffled } from './engine';
 import { Consigne } from './Taches';
 import type { TacheProps } from './Taches';
 import { INGREDIENTS } from './ingredients';
+import { TOUCHES, Toile } from './portrait';
 import { mots } from './mots';
 
 export function Vrai({ step, view, lang, avatar, answer, speak }: { step: StepOf<'vrai'> } & Pick<TacheProps, 'view' | 'lang' | 'avatar' | 'answer' | 'speak'>) {
@@ -95,7 +97,7 @@ export function Recette({ step, view, lang, answer }: { step: StepOf<'recette'> 
       <div className="jr-cuisine">
         <div className="jr-table">
           {table.map(({ id, fr }) => {
-            const { Art } = INGREDIENTS[id];
+            const { Art } = (step.toile ? TOUCHES : INGREDIENTS)[id];
             const used = view.dedans.includes(id);
             return (
               <button
@@ -108,15 +110,17 @@ export function Recette({ step, view, lang, answer }: { step: StepOf<'recette'> 
             );
           })}
         </div>
-        <div className="jr-saladier" ref={bowl} role="img" aria-label={`${view.dedans.length}`}>
-          <svg viewBox="0 0 220 104" aria-hidden="true">
-            <ellipse cx={110} cy={96} rx={70} ry={7} fill="#14110d" opacity={0.12} />
-            <path d="M12,22 H208 Q204,94 142,98 H78 Q16,94 12,22 Z" fill="#7fb0c4" />
-            <path d="M12,22 H208 Q207,40 203,52 H17 Q13,40 12,22 Z" fill="#ffffff" opacity={0.3} />
-            <ellipse cx={110} cy={22} rx={98} ry={15} fill="#5b8ea3" />
-            {full ? <ellipse cx={110} cy={26 - full * 3} rx={62 + full * 30} ry={6 + full * 6} fill="#f4dda4" className="jr-pate" /> : null}
-            {view.dedans.includes('pruneaux') ? [[74, 21], [104, 27], [138, 20]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx={9} ry={5} fill="#3a1d12" />) : null}
-          </svg>
+        <div className="jr-saladier" data-toile={step.toile || undefined} ref={bowl} role="img" aria-label={`${view.dedans.length}`}>
+          {step.toile ? <Toile dedans={view.dedans} /> : (
+            <svg viewBox="0 0 220 104" aria-hidden="true">
+              <ellipse cx={110} cy={96} rx={70} ry={7} fill="#14110d" opacity={0.12} />
+              <path d="M12,22 H208 Q204,94 142,98 H78 Q16,94 12,22 Z" fill="#7fb0c4" />
+              <path d="M12,22 H208 Q207,40 203,52 H17 Q13,40 12,22 Z" fill="#ffffff" opacity={0.3} />
+              <ellipse cx={110} cy={22} rx={98} ry={15} fill="#5b8ea3" />
+              {full ? <ellipse cx={110} cy={26 - full * 3} rx={62 + full * 30} ry={6 + full * 6} fill="#f4dda4" className="jr-pate" /> : null}
+              {view.dedans.includes('pruneaux') ? [[74, 21], [104, 27], [138, 20]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx={9} ry={5} fill="#3a1d12" />) : null}
+            </svg>
+          )}
           <ol aria-hidden="true">{step.tours.map((x, i) => <li key={i} data-state={i < view.tour || full === 1 ? 'done' : i === view.tour ? 'now' : 'later'} />)}</ol>
         </div>
       </div>

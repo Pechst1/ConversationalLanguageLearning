@@ -7,7 +7,7 @@ import type { Reponse, Ronde, Verite } from './pratique';
 import type { StepOf } from './engine';
 import type { Heard } from './regie';
 import type { Maison } from './portes';
-import type { Day, Lang, PorteId } from './types';
+import type { Day, Lang, PorteId, Version } from './types';
 
 export type MotDit = { fr: string; tr: string };
 
@@ -33,11 +33,14 @@ export type Bilan = {
 /** What somebody has to know besides the sentence itself. */
 export type How = { chosen: Record<string, string>; /** the second try at the same question */ again: boolean; /** with the words on the table */ helped: boolean };
 
+/** How an episode went (`EpisodeResult` in `app/api/v1/endpoints/jour.py`). */
+export type Resultat = { day: number; version: Version; heard: { right: number; asked: number }; first: { right: number; asked: number }; said: number; aloud: number; sentences: string[] };
+
 export type Source = {
   open: (day: Day, lang: Lang) => Promise<Ronde>;
   file: (ronde: Ronde, reponse: Reponse, verite: Verite) => void;
-  /** the day is over */
-  finish: (ronde: Ronde | null) => Promise<Bilan | null>;
+  /** the day is over; an episode says how it went, for the comparison at the end of the season */
+  finish: (ronde: Ronde | null, episode?: Resultat) => Promise<Bilan | null>;
   standing: (lang: Lang) => Promise<Bilan | null>;
   /** the house: its open doors, and the gold to open the next one with */
   maison: () => Promise<Maison | null>;

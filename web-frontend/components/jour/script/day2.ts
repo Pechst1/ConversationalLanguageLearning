@@ -6,12 +6,13 @@ export const day2: Day = {
   n: 2,
   day: t('dimanche', 'Sonntag', 'Sunday'),
   title: t('Deux croissants', 'Zwei Croissants', 'Two croissants'),
+  bref: t('Au lac, tu parles avec monsieur Marchand. Il achète toujours deux croissants : un pour lui, un pour Odile.', 'Am See redest du mit Monsieur Marchand. Er kauft immer zwei Croissants: eins für sich, eins für Odile.', 'At the lake you talk to Monsieur Marchand. He always buys two croissants: one for him, one for Odile.'),
   cover: {
     shot: { set: 'arret', cast: [{ who: 'lila', x: 440, face: 'joie' }] },
     line: L('Le bus arrive ! Tu viens ?', 'Der Bus kommt! Kommst du?', 'The bus is coming! Are you coming?', 'joie', 'salut'),
   },
   learn: {
-    rules: ['FR2_A21_PC_ETRE', 'FR2_A22_IMPARFAIT'],
+    rules: ['FR2_A21_PC_ETRE', 'FR2_A22_IMPARFAIT', 'FR2_A12_FREQUENCY'],
     words: [
       { fr: 'la clé', de: 'der Schlüssel', en: 'the key', line: 'Tenez. Regardez cette clé.' },
       { fr: 'l’étage', de: 'das Stockwerk', en: 'the floor', line: 'Elle est neuve. Elle ouvre quel étage ?' },

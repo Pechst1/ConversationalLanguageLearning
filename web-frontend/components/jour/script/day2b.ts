@@ -4,13 +4,13 @@ import { G, L, M, V, entend, n, pareil, t, tip } from './dire';
 
 /** Sunday at B1: a man, two croissants, and a key he had made too early. */
 export const day2b: Day = {
-  n: 2, voix: 22, day: day2.day, title: day2.title,
+  n: 2, voix: 22, day: day2.day, title: day2.title, bref: day2.bref,
   cover: {
     shot: day2.cover.shot,
     line: L('Dépêche-toi, le 46 n’attend personne !', 'Beeil dich, der 46er wartet auf niemanden!', 'Hurry up, the 46 waits for no one!', 'joie', 'salut'),
   },
   learn: {
-    rules: ['FR2_B11_PLUS_QUE_PARFAIT', 'FR2_A22_IMPARFAIT'],
+    rules: ['FR2_B11_PLUS_QUE_PARFAIT', 'FR2_A22_RELATIVE_QUI_QUE', 'FR2_A22_IMPARFAIT'],
     words: [
       { fr: 'occupé', de: 'besetzt', en: 'taken, occupied', line: 'Cette place est occupée. Enfin… elle l’était.', form: 'occupée' },
       { fr: 'le trajet', de: 'die Strecke, die Fahrt', en: 'the journey, the route', line: 'On faisait ce trajet tous les dimanches, Odile et moi. Elle, côté fenêtre.' },

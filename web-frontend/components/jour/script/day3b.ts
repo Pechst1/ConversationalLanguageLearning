@@ -6,13 +6,13 @@ const guet = (x: number, up = -96): Placed[] => [{ who: 'margaux', x: 440, behin
 
 /** Monday at B1: a burglary with manners. You do the talking. */
 export const day3b: Day = {
-  n: 3, voix: 23, day: day3.day, title: day3.title,
+  n: 3, voix: 23, day: day3.day, title: day3.title, bref: day3.bref,
   cover: {
     shot: day3.cover.shot,
     line: G('Chut ! Parle moins fort, j’ai un plan !', 'Pst! Sprich leiser, ich habe einen Plan!', 'Shh! Keep your voice down, I have a plan!', 'malice', 'signature'),
   },
   learn: {
-    rules: ['FR2_B11_PREP_INFINITIVE', 'FR2_A22_IMPARFAIT'],
+    rules: ['FR2_B11_PREP_INFINITIVE', 'FR2_B11_NE_QUE', 'FR2_A22_IMPARFAIT'],
     words: [
       { fr: 'le tiroir', de: 'die Schublade', en: 'the drawer', line: 'La page est dans une boîte, et la boîte est sous le tiroir de la caisse.' },
       { fr: 'gagner du temps', de: 'Zeit gewinnen', en: 'to play for time', line: 'Toi, tu gagnes du temps. Moi, je prends la page. Et si ça tourne mal, Marin pleure.', form: 'gagnes du temps' },

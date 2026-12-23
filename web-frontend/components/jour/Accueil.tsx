@@ -26,9 +26,21 @@ import type { Day, Lang, ObjId, PorteId, T, Version } from './types';
 import { say } from './voice';
 
 export type AccueilProps = {
-  /** the story that is on, and every story there is, for the notebook */
-  days: Day[];
+  /** the way through this week, or through the evenings behind a door; and every day there is, for the notebook */
+  chemin: Array<{ n: number; label: number }>;
   toutes: Day[];
+  /** a free day between two weeks, and the episode after it */
+  libre: { reste: number; suite: number } | null;
+  onSuite: (n: number) => void;
+  /** the next episode is on its way, or cannot be had without a net */
+  manque: 'charge' | 'absent' | null;
+  onRetry: () => void;
+  onExerce: () => void;
+  /** there is more to play, but not with this version of the app */
+  vieille: boolean;
+  /** what has happened so far, episode by episode; `oubli`: somebody has been away for a while */
+  bref: Array<{ n: number; title: T; text: T }>;
+  oubli: boolean;
   /** the day that is on, or the next one, and the one before it */
   today: Day;
   before: Day;
@@ -54,7 +66,7 @@ export type AccueilProps = {
   affiche: Affiche | null;
   lang: Lang;
   avatar: AvatarConfig | null;
-  onPlay: (n: number) => void;
+  onPlay: (n: number, how?: 'neuf' | 'revoir') => void;
   onLeave?: () => void;
   extra?: React.ReactNode;
   /** where the learner stands; a line here, a page behind it */
@@ -68,10 +80,12 @@ export type AccueilProps = {
   onVersion?: (v: Version) => void;
 };
 
-export function Accueil({ days, toutes, today: day, before: hier, done, started, waiting, finished, racontee, porte, maison, onOpen, onSuit, onAgain, semaine, affiche, lang, avatar, onPlay, onLeave, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
+export function Accueil({ chemin, toutes, libre, onSuite, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, started, waiting, finished, racontee, porte, maison, onOpen, onSuit, onAgain, semaine, affiche, lang, avatar, onPlay, onLeave, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
   const t = mots(lang);
   const [book, setBook] = useState(false);
   const [piece, setPiece] = useState<PieceId | null>(null);
+  const [rappel, setRappel] = useState(false);
+  const [sure, setSure] = useState(false);
   // while you wait, the one who said the last word still stands there
   const scene = waiting ? hier : day;
   const line = waiting ? hier.hook : day.cover.line;
@@ -100,11 +114,11 @@ export function Accueil({ days, toutes, today: day, before: hier, done, started,
         </button>
       </div>
       <div className="jr-accueil__bas">
-        {finished ? <Semaine days={semaine} lang={lang} /> : (
+        {finished || (libre && !porte) ? <Semaine days={semaine} lang={lang} /> : (
           <ol className="jr-chemin" aria-label={t.all}>
-            {days.map((d) => {
-              const state = done.includes(d.n) ? 'done' : d.n === day.n ? 'now' : 'later';
-              return <li key={d.n} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{state === 'done' ? <Coche /> : d.soir ?? d.n}</li>;
+            {chemin.map(({ n, label }) => {
+              const state = done.includes(n) ? 'done' : n === day.n ? 'now' : 'later';
+              return <li key={n} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{state === 'done' ? <Coche /> : label}</li>;
             })}
           </ol>
         )}
@@ -129,11 +143,21 @@ export function Accueil({ days, toutes, today: day, before: hier, done, started,
             <p><small>{t.newsToday}</small><b><Francais text={affiche.question?.fr ?? affiche.titre} lang={lang} /></b></p>
           </div>
         ) : null}
-        {news ? <button type="button" className="jr-go" onClick={() => onPlay(0)}>{t.news}<small>{t.minutes(4)}</small></button>
+        {vieille ? <p className="jr-tr jr-accueil__note" role="status">{t.update}</p> : null}
+        {manque && !waiting ? (
+          manque === 'charge' ? <p className="jr-tr jr-accueil__note" role="status">{t.coming}</p> : (
+            <>
+              <p className="jr-tr jr-accueil__note" role="status">{t.notHere}</p>
+              <button type="button" className="jr-go" onClick={onRetry}>{t.retry}</button>
+              <button type="button" className="jr-link" onClick={onExerce}>{t.meanwhile}</button>
+            </>
+          )
+        ) : news ? <button type="button" className="jr-go" onClick={() => onPlay(0)}>{t.news}<small>{t.minutes(4)}</small></button>
           : waiting ? null
-            : <button type="button" className="jr-go" onClick={() => onPlay(day.n)}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, Boolean(affiche)))}</small></button>}
-        {finished && other && (!waiting || hier.n === 5) ? <button type="button" className="jr-link" onClick={() => setBook(true)}>{t.other}</button>
-          : waiting ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}
+            : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setRappel(true) : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, Boolean(affiche)))}</small></button>}
+        {racontee && !porte && other && (!waiting || hier.n === 5) ? <button type="button" className="jr-link" onClick={() => setBook(true)}>{t.other}</button>
+          : libre ? <button type="button" className="jr-link" onClick={() => onSuite(libre.suite)}>{t.goOn(libre.suite)}</button>
+            : waiting && !manque ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}
         {bilan && onStand && bilan.words.nailed + bilan.words.shaky > 0 ? (
           <button type="button" className="jr-ou" onClick={onStand}>
             <OuTuEnEs bilan={bilan} lang={lang} />
@@ -145,6 +169,17 @@ export function Accueil({ days, toutes, today: day, before: hier, done, started,
           key={piece} piece={piece} open={maison.open.includes(piece as PorteId)} soirs={maison.soirs[piece as PorteId] ?? 0} now={porte === piece} waiting={waiting} price={maison.price} or={maison.or} lang={lang} avatar={avatar}
           onOpen={async (p) => { const ok = await onOpen(p); if (ok) setPiece(null); return ok; }} onSuit={(p) => { onSuit(p); setPiece(null); }} onAgain={(p) => { onAgain(p); setPiece(null); }} onLeave={() => setPiece(null)}
         />
+      ) : null}
+      {rappel ? (
+        <div className="jr-carnet" role="dialog" aria-modal="true" aria-label={t.soFar}>
+          <button type="button" className="jr-carnet__fond" aria-label={t.close} onClick={() => setRappel(false)} />
+          <div className="jr-carnet__in jr-bref">
+            <header><h2>{t.soFar}</h2><button type="button" className="jr-rondel" aria-label={t.close} onClick={() => setRappel(false)}><Croix /></button></header>
+            <p className="jr-tr">{t.soFarHint}</p>
+            <Bref items={bref.slice(-3)} lang={lang} />
+            <button type="button" className="jr-go" onClick={() => onPlay(day.n)}>{t.start}</button>
+          </div>
+        </div>
       ) : null}
       {book ? (
         <div className="jr-carnet" role="dialog" aria-modal="true" aria-label={t.book}>
@@ -164,15 +199,40 @@ export function Accueil({ days, toutes, today: day, before: hier, done, started,
                 <p className="jr-tr">{t.endingsFound(new Set(fins).size, endings.length)}</p>
                 <Fins all={endings} found={fins} lang={lang} />
                 {other ? <button type="button" className="jr-go" onClick={() => onPlay(other)}>{t.other}<small>{t.day(other)}</small></button> : null}
-                <button type="button" className="jr-link" onClick={() => onPlay(1)}>{t.anew}</button>
               </section>
             ) : null}
+            {bref.length ? <section className="jr-bref"><h3>{t.soFar}</h3><Bref items={bref} lang={lang} onLook={(n) => { setBook(false); onPlay(n, 'revoir'); }} look={t.look} /></section> : null}
             {found.length ? (
               <ul>{found.map(({ obj, name }: { obj: ObjId; name: { name: T } }, i) => <li key={i}><span><Objet id={obj} width={84} /></span><div><strong lang="fr">{name.name.fr}</strong><p>{name.name[lang]}</p></div></li>)}</ul>
             ) : <p className="jr-tr">{t.bookEmpty}</p>}
+            {racontee ? (
+              <div className="jr-neuf">
+                {sure ? <p className="jr-tr" role="status">{t.anewSure}</p> : null}
+                <button type="button" className="jr-link" onClick={() => (sure ? onPlay(1, 'neuf') : setSure(true))}>{t.anew}</button>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The story so far, a sentence for each episode. */
+function Bref({ items, lang, onLook, look }: { items: AccueilProps['bref']; lang: Lang; onLook?: (n: number) => void; look?: string }) {
+  return (
+    <ol className="jr-bref__liste">
+      {items.map(({ n, title, text }) => (
+        <li key={n}>
+          <i aria-hidden="true">{n}</i>
+          <div>
+            <strong lang="fr">{title.fr}</strong>
+            <p lang="fr">{text.fr}</p>
+            <p className="jr-tr">{text[lang]}</p>
+            {onLook ? <button type="button" className="jr-link" onClick={() => onLook(n)}>{look}</button> : null}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

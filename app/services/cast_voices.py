@@ -68,7 +68,7 @@ CAST_VOICES: dict[str, str] = {
 }
 
 #: People of the story who are not in the world bible's cast but keep one voice too («Le jour»).
-GUEST_VOICES: dict[str, str] = {"camille_marchand": "ash"}
+GUEST_VOICES: dict[str, str] = {"camille_marchand": "ash", "lucien_aubry": "cedar"}
 
 #: Short ids and nicknames a scene may use for the same person. Matching also
 #: falls back to the id's first token, so ``marin`` and ``marin_leveque`` are
@@ -242,6 +242,11 @@ _PERSONA: dict[str, tuple[str, str]] = {
         _ACCENT_PARIS,
         "Personnage : Camille, trente ans, urbaniste. Voix posée, précise, un peu fatiguée ; "
         "sèche mais jamais méprisante. Vouvoie toujours.",
+    ),
+    "lucien_aubry": (
+        _ACCENT_PARIS,
+        "Personnage : Lucien, quatre-vingts ans, peintre. Voix d'homme âgé, grave, un peu voilée, chaude et "
+        "charmeuse ; il prend son temps, il savoure ses mots, avec un sourire. Galant, jamais larmoyant. Vouvoie toujours.",
     ),
 }
 
