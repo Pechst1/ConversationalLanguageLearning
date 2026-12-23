@@ -22,6 +22,8 @@ Change one only when the owner says so.
 - **Length:** about 15 minutes a day. Grammar is short and mostly tapped or swiped. Words come as cards to swipe.
 - **Variety:** no exercise that can be solved by trying every answer, no long row of the same kind.
 - **Pace:** nothing expires, nothing counts down, nobody is hounded. Five episodes, then two free days.
+- **Two places:** the main story and the themes are kept apart. Each has its own start, order and bookmark, and neither needs or gives
+  away the other. One memory, one level and one purse for both (`docs/story/themen.md`).
 - **Gold** pays for evidence, never for activity, and is never for sale. A door costs 100 leaves. The main story is never behind gold.
 - **Story:** the plot is written by hand; only the answers to the learner's own sentences are live. The canon is
   `docs/story/staffel-1.md`. Never dated, no season of the year.
