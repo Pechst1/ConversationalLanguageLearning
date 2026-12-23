@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.db.models.user import User
 from app.services.cast_registry import resolve_id
 from app.services.jour import etat
+from app.services.jour.practice import native_of
 from app.services.jour.saison import episode
 
 if TYPE_CHECKING:
@@ -60,7 +61,7 @@ def morning(db: Session, user: User, *, today: date) -> tuple[bool, CharacterPus
     hook = (entry or {}).get("hook") or {}
     line = hook.get("fr")
     if line and pushes._teaser_key(line) not in pushes.recent_push_lines(db, user, today=today):
-        native = hook.get("de" if (user.native_language or "").startswith("de") else "en", "")
+        native = hook.get(native_of(user), "")
         message = pushes._glossed(line, native, 220) if group == "A" else line
         if message:
             return True, _push(entry["who"], message, "engine")
