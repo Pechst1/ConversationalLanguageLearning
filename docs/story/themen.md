@@ -80,6 +80,7 @@ is visible only if its writer releases it.
 | The house carries prices, doors and evenings played | `Maison.tsx`, `Seuil.tsx` | they move to the cabinet |
 | Two things on one day mean two full rounds of exercises | `open_round` in `practice.py` | the second one is short |
 | A door is part of the app, and only in B1 | `script/index.ts` | journeys come from the server like the season, in A2 too |
+| In Gus's second evening M. Marchand's sadness is about Odile: a hint in his answer, her name in the facts of the live talk | `script/gus.ts` (902), `marchand-902` in `talks.json` | he was sad about something of his own; Geschichte changes the lines and the voices |
 
 Phones keep what they have: fields are added to `Etat`, none is renamed; a door that is open stays open and what was played
 stays played; day numbers stay (901 and on, ten for each journey, so seven chapters fit).
