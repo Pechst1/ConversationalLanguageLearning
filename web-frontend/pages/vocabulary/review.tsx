@@ -1255,7 +1255,7 @@ export default function VocabularyReviewPage() {
                             <MarkedSentence marked={faces.backExample} />
                           </p>
                           {faces.backTranslation && (
-                            <p className="lx-card__example-tr">{faces.backTranslation}</p>
+                            <p className="lx-card__example-tr" lang={glossLang}>{faces.backTranslation}</p>
                           )}
                         </div>
                       )}
