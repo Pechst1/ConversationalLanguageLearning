@@ -25,6 +25,7 @@ ALLOWED = {
     ".dockerignore",
     "pyproject.toml",  # pip install . in the Dockerfile and CI
     "constraints.txt",  # PIP_CONSTRAINT in the Dockerfile and CI
+    "CLAUDE.md",  # read by every agent at the start of a session
     "README.md",  # pyproject's readme, copied by the Dockerfile
     "alembic.ini",
     # Code and data
