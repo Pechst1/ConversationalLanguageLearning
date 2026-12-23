@@ -2,6 +2,7 @@
  * The days after the story: a short scene, the learner's own words and the next rule, a talk with
  * whoever is there, and then Romy's true story. They go round; the news and the exercises are new every day.
  */
+import { ENTRE } from '../carnet';
 import type { Day, Native, Say, SetId, Step, T, Who } from '../types';
 import { C, G, L, M, N, X, n, t } from './dire';
 
@@ -139,11 +140,11 @@ function jour({ title, day, set, who, avec, dit, apres, cle, parle, pardon, dema
 }
 
 /** One of each, for the recordings and the tests. */
-export const ORDINAIRES: Day[] = PETITS.map((p, i) => jour(p, 6 + i));
+export const ORDINAIRES: Day[] = PETITS.map((p, i) => jour(p, ENTRE + 1 + i));
 const faits = new Map<number, Day>();
 /** Always the same object for the same day: the screen starts a day again when it gets another one. */
 export const ordinaire = (n: number): Day => {
-  const day = faits.get(n) ?? jour(PETITS[(n - 6) % PETITS.length], n);
+  const day = faits.get(n) ?? jour(PETITS[(n - ENTRE - 1) % PETITS.length], n);
   faits.set(n, day);
   return day;
 };

@@ -16,7 +16,7 @@ export type Decor = {
   sky: (night?: boolean) => string;
   ground: (night?: boolean) => string;
   Back: (p: { night?: boolean }) => ReactElement;
-  Front?: (p: { night?: boolean }) => ReactElement;
+  Front?: (p: { night?: boolean; vide?: boolean }) => ReactElement;
   spots?: Record<string, Spot>;
 };
 

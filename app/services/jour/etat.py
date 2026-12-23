@@ -1,0 +1,154 @@
+"""«Le jour» — how far a learner is in the story, kept with their account.
+
+The phone plays and decides (``web-frontend/components/jour/carnet.ts``); this keeps a copy, so that a
+new phone, or a second one, knows the same. Every write names the revision it has seen: one that has
+missed something gets the newer copy back and joins the two itself (``fondre``), because only the
+phone knows how. What the days mean is read here only as far as somebody else needs it: the morning
+reminder (:func:`suite`), the events the story is improved by, and the comparison at the end of a
+season (:func:`garder_bilan`).
+"""
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db.models.jour import JourState
+from app.db.models.user import User
+
+#: Days are numbered as in ``carnet.ts``: episodes up to here, then the days without one, then the doors.
+ENTRE = 500
+#: A story of a whole season with every sentence of one's own stays far below this.
+MAX_BYTES = 60_000
+#: A day left this long ago was left, not interrupted.
+LEFT_AFTER = timedelta(minutes=30)
+#: How many of the learner's own sentences an episode's record keeps.
+SENTENCES = 6
+
+
+class TooMuch(ValueError):
+    """More than a story can be."""
+
+
+class Overtaken(Exception):
+    """Somewhere else more was played in the meantime."""
+
+    def __init__(self, state: JourState) -> None:
+        super().__init__("jour_state_overtaken")
+        self.state = state
+
+
+def view(user: User, state: JourState | None) -> dict[str, Any]:
+    return {"owner": str(user.id), "rev": state.rev if state else 0, "etat": state.etat if state and state.rev else None}
+
+
+def read(db: Session, *, user: User) -> JourState | None:
+    return db.get(JourState, user.id)
+
+
+def _row(db: Session, user: User) -> JourState:
+    """The learner's row, locked; made if there is none."""
+
+    query = db.query(JourState).filter(JourState.user_id == user.id).with_for_update().populate_existing()
+    state = query.one_or_none()
+    if state is None:
+        try:
+            with db.begin_nested():
+                db.add(JourState(user_id=user.id, etat={}, bilans={}, rev=0))
+        except IntegrityError:
+            pass  # the other request was a moment earlier
+        state = query.one()
+    return state
+
+
+def write(db: Session, *, user: User, owner: str, rev: int, etat: dict[str, Any], now: datetime | None = None) -> JourState:
+    """Keeps what the phone remembers. ``Overtaken`` if it has not seen the last write, or if it is somebody else's story."""
+
+    if len(json.dumps(etat, ensure_ascii=False).encode()) > MAX_BYTES:
+        raise TooMuch
+    now = now or datetime.now(UTC)
+    state = _row(db, user)
+    if state.rev != rev or owner != str(user.id):
+        raise Overtaken(state)
+    _tell(db, user=user, before=state, after=etat, now=now)
+    state.etat, state.rev, state.updated_at = etat, state.rev + 1, now
+    db.flush()
+    return state
+
+
+def _days(etat: dict[str, Any]) -> dict[int, str]:
+    done = etat.get("done")
+    return {int(day): str(when) for day, when in done.items() if str(day).isdigit()} if isinstance(done, dict) else {}
+
+
+def _tell(db: Session, *, user: User, before: JourState, after: dict[str, Any], now: datetime) -> None:
+    """What this write says that is worth counting: a day played, a decision, a place where somebody had stopped."""
+
+    from app.services.pilot_events import PilotEventService
+
+    events = PilotEventService(db)
+
+    def record(kind: str, payload: dict[str, Any]) -> None:
+        events.record(kind, user_id=user.id, entity_type="jour", payload=payload)
+
+    old = before.etat or {}
+    version = after.get("voulu") or after.get("version") or "A2"
+    # what a phone brings along from the time before accounts knew the story is no news
+    if before.rev:
+        for day in sorted(_days(after).keys() - _days(old).keys()):
+            record("jour_day_done", {"day": day, "version": version})
+        known = old.get("chosen") or {}
+        for key, value in (after.get("chosen") or {}).items():
+            if known.get(key) != value:
+                record("jour_choice", {"key": str(key)[:40], "value": str(value)[:40], "version": version})
+    at = old.get("at")
+    left = before.updated_at if before.updated_at is None or before.updated_at.tzinfo else before.updated_at.replace(tzinfo=UTC)
+    if isinstance(at, dict) and left is not None and now - left > LEFT_AFTER:
+        record("jour_left", {**{key: at.get(key) for key in ("day", "step", "fait", "version")}, "minutes": int((now - left).total_seconds() // 60)})
+
+
+def suite(etat: dict[str, Any]) -> int:
+    """The next episode of the season."""
+
+    done = _days(etat)
+    n = 1
+    while n in done:
+        n += 1
+    return n
+
+
+def last_played(etat: dict[str, Any]) -> tuple[int, str] | None:
+    """The day played last, and when."""
+
+    done = _days(etat)
+    return max(done.items(), key=lambda pair: pair[1]) if done else None
+
+
+def garder_bilan(
+    db: Session, *, user: User, day: int, version: str, tally: dict[str, Any], sentences: list[str], standing: dict[str, Any], now: datetime | None = None
+) -> None:
+    """The first time an episode is played is kept: what was understood by ear and written, and the level of that day.
+
+    Season's end is measured against its beginning, so nothing here is ever written twice.
+    """
+
+    if not 0 < day <= ENTRE:
+        return
+    state = _row(db, user)
+    if str(day) in (state.bilans or {}):
+        return
+    level = standing.get("level") or {}
+    state.bilans = {
+        **(state.bilans or {}),
+        str(day): {
+            "at": (now or datetime.now(UTC)).isoformat(), "version": version, **tally, "sentences": [text[:300] for text in sentences[:SENTENCES]],
+            "band": level.get("band"), "percent": level.get("percent"), "words": (level.get("words") or {}).get("known"), "rules": (level.get("rules") or {}).get("held"),
+        },
+    }
+    db.flush()
+
+
+__all__ = ["ENTRE", "Overtaken", "TooMuch", "garder_bilan", "last_played", "read", "suite", "view", "write"]

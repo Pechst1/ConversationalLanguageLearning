@@ -12,10 +12,12 @@ from fastapi.testclient import TestClient
 
 from app.core.forge import Rung
 from app.db.models.atelier import AtelierSession
+from app.db.models.gold import GoldBalance, GoldLedgerEntry
 from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services import gold_ledger
 from app.services.atelier import AtelierScheduler
 from app.services.jour import practice, talk
 from app.services.jour.items import OPEN, RIGHT, WRONG, grade, meaning
@@ -64,7 +66,7 @@ def _progress(db, user, word, *, days_ago: float, stability: float, reps: int = 
 
 def _learner(db) -> User:
     user = _user(db)
-    user.native_language = "de"
+    user.native_language, user.cefr_estimate, user.proficiency_level = "de", "A2.1", "A2"
     db.commit()
     return user
 
@@ -141,6 +143,59 @@ def test_a_word_answer_moves_its_schedule_once_and_a_miss_is_a_miss(catalog):
     # The same request again (a lost reply) changes nothing.
     again = practice.record_answers(db, user=user, session=session, answers=[{"id": f"w:{right.id}", "format": "type", "answer": "non"}])
     assert again == {f"w:{right.id}": RIGHT} and logs.count() == 3
+
+
+def test_a_card_is_rated_by_the_learner_and_moves_its_schedule_like_the_decks(catalog):
+    from app.db.models.gold import GoldLedgerEntry
+
+    db, user = catalog, _learner(catalog)
+    known, gone = _word(db, "table", "der Tisch", rank=200, gender="f"), _word(db, "fleur", "die Blume", rank=201, gender="f")
+    for word in (known, gone):
+        _progress(db, user, word, days_ago=9, stability=4)
+    db.commit()
+    opened, session = _open(db, user)
+    assert {card["front"] for card in opened["words"]} <= {"fr", "tr"}
+    results = practice.record_answers(db, user=user, session=session, answers=[
+        {"id": f"w:{known.id}", "format": "card", "answer": "knew", "ms": 2400},
+        {"id": f"w:{gone.id}", "format": "card", "answer": "again"},
+        {"id": "s:le truc-machin", "format": "card", "answer": "knew"},
+        # turned once more until it is known: practice, not proof
+        {"id": f"w:{gone.id}", "format": "card", "answer": "knew"},
+    ])
+    assert results == {f"w:{known.id}": RIGHT, f"w:{gone.id}": WRONG, "s:le truc-machin": RIGHT}
+    rows = {row.word_id: row for row in db.query(UserVocabularyProgress).filter(UserVocabularyProgress.user_id == user.id)}
+    assert rows[known.id].stability > 4 and rows[known.id].lapses in (0, None)
+    assert rows[gone.id].lapses == 1
+    formats = {log.format for log in db.query(ReviewLog).join(UserVocabularyProgress, ReviewLog.progress_id == UserVocabularyProgress.id)
+               .filter(UserVocabularyProgress.user_id == user.id)}
+    assert formats == {"flashcard"}
+    assert db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == user.id).count() == 0, "one's own word for it is no evidence"
+
+
+def test_the_day_is_one_deck_and_the_check_takes_its_place_in_it(catalog):
+    db, user = catalog, _learner(catalog)
+    for i in range(20):
+        _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
+    for i in range(12):
+        _progress(db, user, _word(db, f"su{i}", f"gekonnt {i}", rank=300 + i), days_ago=2, stability=60, due_in=30)
+    db.commit()
+    opened, _session = _open(db, user)
+    assert len(opened["words"]) + len(opened["check"]) == practice.DECK and len(opened["check"]) == practice.CHECK_WORDS
+    assert [card["kind"] for card in opened["words"][:3]] == ["story"] * 3
+
+
+def test_a_sentence_to_judge_is_graded_by_what_was_on_the_screen(catalog):
+    db, user = catalog, _learner(catalog)
+    opened, session = _open(db, user)
+    items = opened["rules"][0]["items"]
+    assert any(item["lie"] for item in items[:2]), "one of the first two holds the mistake"
+    assert all(item["wrong"] for item in items if item["lie"])
+    for item in items:
+        assert grade(item, "judge", "broken") == (RIGHT if item["lie"] else WRONG) != grade(item, "judge", "fine")
+        assert grade(item, "judge", "") == WRONG
+    first = items[0]
+    assert practice.record_answers(db, user=user, session=session, answers=[
+        {"id": first["id"], "format": "judge", "answer": "broken" if first["lie"] else "fine"}]) == {first["id"]: RIGHT}
 
 
 def test_a_story_word_is_scheduled_with_the_line_it_was_met_in(catalog):
@@ -235,7 +290,7 @@ def test_once_a_week_the_app_checks_its_own_claim(catalog):
     practice.record_answers(db, user=user, session=session, answers=answers)
     db.commit()
     now = datetime.now(UTC)
-    assert standing(db, user=user)["check"] == {"asked": 8, "known": 7}
+    assert standing(db, user=user)["check"] == {"asked": practice.CHECK_WORDS, "known": practice.CHECK_WORDS - 1}
     assert practice.open_round(db, user=user, day=2, now=now + timedelta(days=3))["check"] == []
     assert len(practice.open_round(db, user=user, day=3, now=now + timedelta(days=8))["check"]) == practice.CHECK_WORDS
 
@@ -263,7 +318,7 @@ def test_the_api_opens_answers_and_finishes_a_day_once(client: TestClient, catal
     item = data["rules"][0]["items"][0]
     answered = client.post(f"/api/v1/jour/practice/{data['id']}/answers", headers=headers,
                            json={"answers": [{"id": item["id"], "format": "choose", "answer": item["w"]}]})
-    assert answered.json() == {"results": {item["id"]: "right"}}
+    assert answered.json() == {"results": {item["id"]: "right"}, "gold": 1}
     assert client.get("/api/v1/analytics/summary", headers=headers).json()["current_streak"] == 0
     for _ in range(2):
         done = client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": data["id"]})
@@ -461,6 +516,90 @@ def test_the_talk_api_answers_and_only_voices_what_was_said(client: TestClient, 
     assert client.post(f"{url}/talk", headers=theirs, json={"talk": "marchand-2", "turn": 1, "text": "x"}).json() == {"reply": None}
 
 
+def _gold(db, user_id, amount: int) -> None:
+    db.merge(GoldBalance(user_id=user_id, balance=amount, earned_total=amount, spent_total=0))
+    db.commit()
+
+
+def test_evidence_earns_gold_once_and_a_card_or_a_suggestion_earns_none_or_half(client: TestClient, catalog, monkeypatch):
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    words = [{"fr": w.fr, "tr": w.tr, "line": w.line, "line_tr": w.line_tr, "form": w.form} for w in STORY]
+    opened = client.post("/api/v1/jour/practice", headers=headers, json={"day": 1, "rules": [RULE], "words": words}).json()
+    url, items = f"/api/v1/jour/practice/{opened['id']}", opened["rules"][0]["items"]
+
+    def answer(item, fmt, given):
+        return client.post(f"{url}/answers", headers=headers, json={"answers": [{"id": item["id"], "format": fmt, "answer": given}]}).json()["gold"]
+
+    assert answer(opened["words"][0], "card", "su") == 0, "nobody pays themselves"
+    assert answer(items[0], "choose", items[0]["w"]) == 1
+    assert answer(items[0], "choose", items[0]["w"]) == 0, "the same request twice"
+    assert answer(items[1], "choose", items[1]["w"]) == 0, "a rule pays once a day, at its best"
+    assert answer(items[2], "fix", items[2]["fr"]) == 1, "a mistake put right is worth one more"
+    assert answer(items[3], "choose", items[3]["traps"][0]) == 0
+
+    said = {"on": True}
+    monkeypatch.setattr(talk, "_ask", lambda *_a, **_k: SimpleNamespace(content=json.dumps({"fr": "Bon.", "tr": "Gut.", **said}), cost=0.0, model="m", provider="p", total_tokens=1))
+
+    def say(turn, text, key="marchand-2", **more):
+        return client.post(f"{url}/talk", headers=headers, json={"talk": key, "turn": turn, "text": text, **more}).json()["reply"]["gold"]
+
+    assert say(1, "J'habite ici avec mon chat.") == 5
+    assert say(1, "J'habite ici avec mon chien.") == 0, "a turn pays once"
+    assert say(2, "Mon frère me manque beaucoup.", helped=True) == 2
+    assert say(2, "Oui.", key="margaux-3") == 2, "a word is not a sentence"
+    said["on"] = False
+    assert say(0, "Le canard est très beau.") == 0
+    assert say(0, "Il est petit et drôle.", again=True) == 0, "the second time anything is let be"
+
+    house = client.get("/api/v1/jour/house", headers=headers).json()
+    assert house == {"gold": {"balance": 11, "today": 11}, "price": 100, "doors": ["gus", "marin"], "open": []}
+    assert client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": opened["id"]}).json()["house"] == house
+
+
+def test_a_door_costs_its_leaves_once_and_stays_open(client: TestClient, catalog):
+    db, headers = catalog, {"Authorization": f"Bearer {_token(client)}"}
+    me = UUID(client.get("/api/v1/users/me", headers=headers).json()["id"])
+    door = lambda name: client.post(f"/api/v1/jour/doors/{name}", headers=headers)  # noqa: E731
+    refused = door("gus")
+    assert refused.status_code == 409 and refused.json()["detail"] == "jour_not_enough_gold"
+    assert door("personne").status_code == 404
+    _gold(db, me, 130)
+    assert door("gus").json() == {"gold": {"balance": 30, "today": 0}, "price": 100, "doors": ["gus", "marin"], "open": ["gus"]}
+    assert door("gus").json()["gold"]["balance"] == 30, "open is open"
+    assert door("marin").status_code == 409
+    # the nightly recount reads the same ledger and finds the door paid for
+    db.expire_all()
+    entry = db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == me).one()
+    assert (entry.amount, entry.entry_kind, entry.source_key) == (-100, "spend", "gold:door:gus")
+    livret = gold_ledger.recompute_balance(db, user_id=me)
+    assert (livret.earned_total, livret.spent_total) == (0, 100)
+
+
+def test_without_a_ledger_every_door_is_free(client: TestClient, catalog, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "ATELIER_GOLD_MODE", "off")
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    assert client.post("/api/v1/jour/doors/marin", headers=headers).json() == {"gold": None, "price": 0, "doors": ["gus", "marin"], "open": ["marin"]}
+
+
+def test_the_same_scene_can_be_played_at_two_levels(client: TestClient, catalog, monkeypatch):
+    """At B1 the character may talk longer and freer; what they keep to themselves stays the same."""
+
+    easy, full = talk.book()["talks"]["marchand-2"], talk.book()["talks"]["marchand-2b"]
+    assert (easy["band"], full["band"]) == ("A2", "B1")
+    for same in ("who", "day", "scene", "facts", "secret", "never", "choices"):
+        assert easy[same] == full[same]
+    assert [t["next"] for t in easy["turns"]] == [t["next"] for t in full["turns"]]
+    assert "at most 11 words" in talk.rules_for("marchand-2") and "at most 18 words" in talk.rules_for("marchand-2b")
+    assert "{" + "length}" not in talk.rules_for("marchand-2") and "{" + "help}" not in talk.rules_for("marchand-2b")
+    long = "Si je vous écoutais, je garderais cette maison encore dix ans, et un jour mon toit tomberait sur les canards."
+    assert talk._speakable(long, full) and not talk._speakable(long, easy)
+    assert not talk._speakable("Je sais, elle a dit oui.", full)
+    # Played again at the other level it is still the same Sunday: nothing to come back to.
+    assert talk.scene("marchand-2b") == talk.scene("marchand-2") == "marchand-2"
+
+
 def test_every_scene_of_the_conversations_is_complete():
     book = talk.book()
     for key, scene in book["talks"].items():
@@ -535,6 +674,9 @@ def test_a_recording_the_first_ear_cannot_open_goes_to_the_other(aloud):
 
     answer, ear = aloud.hear(LLMProviderError("unsupported", status_code=400), "Bonjour.")
     assert answer.json() == {"text": "Bonjour."} and "language" not in ear.asked[1], "told to expect French, that one translates"
+    # Both tries fit into the time the phone waits (15 seconds, `hearInJour`).
+    first, second = (how["deadline_seconds"] for how in ear.asked)
+    assert first <= 12 and second <= first
     answer, ear = aloud.hear(LLMProviderError("down", status_code=503, retryable=True))
     assert answer.status_code == 502 and len(ear.asked) == 1
 

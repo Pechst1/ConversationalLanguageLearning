@@ -2490,6 +2490,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/doors/{door}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open A Door
+         * @description A story of five evenings, for good; asked again, it is simply open.
+         */
+        post: operations["open_a_door_api_v1_jour_doors__door__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/episodes/{n}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Episode */
+        get: operations["read_episode_api_v1_jour_episodes__n___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/finish": {
         parameters: {
             query?: never;
@@ -2501,9 +2538,26 @@ export interface paths {
         put?: never;
         /**
          * Finish Day
-         * @description The session is over: the day counts, and here is where the learner stands.
+         * @description The session is over: the day counts, and here is where the learner stands and what the house holds.
          */
         post: operations["finish_day_api_v1_jour_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/house": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read House */
+        get: operations["read_house_api_v1_jour_house_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2606,6 +2660,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Season
+         * @description The episodes there are (``scripts/jour-saison.mjs`` in the front end writes the list).
+         */
+        get: operations["read_season_api_v1_jour_season_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/standing": {
         parameters: {
             query?: never;
@@ -2615,6 +2689,44 @@ export interface paths {
         };
         /** Read Standing */
         get: operations["read_standing_api_v1_jour_standing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read State
+         * @description How far the story is; ``etat`` is null for somebody who has not begun.
+         */
+        get: operations["read_state_api_v1_jour_state_get"];
+        /** Write State */
+        put: operations["write_state_api_v1_jour_state_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/voices/{pack}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Voices */
+        get: operations["read_voices_api_v1_jour_voices__pack__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6336,7 +6448,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "choose" | "tiles" | "type" | "fix" | "write" | "line" | "hear";
+            format: "card" | "judge" | "choose" | "tiles" | "type" | "fix" | "write" | "line" | "hear";
             /** Id */
             id: string;
             /** Ms */
@@ -8898,6 +9010,33 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * EpisodeResult
+         * @description How an episode went, for the comparison at the end of the season.
+         */
+        EpisodeResult: {
+            /**
+             * Aloud
+             * @default 0
+             */
+            aloud?: number;
+            /** Day */
+            day: number;
+            first?: components["schemas"]["Share"];
+            heard?: components["schemas"]["Share"];
+            /**
+             * Said
+             * @default 0
+             */
+            said?: number;
+            /** Sentences */
+            sentences?: string[];
+            /**
+             * Version
+             * @enum {string}
+             */
+            version: "A2" | "B1";
+        };
         /** EpreuveCanDo */
         EpreuveCanDo: {
             /** Id */
@@ -9127,6 +9266,7 @@ export interface components {
         };
         /** FinishRequest */
         FinishRequest: {
+            episode?: components["schemas"]["EpisodeResult"] | null;
             /** Practice Id */
             practice_id?: string | null;
         };
@@ -16800,6 +16940,19 @@ export interface components {
             /** Word Id */
             word_id: number;
         };
+        /** Share */
+        Share: {
+            /**
+             * Asked
+             * @default 0
+             */
+            asked?: number;
+            /**
+             * Right
+             * @default 0
+             */
+            right?: number;
+        };
         /**
          * StageCueLine
          * @description A line of a gesture's storylet: ``asked`` as the learner turns to the door,
@@ -17014,6 +17167,28 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
+        };
+        /** StateRequest */
+        StateRequest: {
+            /** Etat */
+            etat: {
+                [key: string]: unknown;
+            };
+            /** Owner */
+            owner: string;
+            /** Rev */
+            rev: number;
+        };
+        /** StateView */
+        StateView: {
+            /** Etat */
+            etat: {
+                [key: string]: unknown;
+            } | null;
+            /** Owner */
+            owner: string;
+            /** Rev */
+            rev: number;
         };
         /**
          * StepStatus
@@ -17512,6 +17687,11 @@ export interface components {
             chosen?: {
                 [key: string]: string;
             };
+            /**
+             * Helped
+             * @default false
+             */
+            helped?: boolean;
             /** Talk */
             talk: string;
             /** Text */
@@ -19002,6 +19182,8 @@ export interface components {
             episodic_anchor?: {
                 [key: string]: unknown;
             } | null;
+            /** Example Form */
+            example_form?: string | null;
             /** Example Sentence */
             example_sentence?: string | null;
             /** Example Translation */
@@ -23319,6 +23501,71 @@ export interface operations {
             };
         };
     };
+    open_a_door_api_v1_jour_doors__door__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                door: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_episode_api_v1_jour_episodes__n___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                n: number;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     finish_day_api_v1_jour_finish_post: {
         parameters: {
             query?: never;
@@ -23350,6 +23597,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_house_api_v1_jour_house_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -23532,6 +23801,28 @@ export interface operations {
             };
         };
     };
+    read_season_api_v1_jour_season_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     read_standing_api_v1_jour_standing_get: {
         parameters: {
             query?: never;
@@ -23550,6 +23841,99 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    read_state_api_v1_jour_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateView"];
+                };
+            };
+        };
+    };
+    write_state_api_v1_jour_state_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateView"];
+                };
+            };
+            /** @description More was played elsewhere: here it is */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_voices_api_v1_jour_voices__pack__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

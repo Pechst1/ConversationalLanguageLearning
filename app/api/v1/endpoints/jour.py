@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -38,7 +39,7 @@ class PracticeRequest(BaseModel):
 
 class Answer(BaseModel):
     id: str = Field(..., min_length=1, max_length=120)
-    format: Literal["choose", "tiles", "type", "fix", "write", "line", "hear"]
+    format: Literal["card", "judge", "choose", "tiles", "type", "fix", "write", "line", "hear"]
     #: Empty when the learner did not know.
     answer: str = Field("", max_length=300)
     ms: int | None = Field(None, ge=0)
@@ -54,12 +55,50 @@ class TalkRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=300)
     #: The second try at the same question.
     again: bool = False
+    #: The words were on the table, or somebody had suggested the sentence.
+    helped: bool = False
     #: What the learner decided on earlier days (``secret`` → ``garder``).
-    chosen: dict[str, str] = Field(default_factory=dict, max_length=12)
+    chosen: dict[str, str] = Field(default_factory=dict, max_length=60)
+
+
+class Share(BaseModel):
+    right: int = Field(0, ge=0, le=500)
+    asked: int = Field(0, ge=0, le=500)
+
+
+class EpisodeResult(BaseModel):
+    """How an episode went, for the comparison at the end of the season."""
+
+    day: int = Field(..., ge=1, le=500)
+    version: Literal["A2", "B1"]
+    #: What was understood by ear alone, and what was asked in all, at the first try.
+    heard: Share = Field(default_factory=Share)
+    first: Share = Field(default_factory=Share)
+    said: int = Field(0, ge=0, le=500)
+    aloud: int = Field(0, ge=0, le=500)
+    #: The learner's own sentences.
+    sentences: list[str] = Field(default_factory=list, max_length=20)
 
 
 class FinishRequest(BaseModel):
     practice_id: UUID | None = None
+    episode: EpisodeResult | None = None
+
+
+class StateRequest(BaseModel):
+    #: The revision this phone has seen; 0 for none.
+    rev: int = Field(..., ge=0)
+    #: Whose story it is, as the phone knows it: never written into another account.
+    owner: str = Field(..., max_length=64)
+    #: What the session remembers (``components/jour/carnet.ts``).
+    etat: dict[str, Any]
+
+
+class StateView(BaseModel):
+    #: Whose story it is: a phone may be used by somebody else tomorrow.
+    owner: str
+    rev: int
+    etat: dict[str, Any] | None
 
 
 @router.post("/practice")
@@ -90,16 +129,18 @@ def answer_practice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_atelier_user),
 ) -> dict[str, Any]:
-    from app.services.jour.practice import record_answers, round_of
+    from app.services.jour.practice import gold_of, record_answers, round_of
 
     session = round_of(db, user=current_user, round_id=practice_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
+    before = gold_of(session, keys := [answer.id for answer in payload.answers])
     results = record_answers(
         db, user=current_user, session=session, answers=[answer.model_dump() for answer in payload.answers]
     )
     db.commit()
-    return {"results": results}
+    # what was new in this request: sent twice, it pays (and says so) once
+    return {"results": results, "gold": gold_of(session, keys) - before}
 
 
 @router.post("/practice/{practice_id}/talk")
@@ -111,11 +152,20 @@ def talk(
 ) -> dict[str, Any]:
     """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
 
+    from app.services.jour.maison import pay_reply
     from app.services.jour.talk import respond
 
     reply = respond(
         db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again
     )
+    if reply is not None:
+        reply = {**reply, "gold": 0}
+        # the second time anything is let be, so it proves nothing
+        if reply["on"] and not payload.again:
+            reply["gold"] = pay_reply(
+                db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, helped=payload.helped
+            )
+            db.commit()
     return {"reply": reply}
 
 
@@ -183,9 +233,11 @@ def finish_day(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_atelier_user),
 ) -> dict[str, Any]:
-    """The session is over: the day counts, and here is where the learner stands."""
+    """The session is over: the day counts, and here is where the learner stands and what the house holds."""
 
     from app.services.analytics import AnalyticsService
+    from app.services.jour.etat import garder_bilan
+    from app.services.jour.maison import house
     from app.services.jour.practice import finish_round, round_of
     from app.services.jour.standing import standing
     from app.services.streak import record_practice_day
@@ -198,7 +250,77 @@ def finish_day(
     record_practice_day(db, current_user)
     db.commit()
     AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
-    return standing(db, user=current_user)
+    stand = standing(db, user=current_user)
+    if (played := payload.episode) is not None:
+        garder_bilan(
+            db, user=current_user, day=played.day, version=played.version, sentences=played.sentences, standing=stand,
+            tally={"heard": played.heard.model_dump(), "first": played.first.model_dump(), "said": played.said, "aloud": played.aloud},
+        )
+        db.commit()
+    return {**stand, "house": house(db, user=current_user)}
+
+
+@router.get("/state", response_model=StateView)
+def read_state(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """How far the story is; ``etat`` is null for somebody who has not begun."""
+
+    from app.services.jour import etat
+
+    return etat.view(current_user, etat.read(db, user=current_user))
+
+
+@router.put("/state", response_model=StateView, responses={409: {"model": StateView, "description": "More was played elsewhere: here it is"}})
+def write_state(
+    payload: StateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> Any:
+    from app.services.jour import etat
+
+    try:
+        state = etat.write(db, user=current_user, owner=payload.owner, rev=payload.rev, etat=payload.etat)
+    except etat.TooMuch as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="jour_state_too_large") from exc
+    except etat.Overtaken as newer:
+        kept = etat.view(current_user, newer.state)
+        db.rollback()
+        return JSONResponse(kept, status_code=status.HTTP_409_CONFLICT)
+    view = etat.view(current_user, state)
+    db.commit()
+    return view
+
+
+@router.get("/season")
+def read_season(current_user: User = Depends(get_atelier_user)) -> dict[str, Any]:
+    """The episodes there are (``scripts/jour-saison.mjs`` in the front end writes the list)."""
+
+    from app.services.jour.saison import season
+
+    return season()
+
+
+@router.get("/episodes/{n}/{version}")
+def read_episode(n: int, version: str, current_user: User = Depends(get_atelier_user)) -> FileResponse:
+    from app.services.jour.saison import script
+
+    return _file(script(n, version), "application/json")
+
+
+@router.get("/voices/{pack}")
+def read_voices(pack: int, current_user: User = Depends(get_atelier_user)) -> FileResponse:
+    from app.services.jour.saison import voices
+
+    return _file(voices(pack), "audio/mpeg")
+
+
+def _file(path: Any, kind: str) -> FileResponse:
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not written yet")
+    return FileResponse(path, media_type=kind, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/standing")
@@ -209,3 +331,33 @@ def read_standing(
     from app.services.jour.standing import standing
 
     return standing(db, user=current_user)
+
+
+@router.get("/house")
+def read_house(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    from app.services.jour.maison import house
+
+    return house(db, user=current_user)
+
+
+@router.post("/doors/{door}")
+def open_a_door(
+    door: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """A story of five evenings, for good; asked again, it is simply open."""
+
+    from app.services.jour.maison import NotEnough, open_door
+
+    try:
+        opened = open_door(db, user=current_user, door=door)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nobody lives there yet") from exc
+    except NotEnough as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="jour_not_enough_gold") from exc
+    db.commit()
+    return opened

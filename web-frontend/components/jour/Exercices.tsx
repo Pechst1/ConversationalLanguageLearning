@@ -1,13 +1,13 @@
 /**
- * Le jour · the exercises of «Getting ready»: a rule, a new word, and the ways to ask for them.
+ * Le jour · the exercises of «Getting ready»: a deck of cards (Cartes.tsx), a rule, and the ways to ask for it.
  * What is asked and how hard is decided in pratique.ts; here it only gets a shape.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Speaker } from './Bulle';
+import { Juger, Paquet } from './Cartes';
 import { marked, plain } from './engine';
 import { mots } from './mots';
-import { sentenceOf } from './pratique';
 import type { Question } from './pratique';
 import type { Verdict, View } from './regie';
 import { Atelier, Consigne, Parmi, Trou } from './Taches';
@@ -25,7 +25,6 @@ export type SaisieProps = {
   hole?: { a: string; w: string; b: string };
   /** more than one line for a sentence */
   rows?: number;
-  hint?: string | null;
   start?: string;
   over: boolean;
   mark: Verdict | null;
@@ -36,9 +35,9 @@ export type SaisieProps = {
 };
 
 /** An answer from the keyboard, in the sentence itself where there is one. */
-export function Saisie({ lang, hole, rows = 1, hint, start = '', over, mark, answer, help, children }: SaisieProps) {
+export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, children }: SaisieProps) {
   const t = mots(lang);
-  const [text, setText] = useState(hint ?? start);
+  const [text, setText] = useState(start);
   const [sent, setSent] = useState(false);
   const [empty, setEmpty] = useState(false);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -51,7 +50,7 @@ export function Saisie({ lang, hole, rows = 1, hint, start = '', over, mark, ans
   const off = sent || over;
   const send = () => {
     if (off) return;
-    if (!text.trim() || (hint && text.trim() === hint)) { setEmpty(true); return; }
+    if (!text.trim()) { setEmpty(true); return; }
     setSent(true);
     field.current?.blur();
     answer(text.trim());
@@ -89,9 +88,8 @@ export function Exercice({ view, lang, answer, speak }: Pick<TacheProps, 'view' 
   const common = { lang, over: Boolean(view.verdict), mark: view.verdict, answer };
   switch (ex.kind) {
     case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} />;
-    case 'meet': return <Rencontre ex={ex} lang={lang} answer={answer} speak={speak} />;
-    case 'mot': return <Mot ex={ex} view={view} common={common} speak={speak} />;
-    default: return <Phrase ex={ex} view={view} common={common} />;
+    case 'carte': return <Paquet ex={ex} lang={lang} answer={answer} speak={speak} />;
+    default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
 }
 
@@ -118,69 +116,6 @@ function Regle({ ex, lang, answer, speak }: { ex: Of<'note'> } & Pick<TacheProps
       ) : null}
       <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.gotIt}</button></div>
     </div>
-  );
-}
-
-function Rencontre({ ex, lang, answer, speak }: { ex: Of<'meet'> } & Pick<TacheProps, 'lang' | 'answer' | 'speak'>) {
-  const t = mots(lang);
-  const { carte } = ex;
-  const say = () => speak({ who: 'toi', fr: carte.fr });
-  // said once by itself, like somebody introducing them
-  useEffect(say, [carte]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="jr-regle">
-      <Consigne label={t.meet} />
-      <p className="jr-mot-seul"><button type="button" className="jr-son" aria-label={t.replay} onClick={say}><Speaker /></button><span lang="fr">{carte.show ?? carte.fr}</span></p>
-      <p className="jr-sens">{carte.tr}</p>
-      {carte.line ? <div className="jr-regle__carte"><p className="jr-regle__fr"><Marks text={sentenceOf({ ...carte.line, w: `*${carte.line.w}*` })} /></p>{carte.line.tr ? <p className="jr-tr">{carte.line.tr}</p> : null}</div> : null}
-      <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.next}</button></div>
-    </div>
-  );
-}
-
-function Mot({ ex, view, common, speak }: { ex: Of<'mot'>; view: View; common: Common; speak: TacheProps['speak'] }) {
-  const t = mots(common.lang);
-  const { carte, format } = ex;
-  const others = useMemo(() => ex.options.filter((o) => o !== carte.tr), [ex, carte]);
-  const badge = ex.check ? <span className="jr-encore">{t.check1}</span> : null;
-  useEffect(() => {
-    if (format === 'hear') speak({ who: 'toi', fr: carte.fr }, { good: true });
-  }, [format, carte, speak]);
-  if (format === 'choose') {
-    return (
-      <Parmi label={t.chooseWord} ok={carte.tr} not={others} seed={carte.id} raw view={view} answer={common.answer}>
-        <p className="jr-mot-seul"><button type="button" className="jr-son" aria-label={t.replay} onClick={() => speak({ who: 'toi', fr: carte.fr })}><Speaker /></button><span lang="fr">{carte.show ?? carte.fr}</span></p>
-      </Parmi>
-    );
-  }
-  if (format === 'line' && carte.line) {
-    return (
-      <>
-        {badge}
-        <Consigne label={t.gapType} />
-        <Saisie {...common} hole={carte.line} hint={ex.hint}>{carte.line.tr ? <p className="jr-tr">{carte.line.tr}</p> : <p className="jr-tr">{carte.tr}</p>}</Saisie>
-      </>
-    );
-  }
-  if (format === 'hear') {
-    return (
-      <>
-        <Consigne label={t.hearWord} />
-        <div className="jr-ecoute jr-ecoute--seul">
-          <button type="button" className="jr-ecoute__play" aria-label={t.replay} onClick={() => speak({ who: 'toi', fr: carte.fr }, { good: true })}><Speaker size={26} /></button>
-          <button type="button" className="jr-ecoute__slow" onClick={() => speak({ who: 'toi', fr: carte.fr }, { good: true, rate: 0.72 })}>{t.slow}</button>
-        </div>
-        <Saisie {...common} />
-      </>
-    );
-  }
-  return (
-    <>
-      {badge}
-      <Consigne label={t.typeWord}>{carte.tr}</Consigne>
-      {carte.line?.tr ? <p className="jr-tr jr-tr--comme">{t.like} {carte.line.tr}</p> : null}
-      <Saisie {...common} hint={ex.hint} />
-    </>
   );
 }
 

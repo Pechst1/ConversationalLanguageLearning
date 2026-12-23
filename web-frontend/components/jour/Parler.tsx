@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Speaker } from './Bulle';
+import { Speaker, serre } from './Bulle';
 import { ErreurMicro, Prise } from './micro';
 import { mots } from './mots';
 import { compris, enLettres } from './oral';
@@ -90,7 +90,7 @@ export function Dis({ step, lang, oral, answer, speak }: { step: StepOf<'dis'>; 
   // nobody listens any more: the day goes on
   const over = !oral;
   useEffect(() => { if (over) answer('non'); }, [over, answer]);
-  const mine = take ? compris(line.fr, take.heard) : null;
+  const mine = take ? compris(line.fr.replace(/'/g, '’'), take.heard) : null;
   const all = Boolean(mine?.every((w) => w.ok));
   // it counts as said once half of it has come across
   const said = mine && mine.filter((w) => w.ok).length * 2 >= mine.length ? 'oui' : 'non';
@@ -106,7 +106,7 @@ export function Dis({ step, lang, oral, answer, speak }: { step: StepOf<'dis'>; 
     <div className="jr-dis">
       <header className="jr-consigne"><p className="jr-label">{all ? t.disOui : take ? t.disPresque : t.dis}</p></header>
       <p className="jr-phrase jr-dis__fr" lang="fr">
-        {(mine ?? line.fr.split(' ').map((mot) => ({ mot, ok: null }))).map(({ mot, ok }, i) => (
+        {(mine ?? serre(line.fr).split(' ').map((mot) => ({ mot, ok: null }))).map(({ mot, ok }, i) => (
           <React.Fragment key={i}>{i ? ' ' : ''}{ok === false ? <button type="button" className="jr-dis__mot" onClick={() => speak({ who: 'toi', fr: mot.replace(/[«».,!?…:;]/g, '') })}>{mot}</button> : <span data-ok={ok || undefined}>{mot}</span>}</React.Fragment>
         ))}
       </p>

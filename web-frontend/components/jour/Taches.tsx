@@ -4,18 +4,18 @@
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { castDisplayName, castIdFor } from '@/lib/cast-faces';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
-import { Speaker } from './Bulle';
+import { Speaker, serre } from './Bulle';
 import { shuffled, tiles, words } from './engine';
 import type { Ask, StepOf } from './engine';
-import { mots, spotName } from './mots';
+import { mots, nameOf, spotName } from './mots';
 import { Objet } from './objets';
 import { typed } from './regie';
 import type { View } from './regie';
 import { Exercice, Saisie } from './Exercices';
+import { Recette, Vrai } from './Jeux';
 import { Dis, Micro } from './Parler';
 import type { Oral } from './Parler';
 import { choisir } from './oral';
@@ -41,7 +41,6 @@ export type TacheProps = {
 };
 
 /** As the learner knows them: one table for the whole app. */
-export const nameOf = (who: Who): string => castDisplayName(castIdFor(who) ?? who) ?? '';
 
 export function Consigne({ label, children }: { label: string; children?: React.ReactNode }) {
   return (
@@ -54,7 +53,7 @@ export function Consigne({ label, children }: { label: string; children?: React.
 
 type Mark = 'ok' | 'no' | 'out' | undefined;
 export const Choix = ({ children, onPick, mark, fr, off, qui }: { children: React.ReactNode; onPick: () => void; mark?: Mark; fr?: boolean; off?: boolean; /** somebody's head stands beside it */ qui?: Who }) => (
-  <button type="button" className="jr-opt" data-qui={qui} data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{children}</button>
+  <button type="button" className="jr-opt" data-qui={qui} data-mark={mark} data-fr={fr || undefined} lang={fr ? 'fr' : undefined} disabled={off || mark === 'out'} onClick={onPick}>{typeof children === 'string' ? serre(children) : children}</button>
 );
 
 /** Tiles fly from the table to the line and back. */
@@ -162,7 +161,7 @@ function Paires({ step, lang, answer, speak }: { step: StepOf<'pairs'>; lang: La
     <>
       <Consigne label={t.pairs} />
       <div className="jr-paires">
-        <div>{left.map((p) => <button key={p.fr} type="button" className="jr-opt" lang="fr" data-fr data-pair={state(p.fr, a)} disabled={done.includes(p.fr) || bad} onClick={() => { speak({ who: 'toi', fr: p.fr }); setA(p.fr); }}>{p.fr}</button>)}</div>
+        <div>{left.map((p) => <button key={p.fr} type="button" className="jr-opt" lang="fr" data-fr data-pair={state(p.fr, a)} disabled={done.includes(p.fr) || bad} onClick={() => { speak({ who: 'toi', fr: p.fr }); setA(p.fr); }}>{serre(p.fr)}</button>)}</div>
         <div>{right.map((p) => <button key={p.fr} type="button" className="jr-opt" data-pair={state(p.fr, b)} disabled={done.includes(p.fr) || bad} onClick={() => { sound.tap(); setB(p.fr); }}>{p[lang]}</button>)}</div>
       </div>
     </>
@@ -271,6 +270,7 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
     <>
       <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
       {step.marks?.some((m) => m.why) ? <ul className="jr-marques">{step.marks.filter((m) => m.why).map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null}
+      {step.talk?.[1] === 0 ? <p className="jr-ia">{t.ai(nameOf(step.other[0].who))}</p> : null}
       {step.debut && !step.marks ? <p className="jr-debut" lang="fr">{step.debut} …</p> : null}
       {voix ? (
         <>
@@ -411,12 +411,16 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, f
           <div className="jr-opts">
             {step.options.map((o) => (
               <Choix key={o.id} fr qui={o.who} onPick={() => answer(o.id)}>
-                {o.who ? <><Tete who={o.who} avatar={avatar} width={54} /><span>{o.fr}<small lang="fr">{nameOf(o.who)}</small></span></> : <>{o.fr}{o[lang] ? <small>{o[lang]}</small> : null}</>}
+                {o.who ? <><Tete who={o.who} avatar={avatar} width={54} /><span>{serre(o.fr)}<small lang="fr">{nameOf(o.who)}</small></span></> : <>{serre(o.fr)}{o[lang] ? <small>{o[lang]}</small> : null}</>}
               </Choix>
             ))}
           </div>
         </>
       );
+    case 'vrai':
+      return <Vrai step={step} view={view} lang={lang} avatar={avatar} answer={answer} speak={speak} />;
+    case 'recette':
+      return <Recette step={step} view={view} lang={lang} answer={answer} />;
     case 'papier':
       return <Papier step={step} lang={lang} avatar={avatar} answer={answer} speak={speak} />;
     case 'dis':

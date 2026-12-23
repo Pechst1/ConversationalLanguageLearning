@@ -2,6 +2,7 @@
 import React from 'react';
 import { C, Cup, Houses, L, Lamp, Plant, R, Steam } from './kit';
 import type { Decor } from './kit';
+import { Toile } from './toile';
 
 const BOTTLES: Array<[number, string, number, string]> = [
   [0, C.green, 40, C.cream], [19, C.red, 34, C.cream], [38, C.yellow, 44, C.ink], [58, C.blue, 38, C.cream], [78, C.olive, 46, C.yellow],
@@ -51,7 +52,9 @@ function Back({ night }: { night?: boolean }) {
       <R x={416} y={42} w={278} h={190} r={8} f="#a06d3f" />
       <R x={424} y={50} w={262} h={82} r={4} f="#7d5029" />
       <R x={424} y={142} w={262} h={82} r={4} f="#7d5029" />
-      <Bottles x={444} y={131} n={12} />
+      <Bottles x={438} y={131} n={3} />
+      <Bottles x={632} y={131} from={6} n={3} />
+      <Toile x={496} y={38} s={0.98} />
       <Bottles x={444} y={223} from={4} n={12} />
       <Plant x={390} y={226} s={0.62} pot={C.yellow} />
       <Lamp x={124} y={0} drop={36} glow={night ? 0.2 : 0.1} />
@@ -86,5 +89,5 @@ function Front() {
 export const mistral: Decor = { sky: () => '#e4d3ae', ground: () => '#d9c194',
   Back,
   Front,
-  spots: { caisse: [604, 208, 100, 94], cafe: [372, 252, 52, 44], fenetre: [26, 42, 196, 186], miroir: [262, 62, 104, 132], plante: [366, 170, 48, 66], bouteilles: [424, 50, 262, 90] },
+  spots: { caisse: [604, 208, 100, 94], cafe: [372, 252, 52, 44], fenetre: [26, 42, 196, 186], miroir: [262, 62, 104, 132], plante: [366, 170, 48, 66], bouteilles: [424, 142, 262, 84], tableau: [494, 36, 122, 88] },
 };

@@ -15,6 +15,7 @@ from app.core.forge import Rung
 
 #: How an item can be posed, and what a right answer proves.
 FORMATS: dict[str, Rung] = {
+    "judge": Rung.RECOGNISE,
     "choose": Rung.RECOGNISE,
     "tiles": Rung.BUILD,
     "type": Rung.BUILD,
@@ -22,6 +23,8 @@ FORMATS: dict[str, Rung] = {
     "write": Rung.PRODUCE,
 }
 RIGHT, WRONG, OPEN = "right", "wrong", "open"
+#: The two answers to «is this sentence right?» (``judge``).
+FINE, BROKEN = "fine", "broken"
 
 
 def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | None:
@@ -56,6 +59,8 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
         "traps": list(bare.traps[:2]),
         "spare": spare[:2],
         "wrong": fix["source"] if fix else None,
+        # shown with its mistake when the learner is asked whether it is right
+        "lie": False,
         "fill": item_bank.target_answers(bare),
         "accept": list(dict.fromkeys([bare.sentence, *bare.accepted])),
         "strict": _accents_strict(bare),
@@ -158,6 +163,8 @@ def grade(item: dict[str, Any], fmt: str, given: Any) -> str:
     text = str(given or "")
     if not fold(text):
         return WRONG
+    if fmt == "judge":
+        return RIGHT if text == (BROKEN if item.get("lie") else FINE) else WRONG
     if fmt == "choose":
         return RIGHT if fold(text) in {fold(answer) for answer in item["fill"]} else WRONG
     accents = "strict" if item.get("strict") else "lenient"

@@ -6,37 +6,50 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 
 import { useLearnerAvatar } from '@/lib/learner-avatar';
-import { quartierNative } from '@/lib/learner-language';
+import { quartierNative, useLearnerLanguage } from '@/lib/learner-language';
 import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
-import type { ControlLanguage } from '@/types/daily-journey';
 
-import { VIDE, local, programme, semaine } from './carnet';
+import { ENTRE, VIDE, fondre, lire, programme, reprise, semaine, semaineDe, versionOf } from './carnet';
 import type { Etat } from './carnet';
+import { leCompte } from './compte';
 import { Coche, OuTuEnEs } from './Marques';
-import { mots } from './mots';
+import { mots, nommer } from './mots';
 import { minutesDe } from './engine';
 import { kiosque } from './nouvelle';
 import type { Affiche } from './nouvelle';
+import { PORTES } from './portes';
 import { Scene } from './Scene';
-import { JOURS, jourDe } from './script';
+import { laSaison } from './saison';
+import { HISTOIRES, episodeDe, jourDe, versionDe } from './script';
 import type { Bilan } from './source';
-import type { Lang } from './types';
+import type { Lang, Version } from './types';
 
-type PorteProps = { language: ControlLanguage; standing?: () => Promise<Bilan>; /** Romy's story of today, not played yet */ presse?: (lang: Lang) => Promise<Affiche | null> };
+type PorteProps = { standing?: () => Promise<Bilan>; /** Romy's story of today, not played yet */ presse?: (lang: Lang) => Promise<Affiche | null> };
 
-export function Porte({ language, standing = () => apiService.getJourStanding() as Promise<Bilan>, presse = (l) => kiosque(revueClient()).affiche(l) }: PorteProps) {
-  const lang = quartierNative(language);
+export function Porte({ standing = () => apiService.getJourStanding() as Promise<Bilan>, presse = (l) => kiosque(revueClient()).affiche(l) }: PorteProps) {
+  // the learner's own language, as in the session: Home itself speaks French from B1
+  const lang = quartierNative(useLearnerLanguage());
   const t = mots(lang);
   const { avatar } = useLearnerAvatar();
   const [etat, setEtat] = useState<Etat | null>(null);
   const [bilan, setBilan] = useState<Bilan | null>(null);
   const [news, setNews] = useState<Affiche | null>(null);
+  const [, setVenu] = useState(0);
   useEffect(() => {
     let on = true;
-    void Promise.resolve(local.load()).then((e) => { if (on) setEtat(e ?? VIDE); });
-    void Promise.resolve().then(standing).then((b) => { if (on) setBilan(b); }).catch(() => undefined);
-    return () => { on = false; };
+    const moi = leCompte();
+    // what this phone knows at once, and what the account knows as soon as it is there
+    setEtat(lire());
+    void Promise.resolve(moi.load()).then((e) => { if (on) setEtat(e ?? VIDE); });
+    const stop = moi.suivre?.((e) => { if (on) setEtat((here) => (here && here.pour === e.pour ? fondre(here, e) : e)); });
+    void Promise.resolve().then(standing).then((b) => {
+      if (!on) return;
+      setBilan(b);
+      // the story is told the way this level can follow it
+      if (b?.level) setEtat((e) => { const here = { ...(e ?? lire() ?? VIDE), version: versionDe(b.level?.band) }; if (e?.version !== here.version) moi.save(here); return here; });
+    }).catch(() => undefined);
+    return () => { on = false; stop?.(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const waiting = Boolean(etat && programme(etat, new Date()).waiting);
@@ -47,14 +60,25 @@ export function Porte({ language, standing = () => apiService.getJourStanding() 
     return () => { on = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, lang]);
-  if (!etat) return <div className="jr-porte" aria-hidden="true" />;
-  const plan = programme(etat, new Date());
-  const day = jourDe(plan.n);
+  // the episode that is on, once it is on this phone
+  const plan = etat ? programme(etat, new Date()) : null;
+  const wanted = etat && plan && plan.n <= ENTRE && !episodeDe(plan.n, versionOf(etat)) ? `${plan.n}-${versionOf(etat)}` : null;
+  useEffect(() => {
+    if (!wanted) return undefined;
+    let on = true;
+    const [n, version] = wanted.split('-') as [string, Version];
+    void laSaison().amener(Number(n), version).then((ok) => { if (on && ok) setVenu((x) => x + 1); });
+    return () => { on = false; };
+  }, [wanted]);
+  if (!etat || !plan) return <div className="jr-porte" aria-hidden="true" />;
+  // until then somebody from the café stands at the door
+  const day = wanted ? { ...jourDe(ENTRE + 1), n: plan.n, title: laSaison().entree(plan.n)?.titre ?? { fr: t.day(plan.n), de: '', en: '' } } : jourDe(plan.n, versionOf(etat));
   const { shot, line } = plan.waiting && news ? jourDe(0).cover : day.cover;
-  const words = plan.waiting ? (news ? t.news : t.tomorrow) : etat.at?.day === plan.n && etat.at.step > 0 ? t.resume : t.start;
+  const words = plan.waiting ? (news ? t.news : t.tomorrow) : reprise(etat, plan.n) > 0 ? t.resume : t.start;
   const title = plan.waiting && news ? news.question?.fr ?? news.titre : day.title.fr;
-  const kicker = plan.waiting && news ? t.newsToday : t.day(day.n);
-  const dots = plan.finished ? semaine(etat, new Date()) : JOURS.map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }));
+  const kicker = plan.waiting && news ? t.newsToday : plan.porte ? `${nommer(day, lang)} · ${PORTES[plan.porte].sujet[lang]}` : nommer(day, lang);
+  const dots = plan.finished ? semaine(etat, new Date()) : plan.porte ? HISTOIRES[plan.porte].map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }))
+    : semaineDe(plan.libre?.suite ?? plan.n).map((n) => ({ done: Boolean(etat.done[n]), now: n === day.n }));
   return (
     <>
       <Link className="jr-porte" href="/jour" aria-label={`${kicker}: ${title}. ${words}`}>

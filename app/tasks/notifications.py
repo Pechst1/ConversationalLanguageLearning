@@ -225,14 +225,19 @@ def _send_rehearsal_reminder(db, user: User, now: datetime) -> int:
 def _morning_message(db, user: User, today: date) -> tuple[str, str, dict[str, Any]] | None:
     """(title, message, data) for one learner's morning, or ``None`` for silence.
 
+    Whoever plays «Le jour» hears from its story.
     A journey learner gets WP-80's character push — or nothing once today's
     scene is done. Everyone else keeps the legacy edition.
     """
 
     from app.services.daily_journey import journey_enabled_for
+    from app.services.jour.rappel import morning as jour_morning
     from app.services.serial_notifications import daily_journey_morning_push
 
     key = today.isoformat()
+    plays, push = jour_morning(db, user, today=today)
+    if plays:
+        return (push.title, push.message, push.data("morning_teaser", key)) if push else None
     if journey_enabled_for(user):
         push = daily_journey_morning_push(db, user, today=today)
         if push is None:

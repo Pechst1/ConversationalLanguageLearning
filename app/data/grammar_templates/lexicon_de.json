@@ -6963,6 +6963,415 @@
    "nca_diner": {
     "deu": "am Abend davor das Abendessen ausgelassen hatte"
    }
+  },
+  "iq_what": {
+   "iq_what_1": {
+    "deu": "wo er wohnt"
+   },
+   "iq_what_2": {
+    "deu": "ob er heute Abend kommt"
+   },
+   "iq_what_3": {
+    "deu": "was sie will"
+   },
+   "iq_what_4": {
+    "deu": "warum sie gegangen ist"
+   },
+   "iq_what_5": {
+    "deu": "wie das funktioniert"
+   },
+   "iq_what_6": {
+    "deu": "wann der Zug ankommt"
+   },
+   "iq_what_7": {
+    "deu": "wie viel das kostet"
+   },
+   "iq_what_8": {
+    "deu": "wer dieses Bild gemalt hat"
+   },
+   "iq_what_9": {
+    "deu": "was los ist"
+   },
+   "iq_what_10": {
+    "deu": "wie spät es ist"
+   },
+   "iq_what_11": {
+    "deu": "ob das Museum offen ist"
+   },
+   "iq_what_12": {
+    "deu": "um wie viel Uhr es anfängt"
+   },
+   "iq_what_13": {
+    "deu": "was sie gesagt haben"
+   },
+   "iq_what_14": {
+    "deu": "ob sie Hunger haben"
+   },
+   "iq_what_15": {
+    "deu": "welchen Bus man nehmen muss"
+   },
+   "iq_what_16": {
+    "deu": "wie sie heißt"
+   }
+  },
+  "cq_start": {
+   "cq_start_1": {
+    "deu": "Was mir gefällt"
+   },
+   "cq_start_2": {
+    "deu": "Was ich liebe"
+   },
+   "cq_start_3": {
+    "deu": "Was mich interessiert"
+   },
+   "cq_start_4": {
+    "deu": "Was ich am liebsten mag"
+   },
+   "cq_start_5": {
+    "deu": "Was ich brauche"
+   },
+   "cq_start_6": {
+    "deu": "Was mir fehlt"
+   },
+   "cq_start_7": {
+    "deu": "Wovon ich träume"
+   },
+   "cq_start_8": {
+    "deu": "Was ich suche"
+   }
+  },
+  "cq_thing": {
+   "cq_thing_1": {
+    "deu": "die Ruhe"
+   },
+   "cq_thing_2": {
+    "deu": "das Meer"
+   },
+   "cq_thing_3": {
+    "deu": "die Musik"
+   },
+   "cq_thing_4": {
+    "deu": "die Sonne"
+   },
+   "cq_thing_5": {
+    "deu": "eine echte Freundschaft"
+   },
+   "cq_thing_6": {
+    "deu": "eine interessante Arbeit"
+   },
+   "cq_thing_7": {
+    "deu": "das Leben auf dem Land"
+   }
+  },
+  "cq_clause": {
+   "cq_clause_1": {
+    "deu": "was du sagst"
+   },
+   "cq_clause_2": {
+    "deu": "was passiert"
+   },
+   "cq_clause_3": {
+    "deu": "was sie will"
+   },
+   "cq_clause_4": {
+    "deu": "was passiert ist"
+   },
+   "cq_clause_5": {
+    "deu": "was ihr macht"
+   },
+   "cq_clause_6": {
+    "deu": "wovon er redet"
+   }
+  },
+  "nq_drink": {
+   "nq_drink_1": {
+    "deu": "Wasser"
+   },
+   "nq_drink_2": {
+    "deu": "Tee"
+   },
+   "nq_drink_3": {
+    "deu": "schwarzen Kaffee"
+   },
+   "nq_drink_4": {
+    "deu": "Milch"
+   },
+   "nq_drink_5": {
+    "deu": "Orangensaft"
+   },
+   "nq_drink_6": {
+    "deu": "Cidre"
+   },
+   "nq_drink_7": {
+    "deu": "Limonade"
+   }
+  },
+  "nq_eat": {
+   "nq_eat_1": {
+    "deu": "Gemüse"
+   },
+   "nq_eat_2": {
+    "deu": "Brot"
+   },
+   "nq_eat_3": {
+    "deu": "Nudeln"
+   },
+   "nq_eat_4": {
+    "deu": "Obst"
+   },
+   "nq_eat_5": {
+    "deu": "Fisch"
+   },
+   "nq_eat_6": {
+    "deu": "Reis"
+   },
+   "nq_eat_7": {
+    "deu": "Suppe"
+   }
+  },
+  "nq_have": {
+   "nq_have_1": {
+    "deu": "fünf Minuten"
+   },
+   "nq_have_2": {
+    "deu": "zwei Stühle"
+   },
+   "nq_have_3": {
+    "deu": "zwanzig Euro"
+   },
+   "nq_have_4": {
+    "deu": "drei Tage"
+   },
+   "nq_have_5": {
+    "deu": "vier Teller"
+   },
+   "nq_have_6": {
+    "deu": "drei Fotos von ihr"
+   },
+   "nq_have_7": {
+    "deu": "Freunde hier"
+   }
+  },
+  "nq_left": {
+   "nq_left_1": {
+    "deu": "Nur noch zwei Plätze sind"
+   },
+   "nq_left_2": {
+    "deu": "Nur noch drei Tage sind"
+   },
+   "nq_left_3": {
+    "deu": "Nur noch zehn Minuten sind"
+   },
+   "nq_left_4": {
+    "deu": "Nur noch sechs Croissants sind"
+   },
+   "nq_left_5": {
+    "deu": "Nur noch vier Seiten sind"
+   },
+   "nq_left_6": {
+    "deu": "Es ist nur noch Suppe"
+   },
+   "nq_left_7": {
+    "deu": "Es ist nur noch Brot"
+   }
+  },
+  "nq_talk": {
+   "nq_talk_1": {
+    "deu": "Malerei"
+   },
+   "nq_talk_2": {
+    "deu": "ihre Arbeit"
+   },
+   "nq_talk_3": {
+    "deu": "ihre Kinder"
+   },
+   "nq_talk_4": {
+    "deu": "das Wetter"
+   },
+   "nq_talk_5": {
+    "deu": "Geld"
+   },
+   "nq_talk_6": {
+    "deu": "Musik"
+   },
+   "nq_talk_7": {
+    "deu": "ihren Urlaub"
+   }
+  },
+  "nq_see": {
+   "nq_see_1": {
+    "deu": "die Hälfte des Films"
+   },
+   "nq_see_2": {
+    "deu": "drei Fotos"
+   },
+   "nq_see_3": {
+    "deu": "die Tür"
+   },
+   "nq_see_4": {
+    "deu": "seinen Rücken"
+   },
+   "nq_see_5": {
+    "deu": "zwei Bilder"
+   },
+   "nq_see_6": {
+    "deu": "den ersten Stock"
+   },
+   "nq_see_7": {
+    "deu": "das Ende des Spiels"
+   }
+  },
+  "mr_who": {
+   "mr_who_1": {
+    "deu": "Ich war das: Ich habe"
+   },
+   "mr_who_2": {
+    "deu": "Du warst das: Du hast"
+   },
+   "mr_who_3": {
+    "deu": "Er war das: Er hat"
+   },
+   "mr_who_4": {
+    "deu": "Sie war das: Sie hat"
+   },
+   "mr_who_5": {
+    "deu": "Wir waren das: Wir haben"
+   },
+   "mr_who_6": {
+    "deu": "Ihr wart das: Ihr habt"
+   }
+  },
+  "mr_did": {
+   "mr_did_1": {
+    "deu": "die Tür zugemacht"
+   },
+   "mr_did_2": {
+    "deu": "den Kaffee gemacht"
+   },
+   "mr_did_3": {
+    "deu": "den Schlüssel gefunden"
+   },
+   "mr_did_4": {
+    "deu": "den Film ausgesucht"
+   },
+   "mr_did_5": {
+    "deu": "diese Wand gestrichen"
+   },
+   "mr_did_6": {
+    "deu": "diesen Brief geschrieben"
+   },
+   "mr_did_7": {
+    "deu": "die Rechnung bezahlt"
+   },
+   "mr_did_8": {
+    "deu": "das Glas zerbrochen"
+   }
+  },
+  "mr_where": {
+   "mr_where_1": {
+    "deu": "Genau hier wohnt sie"
+   },
+   "mr_where_2": {
+    "deu": "Genau dort haben wir uns kennengelernt"
+   },
+   "mr_where_3": {
+    "deu": "Morgen kommt er, nicht heute"
+   },
+   "mr_where_4": {
+    "deu": "Am Montag fängt alles an, nicht früher"
+   },
+   "mr_where_5": {
+    "deu": "Gestern habe ich sie gesehen, nicht heute"
+   },
+   "mr_where_6": {
+    "deu": "Genau hier steigen wir aus"
+   }
+  },
+  "pv_thing": {
+   "pv_thing_1": {
+    "deu": "Das Bild wurde",
+    "pp": "verkauft"
+   },
+   "pv_thing_2": {
+    "deu": "Der Brief wurde",
+    "pp": "geschrieben"
+   },
+   "pv_thing_3": {
+    "deu": "Die Schlüssel wurden",
+    "pp": "gefunden"
+   },
+   "pv_thing_4": {
+    "deu": "Das Foto wurde",
+    "pp": "geschickt"
+   },
+   "pv_thing_5": {
+    "deu": "Die Kuchen wurden",
+    "pp": "gemacht"
+   },
+   "pv_thing_6": {
+    "deu": "Die Tür wurde",
+    "pp": "geöffnet"
+   },
+   "pv_thing_7": {
+    "deu": "Die Katze wurde",
+    "pp": "wiedergefunden"
+   },
+   "pv_thing_8": {
+    "deu": "Die Blumen wurden",
+    "pp": "ausgesucht"
+   }
+  },
+  "pv_by": {
+   "pv_by_1": {
+    "deu": "meiner Großmutter"
+   },
+   "pv_by_2": {
+    "deu": "einem Nachbarn"
+   },
+   "pv_by_3": {
+    "deu": "einer Freundin"
+   },
+   "pv_by_4": {
+    "deu": "einem Unbekannten"
+   },
+   "pv_by_5": {
+    "deu": "meinem Bruder"
+   },
+   "pv_by_6": {
+    "deu": "der Hausmeisterin"
+   }
+  },
+  "pv_built": {
+   "pv_built_1": {
+    "deu": "Das Haus wurde",
+    "pp": "verkauft"
+   },
+   "pv_built_2": {
+    "deu": "Die Brücke wurde",
+    "pp": "repariert"
+   },
+   "pv_built_3": {
+    "deu": "Die Schule wurde",
+    "pp": "geschlossen"
+   },
+   "pv_built_4": {
+    "deu": "Die Nachbarn wurden",
+    "pp": "eingeladen"
+   }
+  },
+  "pv_when": {
+   "pv_when_1": {
+    "deu": "gestern Abend"
+   },
+   "pv_when_2": {
+    "deu": "heute Morgen"
+   },
+   "pv_when_3": {
+    "deu": "letzte Woche"
+   },
+   "pv_when_4": {
+    "deu": "im Frühling"
+   }
   }
  }
 }

@@ -337,6 +337,7 @@ services:
       # Package O-2: l'or on screen. off | owner (admin accounts only) | all.
       # Owner 2026-11-08: on for every pilot learner. Pilot 2026-11-17 (P0): off
       # (no pill, no «vers la journée pleine»); the ledger keeps running in shadow.
+      # The house of «Le jour» shows what the ledger holds, and spends it, whatever this says.
       - key: ATELIER_GOLD_UI
         value: "off"
       # --- Owner 2026-10-12: every product feature on (end) --------------
@@ -647,6 +648,7 @@ services:
       # Package O-2: l'or on screen. off | owner (admin accounts only) | all.
       # Owner 2026-11-08: on for every pilot learner. Pilot 2026-11-17 (P0): off
       # (no pill, no «vers la journée pleine»); the ledger keeps running in shadow.
+      # The house of «Le jour» shows what the ledger holds, and spends it, whatever this says.
       - key: ATELIER_GOLD_UI
         value: "off"
       # --- Owner 2026-10-12: every product feature on (end) --------------

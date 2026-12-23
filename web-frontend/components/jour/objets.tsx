@@ -3,25 +3,16 @@
  * because reading them is the point. `spots` are the parts a learner can touch.
  */
 import React from 'react';
-import type { ReactElement } from 'react';
 
 import { CastRig } from '@/components/cast/CastRig';
 
 import { Acteur } from './Acteur';
 import { C, L, R } from './decors/kit';
-import type { Spot } from './decors/kit';
+import { PIECES } from './pieces';
+import { STUDIO } from './studio';
+import { HAND, MONO, Photo, SERIF, Text } from './traits';
+import type { Obj } from './traits';
 import type { ObjId } from './types';
-
-const SERIF = 'AtelierSerif, "EB Garamond", Garamond, serif';
-const SANS = 'AtelierSans, "Instrument Sans", sans-serif';
-const HAND = 'JourHand, "La Belle Aurore", cursive';
-const MONO = 'ui-monospace, Menlo, "Courier New", monospace';
-
-type Obj = { w: number; h: number; tilt?: number; Art: () => ReactElement; spots?: Record<string, Spot> };
-
-const Text = ({ x, y, s, f = C.ink, font = SANS, a = 'middle', b, i, children }: { x: number; y: number; s: number; f?: string; font?: string; a?: 'start' | 'middle' | 'end'; b?: number; i?: boolean; children: React.ReactNode }) => (
-  <text x={x} y={y} fontSize={s} fill={f} fontFamily={font} textAnchor={a} fontWeight={b} fontStyle={i ? 'italic' : undefined}>{children}</text>
-);
 
 const affiche: Obj = {
   w: 260, h: 300, tilt: -2,
@@ -33,8 +24,7 @@ const affiche: Obj = {
       <Text x={130} y={36} s={24} f="#fff" b={700}>AVIS</Text>
       <Text x={130} y={92} s={19} b={700}>VENTE DE L’IMMEUBLE</Text>
       <L d="M40,108 L220,108" c={C.stone} w={2} />
-      <Text x={130} y={148} s={28} font={SERIF} i b={600}>mercredi</Text>
-      <Text x={130} y={176} s={20} font={SERIF} i>23 décembre</Text>
+      <Text x={130} y={162} s={32} font={SERIF} i b={600}>mercredi</Text>
       <Text x={130} y={216} s={30} b={700} f={C.red}>10 h</Text>
       <Text x={130} y={252} s={13} f={C.slate}>chez Maître Vasseur, notaire</Text>
       <Text x={130} y={276} s={13} f={C.slate}>M. Marchand, propriétaire</Text>
@@ -131,16 +121,6 @@ const cle: Obj = {
   spots: { nom: [50, 122, 96, 34], etage: [50, 156, 96, 30], cle: [40, 14, 190, 100] },
 };
 
-const Photo = ({ children, caption, w = 230, h = 270 }: { children: React.ReactNode; caption: string; w?: number; h?: number }) => (
-  <>
-    <R x={0} y={0} w={w} h={h} r={4} f="#ffffff" />
-    <svg x={14} y={14} width={w - 28} height={h - 76} viewBox={`0 0 ${w - 28} ${h - 76}`}>
-      {children}
-    </svg>
-    <Text x={w / 2} y={h - 24} s={20} font={HAND} f={C.blue}>{caption}</Text>
-  </>
-);
-
 const polaroid: Obj = {
   w: 230, h: 270, tilt: -5,
   Art: () => (
@@ -198,7 +178,7 @@ const page: Obj = {
   ),
 };
 
-export const OBJETS: Record<ObjId, Obj> = { affiche, carnet, caisse, ticket, cle, polaroid, enveloppe, lettre, page };
+export const OBJETS: Record<ObjId, Obj> = { affiche, carnet, caisse, ticket, cle, polaroid, enveloppe, lettre, page, ...PIECES, ...STUDIO };
 
 export type ObjetProps = {
   id: ObjId;

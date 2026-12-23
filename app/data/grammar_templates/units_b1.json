@@ -126,5 +126,43 @@
    {"id": "pi-sans-ask", "fr": "{H.fr} {K.fr} [[sans demander // sans demandant // sans de demander]].", "en": "{H.en} {K.en} without asking.", "de": "{H.deu} {K.deu}, ohne zu fragen.", "slots": {"H": "pi_who", "K": "pi_took"}, "weight": 2},
    {"id": "pi-too", "fr": "{T.main} [[pour {T.inf} // à {T.inf} // pour {T.de_inf}]].", "en": "{T.en}", "de": "{T.deu}", "slots": {"T": "pi_too"}, "weight": 1}
   ]
+ },
+ "FR2_B11_INDIRECT_QUESTIONS": {
+  "slots": {"W": "iq_what"},
+  "frames": [
+   {"id": "iq-wonder", "fr": "Je me demande [[{W.fr} // {W.t1} // {W.t2}]].", "en": "I wonder {W.en}.", "de": "Ich frage mich, {W.deu}.", "slots": {}, "weight": 2},
+   {"id": "iq-know-not", "fr": "Je ne sais pas [[{W.fr} // {W.t1} // {W.t2}]].", "en": "I don't know {W.en}.", "de": "Ich weiß nicht, {W.deu}.", "slots": {}, "weight": 2},
+   {"id": "iq-you-know", "fr": "Tu sais [[{W.fr} // {W.t1} // {W.t2}]] ?", "en": "Do you know {W.en}?", "de": "Weißt du, {W.deu}?", "slots": {}, "weight": 2},
+   {"id": "iq-tell", "fr": "Dis-moi [[{W.fr} // {W.t1} // {W.t2}]].", "en": "Tell me {W.en}.", "de": "Sag mir, {W.deu}.", "slots": {}, "weight": 1}
+  ]
+ },
+ "FR2_B11_CE_QUI_CE_QUE": {
+  "frames": [
+   {"id": "cq-cest", "fr": "[[{K.fr} // {K.t1} // {K.t2}]], c'est {Z.fr}.", "en": "{K.en} is {Z.en}.", "de": "{K.deu}, ist {Z.deu}.", "slots": {"K": "cq_start", "Z": "cq_thing"}, "weight": 4},
+   {"id": "cq-understand", "fr": "Je ne comprends pas [[{W.fr} // {W.t1} // {W.t2}]].", "en": "I don't understand {W.en}.", "de": "Ich verstehe nicht, {W.deu}.", "slots": {"W": "cq_clause"}, "weight": 2},
+   {"id": "cq-explain", "fr": "Explique-moi [[{W.fr} // {W.t1} // {W.t2}]].", "en": "Explain to me {W.en}.", "de": "Erklär mir, {W.deu}.", "slots": {"W": "cq_clause"}, "weight": 1}
+  ]
+ },
+ "FR2_B11_NE_QUE": {
+  "frames": [
+   {"id": "nq-drink", "fr": "Je [[ne bois que // bois que // ne bois pas que]] {O.fr}.", "en": "I only drink {O.en}.", "de": "Ich trinke nur {O.deu}.", "slots": {"O": "nq_drink"}, "weight": 1},
+   {"id": "nq-eat", "fr": "Il [[ne mange que // mange que // ne mange pas que]] {O.fr}.", "en": "He only eats {O.en}.", "de": "Er isst nur {O.deu}.", "slots": {"O": "nq_eat"}, "weight": 1},
+   {"id": "nq-have", "fr": "Nous [[n'avons que // avons que // n'avons pas que]] {O.fr}.", "en": "We only have {O.en}.", "de": "Wir haben nur {O.deu}.", "slots": {"O": "nq_have"}, "weight": 1},
+   {"id": "nq-left", "fr": "Il [[ne reste que // reste que // ne reste pas que]] {O.fr}.", "en": "{O.en} left.", "de": "{O.deu} übrig.", "slots": {"O": "nq_left"}, "weight": 1},
+   {"id": "nq-talk", "fr": "Elle [[ne parle que // parle que // ne parle pas que]] {O.fr}.", "en": "She only talks about {O.en}.", "de": "Sie redet nur über {O.deu}.", "slots": {"O": "nq_talk"}, "weight": 1},
+   {"id": "nq-see", "fr": "[[Je n'ai vu que // J'ai vu que // Je n'ai pas vu que]] {O.fr}.", "en": "I only saw {O.en}.", "de": "Ich habe nur {O.deu} gesehen.", "slots": {"O": "nq_see"}, "weight": 1}
+  ]
+ },
+ "FR2_B12_MISE_EN_RELIEF": {
+  "frames": [
+   {"id": "mr-who", "fr": "C'est {P.who} [[{P.fr} // {P.t1} // {P.t2}]] {X.fr}.", "en": "{P.en} {X.en}.", "de": "{P.deu} {X.deu}.", "slots": {"P": "mr_who", "X": "mr_did"}, "weight": 5},
+   {"id": "mr-where", "fr": "C'est {A.at} [[{A.fr} // {A.t1} // {A.t2}]].", "en": "{A.en}.", "de": "{A.deu}.", "slots": {"A": "mr_where"}, "weight": 1}
+  ]
+ },
+ "FR2_B12_PASSIVE": {
+  "frames": [
+   {"id": "pv-by", "fr": "{N.cap} [[{N.fr} // {N.t1} // {N.t2}]] par {A.fr}.", "en": "{N.en} by {A.en}.", "de": "{N.deu} von {A.deu} {N.pp}.", "slots": {"N": "pv_thing", "A": "pv_by"}, "weight": 4},
+   {"id": "pv-when", "fr": "{N.cap} [[{N.fr} // {N.t1} // {N.t2}]] {Y.fr}.", "en": "{N.en} {Y.en}.", "de": "{N.deu} {Y.deu} {N.pp}.", "slots": {"N": "pv_built", "Y": "pv_when"}, "weight": 1}
+  ]
  }
 }

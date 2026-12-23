@@ -6,12 +6,13 @@ export const day1: Day = {
   n: 1,
   day: t('samedi', 'Samstag', 'Saturday'),
   title: t('La page qui manque', 'Die fehlende Seite', 'The missing page'),
+  bref: t('Tu entres au Mistral, et la maison est à vendre. Odile a disparu. Dans son carnet, il manque une page.', 'Du kommst ins Mistral, und das Haus soll verkauft werden. Odile ist verschwunden. In ihrem Heft fehlt eine Seite.', 'You walk into Le Mistral, and the house is for sale. Odile is gone. A page is missing from her notebook.'),
   cover: {
     shot: { set: 'porte', cast: [{ who: 'gus', x: 300, face: 'panique' }] },
     line: G('Te voilà ! Viens vite !', 'Da bist du ja! Komm schnell!', 'There you are! Come quick!', 'panique', 'salut'),
   },
   learn: {
-    rules: ['FR2_A21_PC_AVOIR'],
+    rules: ['FR2_A21_PC_AVOIR', 'FR2_A12_PC_CHUNKS', 'FR2_A11_QUESTION_WORDS'],
     words: [
       { fr: 'l’immeuble', de: 'das Haus, das Gebäude', en: 'the building', line: 'Tu veux acheter l’immeuble ?' },
       { fr: 'vendre', de: 'verkaufen', en: 'to sell', line: 'On cherche pourquoi il vend. Et moi, je fais un plan.', form: 'vend' },

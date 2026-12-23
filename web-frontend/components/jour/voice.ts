@@ -10,7 +10,7 @@ import { pickFrenchVoice, speechSafetyMs } from '@/components/atelier-v2/journey
 import type { Say, Who } from './types';
 
 type Clip = [day: number, start: number, length: number, mouth: string];
-type Clips = Record<string, Clip>;
+export type Clips = Record<string, Clip>;
 type Listener = (who: Who | null, mouth: number | null) => void;
 
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
@@ -59,22 +59,37 @@ export function unlock(): void {
   el.play().catch(() => undefined);
 }
 
+/** The voices of an episode that came from the server (saison.ts): where its lines are, and how to get their file. */
+const venues: Clips = {};
+const porteurs: Array<(day: number) => Promise<ArrayBuffer | null> | null> = [];
+export function ajouter(more: Clips, porteur: (day: number) => Promise<ArrayBuffer | null> | null): void {
+  Object.assign(venues, more);
+  if (known) Object.assign(known, more);
+  porteurs.unshift(porteur);
+}
+
 const clips = () => {
   index ??= fetch(`${base}voices.json`)
     .then(async (r) => {
-      known = (await r.json()) as Clips;
+      known = { ...((await r.json()) as Clips), ...venues };
       return known;
     })
     .catch(() => {
       index = null;
-      return {};
+      return venues;
     });
   return index;
 };
 
+const fetchPack = (day: number): Promise<ArrayBuffer | null> => {
+  for (const porteur of porteurs) {
+    const data = porteur(day);
+    if (data) return data;
+  }
+  return fetch(`${base}day-${day}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null));
+};
 const pack = (day: number) => {
-  packs[day] ??= fetch(`${base}day-${day}.mp3`)
-    .then((r) => (r.ok ? r.arrayBuffer() : null))
+  packs[day] ??= fetchPack(day)
     .catch(() => {
       delete packs[day];
       return null;
@@ -223,13 +238,10 @@ export const fetched = (ref: string): Promise<ArrayBuffer | null> => {
   return answers.get(ref) as Promise<ArrayBuffer | null>;
 };
 
-/** Can this be understood from the ear alone right now: recorded, or said well by the studio? */
-export const canSay = (fr: string): boolean => !muted && (Boolean(known && recorded(known, fr)) || studio !== null || deviceVoice() !== null);
-
 const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? pickFrenchVoice(window.speechSynthesis.getVoices()) : null);
 
 /** The learner's own voice if there is one, else whoever says it in the story. */
-const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'romy'];
+const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'lucien', 'romy'];
 const recorded = (all: Clips, fr: string) => VOICES.map((who) => all[clipId(who, fr)]).find(Boolean);
 
 /**

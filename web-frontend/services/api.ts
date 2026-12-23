@@ -880,6 +880,8 @@ export interface VocabularyRecommendationItem {
   };
   example_sentence?: string | null;
   example_translation?: string | null;
+  /** the word as it stands in that sentence («rit» for «rire») */
+  example_form?: string | null;
   /** Owner request, 1 Nov: the word appeared in today's scene; its example is that line. */
   scene_word?: boolean;
 }
@@ -2694,12 +2696,49 @@ class ApiService {
     return data?.status === 'ready' ? data.clip_id ?? null : null;
   }
 
-  async finishJour(practiceId: string | null): Promise<unknown> {
-    return this.atelierPost('/jour/finish', { practice_id: practiceId });
+  async finishJour(practiceId: string | null, episode?: components['schemas']['EpisodeResult'] | null): Promise<unknown> {
+    return this.atelierPost('/jour/finish', { practice_id: practiceId, episode: episode ?? null });
+  }
+
+  /** How far the story is, as the account remembers it (components/jour/compte.ts). */
+  async getJourState(): Promise<components['schemas']['StateView']> {
+    const { data } = await this.api.get('/jour/state', { timeout: 8000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  /** Keeps it there; `kept` is false where more was played on another phone, which then comes back instead. */
+  async putJourState(owner: string, rev: number, etat: Record<string, unknown>): Promise<{ kept: boolean; state: components['schemas']['StateView'] }> {
+    const { data, status } = await this.api.put('/jour/state', { owner, rev, etat }, { timeout: 8000, suppressGlobalError: true, validateStatus: (code: number) => code === 200 || code === 409 } as SilentRequestConfig);
+    return { kept: status === 200, state: data };
+  }
+
+  /** The season's episodes: the list, one of them, and its voices (components/jour/saison.ts). */
+  async getJourSeason(): Promise<unknown> {
+    const { data } = await this.api.get('/jour/season', { timeout: 8000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  async getJourEpisode(n: number, version: string, text: string): Promise<string> {
+    const { data } = await this.api.get(`/jour/episodes/${n}/${version}`, { params: { v: text }, responseType: 'text', transformResponse: (raw: string) => raw, timeout: 20000, suppressGlobalError: true } as SilentRequestConfig);
+    return data as string;
+  }
+
+  async getJourVoices(pack: number, text: string): Promise<ArrayBuffer> {
+    const { data } = await this.api.get(`/jour/voices/${pack}`, { params: { v: text }, responseType: 'arraybuffer', timeout: 60000, suppressGlobalError: true } as SilentRequestConfig);
+    return data as ArrayBuffer;
   }
 
   async getJourStanding(): Promise<unknown> {
     return this.atelierGet('/jour/standing');
+  }
+
+  /** The house: which doors are open, and the gold to open the next one with (components/jour/portes.ts). */
+  async getJourHouse(): Promise<unknown> {
+    return this.atelierGet('/jour/house');
+  }
+
+  async openJourDoor(door: string): Promise<unknown> {
+    return this.atelierPost(`/jour/doors/${encodeURIComponent(door)}`, {});
   }
 
   async getWordProgress(wordId: number) {

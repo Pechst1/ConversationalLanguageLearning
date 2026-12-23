@@ -134,6 +134,9 @@ export function setObservabilityUser(userId: string | null | undefined): void {
   sentry?.setUser(currentUserId ? { id: currentUserId } : null);
 }
 
+/** Whose app this is right now, or null before the session is known. */
+export const currentLearner = (): string | null => currentUserId;
+
 export function isSignedInForObservability(): boolean {
   return Boolean(currentUserId);
 }

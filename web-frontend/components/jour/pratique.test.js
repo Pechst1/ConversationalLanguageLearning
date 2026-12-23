@@ -14,13 +14,14 @@ Module._resolveFilename = function resolve(request, ...rest) {
   return originalResolve.call(this, request, ...rest);
 };
 const { juger } = require('./jugement.ts');
-const { Cran, LIMIT, Pratique, hole, sentenceOf } = require('./pratique.ts');
+const { Cran, ENCORE, FAUX, JUSTE, Pratique, SU, ecart, hole, sentenceOf } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
 const { JOURS } = require('./script/index.ts');
 
-const right = ({ kind, format, carte, phrase }) => {
-  if (kind === 'note' || kind === 'meet') return 'ok';
-  if (kind === 'mot') return format === 'choose' ? carte.tr : format === 'line' ? carte.line.w : carte.fr;
+const right = ({ kind, format, phrase }) => {
+  if (kind === 'note') return 'ok';
+  if (kind === 'carte') return SU;
+  if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
   return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;
 };
 /** Plays a round; `knows` says whether the learner has it this time. */
@@ -32,7 +33,7 @@ function run(ronde, { level = 2, knows = () => true, ...options } = {}) {
   for (let q = p.next(); q && log.length < 400; q = p.next()) {
     const ok = knows(q, log.length);
     log.push({ ...q, ok, cran: cran.value });
-    p.answer(ok ? right(q) : '');
+    p.answer(ok ? right(q) : q.kind === 'carte' ? ENCORE : '');
   }
   return { log, filed, cran, p };
 }
@@ -54,32 +55,64 @@ test('the phone reads an answer exactly as the server does', () => {
   }
 });
 
-test('a new word climbs: picked once, completed, then written from memory', async () => {
-  const ronde = await book().source.open(JOURS[0], 'de');
-  const { log } = run(ronde);
-  const mine = log.filter((q) => q.carte?.fr === 'le carnet').map((q) => q.format);
-  assert.deepEqual(mine, ['choose', 'line', 'type']);
-  const at = log.map((q, i) => (q.carte?.fr === 'le carnet' ? i : -1)).filter((i) => i >= 0);
-  assert.ok(at[1] - at[0] >= 4 && at[2] - at[1] >= 4, `with other things in between: ${at}`);
+test('first the deck, then the rule: a day has two or three minutes of this', async () => {
+  for (const day of JOURS) {
+    const ronde = await book().source.open(day, 'de');
+    const { log } = run(ronde);
+    const kinds = log.map((q) => (q.kind === 'carte' ? 'carte' : q.format ?? q.kind));
+    assert.ok(kinds.lastIndexOf('carte') < kinds.indexOf('note'), kinds.join());
+    assert.deepEqual(kinds.filter((k) => k !== 'carte').slice(0, 5), ['note', 'judge', 'judge', 'choose', 'tiles']);
+    assert.ok(log.length <= 24, `${log.length} things to do`);
+  }
 });
 
-test('a word that is known is asked once, and never by picking', () => {
-  const { log } = run(round(['maison', 'jardin', 'cheval', 'route'].map((w) => word(w))));
+test('a word that is known is turned once; nobody ever types a word on its own', () => {
+  const { log, filed } = run(round(['maison', 'jardin', 'cheval', 'route'].map((w) => word(w))));
   assert.equal(log.length, 4);
-  assert.ok(log.every((q) => q.format !== 'choose'));
+  assert.deepEqual(log.map((q) => q.left), [4, 3, 2, 1]);
+  assert.ok(log.every((q) => q.kind === 'carte'));
+  assert.deepEqual(new Set(filed.map((f) => `${f.format}:${f.answer}`)), new Set(['card:knew']));
 });
 
-test('what goes wrong comes back three cards later until it is right, and three times at most', () => {
+test('a card not known comes back four cards later until it is, and three times at most', () => {
   const ronde = round(['maison', 'jardin', 'cheval', 'route', 'arbre', 'pierre'].map((w) => word(w)));
-  const once = run(ronde, { knows: (q) => q.carte.fr !== 'maison' || q.again });
-  const at = once.log.map((q, i) => (q.carte.fr === 'maison' ? i : -1)).filter((i) => i >= 0);
-  assert.equal(at.length, 2);
-  assert.equal(at[1] - at[0], 4, 'three others in between');
-  assert.ok(once.log[at[1]].hint, 'and the first letter helps');
-  const never = run(ronde, { knows: (q) => q.carte.fr !== 'maison' });
-  assert.equal(never.log.filter((q) => q.carte.fr === 'maison').length, 3);
-  assert.equal(once.filed.filter((f) => f.id === 'w:maison').length, 1, 'only the first answer is evidence');
-  assert.equal(once.filed.find((f) => f.id === 'w:maison').ok, false);
+  const first = new Pratique(ronde, { cran: new Cran() }).next().carte.fr;
+  const once = run(ronde, { knows: (q) => q.carte.fr !== first || q.again });
+  assert.deepEqual(once.log.map((q, i) => (q.carte.fr === first ? i : -1)).filter((i) => i >= 0), [0, 5]);
+  assert.equal(once.filed.filter((f) => f.id === `w:${first}`).length, 1, 'only the first answer is evidence');
+  assert.equal(once.filed.find((f) => f.id === `w:${first}`).answer, 'again');
+  assert.deepEqual(once.p.cartes, { su: 5, vu: 6 });
+  const never = run(ronde, { knows: (q) => q.carte.fr !== first });
+  assert.equal(never.log.filter((q) => q.carte.fr === first).length, 3);
+});
+
+test('a card that comes back stays in the deck and never lands among the sentences', async () => {
+  const ronde = await book().source.open(JOURS[0], 'de');
+  const { log } = run(ronde, { knows: (q) => q.kind !== 'carte' });
+  const kinds = log.map((q) => q.kind);
+  assert.ok(kinds.lastIndexOf('carte') < kinds.indexOf('note'));
+  assert.equal(kinds.filter((k) => k === 'carte').length, ronde.words.length * 3);
+});
+
+test('a rule that is held is not explained again, and its last sentence is written by hand', async () => {
+  const ronde = await book().source.open(JOURS[0], 'de');
+  const held = round([], ronde.rules.map((r) => ({ ...r, rung: 4 })));
+  assert.deepEqual(run(held, { level: 3 }).log.map((q) => q.format), ['judge', 'judge', 'choose', 'write']);
+  assert.deepEqual(run(held, { level: 1 }).log.map((q) => q.format), ['judge', 'judge', 'choose', 'tiles'], 'unless today is not the day for it');
+  const missed = run(held, { level: 3, knows: (q) => q.again || q.format === 'choose' });
+  assert.deepEqual(missed.log.map((q) => q.format), ['judge', 'judge', 'choose', 'choose', 'choose', 'write', 'tiles'], 'what went wrong comes back once, and easier');
+});
+
+test('a sentence to judge is graded by what stands there', () => {
+  const phrase = { id: 'r:1', concept_id: 1, a: 'Elle a', w: 'fini', b: 'son café.', fr: 'Elle a fini son café.', tr: '', traps: ['finir'], spare: [], wrong: 'Elle a finir son café.', fill: ['fini'], accept: ['Elle a fini son café.'], strict: false };
+  const rule = (lie) => round([], [{ concept_id: 1, role: 'today', is_new: true, rung: 0, title: '', card: null, items: [{ ...phrase, lie }, { ...phrase, id: 'r:2' }] }]);
+  for (const [lie, said, ok] of [[true, FAUX, true], [true, JUSTE, false], [false, JUSTE, true], [false, FAUX, false], [false, '', false]]) {
+    const p = new Pratique(rule(lie), { cran: new Cran() });
+    assert.equal(p.next().format, 'judge');
+    assert.equal(p.answer(said).ok, ok);
+  }
+  assert.deepEqual(ecart(phrase.wrong, phrase.fr), { a: 'Elle a', faux: 'finir', juste: 'fini', b: 'son café.' });
+  assert.deepEqual(ecart('Elle a allé.', 'Elle est allée.'), { a: 'Elle', faux: 'a allé.', juste: 'est allée.', b: '' });
 });
 
 test('it settles where about four of five answers are right', () => {
@@ -98,52 +131,37 @@ test('it settles where about four of five answers are right', () => {
   assert.ok(ok / n > 0.76 && ok / n < 0.88, `${Math.round((100 * ok) / n)} %`);
 });
 
-test('whoever knows everything is asked harder, whoever struggles gets help', async () => {
-  const ronde = await book().source.open(JOURS[1], 'de');
-  const strong = run(ronde);
-  assert.equal(strong.cran.value, 4);
-  const weak = run(ronde, { knows: (q, i) => q.kind === 'note' || q.format === 'choose' || i % 2 === 0 });
-  assert.ok(weak.cran.value <= 1);
-  const hard = (log) => log.filter((q) => ['type', 'hear', 'write', 'fix'].includes(q.format)).length / log.length;
-  assert.ok(hard(strong.log) > hard(weak.log), `${hard(strong.log)} > ${hard(weak.log)}`);
-  assert.ok(weak.log.some((q) => q.hint), 'a first letter');
-});
-
-test('a day has a limit, even a bad one', () => {
-  const ronde = round(Array.from({ length: 40 }, (_, i) => word(`mot${String.fromCharCode(97 + (i % 26))}${i}`)));
-  const { log } = run(ronde, { knows: (q, i) => i % 3 !== 0 });
-  assert.ok(log.length >= 40 && log.length <= LIMIT + 16, `${log.length}`);
-});
-
 test('a round taken up again does not ask twice', async () => {
   const { source } = book();
   const ronde = await source.open(JOURS[0], 'de');
   const cran = new Cran();
   const p = new Pratique(ronde, { cran, file: (r, v) => source.file(ronde, r, v) });
   const answered = new Set();
-  for (let i = 0; i < 14; i += 1) { const q = p.next(); if (q.phrase || (q.carte && q.format !== 'choose')) answered.add(q.phrase?.id ?? q.carte.id); p.answer(right(q)); }
+  for (let i = 0; i < 9; i += 1) { const q = p.next(); if (q.phrase || q.carte) answered.add((q.phrase ?? q.carte).id); p.answer(right(q)); }
   const again = await source.open(JOURS[0], 'de');
   assert.deepEqual(new Set(Object.keys(again.answers)), answered);
-  assert.ok(!run(again).log.some((q) => answered.has(q.phrase?.id)), 'not the same sentences');
+  assert.ok(!run(again).log.some((q) => answered.has((q.phrase ?? q.carte ?? {}).id)), 'not the same ones');
 });
 
-test('the surprise check comes first and is typed; the first letter only says which word is meant', () => {
-  const { log } = run(round([word('maison')], [], { check: [word('jardin', { id: 'c:1', kind: 'check' }), word('cheval', { id: 'c:2', kind: 'check' })] }));
-  assert.deepEqual(log.slice(0, 2).map((q) => [q.check, q.format, q.hint]), [[true, 'type', 'j'], [true, 'type', 'c']]);
+test('the surprise check is no surprise party: its cards lie among the others', () => {
+  const { log, filed } = run(round(['maison', 'route', 'pont'].map((w) => word(w)), [], { check: ['jardin', 'cheval'].map((w) => word(w, { id: `c:${w}`, kind: 'check', front: 'tr' })) }));
+  assert.equal(log.length, 5);
+  assert.deepEqual(log.filter((q) => q.carte.kind === 'check').map((q) => q.front), ['tr', 'tr']);
+  assert.equal(filed.filter((f) => f.id.startsWith('c:')).length, 2);
 });
 
 test('a sentence of one’s own is neither right nor wrong, unless it holds the very mistake', async () => {
   const ronde = await book().source.open(JOURS[0], 'de');
   const [regle] = ronde.rules;
-  const open = round([], [{ ...regle, rung: 4, items: regle.items.slice(0, 2) }]);
-  const p = new Pratique(open, { cran: new Cran(4) });
-  p.next(); p.answer('ok'); // the rule itself
-  let q = p.next();
-  assert.equal(q.format, 'write');
-  const free = p.answer('Hier on est allé au cinéma.');
+  const write = (answer) => {
+    const p = new Pratique(round([], [{ ...regle, rung: 4, items: regle.items.slice(0, 1) }]), { cran: new Cran(4) });
+    const q = p.next();
+    assert.equal(q.format, 'write');
+    return p.answer(answer(q));
+  };
+  const free = write(() => 'Hier on est allé au cinéma.');
   assert.deepEqual([free.ok, free.open], [false, true]);
-  q = p.next();
-  const trap = p.answer(q.phrase.wrong);
+  const trap = write((q) => q.phrase.wrong);
   assert.deepEqual([trap.ok, trap.open], [false, undefined]);
 });
 

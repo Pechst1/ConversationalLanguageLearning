@@ -31,7 +31,7 @@ from app.services.season.turns import reply_is_not_french
 COST_EVENT = "jour_talk_cost"
 #: How a character may look at the learner while answering. Nobody is ever angry with them.
 FACES = ("neutre", "joie", "malice", "fier", "surprise", "emu", "fatigue")
-MAX_WORDS, MAX_CHARS, MAX_TRANSLATION = 18, 110, 200
+MAX_TRANSLATION = 260
 #: Sentences one round may have answered: a day has at most a dozen, and it can be played again.
 MAX_ANSWERS = 40
 MEMORY = 4
@@ -44,7 +44,24 @@ _VOUS = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
 @lru_cache(maxsize=1)
 def book() -> dict[str, Any]:
     text = resources.files("app").joinpath("data/jour/talks.json").read_text(encoding="utf-8")
-    return json.loads(text)
+    data = json.loads(text)
+    # The same scene for another level names only what is its own.
+    talks = data["talks"]
+    data["talks"] = {key: {"band": "A2", **talks.get(talk.get("like"), {}), **talk} for key, talk in talks.items()}
+    return data
+
+
+def rules_for(key: str) -> str:
+    """What the model is told, with the length and the level of this talk."""
+
+    band = book()["bands"][book()["talks"][key]["band"]]
+    return "\n".join(book()["rules"]).replace("{length}", band["length"]).replace("{help}", band["help"])
+
+
+def scene(key: str) -> str:
+    """The scene behind a talk: the same evening can be played at two levels."""
+
+    return str((book()["talks"].get(key) or {}).get("like") or key)
 
 
 def turn_of(key: str, turn: int) -> dict[str, Any] | None:
@@ -121,7 +138,7 @@ def checked(raw: Any, *, key: str, turn: int, text: str, again: bool = False) ->
         # A question of the character's own needs something that can be said to it.
         offered = raw.get("help") if isinstance(raw.get("help"), dict) else {}
         said, meant = _line(offered.get("fr")), _line(offered.get("tr"))
-        if "?" not in fr or not said or not meant or len(said.split()) > 10 or reply_is_not_french(said):
+        if "?" not in fr or not said or not meant or len(said.split()) > 12 or reply_is_not_french(said):
             return None
         help_ = {"fr": _typeset(said), "tr": meant}
     face = _bare(raw.get("face") or "")
@@ -131,7 +148,8 @@ def checked(raw: Any, *, key: str, turn: int, text: str, again: bool = False) ->
 def _speakable(fr: str, talk: dict[str, Any]) -> bool:
     """Short, French, in this character's way of addressing the learner, and none of their secrets."""
 
-    if len(fr) > MAX_CHARS or len(fr.split()) > MAX_WORDS or reply_is_not_french(fr):
+    band = book()["bands"][talk["band"]]
+    if len(fr) > band["chars"] or len(fr.split()) > band["words"] or reply_is_not_french(fr):
         return False
     if re.search(talk["never"].replace("’", "'"), fr.replace("’", "'"), re.IGNORECASE):
         return False
@@ -199,7 +217,7 @@ def respond(
     # The answer takes a second or two: nothing is held in the meantime.
     db.commit()
     try:
-        result = _ask(ask, llm=llm)
+        result = _ask(ask, rules=rules_for(key), llm=llm)
     except Exception as exc:  # noqa: BLE001 - the written answer is always there
         logger.warning("Le jour talk {}:{} unanswered: {}", key, turn, str(exc)[:200])
         return None
@@ -241,7 +259,7 @@ def _keep(
     return {**answer, "clip": clip}
 
 
-def _ask(ask: dict[str, Any], *, llm: Any = None) -> Any:
+def _ask(ask: dict[str, Any], *, rules: str, llm: Any = None) -> Any:
     from app.config import settings
 
     if llm is None:
@@ -251,7 +269,7 @@ def _ask(ask: dict[str, Any], *, llm: Any = None) -> Any:
     model = settings.STORY_LIVE_MODEL
     return llm.generate_chat_completion(
         [{"role": "user", "content": json.dumps(ask, ensure_ascii=False)}],
-        system_prompt="\n".join(book()["rules"]),
+        system_prompt=rules,
         temperature=0.6,
         max_tokens=900,
         response_format={"type": "json_object"},
@@ -273,7 +291,7 @@ def _memory(db: Session, *, user: User, session: AtelierSession, key: str) -> li
         if past.id == session.id:
             continue
         for name, entries in (_meta(past).get("talks") or {}).items():
-            if name != key and (book()["talks"].get(name) or {}).get("who") == who:
+            if scene(name) != scene(key) and (book()["talks"].get(name) or {}).get("who") == who:
                 out.extend(entry["better"] or entry["said"] for entry in reversed(entries) if entry.get("on"))
     return out[:MEMORY][::-1]
 
@@ -321,8 +339,9 @@ def voice(db: Session, *, user: User, session: AtelierSession, clip_id: str) -> 
     for key, entries in (_meta(session).get("talks") or {}).items():
         for entry in entries:
             if entry["clip"] and entry["clip"] == clip_id:
-                character = book()["characters"][book()["talks"][key]["who"]]["character_id"]
-                return speak_line(db, user=user, line=StepLine(character, entry["fr"]), surface="jour", band="A2").clip
+                talk = book()["talks"][key]
+                character = book()["characters"][talk["who"]]["character_id"]
+                return speak_line(db, user=user, line=StepLine(character, entry["fr"]), surface="jour", band=talk["band"]).clip
     raise KeyError(clip_id)
 
 

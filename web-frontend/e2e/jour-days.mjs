@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// «Le jour» against a real API: a new learner plays the five days in a row, a day apart, with
+// «Le jour» against a real API: a new learner plays the season in a row, a day apart, with
 // the exercises the server chose, and gets some of them wrong; Romy's story on its own after the
 // second day, and inside the day that comes after the story. Fails when a day cannot be finished,
 // an answer is refused, a learned word never comes back, the news is not played to its page or
 // the streak does not count.
 //
 //   npm run walk:jour                      (from web-frontend/)
-//     --days 6       how many days (the sixth is the first one after the story)
+//     --days 6       how many days (the sixth and seventh are the free ones after the first week)
 //     --lang de      de or en
+//     --level A2     or B1: the story is told the other way
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
 //     --end bus      which ending: bus, lettre or cafes
@@ -26,6 +27,8 @@ const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.lastIndexOf(`--${name}`); return i >= 0 ? argv[i + 1] : dflt; };
 const DAYS = Number(opt('days', 6));
 const LANG = opt('lang', 'de');
+const LEVEL = opt('level', 'A2');
+const VERSION = LEVEL.startsWith('B') ? 'B1' : 'A2';
 const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = opt('out', 'e2e/out/jour');
@@ -33,6 +36,8 @@ const END = opt('end', 'bus');
 const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre' } }[END];
 // sentences nobody has written an answer for; a walk reaches no model, so the written answer is played
 const OWN = { 'margaux-1:1': 'J’ai entendu Odile chanter une fois.', 'marchand-2:1': 'Mon chat aime votre escalier.', 'marchand-2:2': 'Je manque mon frère.', 'margaux-3:0': 'J’ai cherché mon chat dans l’escalier.', 'margaux-3:1': 'Il était chez Marin, avec un poisson.', 'margaux-3:2': 'Oui, il dort dans mon lit maintenant.', 'camille-4:1': 'Il met deux tasses sur la table chaque jour.', 'marchand-5:1': 'Un croissant chaud, c’est un bon début.' };
+// the same scenes at B1 have names of their own
+for (const [k, said] of Object.entries(OWN)) OWN[k.replace(':', 'b:')] = said;
 const SECRET = 'jour-walk-secret-not-for-production';
 mkdirSync(OUT, { recursive: true });
 
@@ -49,9 +54,17 @@ const post = async (path, body) => {
 
 let browser;
 try {
-  const { jourDe, words } = await readScript();
+  const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE } = await readScript();
+  // five episodes, two free days, five episodes …; after the last one only free days
+  const plan = [];
+  for (let e = 1, free = 1; plan.length < DAYS;) {
+    if (e <= EPISODES) plan.push(e);
+    if (e > EPISODES) plan.push(ENTRE + free++);
+    else if (e % SEMAINE === 0 && e < EPISODES) for (let i = 0; i < LIBRES; i += 1) plan.push(ENTRE + free++);
+    e += 1;
+  }
   browser = await chromium.launch({ args: EARS, ...(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {}) });
-  const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: 'A2', tag: 'jour' });
+  const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: LEVEL, tag: 'jour' });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
   const page = await ctx.newPage();
   const dire = await mouth(page);
@@ -70,7 +83,8 @@ try {
   const learned = new Set();
   let back = 0;
   for (let n = 1; n <= DAYS; n += 1) {
-    const day = jourDe(n);
+    const no = plan[n - 1];
+    const day = jourDe(no, VERSION);
     await post('/dev/test-clock', { offset_days: n - 1 });
     const now = new Date(Date.now() + (n - 1) * 864e5);
     await page.clock.setSystemTime(now);
@@ -120,6 +134,8 @@ try {
     for (let i = 0; i < 60 && standing?.streak?.days !== n; i += 1) await page.waitForTimeout(100);
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/${LANG}-${n}-end.png` });
+    const told = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')).version);
+    check(told === VERSION, `day ${n}: a learner at ${LEVEL} is told the story at ${told}`);
     const wrong = log.filter((x) => x.wrong).length;
     const aloud = log.filter((x) => x.kind === 'dis' || x.kind === 'free-aloud').length;
     check(n % 2 ? aloud >= 3 : aloud === 0 && log.filter((x) => x.kind === 'dis-no').length === 1, `day ${n}: ${aloud} sentences said aloud, asked and declined ${log.filter((x) => x.kind === 'dis-no').length} times`);
@@ -127,7 +143,9 @@ try {
     check(standing?.streak?.days === n, `day ${n}: the streak says ${standing?.streak?.days}`);
     check(standing?.words.nailed + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
     const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === 'news-write');
-    if (n > 5) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);
+    // the paper offers one story a week inside a free day; the next free day goes without when it has been read
+    const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && plan[n - 2] <= ENTRE);
+    if (no > ENTRE && offered) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);
     if (n === 2) {
       // it goes on tomorrow; until then the door on Home offers Romy's story, and that is not a day
       await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });

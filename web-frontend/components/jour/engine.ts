@@ -126,6 +126,15 @@ export function spoken(steps: Step[]): Say[] {
       case 'pairs':
         out.push(...s.pairs.map(me));
         break;
+      case 'vrai':
+        out.push(...s.items);
+        break;
+      case 'papier':
+        if (s.texte) out.push(s.texte);
+        break;
+      case 'recette':
+        out.push(...s.tours.map((x) => x.line), ...s.table.map(me));
+        break;
       case 'when':
         out.push(...spoken(s.then), ...spoken(s.else));
         break;
@@ -159,5 +168,13 @@ export function meaning(step: StepOf<'free'>, text: string): string | null {
 export const marked = (text: string): Array<[string, boolean]> =>
   text.split('*').map((part, i): [string, boolean] => [part, i % 2 === 1]).filter(([part]) => part);
 
-/** What the button promises, in minutes. */
-export const minutesDe = (day: Day, news: boolean): number => (day.n > 0 && !day.learn.words.length ? (news ? 11 : 7) : 15);
+/** Seconds somebody takes for a question, besides listening to it. */
+const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, gap: 13, build: 18, write: 20, who: 9, pick: 9, pairs: 25, page: 45, hold: 6, bet: 9, choice: 9, clue: 5, free: 38, prep: 165, vrai: 55, recette: 60, papier: 35, fin: 12 };
+/** What the button promises, in minutes: what is said, what is asked, and Romy's story where there is one today. */
+export const minutesDe = (day: Day, news: boolean): number => {
+  const steps = flat(day.steps, {});
+  const said = [...spoken(steps), day.hook].reduce((n, l) => n + l.fr.length / 13 + 0.7, 0);
+  const asked = steps.reduce((n, s) => n + (DUREE[s.do] ?? 0), 0);
+  // the lines of every answer that could be given are in `spoken`, and one of them is heard
+  return Math.round((said * 0.62 + asked) / 60) + (news && steps.some((s) => s.do === 'nouvelle') ? 4 : 0);
+};

@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { gloss } from './script/glossary';
+import { CROWN } from './Scene';
 import type { Head } from './Scene';
 import { mots } from './mots';
 import type { Lang, Say } from './types';
@@ -17,6 +18,9 @@ export const Speaker = ({ size = 20 }: { size?: number }) => (
     <path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
   </svg>
 );
+
+/** French as it is set: the space before ? ! : ; never starts a new line. */
+export const serre = (text: string): string => text.replace(/'/g, '’').replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 
 /** French, word by word, each with its meaning under a finger. */
 export function Francais({ text, lang, all, onOpen, onShut }: { text: string; lang: Lang; /** words we have no meaning for open the whole line too */ all?: boolean; onOpen?: () => void; onShut?: () => void }) {
@@ -36,7 +40,7 @@ export function Francais({ text, lang, all, onOpen, onShut }: { text: string; la
   }, [open, onShut]);
   return (
     <span lang="fr">
-      {text.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').split(' ').map((w, i) => {
+      {serre(text).split(' ').map((w, i) => {
         const g = gloss(w, lang);
         if (!g && !(all && /[a-zà-ÿ]/i.test(w))) return <React.Fragment key={i}>{i ? ' ' : ''}{w}</React.Fragment>;
         return (
@@ -62,6 +66,8 @@ export type BulleProps = {
   /** `head`: over the speaker. `side`: next to them. `me`: the learner's own. */
   at: 'head' | 'side' | 'me';
   head: Head | null;
+  /** how far the picture is scrolled: the buttons at the top come with it */
+  from?: number;
   view: { w: number; h: number };
   veiled?: boolean;
   onHold: () => void;
@@ -69,7 +75,7 @@ export type BulleProps = {
   onAgain: (rate?: number) => void;
 };
 
-export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, onAgain }: BulleProps) {
+export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, onResume, onAgain }: BulleProps) {
   const t = mots(lang);
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -84,22 +90,28 @@ export function Bulle({ line, lang, at, head, view, veiled, onHold, onResume, on
 
   const style: React.CSSProperties = {};
   let tail: React.CSSProperties = {};
+  // whoever stands at the right edge of the stage has their line on the left
+  const gauche = at === 'side' && Boolean(head) && view.w - (head as Head).x - (head as Head).r - 28 < 150 && (head as Head).x > view.w / 2;
   if (at === 'head') {
     const x = head?.x ?? view.w / 2;
     const left = Math.min(Math.max(14, x - width / 2), Math.max(14, view.w - 14 - width));
     style.left = left;
     // never under the buttons at the top
-    style.top = Math.max(TOP + height, (head ? head.y - head.r * 1.32 : view.h * 0.4) - 12);
+    style.top = Math.max(from + TOP + height, (head ? head.y - head.r * CROWN : view.h * 0.4) - 12);
     tail = { left: Math.min(Math.max(26, x - left), Math.max(26, width - 26)) };
   } else if (at === 'side') {
-    style.left = Math.round((head ? head.x + head.r : view.w * 0.42) + 16);
-    style.top = Math.min(view.h - 20, Math.max(118, (head?.y ?? 150) + 4));
+    if (gauche && head) { style.left = 12; style.right = Math.round(view.w - head.x + head.r + 16); style.marginLeft = 'auto'; }
+    else style.left = Math.round((head ? head.x + head.r : view.w * 0.42) + 16);
+    const y = Math.min(view.h - 20, (head?.y ?? 150) + 4);
+    style.top = Math.max(118, TOP + 14 + height / 2, y);
+    // a long line moves down from under the buttons, its tail stays at the mouth
+    tail = { top: `calc(50% - ${Math.round(Math.min(style.top - Math.max(118, y), Math.max(0, height / 2 - 24)))}px)` };
   }
   const hold = () => { setOpen(true); onHold(); };
   const shut = () => { setOpen(false); onResume(); };
   const native = line[lang];
   return (
-    <div className="jr-bulle" data-at={at} data-who={line.who} ref={ref} style={style} data-ready={width > 0 || undefined}>
+    <div className="jr-bulle" data-at={at} data-who={line.who} ref={ref} style={style} data-ready={width > 0 || undefined} data-gauche={gauche || undefined} data-serre={(at === 'side' && view.h < 260) || undefined}>
       {veiled ? (
         <span className="jr-ecoute">
           <button type="button" className="jr-ecoute__play" aria-label={t.replay} onClick={() => onAgain(1)}><Speaker size={30} /></button>

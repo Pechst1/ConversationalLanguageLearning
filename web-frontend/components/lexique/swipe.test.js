@@ -59,6 +59,8 @@ test('the review page is a flip card with no fill-in, filed by the swipe', () =>
   // The example and its translation are on the back, and only there.
   assert.doesNotMatch(page, /faces\.frontExample|faces\.frontTranslation/);
   assert.match(page, /faces\.backTranslation/);
+  // the translation is the learner's own language on a page that is otherwise French from B1
+  assert.match(page, /lx-card__example-tr" lang=\{glossLang\}/);
   // The lag: nothing slow runs on the tap that files a card.
   const body = page.slice(page.indexOf('const fileGrade = '), page.indexOf('const returnToAtelier'));
   assert.match(body, /deferCacheWrite\(\(\) => writeReviewContextCache/);

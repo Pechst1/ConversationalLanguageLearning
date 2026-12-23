@@ -577,8 +577,12 @@ class OpenAIProvider:
         model: str = "whisper-1",
         language: str | None = None,
         prompt: str | None = None,
+        deadline_seconds: float | None = None,
     ) -> str:
         """Transcribe audio using OpenAI (Whisper unless another model is named).
+
+        ``deadline_seconds``: how long the caller can wait, retries included; the
+        provider's own timeout where nobody says.
 
         Retried (WP-70 policy) only when the upload is bytes — a file object
         cannot be re-sent — and only on a retryable error.
@@ -613,7 +617,7 @@ class OpenAIProvider:
             attempt,
             breaker=self.breaker,
             attempts=self.max_retries if isinstance(file, bytes | bytearray) else 1,
-            deadline_seconds=self.request_timeout,
+            deadline_seconds=deadline_seconds or self.request_timeout,
         )
 
     #: One deadline for a spoken line, retries included (it was 3 × 60 s).

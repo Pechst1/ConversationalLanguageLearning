@@ -18,7 +18,12 @@ type Sample = { json: (prompt: string, options: { modelTier: string; cache: bool
 type Dit = { turn: number; said: string; fr: string };
 type Paroles = Record<string, Dit[]>;
 
-type TalkKey = keyof typeof book.talks;
+type Turn = { asked: string; must: string | null; next: string; lead: string };
+type Talk = { who: string; day: number; band: 'A2' | 'B1'; like?: string; choices: string[]; scene: string; facts: string[]; secret: string; never: string; turns: Turn[] };
+const written = book.talks as unknown as Record<string, Partial<Talk>>;
+/** The same scene for another level names only what is its own. */
+export const TALKS = Object.fromEntries(Object.entries(written).map(([key, talk]) => [key, { band: 'A2', ...(talk.like ? written[talk.like] : {}), ...talk } as Talk]));
+const sceneOf = (key: string) => TALKS[key].like ?? key;
 const FACES = ['neutre', 'joie', 'malice', 'fier', 'surprise', 'emu', 'fatigue'];
 const TU = /(^|[^a-zà-ÿœ])((tu|te|toi|ton|ta|tes)(?![a-zà-ÿœ])|t['’])/i;
 const VOUS = /(^|[^a-zà-ÿœ])(vous|votre|vos)(?![a-zà-ÿœ])/i;
@@ -27,12 +32,13 @@ const clean = (v: unknown, max: number) => (typeof v === 'string' && v.trim() &&
 const bare = (s: string) => norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const curly = (s: string) => s.replace(/'/g, '’');
 
-export function prompt(key: TalkKey, turn: number, text: string, { chosen, again }: How, soFar: Dit[], memory: string[], lang: Lang): string {
-  const talk = book.talks[key];
+export function prompt(key: string, turn: number, text: string, { chosen, again }: How, soFar: Dit[], memory: string[], lang: Lang): string {
+  const talk = TALKS[key];
+  const band = book.bands[talk.band];
   const who = book.characters[talk.who as keyof typeof book.characters];
   const step = talk.turns[turn];
-  const decided = (talk.choices as string[]).map((c) => (book.choices as Record<string, Record<string, string>>)[c]?.[chosen[c] ?? '']).filter(Boolean);
-  return [...book.rules, '', JSON.stringify({
+  const decided = talk.choices.map((c) => (book.choices as Record<string, Record<string, string>>)[c]?.[chosen[c] ?? '']).filter(Boolean);
+  return [...book.rules.map((r) => r.replace('{length}', band.length).replace('{help}', band.help)), '', JSON.stringify({
     character: `${who.name}: ${who.how}`,
     sounds_like: who.sounds_like.map(([said, answer]) => ({ somebody: said, you: answer })),
     address: who.address, scene: talk.scene, facts: [...talk.facts, ...decided], kept_to_themselves: talk.secret,
@@ -43,8 +49,9 @@ export function prompt(key: TalkKey, turn: number, text: string, { chosen, again
 }
 
 /** The answer as the learner may see it, or null when it breaks a rule of the scene. */
-export function read(key: TalkKey, turn: number, text: string, r: unknown, again: boolean, lang: Lang, who: 'margaux' | 'marchand' | 'camille'): Heard | null {
-  const talk = book.talks[key];
+export function read(key: string, turn: number, text: string, r: unknown, again: boolean, lang: Lang, who: 'margaux' | 'marchand' | 'camille' | 'lucien'): Heard | null {
+  const talk = TALKS[key];
+  const band = book.bands[talk.band];
   const { next } = talk.turns[turn];
   const o = (r ?? {}) as Record<string, unknown>;
   if (typeof o !== 'object' || !('on' in o)) return null;
@@ -52,9 +59,9 @@ export function read(key: TalkKey, turn: number, text: string, r: unknown, again
   const mended = clean(o.better, 300);
   const better = mended && bare(mended) !== bare(text) ? { fr: curly(mended), why: /^.{7,}[.!?»“)]$/.test(clean(o.why, 200) ?? '') ? clean(o.why, 200) ?? '' : '' } : null;
   if (next === 'judge' && (on || again)) return { id: null, better, live: { on, say: null } };
-  const fr = clean(o.fr, 110);
-  const tr = clean(o.tr, 200);
-  if (!fr || !tr || fr.split(' ').length > 18) return null;
+  const fr = clean(o.fr, band.chars);
+  const tr = clean(o.tr, 260);
+  if (!fr || !tr || fr.split(' ').length > band.words) return null;
   if (new RegExp(curly(talk.never), 'i').test(curly(fr))) return null;
   if ((book.characters[talk.who as keyof typeof book.characters].address === 'tu' ? VOUS : TU).test(fr)) return null;
   if (on && fr.endsWith('?') && (next === 'react' || again)) return null;
@@ -83,12 +90,11 @@ export function judgeWith(sample: Sample, lang: Lang) {
   let refused = false;
   let answered = false;
   return async (step: StepOf<'free'>, text: string, how: How): Promise<Heard | null> => {
-    const [name, turn] = step.talk ?? ['', 0];
-    if (refused || !(name in book.talks)) return null;
-    const key = name as TalkKey;
+    const [key, turn] = step.talk ?? ['', 0];
+    if (refused || !(key in TALKS)) return null;
     const all = heard.read();
     const soFar = (all[key] ?? []).filter((d) => d.turn < turn || (how.again && d.turn === turn));
-    const memory = Object.keys(all).filter((k) => k !== key && k in book.talks && book.talks[k as TalkKey].who === book.talks[key].who).flatMap((k) => all[k].map((d) => d.said)).slice(-4);
+    const memory = Object.keys(all).filter((k) => k in TALKS && sceneOf(k) !== sceneOf(key) && TALKS[k].who === TALKS[key].who).flatMap((k) => all[k].map((d) => d.said)).slice(-4);
     const stop = new AbortController();
     // the first call may wait for the learner's permission
     const timer = setTimeout(() => stop.abort(), answered ? 9000 : 90000);

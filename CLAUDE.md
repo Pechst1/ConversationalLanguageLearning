@@ -1,0 +1,84 @@
+# Working on L'Atelier
+
+Read this first, then `docs/ops/lanes.md` for your lane, then the document your lane names.
+
+## What we are building
+
+One daily French session, «Le jour» (`/jour`): a funny, warm, well-drawn story in episodes, with exercises that
+belong to the story and to what this learner needs. It must be the most effective way to learn French and still be
+something people want to open every day. In time it opens to everybody.
+
+**Le jour is the app.** The older surfaces (the generated serial «Feuilleton», the daily journey, sessions, library,
+missions, radio, Carte, the 3D quarter) are kept running until they are switched off. Do not extend them, do not
+polish them, and do not copy their look or patterns. A bug there is worth fixing only when it breaks Le jour,
+loses data or costs money.
+
+## Decisions that are made
+
+Change one only when the owner says so.
+
+- **Learning:** what is learnt must be true and visible. Right answers are 80 to 85 % at the first try. Only the
+  first try moves a word. Remembering takes effort; tapping words is the help, not the way.
+- **Length:** about 15 minutes a day. Grammar is short and mostly tapped or swiped. Words come as cards to swipe.
+- **Variety:** no exercise that can be solved by trying every answer, no long row of the same kind.
+- **Pace:** nothing expires, nothing counts down, nobody is hounded. Five episodes, then two free days.
+- **Gold** pays for evidence, never for activity, and is never for sale. A door costs 100 leaves. The main story is never behind gold.
+- **Story:** the plot is written by hand; only the answers to the learner's own sentences are live. The canon is
+  `docs/story/staffel-1.md`. Never dated, no season of the year.
+- **People:** nobody is ever angry at the learner. Nothing says whether Camille or the learner is a man or a woman.
+  Odile is a voice and a photograph until episode 18, never pitied and never a joke she did not make.
+- **Speaking:** nobody's pronunciation is scored, no recording is kept, and everything can also be typed or tapped.
+- **AI:** the learner is told when an AI answers.
+- **Colours:** red = do this, blue = story, yellow = reward, ink = done, green = right.
+- **Language:** German says «du». French typography: ’ and « ». Every text exists in French, German and English.
+
+## How work is organised
+
+- One chat, one task, one branch, one pull request. Start from the newest `main`; use the branch your session gives you.
+- Be done in one to three days. Something bigger is cut into parts that are each worth merging.
+- The title of the pull request starts with the lane: `Geschichte:`, `Spiel:`, `Fundament:` or `Prüfer:`.
+- Change only files of your own lane. If you need something from another one, write it in the pull request or tell the
+  owner; do not do it on the side.
+- Shared places (list in `docs/ops/lanes.md`) belong to one open pull request at a time. Look at the open ones first.
+- Do not start new work while your last pull request waits for the owner.
+
+### Who merges
+
+| Change | Who |
+| --- | --- |
+| The learner sees, hears or feels it: story, pictures, voices, screens, exercises, texts | the owner, after trying it |
+| Level, gold, prices, limits, models, prompts, sign-in, privacy, anything that deletes data or switches off a surface | the owner |
+| Purely technical, with the same behaviour as before | the agent, when all checks are green **and** a second, fresh agent has reviewed the change and found nothing open |
+
+When in doubt it is the owner's. A merge to `main` deploys by itself once its checks are green.
+
+### Never
+
+- Write to the production database, or change production settings, without the owner's word for that change.
+- Skip, loosen or quarantine a test to get green.
+- Delete a table, a branch or a file of learners' data without the owner's word.
+- Put names, addresses, keys, or a security or privacy gap that is still open into this repository, an issue or a pull
+  request: **they are public.** Tell the owner in the chat instead.
+
+## Checks
+
+A cloud session builds its environment by itself; if not: `bash scripts/loop/setup_env.sh`, then
+`source ~/.venvs/atelier/bin/activate`.
+
+| When | What |
+| --- | --- |
+| While working | `python scripts/check.py` (what the change touches, about a minute) |
+| Anything in Le jour | from `web-frontend/`: `node --test "components/jour/*.test.js"`, `npx tsc --noEmit -p .`, `node scripts/jour-saison.mjs --check`; from the root: `python3 scripts/jour_drills.py --check` |
+| An API or a schema changed | `npm run types:generate` in `web-frontend/` |
+| A screen changed | play it in a browser at 390×844 **and** 375×667 and look at the pictures; `npm run walk:jour` plays whole days |
+| Before a pull request is marked ready | `python -m pytest -n 4 tests` and `npm test` in full (about 25 minutes) |
+
+Work on a draft pull request: it plays the quick checks. Mark it ready once, when it is done.
+
+Some tests guard rules rather than features: a character's name lives only in the cast registry, the learner's language is
+read only through `chrome_language`, the repository root has a fixed list of files. Follow the rule; do not add an exception.
+
+## Talking to the owner
+
+In German, with «du», short, in plain words, without code. Say what is different for a learner, what was checked and what was
+not. Bring one question at a time, with a recommendation. Say plainly when something failed or was left out.

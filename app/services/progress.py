@@ -448,7 +448,9 @@ class ProgressService:
         level: str | None = None,
     ) -> dict[str, Any]:
         from app.services.recall_ladder import card_ladder
+        from app.services.word_examples import example_of
 
+        example = example_of(word, native_language)
         priority_score, retrievability = self._recommendation_priority(
             progress=progress,
             word=word,
@@ -485,12 +487,10 @@ class ProgressService:
             "number": word_number(word),
             "topic_tags": word.topic_tags or [],
             **gloss_payload(word, native_language),
-            "example_sentence": word.example_sentence,
-            # The catalogue's example translations are German: shown to a German
-            # learner only (owner test 2026-09-30 — an English learner read German).
-            "example_translation": word.example_translation
-            if str(native_language or "").lower().startswith("de")
-            else None,
+            "example_sentence": example.fr if example else None,
+            "example_translation": (example.tr or None) if example else None,
+            # The word as it stands in that sentence, so the card can mark it.
+            "example_form": example.form if example else None,
             # WP-115b: the recall ladder — the card's format follows its memory.
             **card_ladder(progress, word, level=level),
         }

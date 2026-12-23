@@ -1,0 +1,260 @@
+{
+ "saison": 1,
+ "titre": {
+  "fr": "Les mots d’Odile",
+  "de": "Odiles Wörter",
+  "en": "Odile’s words"
+ },
+ "episodes": [
+  {
+   "n": 1,
+   "moteur": 1,
+   "titre": {
+    "fr": "La page qui manque",
+    "de": "Die fehlende Seite",
+    "en": "The missing page"
+   },
+   "bref": {
+    "fr": "Tu entres au Mistral, et la maison est à vendre. Odile a disparu. Dans son carnet, il manque une page.",
+    "de": "Du kommst ins Mistral, und das Haus soll verkauft werden. Odile ist verschwunden. In ihrem Heft fehlt eine Seite.",
+    "en": "You walk into Le Mistral, and the house is for sale. Odile is gone. A page is missing from her notebook."
+   },
+   "who": "lila",
+   "hook": {
+    "fr": "Demain, dix heures : on prend le 46 !",
+    "de": "Morgen um zehn nehmen wir den 46er!",
+    "en": "Tomorrow at ten we’re taking the 46!"
+   }
+  },
+  {
+   "n": 2,
+   "moteur": 1,
+   "titre": {
+    "fr": "Deux croissants",
+    "de": "Zwei Croissants",
+    "en": "Two croissants"
+   },
+   "bref": {
+    "fr": "Au lac, tu parles avec monsieur Marchand. Il achète toujours deux croissants : un pour lui, un pour Odile.",
+    "de": "Am See redest du mit Monsieur Marchand. Er kauft immer zwei Croissants: eins für sich, eins für Odile.",
+    "en": "At the lake you talk to Monsieur Marchand. He always buys two croissants: one for him, one for Odile."
+   },
+   "who": "gus",
+   "hook": {
+    "fr": "Demain soir, on prend la page. J’ai un plan. Il est magnifique.",
+    "de": "Morgen Abend holen wir uns die Seite. Ich habe einen Plan. Er ist großartig.",
+    "en": "Tomorrow night we take the page. I have a plan. It’s magnificent."
+   }
+  },
+  {
+   "n": 3,
+   "moteur": 1,
+   "titre": {
+    "fr": "La Méthode",
+    "de": "Die Methode",
+    "en": "The Method"
+   },
+   "bref": {
+    "fr": "La nuit, Gus cherche la page. C’est Margaux qui l’a coupée, pour garder un secret.",
+    "de": "In der Nacht sucht Gus die Seite. Margaux hat sie herausgeschnitten, um ein Geheimnis zu bewahren.",
+    "en": "At night Gus looks for the page. It was Margaux who cut it out, to keep a secret."
+   },
+   "who": "lila",
+   "hook": {
+    "fr": "Demain soir, dans la cuisine d’Odile. On lit la page.",
+    "de": "Morgen Abend in Odiles Küche. Wir lesen die Seite.",
+    "en": "Tomorrow night, in Odile’s kitchen. We read the page."
+   }
+  },
+  {
+   "n": 4,
+   "moteur": 1,
+   "titre": {
+    "fr": "Les mots perdus",
+    "de": "Die verlorenen Wörter",
+    "en": "The lost words"
+   },
+   "bref": {
+    "fr": "Tu lis la page avec Lila. Odile oubliait ses mots. Elle aimait monsieur Marchand, et elle est partie.",
+    "de": "Du liest die Seite mit Lila. Odile vergaß ihre Wörter. Sie liebte Monsieur Marchand, und sie ist gegangen.",
+    "en": "You read the page with Lila. Odile was forgetting her words. She loved Monsieur Marchand, and she left."
+   },
+   "who": "camille",
+   "hook": {
+    "fr": "Demain, dix heures. Pas dix heures une.",
+    "de": "Morgen, zehn Uhr. Nicht eine Minute nach zehn.",
+    "en": "Tomorrow, ten o’clock. Not one minute past."
+   }
+  },
+  {
+   "n": 5,
+   "moteur": 1,
+   "titre": {
+    "fr": "Dix heures",
+    "de": "Zehn Uhr",
+    "en": "Ten o’clock"
+   },
+   "bref": {
+    "fr": "Chez le notaire, monsieur Marchand ne vend pas. Et Odile t’a écrit : rue de Lancry, quelqu’un l’attend depuis 1970.",
+    "de": "Beim Notar verkauft Monsieur Marchand nicht. Und Odile hat dir geschrieben: In der Rue de Lancry wartet jemand auf sie, seit 1970.",
+    "en": "At the notary’s, Monsieur Marchand doesn’t sell. And Odile has written to you: in the rue de Lancry someone has been waiting for her since 1970."
+   },
+   "who": "gus",
+   "hook": {
+    "fr": "Rue de Lancry ? J’ai un plan. Il est magnifique.",
+    "de": "Rue de Lancry? Ich habe einen Plan. Er ist großartig.",
+    "en": "Rue de Lancry? I have a plan. It’s magnificent."
+   }
+  },
+  {
+   "n": 6,
+   "moteur": 2,
+   "titre": {
+    "fr": "Les ascensoristes",
+    "de": "Die Aufzugsprüfer",
+    "en": "The lift inspectors"
+   },
+   "bref": {
+    "fr": "Rue de Lancry, tu rencontres Lucien, un vieux peintre. Il peint la même femme depuis 1970, toujours de dos : Odile.",
+    "de": "In der Rue de Lancry triffst du Lucien, einen alten Maler. Seit 1970 malt er dieselbe Frau, immer von hinten: Odile.",
+    "en": "In the rue de Lancry you meet Lucien, an old painter. Since 1970 he has painted the same woman, always from behind: Odile."
+   },
+   "who": "lucien",
+   "hook": {
+    "fr": "Elle a plus de cinquante ans de retard. Asseyez-vous.",
+    "de": "Sie ist mehr als fünfzig Jahre zu spät. Setzen Sie sich.",
+    "en": "She is more than fifty years late. Sit down."
+   },
+   "A2": {
+    "texte": "f81deb964833",
+    "voix": 206,
+    "son": "d526a35cf4f2"
+   },
+   "B1": {
+    "texte": "635087561046",
+    "voix": 306,
+    "son": "e6d2d975b114"
+   }
+  },
+  {
+   "n": 7,
+   "moteur": 2,
+   "titre": {
+    "fr": "Il manque le visage",
+    "de": "Das Gesicht fehlt",
+    "en": "The missing face"
+   },
+   "bref": {
+    "fr": "En 1970, Odile et Lucien vivaient ensemble. Un soir, elle est partie. Il n’a jamais fini son portrait : il manque le visage.",
+    "de": "1970 lebten Odile und Lucien zusammen. Eines Abends ging sie. Ihr Porträt hat er nie fertig gemalt: Das Gesicht fehlt.",
+    "en": "In 1970 Odile and Lucien lived together. One evening she left. He never finished her portrait: the face is missing."
+   },
+   "who": "lucien",
+   "hook": {
+    "fr": "Cinquante ans. Et je n’ai jamais ouvert la fenêtre.",
+    "de": "Fünfzig Jahre. Und ich habe nie das Fenster aufgemacht.",
+    "en": "Fifty years. And I never opened the window."
+   },
+   "A2": {
+    "texte": "920f1852f08a",
+    "voix": 207,
+    "son": "0d9573bf66cb"
+   },
+   "B1": {
+    "texte": "8e3ea6144ddf",
+    "voix": 307,
+    "son": "867728e4958f"
+   }
+  },
+  {
+   "n": 8,
+   "moteur": 2,
+   "titre": {
+    "fr": "Deux messieurs, un croissant",
+    "de": "Zwei Herren, ein Croissant",
+    "en": "Two gentlemen, one croissant"
+   },
+   "bref": {
+    "fr": "Lucien et monsieur Marchand se rencontrent au Mistral. Derrière un tableau, Odile a écrit une date : le 3 mars 1971.",
+    "de": "Lucien und Monsieur Marchand treffen sich im Mistral. Auf die Rückseite eines Bildes hat Odile ein Datum geschrieben: 3. März 1971.",
+    "en": "Lucien and Monsieur Marchand meet at the Mistral. Odile wrote a date on the back of a picture: 3 March 1971."
+   },
+   "who": "lila",
+   "hook": {
+    "fr": "Le 3 mars 1971… C’est l’anniversaire de ma mère.",
+    "de": "Der 3. März 1971 … Das ist der Geburtstag meiner Mutter.",
+    "en": "The 3rd of March 1971… That’s my mother’s birthday."
+   },
+   "A2": {
+    "texte": "02c342ed5e5f",
+    "voix": 208,
+    "son": "8aaf41680cd4"
+   },
+   "B1": {
+    "texte": "549da8abde37",
+    "voix": 308,
+    "son": "feb564f9ec9f"
+   }
+  },
+  {
+   "n": 9,
+   "moteur": 2,
+   "titre": {
+    "fr": "Elle a tes mains",
+    "de": "Sie hat deine Hände",
+    "en": "She has your hands"
+   },
+   "bref": {
+    "fr": "Lila a compté : sa mère est née sept mois après le départ d’Odile. Lucien est son grand-père.",
+    "de": "Lila hat gerechnet: Ihre Mutter kam sieben Monate nach Odiles Weggang zur Welt. Lucien ist ihr Großvater.",
+    "en": "Lila has done the sum: her mother was born seven months after Odile left. Lucien is her grandfather."
+   },
+   "who": "lila",
+   "hook": {
+    "fr": "Demain, on dessine. Tous les deux. Et je ne pleure pas !",
+    "de": "Morgen wird gezeichnet. Er und ich. Und ich weine nicht!",
+    "en": "Tomorrow we draw. He and I. And I’m not going to cry!"
+   },
+   "A2": {
+    "texte": "18fe83c35ed3",
+    "voix": 209,
+    "son": "2920b4de1880"
+   },
+   "B1": {
+    "texte": "2435d3dc564c",
+    "voix": 309,
+    "son": "ff65d63cffb4"
+   }
+  },
+  {
+   "n": 10,
+   "moteur": 2,
+   "titre": {
+    "fr": "La même erreur",
+    "de": "Derselbe Fehler",
+    "en": "The same mistake"
+   },
+   "bref": {
+    "fr": "Lila et Lucien dessinent ensemble, et ils font la même erreur. Camille a mesuré le bar : le feu de 2023 a commencé ailleurs.",
+    "de": "Lila und Lucien zeichnen zusammen und machen denselben Fehler. Camille hat die Bar vermessen: Das Feuer von 2023 brach woanders aus.",
+    "en": "Lila and Lucien draw together and make the same mistake. Camille has measured the bar: the 2023 fire started somewhere else."
+   },
+   "who": "camille",
+   "hook": {
+    "fr": "Le feu de 2023 n’a jamais commencé dans le bar. J’ai mesuré.",
+    "de": "Das Feuer von 2023 ist nie in der Bar ausgebrochen. Ich habe nachgemessen.",
+    "en": "The 2023 fire never started in the bar. I measured."
+   },
+   "A2": {
+    "texte": "209e4e0dea07",
+    "voix": 210,
+    "son": "d3e94236b046"
+   },
+   "B1": {
+    "texte": "804fd8e20097",
+    "voix": 310,
+    "son": "b126eb00a245"
+   }
+  }
+ ]
+}

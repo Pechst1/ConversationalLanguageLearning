@@ -104,6 +104,7 @@ from app.db.models.graphic_novel import (
     PersonalInputItem,
 )
 from app.db.models.intake import LearnerArtefact
+from app.db.models.jour import JourState
 from app.db.models.library import BookEpisode, UserBook
 from app.db.models.line_audio import LineAudioClip
 from app.db.models.mission import RealWorldMission, RealWorldMissionAttempt, RealWorldMissionTurn
@@ -303,6 +304,7 @@ def db_engine():
             StreakDay.__table__,
             GoldLedgerEntry.__table__,
             GoldBalance.__table__,
+            JourState.__table__,
             StoryPoolPage.__table__,
         ],
     )
@@ -313,6 +315,7 @@ def db_engine():
             bind=engine,
             tables=[
                 StoryPoolPage.__table__,
+                JourState.__table__,
                 GoldBalance.__table__,
                 GoldLedgerEntry.__table__,
                 StreakDay.__table__,
