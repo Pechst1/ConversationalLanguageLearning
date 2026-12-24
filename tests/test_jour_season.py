@@ -72,6 +72,22 @@ def test_days_decisions_and_places_somebody_left_are_counted(db_session):
     assert _told(db_session, "jour_left") == [{"day": 4, "step": 8, "fait": "write", "version": "A2", "minutes": 60}]
 
 
+def test_a_place_somebody_left_in_a_journey_is_counted_once(db_session):
+    user = _user(db_session)
+
+    def write(rev: int, minutes: int, **more) -> None:
+        etat.write(db_session, user=user, owner=str(user.id), rev=rev, etat=_state(3, **more), now=T0 + timedelta(minutes=minutes))
+
+    def mark(day: int, minutes: int) -> dict:
+        return {"day": day, "step": 5, "fait": "free", "version": "B1", "le": (T0 + timedelta(minutes=minutes)).isoformat()}
+
+    write(0, 0, la={"marin": mark(912, 0)})
+    write(1, 90, la={"marin": mark(912, 0)}, at=mark(4, 90))
+    assert [left["day"] for left in _told(db_session, "jour_left")] == [912]
+    write(2, 200, la={"marin": mark(912, 0)}, at=mark(4, 200))
+    assert sorted(left["day"] for left in _told(db_session, "jour_left")) == [4, 912], "the one that only lies there was told of"
+
+
 def test_how_an_episode_went_is_kept_the_first_time_only(client: TestClient, db_session):
     headers = {"Authorization": f"Bearer {_token(client)}"}
     played = {"day": 1, "version": "A2", "heard": {"right": 3, "asked": 4}, "first": {"right": 9, "asked": 12}, "said": 5, "aloud": 1, "sentences": ["J’ai mangé une pizza."]}

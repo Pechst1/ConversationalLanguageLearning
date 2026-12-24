@@ -34,7 +34,7 @@ type Bourse = { leaves: number; date: string; today: number; paid: Record<string
 const BOURSE: Bourse = { leaves: 100, date: '', today: 0, paid: {}, open: [] };
 const PRIX = 100;
 const PLEIN = 90;
-type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; /** words met in Romy's stories */ mots?: Appris[]; /** the first door is a present here: there is no account it could have been earned on */ or?: Bourse; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
+type Livre = { v: 1; words: Record<string, Mot>; rules: Record<string, Rule>; days: string[]; /** words met in Romy's stories */ mots?: Appris[]; /** the first door is a present here: there is no account it could have been earned on */ or?: Bourse; /** what was practised first on a day, in full */ fait?: { date: string; day: number }; open: { day: number; date: string; lang: Lang; ronde: Ronde } | null };
 const NEUF: Livre = { v: 1, words: {}, rules: {}, days: [], open: null };
 const KEY = 'atelier.jour.cahier.v1';
 
@@ -136,10 +136,13 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
     open: async (day, lang) => {
       const b = read();
       const date = iso(now());
-      if (b.open && b.open.day === (day.voix ?? day.n) && b.open.date === date && b.open.lang === lang) return b.open.ronde;
+      const begun = b.open && (Object.keys(b.open.ronde.answers).length > 0 || b.fait?.date !== date);
+      if (b.open && begun && b.open.day === (day.voix ?? day.n) && b.open.date === date && b.open.lang === lang) return b.open.ronde;
       const mine = new Set(day.learn.words.map((w) => w.fr));
       b.mots = [...(b.mots ?? []).filter((w) => !mine.has(w.fr)), ...day.learn.words.filter((w) => w.dit)].slice(-KEPT);
       const every = everyOf(b);
+      // the second round of a day has the words of its own story and nothing else
+      const short = b.fait?.date === date && b.fait.day !== (day.voix ?? day.n);
       const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < NAILED).map((w) => card(w, lang, 'story', !b.words[w.fr]));
       const due = every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
       const today = day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u])
@@ -148,8 +151,8 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right)[0]?.[0];
       const ronde: Ronde = {
         id: null, check: [], answers: {},
-        words: [...story, ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
-        rules: [...(today ? [rule(b, today, 'today', lang)] : []), ...(back ? [rule(b, back, 'due', lang)] : [])],
+        words: short ? story : [...story, ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
+        rules: short ? [] : [...(today ? [rule(b, today, 'today', lang)] : []), ...(back ? [rule(b, back, 'due', lang)] : [])],
       };
       write({ ...b, open: { day: day.voix ?? day.n, date, lang, ronde } });
       return ronde;
@@ -174,7 +177,10 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
         };
       }
       const result = verite.open ? 'open' as const : verite.ok ? 'right' as const : 'wrong' as const;
-      if (b.open) b.open.ronde.answers[reponse.id] = result;
+      if (b.open) {
+        b.open.ronde.answers[reponse.id] = result;
+        if (b.fait?.date !== date) b.fait = { date, day: b.open.day };
+      }
       write(b);
     },
     finish: async () => {

@@ -16,7 +16,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
 };
 const { HISTOIRES, JOURS, JOURS_B1, jourDe } = require('./script/index.ts');
 const { PORTES, PORTE_IDS, SOIRS, soirDe, suite } = require('./portes.ts');
-const { VIDE, encore, programme, rejouer, veille } = require('./carnet.ts');
+const { VIDE, encore, finir, marquer, programme, rejouer, reprise, veille, voyage } = require('./carnet.ts');
 const { cahier } = require('./cahier.ts');
 const { serveur } = require('./serveur.ts');
 const { Regie } = require('./regie.ts');
@@ -67,33 +67,70 @@ test('what is decided behind a door is that story’s own, and comes back later 
   }
 });
 
-test('an opened story comes first, then the story of the house, then whatever else is open', () => {
+test('the themes ask nothing of the story and the story nothing of them', () => {
   const now = at(22);
   const e = { ...VIDE, done: { 1: at(20).toISOString() }, portes: ['marin'] };
-  assert.equal(programme(e, now).n, 2, 'open is not chosen');
-  const chosen = { ...e, suit: 'marin' };
-  assert.deepEqual(programme(chosen, now), { n: 911, waiting: false, finished: false, porte: 'marin', libre: null });
-  const met = { ...chosen, done: { ...chosen.done, 911: at(22, 8).toISOString() } };
-  assert.deepEqual([programme(met, now).n, programme(met, now).waiting], [912, true], 'one evening a day, here too');
-  assert.equal(programme(met, at(23)).waiting, false);
-  assert.equal(veille(met, 912), 911);
-  const told = { ...chosen, done: { ...chosen.done, ...Object.fromEntries([911, 912, 913, 914, 915].map((n) => [n, at(21).toISOString()])) } };
+  assert.equal(voyage({ ...e, portes: [] }, now), null, 'nothing is unwrapped');
+  assert.deepEqual(voyage(e, now), { porte: 'marin', n: 911, waiting: false });
+  assert.deepEqual(programme({ ...e, suit: 'marin' }, now), { n: 2, waiting: false, finished: false, repos: false }, 'the story goes on where it was');
+  const met = { ...e, suit: 'marin', done: { ...e.done, 911: at(22, 8).toISOString() } };
+  assert.deepEqual(voyage(met, now), { porte: 'marin', n: 912, waiting: true }, 'one chapter a day');
+  assert.equal(programme(met, now).waiting, false, 'and an episode besides');
+  assert.equal(voyage(met, at(23)).waiting, false);
+  const both = { ...met, portes: ['marin', 'gus'], suit: 'gus' };
+  assert.deepEqual(voyage(both, now), { porte: 'gus', n: 901, waiting: true }, 'one a day, whichever it is');
+  const heard = { ...e, done: { 1: at(22, 8).toISOString() } };
+  assert.deepEqual([programme(heard, now).waiting, voyage(heard, now).waiting], [true, false]);
+  assert.equal(veille(met, 2), 1, 'who said the last word in the story');
+  const told = { ...both, suit: 'marin', done: { ...e.done, ...Object.fromEntries([911, 912, 913, 914, 915].map((n) => [n, at(21).toISOString()])) } };
   assert.equal(suite(told.done, 'marin'), null);
-  assert.equal(programme(told, now).n, 2, 'and back to where the house was left');
-  assert.deepEqual(programme({ ...VIDE, done: five, portes: ['gus'] }, now), { n: 901, waiting: false, finished: false, porte: 'gus', libre: null }, 'after the story an open door is what comes next');
-  assert.equal(programme({ ...VIDE, done: five, suit: 'gus' }, now).n, 501, 'a door the server does not know as open stays closed');
+  assert.equal(voyage(told, now).porte, 'gus', 'when one is told, the other one that is unwrapped');
+  assert.equal(voyage({ ...VIDE, suit: 'gus' }, now), null, 'what the server does not know as open stays closed');
+});
+
+test('somebody without a single episode plays a journey from beginning to end', () => {
+  let e = { ...VIDE, portes: ['marin'], suit: 'marin' };
+  for (let i = 0; i < SOIRS; i += 1) {
+    const plan = voyage(e, at(10 + i));
+    assert.deepEqual(plan, { porte: 'marin', n: 911 + i, waiting: false });
+    e = marquer(e, { day: plan.n, step: 4, texte: undefined });
+    assert.equal(reprise(e, plan.n), 4);
+    e = finir(e, plan.n, at(10 + i).toISOString());
+    assert.equal(programme(e, at(10 + i)).n, 1);
+    assert.equal(programme(e, at(10 + i)).waiting, false, 'the first episode does not wait for it');
+  }
+  assert.equal(voyage(e, at(20)), null);
+  assert.deepEqual([e.at, e.la], [null, {}]);
+});
+
+test('each place has its own bookmark', () => {
+  let e = { ...VIDE, version: 'B1', portes: ['marin', 'gus'], suit: 'marin', done: { 911: at(20).toISOString() } };
+  e = marquer(e, { day: 912, step: 7, version: 'B1' });
+  e = marquer(e, { day: 1, step: 3, version: 'B1' });
+  e = marquer(e, { day: 901, step: 2, version: 'B1' });
+  assert.deepEqual([reprise(e, 912), reprise(e, 1), reprise(e, 901)], [7, 3, 2]);
+  assert.equal(reprise({ ...e, voulu: 'A2' }, 912), 7, 'a journey is told in one version');
+  assert.equal(reprise({ ...e, voulu: 'A2' }, 1), 0);
+  assert.equal(voyage({ ...e, done: { ...e.done, 915: at(22, 8).toISOString() } }, at(22)).waiting, false, 'what was begun is gone on with');
+  const over = finir(e, 912, at(22).toISOString());
+  assert.deepEqual([reprise(over, 912), reprise(over, 1), reprise(over, 901)], [0, 3, 2]);
+  const heard = finir(e, 1, at(22).toISOString());
+  assert.deepEqual([reprise(heard, 912), reprise(heard, 1)], [7, 0]);
 });
 
 test('one story can be told again and the others keep what happened', () => {
   const evenings = Object.fromEntries([901, 902, 911].map((n) => [n, 'x']));
-  const e = { ...VIDE, done: { ...five, ...evenings }, chosen: { secret: 'dire', serment: 'or', premiere: 'gus' }, dit: { journee: 'Bien.', enfance: 'Un chien.', dimanche: 'Des pâtes.' }, portes: ['gus', 'marin'] };
-  const gus = rejouer(e, 'gus');
+  const e = { ...VIDE, at: { day: 6, step: 3 }, la: { gus: { day: 903, step: 5 }, marin: { day: 912, step: 8 } }, vite: 6, done: { ...five, ...evenings }, chosen: { secret: 'dire', serment: 'or', premiere: 'gus' }, dit: { journee: 'Bien.', enfance: 'Un chien.', dimanche: 'Des pâtes.' }, portes: ['gus', 'marin'] };
+  const gus = rejouer(e, 'gus', at(22));
   assert.deepEqual(Object.keys(gus.done), ['1', '2', '3', '4', '5', '911']);
   assert.deepEqual([gus.chosen, gus.dit, gus.suit], [{ secret: 'dire', premiere: 'gus' }, { journee: 'Bien.', dimanche: 'Des pâtes.' }, 'gus']);
-  const house = encore(e);
+  assert.deepEqual([gus.la, gus.repris], [{ marin: { day: 912, step: 8 } }, { gus: at(22).toISOString() }]);
+  assert.deepEqual([gus.at, gus.tour, gus.vite, programme(gus, at(22))], [e.at, undefined, 6, programme(e, at(22))], 'nothing of the story changes');
+  const house = encore({ ...e, suit: 'gus' });
+  assert.deepEqual([house.at, house.la, house.suit], [null, e.la, 'gus'], 'and nothing of the journeys, the other way round');
   assert.deepEqual(Object.keys(house.done), ['901', '902', '911']);
   assert.deepEqual([house.chosen, house.dit], [{ serment: 'or', premiere: 'gus' }, { enfance: 'Un chien.', dimanche: 'Des pâtes.' }]);
-  assert.equal(programme({ ...house, suit: undefined }, at(22)).n, 1);
+  assert.equal(programme(house, at(22)).n, 1);
 });
 
 test('on the phone a door is paid for once, with leaves there really are', async () => {

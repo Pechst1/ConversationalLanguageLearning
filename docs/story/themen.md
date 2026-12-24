@@ -1,7 +1,7 @@
 # Story and themes: two places
 
-*Decided by the owner on 23 December 2026: the main story and the themes are kept apart. Built so far: nothing of this;
-what exists are the house and two doors (`la-maison.md`). Where this file and `la-maison.md` or sections 7 and 8 of
+*Decided by the owner on 23 December 2026: the main story and the themes are kept apart. Built so far: part 1 of
+section 4, the two places and the cabinet with the two journeys that exist. Where this file and `la-maison.md` or sections 7 and 8 of
 `staffel-1.md` disagree, this file is right.*
 
 **In one sentence.** The story is a path everybody walks in the same order; the themes are a cabinet from which one takes
@@ -66,9 +66,11 @@ person give one large keepsake on top of the cabinet.
 only, gestures instead of chat, no ranking. They see nothing of the story, so that nobody gives anything away. A sentence
 is visible only if its writer releases it.
 
-## 3. What ties the two together today
+## 3. What tied the two together
 
-| Today | Where | Afterwards |
+Part 1 has undone all of it but the last two rows. How it is built is in `le-jour.md`, «The story and the themes».
+
+| Before part 1 | Where | Afterwards |
 | --- | --- | --- |
 | An opened door is on next, and the season waits until one switches back | `suit`, `programme` in `carnet.ts` | two programmes, one for each place |
 | On free days an open door starts by itself | `programme` | the story says it is resting and offers only «go on anyway» |

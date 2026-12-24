@@ -104,10 +104,25 @@ def _tell(db: Session, *, user: User, before: JourState, after: dict[str, Any], 
         for key, value in (after.get("chosen") or {}).items():
             if known.get(key) != value:
                 record("jour_choice", {"key": str(key)[:40], "value": str(value)[:40], "version": version})
-    at = old.get("at")
     left = before.updated_at if before.updated_at is None or before.updated_at.tzinfo else before.updated_at.replace(tzinfo=UTC)
-    if isinstance(at, dict) and left is not None and now - left > LEFT_AFTER:
-        record("jour_left", {**{key: at.get(key) for key in ("day", "step", "fait", "version")}, "minutes": int((now - left).total_seconds() // 60)})
+    if left is not None and now - left > LEFT_AFTER:
+        # the story and each journey have a bookmark of their own; one that only lies there was told of when it was left
+        for at in _bookmarks(old):
+            if _when(at.get("le")) is None or left - _when(at["le"]) < LEFT_AFTER:
+                record("jour_left", {**{key: at.get(key) for key in ("day", "step", "fait", "version")}, "minutes": int((now - left).total_seconds() // 60)})
+
+
+def _bookmarks(etat: dict[str, Any]) -> list[dict[str, Any]]:
+    la = etat.get("la")
+    return [at for at in (etat.get("at"), *(la.values() if isinstance(la, dict) else ())) if isinstance(at, dict)]
+
+
+def _when(text: Any) -> datetime | None:
+    try:
+        when = datetime.fromisoformat(str(text))
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=UTC)
 
 
 def suite(etat: dict[str, Any]) -> int:

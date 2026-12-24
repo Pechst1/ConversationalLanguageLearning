@@ -9,7 +9,7 @@ import { Accueil } from './Accueil';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, depuis, encore, episode, fondre, garderLieu, lieuDici, local, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
+import { ENTRE, SEMAINE, VIDE, depuis, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Jour } from './Jour';
 import { Cran, Pratique } from './pratique';
@@ -67,6 +67,8 @@ function useVisible(): React.CSSProperties {
 export function JourApp({ lang, avatar, judge, store = local, source: given, presse, saison, onLeave, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [playing, setPlaying] = useState<{ n: number; from: number; run: number; version: Version; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2' } : null);
+  // every time something is played has a number of its own: a chapter and then an episode are two rounds of exercises
+  const runs = useRef(1);
   const [muted, mute] = useState(false);
   const latest = useRef<Etat>(VIDE);
   useEffect(() => {
@@ -238,7 +240,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     setLeaves(0);
     setNeuve(null);
     if (back) keep((e) => encore(e, n));
-    setPlaying({ n, from: back || how === 'revoir' ? 0 : reprise(here, n, episodeDe(n, versionOf(here))?.texte), run: run + 1, version: versionOf(here), revoir: how === 'revoir' });
+    runs.current += 1;
+    setPlaying({ n, from: back || how === 'revoir' ? 0 : reprise(here, n, episodeDe(n, versionOf(here))?.texte), run: runs.current, version: versionOf(here), revoir: how === 'revoir' });
   };
   const practice = async () => {
     const ronde = await round.current?.ronde;
@@ -292,10 +295,10 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
           keep={(key, text) => note((e) => ({ ...e, dit: { ...e.dit, [key]: text } }))}
           onFin={(id) => note((e) => ({ ...e, fins: (e.fins ?? []).includes(id) ? e.fins : [...(e.fins ?? []), id] }))}
-          onAt={(step, fait) => { if (day.n) note((e) => ({ ...e, at: { day: day.n, step, version: playing.version, texte: day.texte, fait } })); }}
+          onAt={(step, fait) => { if (day.n) note((e) => marquer(e, { day: day.n, step, version: playing.version, texte: day.texte, fait, le: now().toISOString() })); }}
           onDone={(tally: Tally) => {
             // her story alone is an extra: it does not stand for a day
-            note((e) => ({ ...e, said: e.said + tally.said + tally.oral, ...(day.n ? { at: null, cran: cran.value, done: { ...e.done, [day.n]: now().toISOString() } } : {}) }));
+            note((e) => ({ ...(day.n ? { ...finir(e, day.n, now().toISOString()), cran: cran.value } : e), said: e.said + tally.said + tally.oral }));
             void finish(episode(day.n) && !playing.revoir ? { day: day.n, version: playing.version, heard: tally.ouie, first: { right: tally.right, asked: tally.asked }, said: tally.said, aloud: tally.oral, sentences: tally.phrases.slice(0, 20).map((s) => s.slice(0, 300)) } : undefined);
           }}
           onLeave={() => setPlaying(null)}
@@ -304,7 +307,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         <Themes
           porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>}
           price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} bilan={bilan} lang={lang} avatar={avatar}
-          onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p))} onLieu={aller} onStand={() => setStand(true)} onLeave={onLeave} extra={extra}
+          onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p, now()))} onLieu={aller} onStand={() => setStand(true)} onLeave={onLeave} extra={extra}
         />
       ) : (
         <Accueil

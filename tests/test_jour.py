@@ -118,6 +118,41 @@ def test_opening_again_returns_the_same_round_and_tomorrow_a_new_one(catalog):
     assert not {i["fr"] for i in later["rules"][0]["items"]} & {i["fr"] for i in opened["rules"][0]["items"]}
 
 
+def test_the_second_round_of_a_day_has_the_words_of_its_own_story_and_nothing_else(catalog):
+    db, user = catalog, _learner(catalog)
+    _word(db, "clé", "der Schlüssel", rank=10, gender="f")
+    for i in range(3):
+        word = _word(db, f"dû{i}", f"fällig {i}", rank=100 + i, gender="m", example=f"Voici le dû{i}.")
+        _progress(db, user, word, days_ago=9, stability=4)
+
+    def opened(day: int, **kwargs) -> dict:
+        round_ = practice.open_round(db, user=user, day=day, rules=[RULE], words=STORY, **kwargs)
+        db.commit()
+        return round_
+
+    def shape(round_: dict) -> tuple:
+        return {card["kind"] for card in round_["words"]}, len(round_["rules"]), round_["check"]
+
+    journey, episode = opened(911), opened(1)
+    assert journey["rules"] and episode["rules"], "only looked at is not practised"
+    session = practice.round_of(db, user=user, round_id=UUID(journey["id"]))
+    due = next(card["id"] for card in journey["words"] if card["kind"] == "due")
+    practice.record_answers(db, user=user, session=session, answers=[{"id": due, "format": "card", "answer": "knew"}])
+    db.commit()
+
+    again = opened(1)
+    assert again["id"] == episode["id"] and shape(again) == ({"story"}, 0, []), "opened before, begun after the other one"
+    assert opened(911)["rules"] == journey["rules"], "the one that was begun stays whole"
+    assert shape(opened(901)) == ({"story"}, 0, [])
+    session = practice.round_of(db, user=user, round_id=UUID(again["id"]))
+    word = again["words"][0]["id"]
+    assert practice.record_answers(db, user=user, session=session, answers=[{"id": word, "format": "card", "answer": "knew"}]) == {word: RIGHT}
+    practice.finish_round(db, user=user, session=session)
+    db.commit()
+    tomorrow = opened(2, now=datetime.now(UTC) + timedelta(days=1, hours=1))
+    assert tomorrow["rules"], "and tomorrow the first one is whole again"
+
+
 def test_a_word_answer_moves_its_schedule_once_and_a_miss_is_a_miss(catalog):
     db, user = catalog, _learner(catalog)
     right, wrong, blank = (_word(db, w, d, rank=r, gender="f") for w, d, r in
