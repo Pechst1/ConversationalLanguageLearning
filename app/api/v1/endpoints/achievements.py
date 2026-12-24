@@ -9,7 +9,6 @@ from app.db.models.user import User
 from app.schemas.achievement import (
     AchievementProgressResponse,
     AchievementRead,
-    AchievementUnlockResponse,
 )
 from app.services.achievement import AchievementService, reward_item_for
 
@@ -75,32 +74,3 @@ def get_my_achievements(
         )
         for item in progress
     ]
-
-
-@router.post("/check", response_model=AchievementUnlockResponse)
-def check_achievements(
-    *,
-    db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user),
-) -> AchievementUnlockResponse:
-    """Compatibility endpoint; normal clients unlock automatically on read."""
-
-    service = AchievementService(db)
-    newly_unlocked = service.check_and_unlock(user=current_user)
-
-    return AchievementUnlockResponse(
-        newly_unlocked=[
-            AchievementRead(
-                id=achievement.id,
-                achievement_key=achievement.achievement_key,
-                name=achievement.name,
-                description=achievement.description,
-                tier=achievement.tier,
-                xp_reward=achievement.xp_reward,
-                icon_url=achievement.icon_url,
-                reward_item=reward_item_for(achievement.achievement_key),
-            )
-            for achievement in newly_unlocked
-        ],
-        total_unlocked=len(newly_unlocked),
-    )

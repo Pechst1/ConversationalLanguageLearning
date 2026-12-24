@@ -56,7 +56,6 @@ from app.db.models.user import User
 from app.services import forge_drills as drills
 from app.services import gold_ledger
 from app.services.chrome_language import user_chrome_language, user_mother_tongue
-from app.services.concept_titles import concept_title
 from app.services.forge_coaches import (
     coach_for_concept,
     coach_mood,
@@ -2207,40 +2206,6 @@ class ForgeService:
         )
         logger.info("Forge test-out finished", user_id=str(user.id), concept_id=concept_id, passed=result.get("passed"))
 
-    # -- reading the forge ------------------------------------------------------
-
-    def state_for_user(self, *, user: User, concept_ids: Iterable[int] | None = None) -> list[dict[str, Any]]:
-        """Per rule: current rung, stage, next due, held / tested-out stamps."""
-
-        from app.services.concept_life import concept_stage
-
-        query = (
-            self.db.query(UserGrammarProgress, GrammarConcept)
-            .join(GrammarConcept, GrammarConcept.id == UserGrammarProgress.concept_id)
-            .filter(UserGrammarProgress.user_id == user.id)
-        )
-        if concept_ids is not None:
-            ids = [int(item) for item in concept_ids]
-            query = query.filter(UserGrammarProgress.concept_id.in_(ids or [-1]))
-        rows = []
-        for progress, concept in query.order_by(GrammarConcept.difficulty_order.asc(), GrammarConcept.id.asc()).all():
-            rung = initial_rung(progress)
-            rows.append(
-                {
-                    "concept_id": concept.id,
-                    "external_id": concept.external_id,
-                    "title": concept_title(concept, user_chrome_language(user)),
-                    "rung": rung,
-                    "rung_name": core.rung_name(rung),
-                    "forged": progress.forge_rung is not None,
-                    "stage": concept_stage(progress),
-                    "next_due": progress.next_review.isoformat() if progress.next_review else None,
-                    "held_at": progress.held_at.isoformat() if progress.held_at else None,
-                    "tested_out_at": progress.tested_out_at.isoformat() if progress.tested_out_at else None,
-                }
-            )
-        return rows
-
 
 #: «L'épreuve de la règle» is offered from the recap, not on every screen
 #: (owner, 2026-10-18: prompt the test every few days for a rule): a rule high on
@@ -2422,13 +2387,6 @@ def _attempt_item_id(attempt: AtelierAttempt) -> str:
     if items and isinstance(items[0], dict) and items[0].get("id"):
         return str(items[0]["id"])
     return str(attempt.exercise_id or attempt.id)
-
-
-def session_for_user(db: Session, *, user: User, session_id: UUID) -> AtelierSession | None:
-    session = db.get(AtelierSession, session_id)
-    if session is None or session.user_id != user.id:
-        return None
-    return session
 
 
 __all__ = [

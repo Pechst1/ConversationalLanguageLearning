@@ -11,7 +11,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import Text, select
 
-from app.api.v1.endpoints import audio, stories
+from app.api.v1.endpoints import audio
 from app.api.v1.endpoints.audio_session import (
     AudioSessionEndRequest,
     AudioSessionMessageRequest,
@@ -22,7 +22,6 @@ from app.core.error_detection.rules import DetectedError
 from app.db.models.pilot_event import PilotEvent
 from app.db.models.session import ConversationMessage, LearningSession
 from app.db.models.user import User
-from app.schemas.story import StoryInputRequest
 from app.services import llm_service as llm_service_module
 from app.services.audio_session_service import (
     AudioSessionNotFoundError,
@@ -516,108 +515,3 @@ def test_tts_endpoint_does_not_expose_provider_errors():
     assert error.value.status_code == 500
     assert error.value.detail == "Text-to-speech generation failed"
     assert "credential" not in error.value.detail
-
-
-def test_story_choice_awards_xp_without_running_error_detection(monkeypatch):
-    npc = SimpleNamespace(id="guide", name="Le guide")
-    scene = SimpleNamespace(
-        id="scene-1",
-        location=None,
-        transition_rules=[],
-        player_interaction={
-            "options": [
-                {
-                    "id": "choice-1",
-                    "effects": [],
-                    "response": {"narration": "Vous prenez le passage de gauche."},
-                }
-            ]
-        },
-    )
-    context = SimpleNamespace(
-        scene=scene,
-        chapter=SimpleNamespace(id="chapter-1", title="Le passage"),
-        narration="Deux passages s'ouvrent devant vous.",
-        objectives=[],
-        npcs=[SimpleNamespace(npc=npc)],
-    )
-
-    class StubStoryService:
-        def __init__(self, db) -> None:  # type: ignore[no-untyped-def]
-            pass
-
-        def get_current_scene(self, user, story_id):  # type: ignore[no-untyped-def]
-            return context
-
-        def get_story_progress(self, user, story_id):  # type: ignore[no-untyped-def]
-            return SimpleNamespace(story_flags={})
-
-        def set_story_flag(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
-            pass
-
-        def advance_scene(self, *args, **kwargs):  # type: ignore[no-untyped-def]
-            return None
-
-    class StubNPCService:
-        def __init__(self, db) -> None:  # type: ignore[no-untyped-def]
-            pass
-
-        def get_npc(self, npc_id):  # type: ignore[no-untyped-def]
-            return npc
-
-        def get_or_create_relationship(self, user, npc_id):  # type: ignore[no-untyped-def]
-            return SimpleNamespace(level=1)
-
-        def add_memory(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
-            pass
-
-    class StubDB:
-        def commit(self) -> None:
-            pass
-
-    class StubUser:
-        id = uuid.uuid4()
-        proficiency_level = "A2"
-        total_xp = 0
-
-        def mark_activity(self) -> None:
-            pass
-
-    monkeypatch.setattr(stories, "StoryService", StubStoryService)
-    monkeypatch.setattr(stories, "NPCService", StubNPCService)
-    monkeypatch.setattr(
-        "app.services.llm_service.LLMService",
-        lambda: SimpleNamespace(),
-    )
-
-    response = asyncio.run(
-        stories.process_story_input(
-            story_id="story-1",
-            request=StoryInputRequest(content="", choice_id="choice-1"),
-            db=StubDB(),
-            current_user=StubUser(),
-        )
-    )
-
-    assert response.xp_earned == 6
-    assert response.errors_detected == []
-    assert response.npc_response is not None
-    assert response.npc_response.content == "Vous prenez le passage de gauche."
-
-
-def test_story_errors_never_reduce_conversation_xp():
-    clean = stories._calculate_story_xp(
-        content="Je réponds avec une phrase assez longue pour prendre un vrai risque.",
-        error_count=0,
-        has_story_progress=False,
-    )
-    adventurous = stories._calculate_story_xp(
-        content="Je réponds avec une phrase assez longue pour prendre un vrai risque.",
-        error_count=4,
-        has_story_progress=False,
-    )
-
-    assert adventurous["total"] == 15
-    assert clean["total"] > adventurous["total"]
-    assert all(item["amount"] >= 0 for item in adventurous["breakdown"])
-    assert all(item["reason"] != "Fehler" for item in adventurous["breakdown"])

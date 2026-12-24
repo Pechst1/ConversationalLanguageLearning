@@ -135,17 +135,6 @@ class AtelierAlmanacResponse(BaseModel):
     totals: dict[str, int] = Field(default_factory=dict)
 
 
-class AtelierWorkshopComposeRequest(BaseModel):
-    target: Literal["plate_semaine", "plate_chapter", "colophon"]
-
-
-class AtelierWorkshopComposeResponse(BaseModel):
-    plate: AtelierCollectibleRead
-    members: list[AtelierCollectibleRead] = Field(default_factory=list)
-    progress: dict[str, AtelierWorkshopProgressRead] = Field(default_factory=dict)
-    minted_collectibles: list[AtelierCollectibleRead] = Field(default_factory=list)
-
-
 class AtelierAttemptResponse(BaseModel):
     attempt_id: UUID
     verdict: str
@@ -168,10 +157,6 @@ class AtelierForgeTestOutRequest(BaseModel):
     short: bool = False
     #: SPEED-3: the surface that started it, for the pilot events.
     source: Literal["journey", "cahier", "forge"] | None = None
-
-
-class AtelierForgeStateResponse(BaseModel):
-    rules: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class AtelierAttemptRepairRequest(BaseModel):
@@ -199,15 +184,6 @@ class AtelierCompleteResponse(BaseModel):
     session_id: UUID
     recap: dict[str, Any]
     minted_collectibles: list[AtelierCollectibleRead] = Field(default_factory=list)
-
-
-class AtelierErrataReviewRequest(BaseModel):
-    rating: int = Field(4, ge=1, le=4)
-    repaired: bool = True
-
-
-class AtelierErrataReviewResponse(BaseModel):
-    erratum: dict[str, Any]
 
 
 class AtelierErrataTaskResponse(BaseModel):
@@ -255,15 +231,11 @@ __all__ = [
     "AtelierCollectibleRead",
     "AtelierCompleteResponse",
     "AtelierConceptRead",
-    "AtelierErrataReviewRequest",
-    "AtelierErrataReviewResponse",
     "AtelierErrataTaskResponse",
     "AtelierExerciseReportRequest",
     "AtelierExerciseReportResponse",
     "AtelierSessionStartRequest",
     "AtelierSessionStartResponse",
     "AtelierTodayResponse",
-    "AtelierWorkshopComposeRequest",
-    "AtelierWorkshopComposeResponse",
     "AtelierWorkshopProgressRead",
 ]

@@ -72,20 +72,6 @@ export interface EpisodePredictionRecord {
  */
 export type AddressPreference = 'feminine' | 'masculine' | 'neutral';
 
-export interface LiveStory {
-  id: string;
-  title: string;
-  url: string;
-  source: string;
-  summary?: string | null;
-  language: string;
-}
-
-export interface LiveStoryListResponse {
-  items: LiveStory[];
-  topics_used: string[];
-}
-
 export interface LibraryBook {
   id: string;
   title: string;
@@ -886,12 +872,6 @@ export interface VocabularyRecommendationItem {
   scene_word?: boolean;
 }
 
-export interface VocabularyRecommendations {
-  summary: VocabularyRecommendationSummary;
-  items: VocabularyRecommendationItem[];
-  algorithm: string;
-}
-
 export interface VocabularyRecommendationParams {
   limit?: number;
   due_limit?: number;
@@ -1296,19 +1276,6 @@ export interface AtelierForgeView {
   features?: { combo?: boolean; eclair?: boolean; grammar_map?: boolean; mastery_rewards?: boolean } | null;
 }
 
-export interface AtelierForgeRuleState {
-  concept_id: number;
-  external_id?: string | null;
-  title: string;
-  rung: number;
-  rung_name: string;
-  forged: boolean;
-  stage: 'new' | 'introduced' | 'practising' | 'held';
-  next_due: string | null;
-  held_at: string | null;
-  tested_out_at: string | null;
-}
-
 export interface AtelierAttemptResult {
   attempt_id: string;
   verdict: string;
@@ -1417,17 +1384,6 @@ export interface GrammarNotebookDetail extends GrammarNotebookItem {
   rule_card?: RuleCardData | null;
   /** F-1: the unit's x-ray sentence and its marks, or null. */
   xray?: XrayPayload | null;
-}
-
-export interface DueGrammarConcept {
-  id: number;
-  name: string;
-  level: string;
-  category?: string | null;
-  description?: string | null;
-  current_score?: number | null;
-  current_state: string;
-  reps: number;
 }
 
 export interface MissionTargetVocabulary {
@@ -1894,15 +1850,6 @@ export interface AtelierAlmanac {
   progress: Record<string, AtelierWorkshopProgress>;
   plates: AtelierCollectible[];
   totals: Record<string, number>;
-}
-
-export type AtelierWorkshopTarget = 'plate_semaine' | 'plate_chapter' | 'colophon';
-
-export interface AtelierWorkshopComposeResult {
-  plate: AtelierCollectible;
-  members: AtelierCollectible[];
-  progress: Record<string, AtelierWorkshopProgress>;
-  minted_collectibles: AtelierCollectible[];
 }
 
 export interface MissionAttemptResult {
@@ -2474,19 +2421,6 @@ class ApiService {
     return this.post<SessionStartResult>('/sessions', data);
   }
 
-  async quickStartSession(data?: {
-    story_title?: string;
-    story_url?: string;
-    story_source?: string;
-    story_summary?: string;
-  }): Promise<SessionStartResult> {
-    return this.post<SessionStartResult>('/sessions/quick-start', data || {});
-  }
-
-  async getLiveStories(params?: { limit?: number; topics?: string }) {
-    return this.get<LiveStoryListResponse>('/sessions/live-stories', { params });
-  }
-
   async getSession(sessionId: string): Promise<SessionOverview> {
     return this.get<SessionOverview>(`/sessions/${sessionId}`);
   }
@@ -2544,15 +2478,6 @@ class ApiService {
     return this.get('/vocabulary/', { params });
   }
 
-  // Progress endpoints
-  async getProgressQueue(params?: { direction?: string; limit?: number }) {
-    return this.get('/progress/queue', { params });
-  }
-
-  async getVocabularyRecommendations(params?: VocabularyRecommendationParams): Promise<VocabularyRecommendations> {
-    return this.atelierGet('/progress/vocabulary/recommendations', { params });
-  }
-
   async getVocabularyDueContext(params?: VocabularyDueContextParams): Promise<VocabularyDueContext> {
     return this.atelierGet('/vocabulary/due-context', { params });
   }
@@ -2565,10 +2490,6 @@ class ApiService {
      learner's level. WP-127: the sample is the attempt's (`attempt_id`), never
      the day's, so a reload or midnight is the same check; the POST carries the
      id back and a replay returns the stored result. */
-  async getBandChecks(): Promise<BandCheckSubBand[]> {
-    return this.atelierGet<BandCheckSubBand[]>('/vocabulary/band-check');
-  }
-
   async getBandCheckLadder(): Promise<BandCheckLadder> {
     return this.atelierGet<BandCheckLadder>('/vocabulary/band-check/ladder');
   }
@@ -2624,18 +2545,6 @@ class ApiService {
 
   async getWeeklyDossier(params?: { period_days?: number }): Promise<WeeklyDossier> {
     return this.atelierGet('/progress/weekly-dossier', { params });
-  }
-
-  async getAnkiProgress(params?: { direction?: string }) {
-    return this.get('/progress/anki', { params });
-  }
-
-  async getAnkiSummary() {
-    return this.get('/progress/anki/summary');
-  }
-
-  async submitReview(data: { word_id: number; rating: number; response_time_ms?: number }): Promise<ReviewResponse> {
-    return this.post('/progress/review', data);
   }
 
   /** O-2: the livret, the day and the week (`{visible: false}` while l'or is not shown). */
@@ -2750,24 +2659,8 @@ class ApiService {
     return this.get<LearnerAnalyticsSummary>('/analytics/summary');
   }
 
-  async getAnalyticsStatistics(params?: { days?: number }) {
-    return this.get('/analytics/statistics', { params });
-  }
-
   async getStreakData(windowDays = 28): Promise<StreakCalendar> {
     return this.get('/analytics/streak', { params: { window_days: windowDays } });
-  }
-
-  async getVocabularyProgress() {
-    return this.get('/analytics/vocabulary');
-  }
-
-  async getErrorAnalysis() {
-    return this.get('/analytics/errors');
-  }
-
-  async getErrorSummary() {
-    return this.get('/analytics/errors/summary');
   }
 
   async getPilotOperations(weeks = 4) {
@@ -2781,10 +2674,6 @@ class ApiService {
 
   async getUserAchievements(): Promise<UserAchievementProgress[]> {
     return this.get<UserAchievementProgress[]>('/achievements/my');
-  }
-
-  async checkAchievements() {
-    return this.post('/achievements/check');
   }
 
   // The learner's avatar (Ton personnage)
@@ -2818,10 +2707,6 @@ class ApiService {
     return this.get('/grammar/summary');
   }
 
-  async getGrammarConcepts(params?: { level?: string; category?: string; limit?: number; offset?: number }) {
-    return this.get('/grammar/concepts', { params });
-  }
-
   async getGrammarNotebook(params?: { level?: string; category?: string; q?: string; locale?: string; limit?: number; offset?: number }) {
     return this.get<GrammarNotebookItem[]>('/grammar/notebook', { params });
   }
@@ -2832,38 +2717,6 @@ class ApiService {
 
   async updateGrammarNotebookNotes(conceptId: number, data: { notes: string }) {
     return this.patch<GrammarNotebookDetail>(`/grammar/notebook/${conceptId}/notes`, data);
-  }
-
-  async getGrammarConceptsByLevel() {
-    return this.get('/grammar/by-level');
-  }
-
-  async getDueGrammarConcepts(params?: { level?: string; limit?: number }) {
-    return this.get<DueGrammarConcept[]>('/grammar/due', { params });
-  }
-
-  async getGrammarProgress(params?: { level?: string }) {
-    return this.get('/grammar/progress', { params });
-  }
-
-  async recordGrammarReview(data: { concept_id: number; score: number; notes?: string }) {
-    return this.post('/grammar/review', data);
-  }
-
-  async recordGrammarReviewWithAchievements(data: { concept_id: number; score: number; notes?: string }) {
-    return this.post('/grammar/review-with-achievements', data);
-  }
-
-  async getGrammarAchievements(category?: string) {
-    return this.get('/grammar/achievements', { params: { category } });
-  }
-
-  async getGrammarStreak() {
-    return this.get('/grammar/streak');
-  }
-
-  async getGrammarGraph(level?: string) {
-    return this.get('/grammar/graph', { params: { level } });
   }
 
   async getGrammarForChapter(chapterId: string) {
@@ -2922,12 +2775,6 @@ class ApiService {
     options: { short?: boolean; source?: 'journey' | 'cahier' | 'forge' } = {},
   ) {
     return this.atelierPost<AtelierSessionStart>('/atelier/forge/test-out', { concept_id: conceptId, ...options });
-  }
-
-  /** WP-S3 — per rule: the forge rung, the stage, the next due date. */
-  async getForgeState(conceptIds?: number[]) {
-    const query = (conceptIds || []).map((id) => `concept_id=${encodeURIComponent(String(id))}`).join('&');
-    return this.atelierGet<{ rules: AtelierForgeRuleState[] }>(`/atelier/forge/state${query ? `?${query}` : ''}`);
   }
 
   /** WP-S7 — the grammar map: every rule's stage, the Éclair pairs, the switches. */
@@ -3004,10 +2851,6 @@ class ApiService {
     return this.atelierGet<AtelierAlmanac>('/atelier/almanac');
   }
 
-  async composeAtelierWorkshop(target: AtelierWorkshopTarget) {
-    return this.atelierPost<AtelierWorkshopComposeResult>('/atelier/workshop/compose', { target });
-  }
-
   async completeAtelierSession(sessionId: string) {
     return this.atelierPost<{ session_id: string; recap: Record<string, any>; minted_collectibles?: AtelierCollectible[] }>(`/atelier/sessions/${sessionId}/complete`);
   }
@@ -3015,10 +2858,6 @@ class ApiService {
   /** WP-S8: the learner closed an unfinished forge séance (`forge_abandoned`). */
   async exitAtelierSession(sessionId: string) {
     return this.atelierPost<void>(`/atelier/sessions/${sessionId}/exit`);
-  }
-
-  async reviewAtelierErratum(errorId: string, data?: { rating?: number; repaired?: boolean }) {
-    return this.atelierPost<{ erratum: AtelierErratum }>(`/atelier/errata/${errorId}/review`, data || {});
   }
 
   async getAtelierErratumTask(errorId: string) {
@@ -3198,16 +3037,6 @@ class ApiService {
   // Audio Session API
   // ─────────────────────────────────────────────────────────────────
 
-  async getAudioScenarios(): Promise<Array<{
-    id: string;
-    title: string;
-    description: string;
-    difficulty: string;
-    objectives: string[];
-  }>> {
-    return this.get('/audio-session/scenarios');
-  }
-
   async startAudioSession(scenarioId?: string): Promise<{
     session_id: string;
     opening_message: string;
@@ -3240,14 +3069,6 @@ class ApiService {
 
   async completeLibraryEpisode(bookId: string, orderIndex: number): Promise<LibraryBook> {
     return this.post<LibraryBook>(`/stories/library/${bookId}/episodes/${orderIndex}/complete`);
-  }
-
-  async importContent(url: string): Promise<{ story_id: string; title: string }> {
-    return this.post('/stories/import', { url });
-  }
-
-  async startStoryDiscussion(storyId: string): Promise<{ session_id: string }> {
-    return this.post<{ session_id: string }>(`/stories/${storyId}/discuss`);
   }
 
   async respondToAudioSession(data: {

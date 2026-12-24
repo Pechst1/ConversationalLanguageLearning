@@ -3095,10 +3095,6 @@ def test_atelier_api_today_session_attempt_and_complete(client: TestClient, db_s
     assert almanac.json()["totals"]["logo_token"] == 1
     assert almanac.json()["progress"]["plate_semaine"]["available"] == 1
 
-    compose = client.post("/api/v1/atelier/workshop/compose", headers=headers, json={"target": "plate_semaine"})
-    assert compose.status_code == 409
-    assert compose.json()["detail"]["shortfall"] == 6
-
 
 def test_atelier_today_exposes_only_yesterdays_filed_phrase(client: TestClient, db_session):
     token = _token(client)
@@ -3245,8 +3241,15 @@ def test_atelier_item_scoped_attempt_advances_to_next_subexercise(client: TestCl
     assert active_session["current_position"]["item_count"] == len(fill_items)
 
 
-def test_workshop_compose_preserves_nested_members(db_session):
+def test_the_almanac_shows_a_bound_plate_with_its_members(db_session):
+    """Plates bound before the workshop's own address was removed keep their members."""
+
     user = _user(db_session)
+    plate = AtelierCollectible(
+        user_id=user.id, kind="plate_semaine", source_kind="compose", source_ref="test-plate", metadata_payload={}
+    )
+    db_session.add(plate)
+    db_session.flush()
     for index in range(7):
         db_session.add(
             AtelierCollectible(
@@ -3255,22 +3258,14 @@ def test_workshop_compose_preserves_nested_members(db_session):
                 source_kind="screen",
                 source_ref=f"test-screen-{index}",
                 metadata_payload={"index": index},
+                composed=True,
+                composed_into_id=plate.id,
             )
         )
     db_session.commit()
 
-    result = AtelierRewardService(db_session).compose(user_id=user.id, target="plate_semaine")
-
-    assert result["plate"]["kind"] == "plate_semaine"
-    assert len(result["members"]) == 7
-    assert result["progress"]["plate_semaine"]["available"] == 0
-    assert db_session.query(AtelierCollectible).filter(
-        AtelierCollectible.user_id == user.id,
-        AtelierCollectible.kind == "logo_token",
-        AtelierCollectible.composed.is_(True),
-    ).count() == 7
-
     almanac = AtelierRewardService(db_session).almanac(user_id=user.id)
+    assert almanac["progress"]["plate_semaine"]["available"] == 0
     assert almanac["plates"][0]["kind"] == "plate_semaine"
     assert len(almanac["plates"][0]["members"]) == 7
 

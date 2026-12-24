@@ -3,37 +3,27 @@ from __future__ import annotations
 
 import html
 import re
-from urllib.parse import quote_plus
 
 import httpx
 from defusedxml import ElementTree as DefusedET
 from defusedxml.common import DefusedXmlException
 from loguru import logger
-from tenacity import retry, stop_after_attempt, wait_exponential
 
-from app.config import settings
-from app.services.chrome_language import mother_tongue
 from app.services.revue.policy import SENSITIVE_TERMS
 from app.utils.cache import build_cache_key, cache_backend
 
-#: WP-119 phase 5: the two entry points left from the pre-Revue news path. Legacy — no new
+#: WP-119 phase 5: the entry point left from the pre-Revue news path. Legacy — no new
 #: callers; new consumers read an ``EditorialDossier`` (``app.services.revue``). Behaviour is
-#: unchanged until their callers move.
-#: - ``NewsService.fetch_news_context`` — ``app/api/v1/endpoints/sessions.py``,
-#:   ``app/services/auto_context_service.py`` (and ``fetch_news_digest``, which wraps it).
+#: unchanged until its caller moves.
 #: - ``NewsService.fetch_france_context`` — ``app/services/missions.py`` (mission source snapshot).
 LEGACY_ENTRY_POINTS: dict[str, tuple[str, ...]] = {
-    "fetch_news_context": ("app/api/v1/endpoints/sessions.py", "app/services/auto_context_service.py"),
     "fetch_france_context": ("app/services/missions.py",),
 }
 
 
 class NewsService:
-    """Fetch current content from RSS sources, with LLM fallback summarization."""
+    """Fetch current content from RSS sources."""
 
-    PERPLEXITY_URL = "https://api.perplexity.ai/chat/completions"
-    GOOGLE_NEWS_RSS = "https://news.google.com/rss/search"
-    CACHE_TTL_SECONDS = 60 * 60 * 4
     FRANCE_CONTEXT_TTL_SECONDS = 60 * 60 * 5
     FEUILLETON_DAILY_SEED_TTL_SECONDS = 60 * 60 * 28
     FEUILLETON_DAILY_SEED_VERSION = "feuilleton-daily-seed-v2"
@@ -163,14 +153,6 @@ class NewsService:
         "sncf",
         "télévision",
     )
-    LANGUAGE_CONFIG = {
-        "fr": {"hl": "fr", "gl": "FR", "ceid": "FR:fr"},
-        "de": {"hl": "de", "gl": "DE", "ceid": "DE:de"},
-        "en": {"hl": "en-US", "gl": "US", "ceid": "US:en"},
-        "es": {"hl": "es-419", "gl": "ES", "ceid": "ES:es"},
-        "it": {"hl": "it", "gl": "IT", "ceid": "IT:it"},
-        "pt": {"hl": "pt-BR", "gl": "BR", "ceid": "BR:pt-419"},
-    }
     LANGUAGE_STOPWORDS = {
         "fr": {"le", "la", "les", "des", "une", "est", "pour", "avec", "dans", "sur", "et"},
         "de": {"der", "die", "das", "und", "mit", "für", "ist", "ein", "eine", "auf"},
@@ -179,71 +161,9 @@ class NewsService:
         "it": {"il", "lo", "la", "gli", "le", "per", "con", "e", "di", "in"},
         "pt": {"o", "a", "os", "as", "para", "com", "e", "de", "em", "que"},
     }
-    DEFAULT_QUERY_TERMS = {
-        "fr": ["actualites", "culture", "economie"],
-        "de": ["nachrichten", "kultur", "wirtschaft"],
-        "en": ["news", "culture", "economy"],
-        "es": ["noticias", "cultura", "economia"],
-        "it": ["notizie", "cultura", "economia"],
-        "pt": ["noticias", "cultura", "economia"],
-    }
 
     def __init__(self) -> None:
-        self.api_key = settings.PERPLEXITY_API_KEY
         self.client = httpx.AsyncClient(timeout=12.0, follow_redirects=True)
-
-    async def fetch_news_context(
-        self,
-        interests: list[str] | None = None,
-        *,
-        target_language: str = "fr",
-        limit: int = 3,
-    ) -> dict[str, object]:
-        """
-        Legacy (WP-119 phase 5, see ``LEGACY_ENTRY_POINTS``): called by
-        endpoints/sessions.py and auto_context_service.py only.
-
-        Return live content context:
-        {
-          "digest": str | None,
-          "items": list[{"title","url","source","summary"}]
-        }
-        """
-        requested_language = self._normalize_language(target_language)
-        normalized_interests = self._normalize_interests(interests)
-        cache_key = build_cache_key(
-            interests=normalized_interests,
-            limit=limit,
-            target_language=requested_language,
-            substack_feeds=settings.SUBSTACK_FEED_URLS,
-        )
-        cached = cache_backend.get("news:context", cache_key)
-        if cached:
-            return cached
-
-        items = await self._fetch_live_items(
-            normalized_interests,
-            target_language=requested_language,
-            limit=limit,
-        )
-        digest: str | None = None
-        if items:
-            digest = self._format_items_as_digest(items)
-        elif self.api_key:
-            # Fallback only when RSS yielded nothing.
-            digest = await self._query_perplexity(
-                normalized_interests,
-                target_language=requested_language,
-            )
-
-        payload = {"digest": digest, "items": items}
-        cache_backend.set("news:context", cache_key, payload, ttl_seconds=self.CACHE_TTL_SECONDS)
-        return payload
-
-    async def fetch_news_digest(self, interests: list[str] | None = None) -> str | None:
-        """Backward-compatible helper used by existing context builders."""
-        context = await self.fetch_news_context(interests, target_language="fr", limit=3)
-        return context.get("digest") if isinstance(context, dict) else None
 
     async def fetch_france_context(
         self,
@@ -455,163 +375,10 @@ class NewsService:
         ]
         return " ".join(tokens[:3]) or str(item.get("source_id") or "misc")
 
-    def _normalize_language(self, language: str | None) -> str:
-        if not language:
-            return "fr"
-        base = mother_tongue(language)
-        if base in self.LANGUAGE_CONFIG:
-            return base
-        return "fr"
-
     def _normalize_interests(self, interests: list[str] | None) -> list[str]:
         if not interests:
             return []
         return [item.strip() for item in interests if item and item.strip()]
-
-    async def _fetch_live_items(
-        self,
-        interests: list[str],
-        *,
-        target_language: str,
-        limit: int,
-    ) -> list[dict[str, str]]:
-        items: list[dict[str, str]] = []
-
-        # 1) Optional Substack RSS feeds configured via env (prioritized for immersion feeds)
-        substack_items = await self._fetch_substack_feeds(
-            interests,
-            target_language=target_language,
-            limit=limit + 4,
-        )
-        items.extend(substack_items)
-
-        # 2) Google News RSS (fallback/fill)
-        google_items = await self._fetch_google_news(
-            interests,
-            target_language=target_language,
-            limit=limit,
-        )
-        items.extend(google_items)
-
-        deduped: list[dict[str, str]] = []
-        seen: set[tuple[str, str]] = set()
-        for item in items:
-            key = (item.get("title", "").lower(), item.get("url", ""))
-            if key in seen:
-                continue
-            seen.add(key)
-            deduped.append(item)
-
-        if not interests:
-            return deduped[:limit]
-
-        scored_items: list[tuple[int, dict[str, str]]] = []
-        for item in deduped:
-            score = self._item_interest_score(item, interests)
-            scored_items.append((score, item))
-
-        matched_items = [entry for entry in scored_items if entry[0] > 0]
-        if matched_items:
-            matched_items.sort(key=lambda value: value[0], reverse=True)
-            return [item for _, item in matched_items[:limit]]
-
-        # If strict matching yields nothing, keep language-filtered fallback.
-        return deduped[:limit]
-
-    async def _fetch_google_news(
-        self,
-        interests: list[str],
-        *,
-        target_language: str,
-        limit: int,
-    ) -> list[dict[str, str]]:
-        cfg = self.LANGUAGE_CONFIG.get(target_language, self.LANGUAGE_CONFIG["fr"])
-        query_terms = interests[:3] if interests else self.DEFAULT_QUERY_TERMS.get(target_language, self.DEFAULT_QUERY_TERMS["fr"])
-        formatted_terms: list[str] = []
-        for term in query_terms:
-            cleaned = term.strip().replace('"', "")
-            if not cleaned:
-                continue
-            formatted_terms.append(f'"{cleaned}"' if " " in cleaned else cleaned)
-        query = " OR ".join(formatted_terms) if formatted_terms else "actualites"
-        url = (
-            f"{self.GOOGLE_NEWS_RSS}?q={quote_plus(query)}"
-            f"&hl={quote_plus(cfg['hl'])}&gl={quote_plus(cfg['gl'])}&ceid={quote_plus(cfg['ceid'])}"
-        )
-        raw_items = await self._fetch_rss_items(
-            url,
-            source_hint="Google News",
-            language=target_language,
-            limit=limit,
-        )
-        filtered = [
-            item for item in raw_items
-            if self._looks_like_language(
-                f"{item.get('title', '')} {item.get('summary', '')}",
-                target_language,
-            )
-        ]
-        for item in filtered:
-            item["source_type"] = "news"
-        if interests:
-            matched = [
-                item
-                for item in filtered
-                if self._matches_interests(
-                    f"{item.get('title', '')} {item.get('summary', '')}",
-                    interests,
-                )
-            ]
-            if matched:
-                return matched[:limit]
-        return filtered[:limit]
-
-    async def _fetch_substack_feeds(
-        self,
-        interests: list[str],
-        *,
-        target_language: str,
-        limit: int,
-    ) -> list[dict[str, str]]:
-        feed_urls = [url.strip() for url in settings.SUBSTACK_FEED_URLS.split(",") if url.strip()]
-        if not feed_urls:
-            return []
-
-        results: list[dict[str, str]] = []
-        for feed_url in feed_urls[:5]:
-            try:
-                feed_items = await self._fetch_rss_items(
-                    feed_url,
-                    source_hint="Substack",
-                    language=target_language,
-                    limit=limit,
-                )
-            except Exception as exc:
-                logger.debug("Substack feed fetch failed", url=feed_url, error=str(exc))
-                continue
-
-            language_filtered = [
-                item for item in feed_items
-                if self._looks_like_language(
-                    f"{item.get('title', '')} {item.get('summary', '')}",
-                    target_language,
-                )
-            ]
-            for item in language_filtered:
-                item["source_type"] = "substack"
-
-            if interests:
-                language_filtered.sort(
-                    key=lambda item: self._item_interest_score(item, interests),
-                    reverse=True,
-                )
-                results.extend(language_filtered)
-            else:
-                results.extend(language_filtered)
-
-            if len(results) >= limit:
-                break
-        return results[:limit]
 
     async def _fetch_rss_items(
         self,
@@ -781,9 +548,6 @@ class NewsService:
         raw = re.sub(r"\s+", " ", raw)
         return raw.strip()
 
-    def _matches_interests(self, text: str, interests: list[str]) -> bool:
-        return self._interest_score(text, interests) > 0
-
     def _item_interest_score(self, item: dict[str, str], interests: list[str]) -> int:
         text_blob = f"{item.get('title', '')} {item.get('summary', '')}"
         score = self._interest_score(text_blob, interests)
@@ -831,37 +595,6 @@ class NewsService:
             else:
                 lines.append(f"- {title} ({source}) [Link: {url}]")
         return "\n".join(lines)
-
-    @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=1, max=4))
-    async def _query_perplexity(self, interests: list[str], *, target_language: str) -> str | None:
-        """Fallback summarization via Perplexity when RSS is unavailable."""
-        if not self.api_key:
-            return None
-
-        topics = ", ".join(interests) if interests else "general world events, technology, and culture"
-        system_prompt = (
-            "You are a helpful news assistant. "
-            "Provide a concise summary of 3 current topics, each with one line."
-        )
-        user_prompt = (
-            f"Give me fresh conversation starters about: {topics}. "
-            f"Focus on concrete real-world developments and write in {target_language}."
-        )
-
-        response = await self.client.post(
-            self.PERPLEXITY_URL,
-            headers={"Authorization": f"Bearer {self.api_key}"},
-            json={
-                "model": "llama-3.1-sonar-small-128k-online",
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            },
-        )
-        response.raise_for_status()
-        data = response.json()
-        return data["choices"][0]["message"]["content"]
 
     async def close(self) -> None:
         await self.client.aclose()

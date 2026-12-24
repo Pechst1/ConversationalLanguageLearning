@@ -57,43 +57,6 @@ class AnkiImportResponse(BaseModel):
     statistics: dict[str, Any] = Field(..., description="Detailed import statistics")
 
 
-class AnkiVocabularyStatistics(BaseModel):
-    """Statistics about imported Anki vocabulary."""
-    
-    total_vocabulary: int = Field(..., description="Total vocabulary words from Anki")
-    user_progress_entries: int = Field(..., description="User progress entries for Anki cards")
-    french_to_german_cards: int = Field(..., description="Number of French→German cards")
-    german_to_french_cards: int = Field(..., description="Number of German→French cards")
-    paired_cards: int = Field(..., description="Total cards that are part of pairs")
-    unique_pairs: int = Field(..., description="Number of unique vocabulary pairs")
-
-
-class AnkiReviewStatistics(BaseModel):
-    """Statistics about review performance."""
-    
-    total_reviews: int = Field(..., description="Total reviews in the period")
-    fsrs_reviews: int = Field(..., description="Reviews using FSRS scheduler")
-    anki_reviews: int = Field(..., description="Reviews using Anki SM-2 scheduler")
-    average_rating: float = Field(..., description="Average rating across all reviews")
-    period_days: int = Field(..., description="Period covered by statistics in days")
-
-
-class AnkiDueCardsStatistics(BaseModel):
-    """Statistics about cards due for review."""
-    
-    total: int = Field(..., description="Total cards due")
-    anki_scheduler: int = Field(..., description="Cards due using Anki scheduler")
-    fsrs_scheduler: int = Field(..., description="Cards due using FSRS scheduler")
-
-
-class AnkiStatisticsResponse(BaseModel):
-    """Complete statistics response for Anki integration."""
-    
-    import_statistics: AnkiVocabularyStatistics
-    review_statistics: AnkiReviewStatistics
-    due_cards: AnkiDueCardsStatistics
-
-
 class AnkiCardVocabulary(BaseModel):
     """Vocabulary information for an Anki card."""
     
@@ -197,25 +160,3 @@ class AnkiReviewResponse(BaseModel):
     #: One short line in the learner's language: a forgiven slip on a hit, or why
     #: a near miss was refused.
     note_native: str | None = None
-
-
-class AnkiCardUpdate(BaseModel):
-    """Data for a single card from AnkiConnect."""
-    
-    note_id: int
-    card_id: int
-    deck_name: str
-    model_name: str
-    fields: dict[str, str]
-    due: int | None = None
-    interval: int | None = None
-    ease: int | None = None
-    reps: int | None = None
-    lapses: int | None = None
-    ord: int | None = None
-
-
-class AnkiConnectSyncRequest(BaseModel):
-    """Payload for syncing data from AnkiConnect."""
-    
-    cards: list[AnkiCardUpdate]

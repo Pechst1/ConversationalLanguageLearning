@@ -148,9 +148,6 @@ cover chunked requests. Multipart/JSON transport overhead is bounded to 64 KiB.
 Oversized imports return 413; empty files return 400. EPUB archives may contain
 at most 2,000 entries and 40 MB of uncompressed data.
 
-The web server's `/api/anki` and `/anki-connect` localhost bridges are disabled in
-production. Local development retains the bridge with a five-second timeout.
-
 ## Recovery verification
 
 ```sh

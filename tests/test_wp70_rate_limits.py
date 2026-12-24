@@ -187,7 +187,7 @@ def test_free_routes_on_a_paid_router_are_not_counted(abuser_client: TestClient,
     monkeypatch.setattr(settings, "RATE_LIMIT_PAID_MAX_REQUESTS", 1)
     _user, headers = _learner(db_session)
     for _ in range(3):
-        assert abuser_client.get("/api/v1/audio-session/scenarios", headers=headers).status_code == 200
+        assert abuser_client.get("/api/v1/journal/entries", headers=headers).status_code == 200
 
 
 def test_copying_a_correction_is_not_a_paid_request(abuser_client: TestClient, db_session: Session, monkeypatch) -> None:

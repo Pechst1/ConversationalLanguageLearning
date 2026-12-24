@@ -116,44 +116,6 @@ class NPCInSceneRead(NPCRead):
     mood: str = "neutral"
 
 
-class NPCDetailRead(NPCRead):
-    """Full NPC details including personality."""
-    backstory: str | None = None
-    appearance_description: str | None = None
-    personality: dict[str, Any] = Field(default_factory=dict)
-    speech_pattern: dict[str, Any] = Field(default_factory=dict)
-
-
-class NPCRelationshipRead(BaseModel):
-    """Schema for NPC relationship status."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    npc_id: str
-    npc_name: str
-    npc_avatar_url: str | None = None
-    level: int = 1
-    trust: int = 0
-    mood: str = "neutral"
-    total_interactions: int = 0
-    positive_interactions: int = 0
-    negative_interactions: int = 0
-    first_interaction_at: datetime | None = None
-    last_interaction_at: datetime | None = None
-    
-class NPCMemoryRead(BaseModel):
-    """Schema for NPC memory items."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    id: str
-    memory_type: str
-    content: str
-    sentiment: str = "neutral"
-    scene_id: str | None = None
-    player_quote: str | None = None
-    created_at: datetime
-    
 # ============================================================================
 # Input Schemas
 # ============================================================================
@@ -161,15 +123,6 @@ class NPCMemoryRead(BaseModel):
 class StoryStartRequest(BaseModel):
     """Request to start or resume a story."""
     pass  # No additional params needed
-
-
-class StoryInputRequest(BaseModel):
-    """Request for player input in a story."""
-    content: str  # The player's text input
-    target_npc_id: str | None = None  # If multiple NPCs, who is addressed?
-    conversation_history: list[dict] | None = None  # Optional client-side history
-    choice_id: str | None = None  # ID of the selected choice (if explicit choice)
-    is_voice: bool = False
 
 
 class ChoiceRequest(BaseModel):
@@ -181,56 +134,7 @@ class ChoiceRequest(BaseModel):
 # Response Schemas
 # ============================================================================
 
-class ConsequenceRead(BaseModel):
-    """Schema for consequences of player actions."""
-    type: str  # "relationship_change", "set_flag", "add_memory", "unlock_info", "trigger_achievement"
-    target: str  # NPC id, flag name, etc.
-    value: Any = None
-    description: str | None = None  # Human-readable description
 
-
-class NPCResponseRead(BaseModel):
-    """Schema for NPC response to player input."""
-    npc_id: str
-    npc_name: str
-    content: str  # The NPC's response text
-    emotion: str | None = None
-    voice_url: str | None = None  # For TTS
-    relationship_delta: int = 0
-    new_relationship_level: int = 1
-    new_mood: str | None = None
-    memory_added: str | None = None
-    infobox: InfoboxRead | None = None
-
-
-class InfoboxRead(BaseModel):
-    """Schema for educational infobox content."""
-    title: str
-    content: str
-    type: str = "grammar"  # "grammar", "culture", "vocabulary", "story"
-    grammar_note: str | None = None
-    book_quote: str | None = None
-
-
-class StoryInputResponse(BaseModel):
-    """Full response to player input in a story."""
-    npc_response: NPCResponseRead | None = None
-    consequences: list[ConsequenceRead] = Field(default_factory=list)
-    xp_earned: int = 0
-    xp_breakdown: list[dict] = Field(default_factory=list)  # XP breakdown for display
-    minted_collectibles: list[dict] = Field(default_factory=list)
-    scene_transition: SceneTransitionRead | None = None
-    achievements_unlocked: list[str] = Field(default_factory=list)
-    errors_detected: list[dict] = Field(default_factory=list)
-    updated_flags: list[str] = Field(default_factory=list)
-
-
-class SceneTransitionRead(BaseModel):
-    """Schema for scene transition information."""
-    next_scene_id: str
-    transition_narration: str | None = None
-    chapter_change: bool = False
-    new_chapter_title: str | None = None
 
 
 class StoryStartResponse(BaseModel):
@@ -330,7 +234,5 @@ class ChapterSessionResponse(BaseModel):
 
 # Update forward references
 SceneRead.model_rebuild()
-StoryInputResponse.model_rebuild()
-NPCResponseRead.model_rebuild()
 ChapterCompletionResponse.model_rebuild()
 NarrativeChoiceResponse.model_rebuild()

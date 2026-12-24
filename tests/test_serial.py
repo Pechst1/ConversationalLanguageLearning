@@ -19,7 +19,6 @@ from app.db.models.mission import RealWorldMission, RealWorldMissionAttempt
 from app.db.models.pilot_event import PilotEvent
 from app.db.models.serial import SerialEpisode, SerialThread
 from app.db.models.user import User
-from app.schemas.serial import EpisodeRead, SerialThreadRead
 from app.services.graphic_novel import (
     GRAPHIC_NOVEL_PROMPT_VERSION,
     GraphicNovelGenerationError,
@@ -175,70 +174,6 @@ def test_news_feed_parser_rejects_xml_entities():
         language="fr",
         limit=5,
     ) == []
-
-
-def test_thread_episode_roundtrip(db_session):
-    user = _user(db_session, email="serial-roundtrip@example.com")
-    thread = SerialThread(
-        user_id=user.id,
-        world_bible={
-            "logline": "A newcomer settles into the fictional town of Saint-Renan.",
-            "setting": {"town": "Saint-Renan", "era": "present day", "tone": "warm, wry"},
-            "protagonist": {"name": "Toi", "situation": "just arrived, renting an apartment"},
-            "cast": [{"id": "landlord_marchand", "name": "M. Marchand", "role": "landlord"}],
-            "register_map": {"landlord_marchand": "vous"},
-        },
-        state={"heating_fixed": False, "marchand_trust": "neutral", "has_met_neighbor": False},
-        news_seed={},
-    )
-    db_session.add(thread)
-    db_session.flush()
-    db_session.add_all(
-        [
-            SerialEpisode(
-                thread_id=thread.id,
-                episode_index=0,
-                kind="mission",
-                hook={},
-                hook_from_previous={},
-                state_delta={},
-                status="available",
-            ),
-            SerialEpisode(
-                thread_id=thread.id,
-                episode_index=1,
-                kind="feuilleton",
-                hook={
-                    "text": "On rentre, et il y a une enveloppe glissée sous la porte.",
-                    "unresolved_question": "Who left the envelope, and what does it want?",
-                    "next_beat_kind": "mission",
-                    "teaser": "Demain : il faut répondre.",
-                },
-                hook_from_previous={},
-                state_delta={"set": {"heating_fixed": True}, "reason": "ok", "source": {"type": "mission"}},
-                status="completed",
-            ),
-        ]
-    )
-    db_session.commit()
-    db_session.refresh(thread)
-
-    thread_payload = SerialThreadRead.model_validate(thread).model_dump(mode="json")
-    episode_payload = EpisodeRead.model_validate(thread.episodes[0]).model_dump(mode="json")
-
-    assert thread_payload["world_bible"]["logline"].startswith("A newcomer")
-    assert thread_payload["state"]["heating_fixed"] is False
-    assert episode_payload == {
-        "thread_id": str(thread.id),
-        "episode_index": 0,
-        "kind": "mission",
-        "mission_id": None,
-        "scene_id": None,
-        "hook_from_previous": {},
-        "status": "available",
-        "location_id": None,
-        "brief_payload": {},
-    }
 
 
 def test_existing_thread_syncs_locked_character_assets(db_session):

@@ -8,19 +8,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
-from app.services.progress import vocabulary_due_filter
 from app.services.srs import SchedulerState
 
 logger = logging.getLogger(__name__)
-
-
-def _coerce_user_id(user_id: str | UUID) -> UUID:
-    return user_id if isinstance(user_id, UUID) else UUID(str(user_id))
 
 
 @dataclass(slots=True)
@@ -451,102 +445,4 @@ class EnhancedSRSService:
         
         self.db.add(review_log)
     
-    def get_due_cards(
-        self, 
-        user_id: str | UUID,
-        limit: int = 20,
-        scheduler_type: str | None = None
-    ) -> list[UserVocabularyProgress]:
-        """Get vocabulary cards due for review."""
-        
-        from sqlalchemy import select
-        
-        now = datetime.now(UTC)
-        coerced_user_id = _coerce_user_id(user_id)
-        
-        # Base query for due cards
-        query = select(UserVocabularyProgress).where(
-            UserVocabularyProgress.user_id == coerced_user_id,
-            vocabulary_due_filter(now),
-        )
-        
-        # Filter by scheduler if specified
-        if scheduler_type:
-            query = query.where(UserVocabularyProgress.scheduler == scheduler_type)
-        
-        # Order by due date and limit
-        query = query.order_by(
-            UserVocabularyProgress.due_at.asc().nulls_last(),
-            UserVocabularyProgress.next_review_date.asc().nulls_last()
-        ).limit(limit)
-        
-        return list(self.db.scalars(query))
     
-    def get_review_statistics(
-        self, 
-        user_id: str | UUID,
-        days: int = 30
-    ) -> dict[str, int | float]:
-        """Get review statistics for the user."""
-        
-        from sqlalchemy import and_, func, select
-        
-        cutoff_date = datetime.now(UTC) - timedelta(days=days)
-        coerced_user_id = _coerce_user_id(user_id)
-        
-        # Total reviews
-        total_reviews = self.db.scalar(
-            select(func.count()).select_from(ReviewLog)
-            .join(UserVocabularyProgress)
-            .where(
-                and_(
-                    UserVocabularyProgress.user_id == coerced_user_id,
-                    ReviewLog.review_date >= cutoff_date
-                )
-            )
-        ) or 0
-        
-        # Reviews by scheduler
-        fsrs_reviews = self.db.scalar(
-            select(func.count()).select_from(ReviewLog)
-            .join(UserVocabularyProgress) 
-            .where(
-                and_(
-                    UserVocabularyProgress.user_id == coerced_user_id,
-                    ReviewLog.review_date >= cutoff_date,
-                    ReviewLog.scheduler_type == "fsrs"
-                )
-            )
-        ) or 0
-        
-        anki_reviews = self.db.scalar(
-            select(func.count()).select_from(ReviewLog)
-            .join(UserVocabularyProgress)
-            .where(
-                and_(
-                    UserVocabularyProgress.user_id == coerced_user_id,
-                    ReviewLog.review_date >= cutoff_date,
-                    ReviewLog.scheduler_type == "anki"
-                )
-            )
-        ) or 0
-        
-        # Average rating
-        avg_rating = self.db.scalar(
-            select(func.avg(ReviewLog.rating)).select_from(ReviewLog)
-            .join(UserVocabularyProgress)
-            .where(
-                and_(
-                    UserVocabularyProgress.user_id == user_id,
-                    ReviewLog.review_date >= cutoff_date
-                )
-            )
-        ) or 0.0
-        
-        return {
-            'total_reviews': total_reviews,
-            'fsrs_reviews': fsrs_reviews, 
-            'anki_reviews': anki_reviews,
-            'average_rating': round(avg_rating, 2),
-            'period_days': days
-        }

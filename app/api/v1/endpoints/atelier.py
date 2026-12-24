@@ -28,7 +28,6 @@ from app.db.models.atelier import (
     AtelierGenerationEvent,
     AtelierSession,
 )
-from app.db.models.error import UserError
 from app.db.models.grammar import GrammarConcept, GrammarConceptLocalization, UserGrammarProgress
 from app.db.models.graphic_novel import GraphicNovelScene
 from app.db.models.mission import RealWorldMission
@@ -47,16 +46,12 @@ from app.schemas.atelier import (
     AtelierConceptRead,
     AtelierErrataAttemptRequest,
     AtelierErrataAttemptResponse,
-    AtelierErrataReviewRequest,
-    AtelierErrataReviewResponse,
     AtelierErrataTaskResponse,
     AtelierExerciseReportRequest,
     AtelierExerciseReportResponse,
     AtelierSessionStartRequest,
     AtelierSessionStartResponse,
     AtelierTodayResponse,
-    AtelierWorkshopComposeRequest,
-    AtelierWorkshopComposeResponse,
 )
 from app.schemas.verdict import VerdictView
 from app.services import solution_gate, verdicts
@@ -82,12 +77,11 @@ from app.services.atelier import (
     run_atelier_ai_review,
     select_atelier_vocabulary,
     serialize_concept,
-    serialize_erratum_record,
     session_exercise_set,
     session_vocabulary_context,
 )
 from app.services.atelier_assets import AtelierAssetService
-from app.services.atelier_rewards import AtelierRewardService, AtelierWorkshopShortfall
+from app.services.atelier_rewards import AtelierRewardService
 from app.services.book_library import BookLibraryService
 from app.services.cast_registry import display_name, people_addressed, people_named, people_speaking
 from app.services.cast_registry import resolve_id as _resolve_cast_id
@@ -1451,19 +1445,6 @@ def get_almanac(
     return AtelierAlmanacResponse(**AtelierRewardService(db).almanac(user_id=current_user.id))
 
 
-@router.post("/workshop/compose", response_model=AtelierWorkshopComposeResponse, status_code=status.HTTP_201_CREATED)
-def compose_workshop_plate(
-    payload: AtelierWorkshopComposeRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_atelier_user),
-) -> AtelierWorkshopComposeResponse:
-    try:
-        result = AtelierRewardService(db).compose(user_id=current_user.id, target=payload.target)
-    except AtelierWorkshopShortfall as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=exc.payload) from exc
-    return AtelierWorkshopComposeResponse(**result)
-
-
 @router.post("/sessions", response_model=AtelierSessionStartResponse, status_code=status.HTTP_201_CREATED)
 def start_session(
     background_tasks: BackgroundTasks,
@@ -2017,38 +1998,6 @@ def complete_session(
     )
     db.commit()
     return AtelierCompleteResponse(session_id=session.id, recap=recap, minted_collectibles=minted)
-
-
-@router.post("/errata/{error_id}/review", response_model=AtelierErrataReviewResponse)
-def review_erratum(
-    error_id: UUID,
-    payload: AtelierErrataReviewRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_atelier_user),
-) -> AtelierErrataReviewResponse:
-    error = db.query(UserError).filter(UserError.id == error_id, UserError.user_id == current_user.id).first()
-    if not error:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Atelier erratum not found")
-
-    error = ErrorMemoryService(db).review_error(
-        user=current_user,
-        error_id=error_id,
-        rating=payload.rating,
-        repaired=payload.repaired,
-    )
-    if not error:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Atelier erratum not found")
-    if payload.repaired:
-        PilotEventService(db).record(
-            "erratum_repair",
-            user_id=current_user.id,
-            entity_type="user_error",
-            entity_id=error_id,
-            payload={"repaired": True, "rating": payload.rating, "source": "review"},
-        )
-    db.commit()
-    db.refresh(error)
-    return AtelierErrataReviewResponse(erratum=serialize_erratum_record(error))
 
 
 @router.get("/errata/{error_id}/task", response_model=AtelierErrataTaskResponse)
