@@ -84,7 +84,7 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
   const title = journal ? journal.question?.fr ?? journal.titre : day.title.fr;
   const kicker = journal ? t.newsToday : plan.repos ? t.ensuite(plan.n) : route ? `${nommer(day, lang)} · ${PORTES[route.porte].sujet[lang]}` : nommer(day, lang);
   const dots = plan.finished ? semaine(etat, new Date()) : route ? HISTOIRES[route.porte].map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }))
-    : semaineDe(plan.n).map((n) => ({ done: Boolean(etat.done[n]), now: n === day.n }));
+    : semaineDe(plan.n).map((n) => ({ done: Boolean(etat.done[n]), now: n === day.n && !plan.repos }));
   return (
     <>
       <Link className="jr-porte" href={journal ? '/jour?journal=1' : '/jour'} aria-label={`${kicker}: ${title}. ${words}`} onClick={() => garderLieu(journal || route ? 'themes' : 'histoire')}>
