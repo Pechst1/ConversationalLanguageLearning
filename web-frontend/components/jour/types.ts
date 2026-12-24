@@ -18,6 +18,8 @@ export type ObjId =
 
 /** The doors of the house with a story behind them (portes.ts). */
 export type PorteId = 'gus' | 'marin';
+/** The two places of «Le jour»: neither ever needs the other (docs/story/themen.md). */
+export type Lieu = 'histoire' | 'themes';
 
 /** A place in the learner's sentence to look at again, and why; never the answer. */
 export type Marque = { fr: string; why: string };

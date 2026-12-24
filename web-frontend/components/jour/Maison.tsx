@@ -1,24 +1,22 @@
 /**
- * Le jour · the house (docs/story/la-maison.md): cut open like a doll's house, drawn from the very
- * sets the stories are played in. Whoever is on tonight stands in the light; a door that can be
- * opened has somebody moving behind it; where nobody has moved in yet the shutters are closed.
+ * Le jour · the house of the story (docs/story/la-maison.md): cut open like a doll's house, drawn from
+ * the very sets the story is played in. Whoever is on tonight stands in the light; the others are at
+ * home once one has met them, and until then somebody moves in the dark. Nothing here has a price.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { GoldGlyph } from '@/components/gold/GoldGlyph';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { Bulle } from './Bulle';
 import { DECORS } from './decors';
 import { SOUVENIRS_AT } from './decors/chambres';
-import { C, L, R } from './decors/kit';
+import { L, R } from './decors/kit';
 import { mots, nameOf } from './mots';
 import { OBJETS } from './objets';
-import { PORTES, SOIRS } from './portes';
-import type { Lang, Native, ObjId, PorteId, Say, SetId, Who } from './types';
+import type { Lang, ObjId, Say, SetId, Who } from './types';
 
-export type PieceId = PorteId | 'lila' | 'marchand' | 'odile' | 'camille' | 'romy' | 'moi' | 'mistral';
+export type PieceId = 'gus' | 'marin' | 'lila' | 'marchand' | 'odile' | 'camille' | 'romy' | 'moi' | 'mistral';
 
 type Piece = {
   id: PieceId;
@@ -27,47 +25,40 @@ type Piece = {
   /** where they stand in the set, and how far right the part of the set begins that is shown */
   x: number;
   from: number;
-  night?: boolean;
-  /** what will be told there one day */
-  bientot?: Native;
 };
 const G = { w: 360, wall: 9, h: 118, slab: 9, roof: 92, street: 62 };
 /** From the roof down. One room takes the whole floor. */
 const ETAGES: Piece[][] = [
-  [{ id: 'lila', set: 'atelier', who: 'lila', x: 250, from: 60, bientot: { de: 'Kunst', en: 'Art' } }, { id: 'marin', set: 'cuisine', who: 'marin', x: 250, from: 110 }],
-  [{ id: 'marchand', set: 'gerance', who: 'marchand', x: 330, from: 90, bientot: { de: 'Briefe und Ämter', en: 'Letters and offices' } }, { id: 'gus', set: 'cabinet', who: 'gus', x: 330, from: 30 }],
+  [{ id: 'lila', set: 'atelier', who: 'lila', x: 250, from: 60 }, { id: 'marin', set: 'cuisine', who: 'marin', x: 250, from: 110 }],
+  [{ id: 'marchand', set: 'gerance', who: 'marchand', x: 330, from: 90 }, { id: 'gus', set: 'cabinet', who: 'gus', x: 330, from: 30 }],
   [{ id: 'odile', set: 'odile', who: 'odile', x: 0, from: 0 }],
-  [{ id: 'camille', set: 'palier', who: 'camille', x: 320, from: 120, bientot: { de: 'Wohnen in Paris', en: 'Living in Paris' } }, { id: 'romy', set: 'redaction', who: 'romy', x: 330, from: 90, bientot: { de: 'Nachrichten', en: 'The news' } }],
+  [{ id: 'camille', set: 'palier', who: 'camille', x: 320, from: 120 }, { id: 'romy', set: 'redaction', who: 'romy', x: 330, from: 90 }],
   [{ id: 'moi', set: 'chezmoi', who: 'toi', x: 520, from: 0 }],
   [{ id: 'mistral', set: 'mistral', who: 'margaux', x: 300, from: 0 }],
 ];
-export const PIECES_MAISON = ETAGES.flat();
 const TOTAL = G.roof + ETAGES.length * (G.h + G.slab) + G.street;
 
 export type MaisonProps = {
   /** whose evening it is, and what they say */
   ici: PieceId;
   line: Say;
-  /** the doors that are open, how many evenings of each are played, and what the next one costs */
-  open: PorteId[];
-  soirs: Record<PorteId, number>;
-  price: number;
-  or: number | null;
+  /** whoever one has met in the story */
+  vus: Who[];
   /** what stands on the learner's shelf */
   souvenirs: ObjId[];
-  /** a door that was opened a moment ago */
-  neuve?: PorteId | null;
   lang: Lang;
   avatar: AvatarConfig | null;
-  onPiece: (id: PieceId) => void;
+  /** the learner's own flat */
+  onMoi: () => void;
   onLine: () => void;
 };
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export function Maison({ ici, line, open, soirs, price, or, souvenirs, neuve, lang, avatar, onPiece, onLine }: MaisonProps) {
-  const t = mots(lang);
+export function Maison({ ici, line, vus, souvenirs, lang, avatar, onMoi, onLine }: MaisonProps) {
   const ref = useRef<HTMLDivElement>(null);
+  // whoever is touched says hello
+  const [salut, setSalut] = useState<{ id: PieceId; take: number } | null>(null);
   const [view, setView] = useState({ w: 390, h: 560 });
   useIsoLayoutEffect(() => {
     const el = ref.current;
@@ -105,24 +96,17 @@ export function Maison({ ici, line, open, soirs, price, or, souvenirs, neuve, la
         <svg className="jr-maison__murs" viewBox={`0 0 ${G.w} ${TOTAL}`} aria-hidden="true"><Murs /></svg>
         {ETAGES.map((row, n) => row.map((p, i) => {
           const { w, x } = boxOf(row, i);
-          const porte = p.id in PORTES ? (p.id as PorteId) : null;
-          const lit = porte ? open.includes(porte) : !p.bientot;
-          const state = p.bientot ? 'bientot' : lit ? 'lit' : 'close';
+          const chezToi = p.id === 'moi';
+          const lit = chezToi || p.id === ici || p.id === 'mistral' || p.id === 'odile' || vus.includes(p.who);
           const nom = nomDe(p, lang);
           return (
             <button
-              key={p.id} type="button" className="jr-piece" data-piece={p.id} data-state={state} data-ici={p.id === ici || undefined} data-neuve={(porte && neuve === porte) || undefined} onClick={() => onPiece(p.id)}
-              style={{ left: x * k, top: topOf(n), width: w * k, height: G.h * k }}
-              aria-label={[nom, porte ? PORTES[porte].sujet[lang] : p.bientot?.[lang], state === 'close' ? t.doorFor(price) : state === 'bientot' ? t.soon : null].filter(Boolean).join(', ')}
+              key={p.id} type="button" className="jr-piece" data-piece={p.id} data-state={lit ? 'lit' : 'close'} data-ici={p.id === ici || undefined} disabled={!lit}
+              onClick={() => { if (chezToi) onMoi(); else if (p.id === ici) onLine(); else setSalut({ id: p.id, take: (salut?.take ?? 0) + 1 }); }}
+              style={{ left: x * k, top: topOf(n), width: w * k, height: G.h * k }} aria-label={lit ? nom : undefined} aria-hidden={!lit || undefined}
             >
-              {state === 'bientot' ? <Volets w={w} /> : <Chambre piece={p} w={w} line={p.id === ici ? line : null} lit={lit} avatar={avatar} souvenirs={p.id === 'moi' ? souvenirs : []} />}
-              {p.id === 'moi' || p.id === 'mistral' || (p.id === ici && !porte) ? null : (
-                <span className="jr-piece__nom">
-                  <b>{nom}</b>
-                  {porte && lit ? <small>{soirs[porte] >= SOIRS ? '✓' : `${soirs[porte]}/${SOIRS}`}</small> : null}
-                </span>
-              )}
-              {state === 'close' ? <span className="jr-piece__prix" data-assez={(or ?? 0) >= price || undefined}>{price ? <><GoldGlyph size={15} /> {price}</> : t.openIt}</span> : null}
+              <Chambre piece={p} w={w} line={p.id === ici ? line : null} lit={lit} salut={salut?.id === p.id ? salut.take : 0} avatar={avatar} souvenirs={chezToi ? souvenirs : []} />
+              {chezToi || p.id === 'mistral' || !lit ? null : <span className="jr-piece__nom"><b>{nom}</b></span>}
             </button>
           );
         }))}
@@ -137,7 +121,7 @@ const nomDe = (p: Piece, lang: Lang): string => (p.id === 'moi' ? mots(lang).myF
 const scaleOf = (w: number) => (w > 200 ? w / 720 : (G.h + 16) / 420);
 
 /** One room: its set, cut to the box, and who lives there. */
-function Chambre({ piece: p, w, line, lit, avatar, souvenirs }: { piece: Piece; w: number; line: Say | null; lit: boolean; avatar: AvatarConfig | null; souvenirs: ObjId[] }) {
+function Chambre({ piece: p, w, line, lit, salut, avatar, souvenirs }: { piece: Piece; w: number; line: Say | null; lit: boolean; /** how often they have waved */ salut: number; avatar: AvatarConfig | null; souvenirs: ObjId[] }) {
   const { Back, Front } = DECORS[p.set];
   const s = scaleOf(w);
   const vw = w / s;
@@ -153,7 +137,7 @@ function Chambre({ piece: p, w, line, lit, avatar, souvenirs }: { piece: Piece; 
       <svg viewBox={`${p.from} ${vy} ${vw} ${vh}`} aria-hidden="true"><Back night /></svg>
       {someone ? (
         <span className="jr-piece__qui" data-ombre={!lit || undefined} style={{ left: pct(p.x - p.from - h * 0.238, vw), top: pct(404 - h - vy, vh), width: pct(h * 0.476, vw), height: pct(h, vh) }}>
-          <Acteur who={who} face={line?.face ?? 'neutre'} act={line?.act ?? null} loop={Boolean(line?.act)} width={86} avatar={avatar} />
+          <Acteur who={who} face={line?.face ?? (salut ? 'joie' : 'neutre')} act={line ? line.act ?? null : salut ? 'salut' : null} take={salut} loop={Boolean(line?.act)} width={86} avatar={avatar} />
         </span>
       ) : null}
       {Front ? <svg viewBox={`${p.from} ${vy} ${vw} ${vh}`} aria-hidden="true"><Front night /></svg> : null}
@@ -168,20 +152,6 @@ function Chambre({ piece: p, w, line, lit, avatar, souvenirs }: { piece: Piece; 
     </span>
   );
 }
-
-/** Nobody lives there yet: closed shutters, and the evening on them. */
-const Volets = ({ w }: { w: number }) => (
-  <svg viewBox={`0 0 ${w} ${G.h}`} className="jr-volets" aria-hidden="true">
-    <R x={0} y={0} w={w} h={G.h} f="#22346e" />
-    {[w / 2 - 47, w / 2 + 1].map((x) => (
-      <g key={x}>
-        <R x={x} y={18} w={46} h={78} r={2} f="#4a66a8" />
-        {Array.from({ length: 11 }, (_, i) => <L key={i} d={`M${x + 6},${25 + i * 6.4} h34`} c="#34508f" w={2.4} />)}
-      </g>
-    ))}
-    <R x={w / 2 - 54} y={96} w={108} h={6} r={2} f="#5f79b8" />
-  </svg>
-);
 
 /** What holds the rooms together: the zinc roof, the walls, the street and the canal in front of it. */
 function Murs() {

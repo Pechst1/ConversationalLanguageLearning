@@ -1,6 +1,6 @@
 /** Le jour · what is remembered between two visits. */
-import { PORTES, PORTE_IDS, SOIRS, suite } from './portes';
-import type { PorteId, Version } from './types';
+import { DEHORS, PORTES, PORTE_IDS, SOIRS, suite } from './portes';
+import type { Lieu, PorteId, Version } from './types';
 
 /**
  * How days are numbered: the season's episodes are 1, 2, 3 …; a day without one (a short scene, the
@@ -55,6 +55,9 @@ export const propre = (e: Etat): Etat => {
 export const semaineDe = (n: number): number[] => Array.from({ length: SEMAINE }, (_, i) => Math.floor((n - 1) / SEMAINE) * SEMAINE + i + 1);
 /** Whether a day is an episode of the season. */
 export const episode = (n: number): boolean => n > 0 && n <= ENTRE;
+
+/** Whether it is a day without an episode. */
+export const entre = (n: number): boolean => n > ENTRE && n <= DEHORS;
 
 /** The version that plays, where anything is known about the learner. */
 export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
@@ -123,6 +126,11 @@ export const local: Store = {
   },
 };
 
+const LIEU = 'atelier.jour.lieu';
+/** Where one was last, on this phone: that is where it opens. */
+export const lieuDici = (): Lieu => { try { return window.localStorage.getItem(LIEU) === 'themes' ? 'themes' : 'histoire'; } catch { return 'histoire'; } };
+export const garderLieu = (l: Lieu): void => { try { window.localStorage.setItem(LIEU, l); } catch { /* it opens in the story */ } };
+
 const JOUR = 24 * 3600 * 1000;
 /** A day begins at five in the morning, so a late evening is still the same day. */
 const debut = (when: Date): Date => new Date(when.getTime() - 5 * 3600 * 1000);
@@ -142,39 +150,48 @@ function repos(e: Etat, next: number, now: Date): number {
   const before = next - 1;
   if (before < SEMAINE || before % SEMAINE || e.vite === next || e.at?.day === next) return 0;
   const since = e.done[before];
-  const played = Object.entries(e.done).filter(([d, when]) => !episode(Number(d)) && when > since).length;
+  // days of practice counted as free days once; a journey never does, the story knows nothing of it
+  const played = Object.entries(e.done).filter(([d, when]) => entre(Number(d)) && when > since).length;
   const gone = depuis(since, now) - 1;
   return Math.max(0, LIBRES - Math.max(played, gone));
 }
+const joueeLe = (e: Etat, now: Date, which: (n: number) => boolean): boolean => Object.entries(e.done).some(([d, when]) => which(Number(d)) && dayOf(new Date(when)) === dayOf(now));
 
 export type Programme = {
-  /** the day that is on */
+  /** the day that is on; while the story rests, the episode after the free days */
   n: number;
   waiting: boolean;
   /** nothing left but the days that go round */
   finished: boolean;
-  porte: PorteId | null;
-  /** a free day between two weeks: how many are left, and the episode after them */
-  libre: { reste: number; suite: number } | null;
+  /** between two weeks: nothing starts by itself */
+  repos: boolean;
 };
 /**
- * Which evening is on, and whether it has to wait for tomorrow. The door one has chosen comes first,
- * then the season; between two of its weeks, and when it is told, whatever else is open, and
- * otherwise a day without an episode.
+ * What is on in the story, and whether it has to wait for tomorrow: the next episode, a rest of two days
+ * between two weeks, and when everything written is told a day without an episode. It asks nothing
+ * about the themes (`voyage`), and they ask nothing about it.
  */
 export function programme(e: Etat, now: Date): Programme {
   const next = premier(e.done, 1);
   const told = next > (e.ecrits ?? JOURS_ECRITS);
-  const reste = told ? 0 : repos(e, next, now);
-  const open = (e.portes ?? []).filter((p) => suite(e.done, p) !== null);
-  const porte = e.suit && open.includes(e.suit) ? e.suit : told || reste ? open[0] ?? null : null;
-  const n = porte ? suite(e.done, porte) as number : told || reste ? premier(e.done, ENTRE + 1) : next;
-  const today = Object.values(e.done).some((when) => dayOf(new Date(when)) === dayOf(now));
-  return { n, waiting: today && e.at?.day !== n, finished: told && !porte, porte, libre: reste ? { reste, suite: next } : null };
+  // a day of practice that was begun is gone on with
+  const begun = e.at && entre(e.at.day) && !e.done[e.at.day] ? e.at.day : null;
+  const n = begun ?? (told ? premier(e.done, ENTRE + 1) : next);
+  return { n, waiting: joueeLe(e, now, (d) => d <= DEHORS) && e.at?.day !== n, finished: told, repos: begun === null && !told && repos(e, next, now) > 0 };
 }
-/** The evening before this one, for whoever said the last word. */
+
+export type Voyage = { porte: PorteId; /** its next chapter */ n: number; waiting: boolean };
+/** What is on in the themes: the journey one chose last, else one that is unwrapped and not yet told. One chapter a day, whichever it is. */
+export function voyage(e: Etat, now: Date): Voyage | null {
+  const open = (e.portes ?? []).filter((p) => suite(e.done, p) !== null);
+  const porte = e.suit && open.includes(e.suit) ? e.suit : open[0];
+  if (!porte) return null;
+  const n = suite(e.done, porte) as number;
+  return { porte, n, waiting: joueeLe(e, now, (d) => d > DEHORS) && e.at?.day !== n };
+}
+/** The day of the story before this one, for whoever said the last word. */
 export const veille = (e: Etat, n: number): number => {
-  const last = Object.entries(e.done).sort(([, a], [, b]) => (a < b ? 1 : -1))[0];
+  const last = Object.entries(e.done).filter(([d]) => Number(d) <= DEHORS).sort(([, a], [, b]) => (a < b ? 1 : -1))[0];
   return last ? Number(last[0]) : n > ENTRE ? n : Math.max(1, n - 1);
 };
 

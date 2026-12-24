@@ -10,7 +10,7 @@ import { quartierNative, useLearnerLanguage } from '@/lib/learner-language';
 import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
 
-import { ENTRE, VIDE, fondre, lire, programme, reprise, semaine, semaineDe, versionOf } from './carnet';
+import { ENTRE, VIDE, fondre, lieuDici, lire, programme, reprise, semaine, semaineDe, versionOf, voyage } from './carnet';
 import type { Etat } from './carnet';
 import { leCompte } from './compte';
 import { Coche, OuTuEnEs } from './Marques';
@@ -52,7 +52,7 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
     return () => { on = false; stop?.(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const waiting = Boolean(etat && programme(etat, new Date()).waiting);
+  const waiting = Boolean(etat && programme(etat, new Date()).waiting && lieuDici() === 'histoire');
   useEffect(() => {
     if (!waiting) return undefined;
     let on = true;
@@ -61,7 +61,10 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, lang]);
   // the episode that is on, once it is on this phone
-  const plan = etat ? programme(etat, new Date()) : null;
+  const story = etat ? programme(etat, new Date()) : null;
+  // it leads to where one was last: the story, or the journey one is on
+  const route = etat && lieuDici() === 'themes' ? voyage(etat, new Date()) : null;
+  const plan = route ? { ...route, finished: false, repos: false } : story;
   const wanted = etat && plan && plan.n <= ENTRE && !episodeDe(plan.n, versionOf(etat)) ? `${plan.n}-${versionOf(etat)}` : null;
   useEffect(() => {
     if (!wanted) return undefined;
@@ -76,9 +79,9 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
   const { shot, line } = plan.waiting && news ? jourDe(0).cover : day.cover;
   const words = plan.waiting ? (news ? t.news : t.tomorrow) : reprise(etat, plan.n) > 0 ? t.resume : t.start;
   const title = plan.waiting && news ? news.question?.fr ?? news.titre : day.title.fr;
-  const kicker = plan.waiting && news ? t.newsToday : plan.porte ? `${nommer(day, lang)} · ${PORTES[plan.porte].sujet[lang]}` : nommer(day, lang);
-  const dots = plan.finished ? semaine(etat, new Date()) : plan.porte ? HISTOIRES[plan.porte].map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }))
-    : semaineDe(plan.libre?.suite ?? plan.n).map((n) => ({ done: Boolean(etat.done[n]), now: n === day.n }));
+  const kicker = plan.waiting && news ? t.newsToday : route ? `${nommer(day, lang)} · ${PORTES[route.porte].sujet[lang]}` : nommer(day, lang);
+  const dots = plan.finished ? semaine(etat, new Date()) : route ? HISTOIRES[route.porte].map((d) => ({ done: Boolean(etat.done[d.n]), now: d.n === day.n }))
+    : semaineDe(plan.n).map((n) => ({ done: Boolean(etat.done[n]), now: n === day.n }));
   return (
     <>
       <Link className="jr-porte" href="/jour" aria-label={`${kicker}: ${title}. ${words}`}>

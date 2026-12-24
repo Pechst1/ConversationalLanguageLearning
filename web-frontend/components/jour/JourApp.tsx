@@ -7,8 +7,9 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Accueil } from './Accueil';
 import { Stand } from './Stand';
+import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, depuis, encore, episode, fondre, local, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel } from './carnet';
+import { ENTRE, SEMAINE, VIDE, depuis, encore, episode, fondre, garderLieu, lieuDici, local, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Jour } from './Jour';
 import { Cran, Pratique } from './pratique';
@@ -20,9 +21,11 @@ import { PORTE_IDS, jouees, ouvertes } from './portes';
 import type { Maison } from './portes';
 import type { Saison } from './saison';
 import { HISTOIRES, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
+import type { Folge } from './Heft';
 import { setSounds, sound, wakeSounds } from './sounds';
 import type { Bilan, How, Resultat, Source } from './source';
-import type { Day, Lang, PorteId, T, Version } from './types';
+import { spreads } from './engine';
+import type { Day, Lang, Lieu, PorteId, T, Version, Who } from './types';
 import { prepare, setMuted, unlock, warm } from './voice';
 
 export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** the episodes that do not come with the app */ saison?: Saison; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean };
@@ -150,12 +153,16 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const entendre = useMemo(() => (aloud && source.entendre ? (take: Blob, lignes: string[]) => source.entendre!(aloud, take, lignes) : undefined), [aloud, source]);
 
   const plan = programme(etat ?? VIDE, now());
+  const route = voyage(etat ?? VIDE, now());
+  // the story and the themes: it opens where one was last
+  const [lieu, setLieu] = useState<Lieu>(lieuDici);
+  const aller = (l: Lieu) => { garderLieu(l); setLieu(l); };
   const version = versionOf(etat ?? VIDE);
   // the season as the server has it: how many episodes there are, and the next two on this phone
   const [vieille, setVieille] = useState(false);
   const [, setVenu] = useState(0);
   const [absent, setAbsent] = useState<string | null>(null);
-  const suivant = plan.libre?.suite ?? (episode(plan.n) ? plan.n : null);
+  const suivant = episode(plan.n) ? plan.n : null;
   useEffect(() => {
     if (!saison || !ready) return undefined;
     let on = true;
@@ -192,7 +199,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const titre = saison?.entree(plan.n)?.titre;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const next = useMemo(() => (la ? jourDe(plan.n, version) : attendue(plan.n, titre ?? { fr: '…', de: '', en: '' })), [la, plan.n, version, titre]);
-  useEffect(() => { if (ready) paquets(next).forEach(warm); }, [ready, next]);
+  const enRoute = route ? jourDe(route.n) : null;
+  useEffect(() => { if (ready) paquets(lieu === 'themes' && enRoute ? enRoute : next).forEach(warm); }, [ready, next, lieu, enRoute]);
   // what is in her paper today, while it has not been played
   const [affiche, setAffiche] = useState<Affiche | null>(null);
   const idle = playing === null;
@@ -247,7 +255,6 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     habite(b?.house);
   };
   const open = maison ? ouvertes(maison) : etat.portes ?? [];
-  const closed = PORTE_IDS.some((p) => !open.includes(p));
   const ouvrir = async (porte: PorteId) => {
     wakeSounds();
     const m = await source.ouvrir(porte).catch(() => null);
@@ -261,17 +268,25 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const day = playing ? jourDe(playing.n, playing.version) : null;
   // what is only seen again changes nothing
   const note = (change: (e: Etat) => Etat) => { if (!playing?.revoir) keep(change); };
-  const playedLast = Object.values(etat.done).sort().pop();
+  const playedLast = Object.entries(etat.done).filter(([d]) => episode(Number(d))).map(([, when]) => when).sort().pop();
   const hier = jourDe(veille(etat, plan.n), version) ?? jourDe(ENTRE + 1);
-  const finies = Object.keys(etat.done).map(Number).filter(episode).sort((a, b) => a - b);
-  // everything that has happened: from the season's list, and from the app itself for the first week
-  const bref = finies.flatMap((n) => { const e = saison?.entree(n) ?? null; const d = episodeDe(n, version); const text = e?.bref ?? d?.bref; const title = e?.titre ?? d?.title; return text && title ? [{ n, title, text }] : []; });
+  const done = Object.keys(etat.done).map(Number);
+  const finies = done.filter(episode).sort((a, b) => a - b);
+  // the path of the story: from the season's list, and from the app itself for the first week
+  const folgen: Folge[] = Array.from({ length: Math.max(etat.ecrits ?? 0, SEMAINE) }, (_, i) => {
+    const e = saison?.entree(i + 1) ?? null;
+    const d = episodeDe(i + 1, version);
+    return { n: i + 1, title: e?.titre ?? d?.title ?? null, text: e?.bref ?? d?.bref ?? null, state: etat.done[i + 1] ? 'done' : i + 1 === plan.n && !plan.repos ? 'now' : 'later' };
+  });
+  const bref = folgen.flatMap(({ n, title, text, state }) => (state === 'done' && title && text ? [{ n, title, text }] : []));
+  const joues = [...episodes(version, etat.ecrits), ...PORTE_IDS.flatMap((p) => HISTOIRES[p])].filter((d) => etat.done[d.n]);
+  const vus = Array.from(new Set(finies.flatMap((n) => spreads(episodeDe(n, version)?.steps ?? []).flatMap((s) => s.shot?.cast.map((p) => p.who) ?? [])))) as Who[];
   return (
     <div className="jr-app" style={visible}>
       {day && playing ? (
         <Jour
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
-          leaves={leaves} porte={closed && maison?.gold ? { balance: maison.gold.balance, price: maison.price } : null}
+          leaves={leaves}
           after={day.n ? <Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} last /> : null}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
@@ -285,14 +300,18 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           }}
           onLeave={() => setPlaying(null)}
         />
+      ) : lieu === 'themes' ? (
+        <Themes
+          porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>}
+          price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} bilan={bilan} lang={lang} avatar={avatar}
+          onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p))} onLieu={aller} onStand={() => setStand(true)} onLeave={onLeave} extra={extra}
+        />
       ) : (
         <Accueil
-          chemin={plan.porte ? HISTOIRES[plan.porte].map((d) => ({ n: d.n, label: d.soir ?? d.n })) : semaineDe(suivant ?? plan.n).map((n) => ({ n, label: n }))} toutes={[...episodes(version, etat.ecrits), ...open.flatMap((p) => HISTOIRES[p])]} today={next} before={hier} done={Object.keys(etat.done).map(Number)} started={reprise(etat, plan.n, next.texte) > 0} version={plan.finished || plan.porte || !la ? null : version}
-          libre={plan.libre} manque={la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge'} vieille={vieille && plan.finished} bref={bref} oubli={Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n))}
-          onSuite={(n) => { keep((e) => ({ ...e, vite: n, suit: undefined })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(programme({ ...etat, ecrits: 0, suit: undefined, portes: [] }, now()).n)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
-          porte={plan.porte} racontee={racontee(etat)} maison={{ open, soirs: Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>, price: maison?.price ?? 0, or: maison?.gold?.balance ?? null, neuve }}
-          onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p ?? undefined }))} onAgain={(p) => keep((e) => rejouer(e, p))}
-          finished={plan.finished} semaine={semaine(etat, now())} affiche={affiche} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLeave={onLeave} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
+          chemin={semaineDe(suivant ?? Math.max(1, ...finies))} folgen={folgen} joues={joues} cinquieme={episodeDe(SEMAINE, version)} today={next} before={hier} done={done} vus={vus} started={reprise(etat, plan.n, next.texte) > 0} version={plan.finished || !la ? null : version}
+          repos={plan.repos} manque={la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge'} vieille={vieille && plan.finished} bref={bref} oubli={Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n))}
+          onSuite={(n) => { keep((e) => ({ ...e, vite: n })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(programme({ ...etat, ecrits: 0 }, now()).n)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
+          racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onLeave={onLeave} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}
       {stand && !playing ? <Stand bilan={bilan} lang={lang} onLeave={() => setStand(false)} /> : null}
