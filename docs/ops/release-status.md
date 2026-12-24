@@ -2,7 +2,7 @@
 
 Where the native release stands. The procedure is in
 [testflight-production-flip-checklist.md](../testflight-production-flip-checklist.md);
-this file says what is done.
+this file says what is done. Without a Mac: [testflight-without-a-mac.md](testflight-without-a-mac.md).
 
 Rules:
 
@@ -17,7 +17,7 @@ Rules:
 
 | Item | State | As of | Who can change it | Source |
 |---|---|---|---|---|
-| Apple Developer enrolment | unknown: no record in the repository. The checklist (7 Oct) still lists it as an owner action. | — | Owner (Apple account holder) | `docs/testflight-production-flip-checklist.md` |
+| Apple Developer enrolment | done: the owner has the paid membership. | 2026-12-24 | Owner (Apple account holder) | the owner's word |
 | App Store Connect record | unknown: no record. The app id it needs is `com.pixellab.feuilleton`. | — | Owner (App Store Connect) | `web-frontend/fastlane/Appfile` |
 | APNs environment on Render | unknown on the live services. The blueprint sets `APNS_USE_SANDBOX=false` (production) on the API and the worker since 2026-09-06; the status note of 2026-10-06 said the dashboard then had sandbox on both. | — | Owner (Render dashboard) | `render.yaml`, `docs/status-and-pilot-plan-2026-10-06.md` |
 | Sentry DSNs | unknown: `SENTRY_DSN` (API, worker) is `sync: false` in the blueprint, so its value lives only in the Render dashboard; `NEXT_PUBLIC_SENTRY_DSN` (client) is build configuration. Sentry is a no-op while unset. | — | Owner (Render dashboard, build environment) | `render.yaml` |

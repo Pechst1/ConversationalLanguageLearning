@@ -1,0 +1,90 @@
+name: iPhone app
+
+# Builds the phone app on GitHub's Mac and hands it to TestFlight, so that nobody needs a
+# Mac or Xcode. Started by hand (Actions → iPhone app → Run workflow), only from main.
+# What the owner sets up once: docs/ops/testflight-without-a-mac.md.
+#
+# A branch that changes the shell or this build plays everything but the upload, without
+# any of Apple's keys. Not on main: Render deploys a commit when all its checks are green,
+# and a deploy does not have to wait for a Mac.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/testflight.yml
+      - web-frontend/ios/**
+      - web-frontend/scripts/testflight.mjs
+      - web-frontend/capacitor.config.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  app:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Build and send to TestFlight' || 'Build only' }}
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 45
+    # The keys live in this environment, which only main may use.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'testflight' || '' }}
+    defaults:
+      run:
+        working-directory: web-frontend
+    env:
+      ATELIER_API_URL: https://atelier-api-3njh.onrender.com
+      NEXT_PUBLIC_API_BASE_URL: https://atelier-api-3njh.onrender.com/api/v1
+      NEXT_PUBLIC_NATIVE_PUSH_ENABLED: 'true'
+      NEXT_PUBLIC_APNS_ENVIRONMENT: production
+      NATIVE_RELEASE: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      ARCHIVE: build/testflight/Atelier.xcarchive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-frontend/package-lock.json
+      # First, so that a missing key or app record is said after a minute, not after the build.
+      - name: Is Apple ready?
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: node scripts/testflight.mjs check
+      - name: The contact address the privacy page prints
+        run: node scripts/testflight.mjs contact
+      - run: npm ci
+      - name: Build the screens and put them into the app
+        run: |
+          npm run cap:sync:ios
+          node scripts/verify-native-bundle.mjs --release ios/App/App/public
+      - name: Build the app, unsigned
+        run: |
+          set -o pipefail
+          BUILD="$(date -u +%Y%m%d%H%M)"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" 2>&1 | tee build.log | grep -E '(error|warning: .*deprecat|\*\* )' || { tail -60 build.log; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties' "$ARCHIVE/Info.plist"
+      - name: Write the app's rights into it
+        env:
+          # a branch has no team: any ten characters show that it works
+          APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID || 'AAAAAAAAA1' }}
+        run: node scripts/testflight.mjs seal "$ARCHIVE"
+      - name: Sign it and send it to TestFlight
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          node scripts/testflight.mjs send "$ARCHIVE"
+          echo "### On its way to TestFlight: build $BUILD, commit ${GITHUB_SHA:0:8}" >> "$GITHUB_STEP_SUMMARY"
