@@ -87,7 +87,7 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
     : semaineDe(plan.n).map((n) => ({ done: Boolean(etat.done[n]), now: n === day.n }));
   return (
     <>
-      <Link className="jr-porte" href="/jour" aria-label={`${kicker}: ${title}. ${words}`} onClick={() => garderLieu(journal || route ? 'themes' : 'histoire')}>
+      <Link className="jr-porte" href={journal ? '/jour?journal=1' : '/jour'} aria-label={`${kicker}: ${title}. ${words}`} onClick={() => garderLieu(journal || route ? 'themes' : 'histoire')}>
         <span className="jr-porte__scene">
           <Scene shot={shot} playing={{ [line.who]: { face: line.face, act: line.act ?? null, loop: Boolean(line.act) } }} speaker={line.who} frame="wide" covered={12} avatar={avatar} />
         </span>

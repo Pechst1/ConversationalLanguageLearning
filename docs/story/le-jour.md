@@ -204,7 +204,8 @@ stories of the season (`poche.ts`), always at A2, and only simple slips are foun
 `leJour` in `web-frontend/launch-flags.json` is on: the session is the one red button of Home (`Porte.tsx`,
 `useJour.ts`), with the five days as dots, later the days of the week, and, once something was practised, what is
 nailed and what is shaky. It leads to where one was last, the
-story or the journey. While the story waits or rests it offers Romy's story, in the themes. The edition of the day waits
+story or the journey. While the story waits or rests it offers Romy's story and
+opens her compartment (`/jour?journal=1`). The edition of the day waits
 behind one quiet button. `localStorage['atelier.leJour']` = `on` or `off` decides for
 one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` itself stays open.
 

@@ -170,9 +170,8 @@ try {
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${OUT}/${LANG}-news-home.png` });
       await page.locator('a.jr-porte').click();
-      // it leads to the cabinet; her paper lies in her compartment
-      await page.locator('.jr-accueil[data-lieu=themes] .jr-rayon[data-rayon=romy]').click({ timeout: 40000 });
-      await page.locator('.jr-seuil .jr-go').first().click();
+      // it leads to her compartment in the themes
+      await page.locator('.jr-seuil .jr-go').first().click({ timeout: 40000 });
       const story = await playDay(page, { day: jourDe(0), lang: LANG, words, ronde: () => round, miss: (kind) => MISS > 0 && kind === 'news' });
       check(printed(story), `the news was not played to its page: ${story.map((x) => x.kind).join(' ')}`);
       await page.waitForTimeout(600);

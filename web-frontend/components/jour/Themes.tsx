@@ -2,7 +2,7 @@
  * Le jour · the place of the themes: the cabinet, and under it the journey that is on, or the next
  * parcel. One button. Nothing here knows of the story (docs/story/themen.md).
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { GoldGlyph } from '@/components/gold/GoldGlyph';
 import type { AvatarConfig } from '@/lib/avatar';
@@ -39,6 +39,9 @@ export type ThemesProps = {
   /** every day played, in either place, for the notebook */
   joues: Day[];
   affiche: Affiche | null;
+  /** somebody came for the paper: its compartment opens by itself, as soon as the paper is there */
+  journal?: boolean;
+  onJournal?: () => void;
   bilan?: Bilan | null;
   lang: Lang;
   avatar: AvatarConfig | null;
@@ -52,10 +55,16 @@ export type ThemesProps = {
   extra?: React.ReactNode;
 };
 
-export function Themes({ porte, today: day, waiting, started, open, soirs, price, or, neuve, joues, affiche, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onLeave, extra }: ThemesProps) {
+export function Themes({ porte, today: day, waiting, started, open, soirs, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onLeave, extra }: ThemesProps) {
   const t = mots(lang);
   const [book, setBook] = useState(false);
   const [rayon, setRayon] = useState<Rayon | null>(null);
+  useEffect(() => {
+    if (!journal || !affiche) return;
+    setRayon(RAYONS.find((r) => r.id === 'romy') ?? null);
+    onJournal?.();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [journal, affiche]);
   const on = porte && day ? { porte, day } : null;
   // whoever has nothing unwrapped is shown the next parcel
   const suivant = RAYONS.flatMap((r) => r.voyages).find((p) => !open.includes(p)) ?? null;

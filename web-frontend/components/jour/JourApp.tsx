@@ -28,7 +28,7 @@ import { spreads } from './engine';
 import type { Day, Lang, Lieu, PorteId, T, Version, Who } from './types';
 import { prepare, setMuted, unlock, warm } from './voice';
 
-export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** the episodes that do not come with the app */ saison?: Saison; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean };
+export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** the episodes that do not come with the app */ saison?: Saison; onLeave?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean; /** open Romy's compartment, for today's paper */ journal?: boolean };
 
 /** Whether the story has gone on after its first week: then what was decided there stays. */
 export const passee = (e: Etat): boolean => Object.keys(e.done).some((d) => episode(Number(d)) && Number(d) > SEMAINE) || (e.at !== null && episode(e.at.day) && e.at.day > SEMAINE);
@@ -64,7 +64,7 @@ function useVisible(): React.CSSProperties {
   return box;
 }
 
-export function JourApp({ lang, avatar, judge, store = local, source: given, presse, saison, onLeave, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing }: JourAppProps) {
+export function JourApp({ lang, avatar, judge, store = local, source: given, presse, saison, onLeave, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing, journal: demande }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [playing, setPlaying] = useState<{ n: number; from: number; run: number; version: Version; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2' } : null);
   // every time something is played has a number of its own: a chapter and then an episode are two rounds of exercises
@@ -205,6 +205,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   useEffect(() => { if (ready) paquets(lieu === 'themes' && enRoute ? enRoute : next).forEach(warm); }, [ready, next, lieu, enRoute]);
   // what is in her paper today, while it has not been played
   const [affiche, setAffiche] = useState<Affiche | null>(null);
+  // whoever comes for it finds her compartment open, once
+  const [journal, setJournal] = useState(Boolean(demande));
   const idle = playing === null;
   useEffect(() => {
     if (!presse || !idle) return undefined;
@@ -306,7 +308,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
       ) : lieu === 'themes' ? (
         <Themes
           porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>}
-          price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} bilan={bilan} lang={lang} avatar={avatar}
+          price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} journal={journal} onJournal={() => setJournal(false)} bilan={bilan} lang={lang} avatar={avatar}
           onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p, now()))} onLieu={aller} onStand={() => setStand(true)} onLeave={onLeave} extra={extra}
         />
       ) : (
