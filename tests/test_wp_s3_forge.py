@@ -396,8 +396,6 @@ def test_resubmitting_an_item_does_not_count_twice(client: TestClient, db_sessio
     assert again.json()["forge"]["answered"] == 1
 
 
-
-
 def test_test_out_fail_through_the_api_places_the_rule_on_the_failed_rung(client: TestClient, db_session):
     token = _token(client)
     headers = {"Authorization": f"Bearer {token}"}

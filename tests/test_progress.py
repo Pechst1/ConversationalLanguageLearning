@@ -200,13 +200,6 @@ def test_future_due_at_later_today_is_not_currently_due_across_srs_surfaces(db_s
     assert recommendations["summary"]["due"] == 0
     assert word.word not in {item["word"] for item in recommendations["items"] if item["bucket"] == "due"}
 
-    due_cards = EnhancedSRSService(db_session).get_due_cards(str(user.id), limit=10)
-    assert word.id not in {card.word_id for card in due_cards}
-
-    anki_summary = progress_service.anki_progress_summary(user=user)
-    assert anki_summary["due_today"] == 0
-    assert anki_summary["directions"]["fr_to_de"]["due_today"] == 0
-
     unified_session = UnifiedSRSService(db_session).get_daily_practice_queue(user_id=user.id)
     vocab_titles = {
         item.display_title

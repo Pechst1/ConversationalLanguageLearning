@@ -34,7 +34,6 @@ dependencies = [
     "spacy>=3.7",
     "mlconjug3>=3.11",
     "numpy>=1.26",
-    "youtube-transcript-api>=0.6.1",
     "beautifulsoup4>=4.12",
     "pypdf>=5.0",
     "defusedxml>=0.7.1",

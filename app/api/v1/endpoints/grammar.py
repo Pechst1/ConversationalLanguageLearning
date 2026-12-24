@@ -154,21 +154,6 @@ class GrammarSummaryResponse(BaseModel):
     stage_counts: dict[str, int] = Field(default_factory=dict)
 
 
-class AchievementRead(BaseModel):
-    """Achievement with unlock status."""
-    id: int
-    key: str
-    name: str
-    description: str | None
-    icon_url: str | None
-    xp_reward: int
-    tier: str
-    category: str | None
-    is_unlocked: bool
-    unlocked_at: str | None
-    progress: int
-
-
 class ChapterConceptRead(BaseModel):
     """Grammar concept for a chapter."""
     id: int

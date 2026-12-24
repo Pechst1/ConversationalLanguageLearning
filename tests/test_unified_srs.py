@@ -224,5 +224,3 @@ def test_completing_error_item_credits_linked_grammar_and_vocabulary(db_session)
     assert grammar_progress.notes and "unified_srs" in grammar_progress.notes
     assert vocab_progress.last_review_date is not None
     assert vocab_progress.reps >= 1
-
-

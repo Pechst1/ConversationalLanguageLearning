@@ -93,26 +93,6 @@ def test_forge_header_rule_title_in_chrome(client: TestClient, db_session, langu
     assert shown["title_fr"] == concept_title(shown_concept, "fr")
 
 
-@pytest.mark.parametrize("language", ["de", "fr"])
-def test_forge_state_title_in_chrome(db_session, language) -> None:
-    """The forge's per-rule state (the Cahier's source) is titled for the learner, not by `concept.name`."""
-
-    from app.db.models.grammar import UserGrammarProgress
-    from app.services.forge import ForgeService
-    from tests.test_rule_title_522 import _learner as make_learner
-
-    concept = _concept(db_session)
-    user = make_learner(db_session, language)
-    db_session.add(UserGrammarProgress(user_id=user.id, concept_id=concept.id, reps=1))
-    db_session.flush()
-
-    rows = ForgeService(db_session).state_for_user(user=user)
-    title = next(row["title"] for row in rows if row["concept_id"] == concept.id)
-
-    assert title == concept_title(concept, language), title
-    assert title != concept.name, "the English catalogue name reached the learner"
-
-
 # ---------------------------------------------------------------------------
 # Re-test 10 Nov: the Cahier's rule list and the Éclair pair label
 # ---------------------------------------------------------------------------

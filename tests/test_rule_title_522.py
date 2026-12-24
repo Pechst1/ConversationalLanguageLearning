@@ -160,7 +160,7 @@ _NAME_READ = re.compile(r"""\bconcept\.name\b|getattr\(\s*concept\s*,\s*["']name
 #: moved behind a clearly named non-display accessor (stage 2 of #522).
 _BASELINE: dict[str, int] = {
     "app/api/v1/endpoints/atelier.py": 2,
-    "app/api/v1/endpoints/grammar.py": 7,
+    "app/api/v1/endpoints/grammar.py": 3,
     "app/api/v1/endpoints/session_utils.py": 1,
     "app/core/conversation/generator.py": 1,
     "app/services/atelier.py": 9,
@@ -169,7 +169,7 @@ _BASELINE: dict[str, int] = {
     "app/services/brief_exercise_service.py": 2,
     "app/services/eclair.py": 1,
     "app/services/exercise_generation.py": 4,
-    "app/services/grammar.py": 3,
+    "app/services/grammar.py": 1,
     "app/services/grammar_catalog.py": 2,
     "app/services/grammar_feedback.py": 4,
     "app/services/grammar_map.py": 1,

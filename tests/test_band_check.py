@@ -104,8 +104,6 @@ def test_a_word_met_in_three_sentences_on_three_days_is_known_from_reading(db_se
         assert ("clé" in read_lemmas(db_session, user)) is (day == 3)
 
 
-def test_the_band_check_routes_are_not_captured_by_the_word_route(client):
-    """GET /vocabulary/band-check/… answered 422 when /{word_id} was declared first."""
-
+def test_the_band_check_ladder_route_answers(client):
     response = client.get("/api/v1/vocabulary/band-check/ladder")
     assert response.status_code in {200, 401, 403}

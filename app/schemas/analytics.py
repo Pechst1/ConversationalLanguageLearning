@@ -51,32 +51,8 @@ class StreakInfo(BaseModel):
     calendar: list[StreakCalendarDay] = Field(default_factory=list)
 
 
-class ErrorDetailItem(BaseModel):
-    """Detailed information about a tracked error."""
-
-    id: int
-    pattern: str
-    explanation: str | None = None
-    category: str
-    occurrences: int
-    lapses: int
-    learning_stage: str
-    next_review: datetime | None = None
-    last_seen: datetime | None = None
-    example_sentence: str | None = None
-
-
-class ErrorListResponse(BaseModel):
-    """List of detailed error items."""
-
-    total: int
-    items: list[ErrorDetailItem] = Field(default_factory=list)
-
-
 __all__ = [
     "AnalyticsSummary",
     "StreakInfo",
     "StreakCalendarDay",
-    "ErrorDetailItem",
-    "ErrorListResponse",
 ]
