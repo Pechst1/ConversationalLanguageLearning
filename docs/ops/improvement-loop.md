@@ -75,10 +75,9 @@ Lanes:
 
 ## The nightly routines
 
-1. **Live walk** (Mac, 03:43, `atelier-live-walk` scheduled task, `docs/ops/live-walk.md`):
-   checks `/health` `release` against main, plays today's real day, files findings,
-   re-tests the `queue:pr` issues whose PR is merged **and deployed**, closes the fixed
-   ones and reopens the rest, triages.
+1. **Live walk** (cloud, 03:43, `docs/ops/live-walk.md`): plays «Le jour» and nothing else, one real
+   day on production, scores it, files findings by lane and re-tests fixes of Le jour that are live. It
+   leaves the queue below, and the issues about the older surfaces, alone.
 2. **Explore walk** (cloud, 04:57, `explore-walk` skill): fake provider, two personas,
    report in `docs/ops/walks/<date>.md`, files findings, re-tests merged code-lane
    fixes, triages. It no longer fixes anything itself.
