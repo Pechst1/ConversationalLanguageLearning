@@ -114,7 +114,7 @@ jobs:
           # world, prompts, word lists), and every `python scripts/…` imports
           # that copy, not this one.
           pip install -c constraints.txt -e .[dev]
-          python -m spacy download fr_core_news_sm
+          sh scripts/install_spacy_model.sh
 
       - uses: actions/setup-node@v4
         with:

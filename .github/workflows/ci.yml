@@ -106,7 +106,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -c constraints.txt -e .[dev]
-          python -m spacy download fr_core_news_sm
+          sh scripts/install_spacy_model.sh
 
       - name: Check Python with Ruff
         run: ruff check .
@@ -234,7 +234,7 @@ jobs:
           # world, prompts, word lists), and every `python scripts/…` imports
           # that copy, not this one.
           pip install -c constraints.txt -e .[dev]
-          python -m spacy download fr_core_news_sm
+          sh scripts/install_spacy_model.sh
 
       - name: Check Python with Ruff
         if: matrix.shard == 1
@@ -328,7 +328,7 @@ jobs:
           # world, prompts, word lists), and every `python scripts/…` imports
           # that copy, not this one.
           pip install -c constraints.txt -e .[dev]
-          python -m spacy download fr_core_news_sm
+          sh scripts/install_spacy_model.sh
 
       - name: Run the long learner walk
         run: pytest -q -p no:cacheprovider -m walk tests/test_learner_walk.py
@@ -399,7 +399,7 @@ jobs:
           # world, prompts, word lists), and every `python scripts/…` imports
           # that copy, not this one.
           pip install -c constraints.txt -e .[dev]
-          python -m spacy download fr_core_news_sm
+          sh scripts/install_spacy_model.sh
 
       - name: PostgreSQL client tools of the server's major version
         # The restore drill (tests/test_production_recovery_pg.py) dumps and restores
