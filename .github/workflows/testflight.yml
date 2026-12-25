@@ -9,6 +9,14 @@ name: iPhone app
 # its checks are green, and a deploy does not have to wait for a Mac.
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        # On 25 Dec no Apple-chip Mac was free for 15 minutes, twice, and GitHub gave up.
+        # What is built is the same on both.
+        description: Which of GitHub's Macs builds it. If none is free, take the other one.
+        type: choice
+        options: [macos-26-intel, macos-26]
+        default: macos-26-intel
   push:
     branches-ignore: [main]
     paths:
@@ -45,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          running="$(curl -fsS --max-time 60 --retry 3 https://atelier-api-3njh.onrender.com/health | jq -r '.release // ""')"
+          running="$(curl -fsS --max-time 60 --retry 3 https://atelier-api-3njh.onrender.com/health | jq -r '.release // ""' || true)"
           if [ -n "$running" ] && [ "${GITHUB_SHA#"$running"}" != "$GITHUB_SHA" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -59,6 +67,9 @@ jobs:
                 echo "::warning title=Not sent::The newest version is only being deployed now. Start this again in about ten minutes."
                 echo "### Not sent: the newest version is only being deployed now. Start this again in about ten minutes." >> "$GITHUB_STEP_SUMMARY"
                 exit 0 ;;
+              # CI's own red check already keeps this commit from being deployed
+              "completed failure") echo "::warning title=Not sent::CI on this commit is red."; exit 0 ;;
+              # a cancelled run may leave no check of its own: this one has to say it
               completed*) echo "::error title=Not sent::CI on this commit ended: $state."; exit 1 ;;
             esac
             sleep 15
@@ -69,7 +80,7 @@ jobs:
     name: ${{ github.event_name == 'workflow_dispatch' && 'Build and send to TestFlight' || 'Build only' }}
     needs: live
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.live.outputs.ready == 'true') }}
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     timeout-minutes: 45
     # The keys live in this environment, which only main may use.
     environment: ${{ github.event_name == 'workflow_dispatch' && 'testflight' || '' }}

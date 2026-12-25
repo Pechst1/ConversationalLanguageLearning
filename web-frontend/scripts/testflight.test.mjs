@@ -58,8 +58,8 @@ test('the app keeps its rights, for the App Store', () => {
 test('Xcode’s error lines are printed without the account holder’s name', () => {
   const said = redact(['note: fine', `error: No profile for team "Jane Doe" matching "Cloud Managed Apple Distribution: Jane Doe (${TEAM})" jane@doe.example /Users/runner/x`,
     'error: exportArchive Team “Jane Doe” does not have permission', `error: Team Jane Doe (${TEAM}) has no permission`, 'error: No Accounts with App Store Connect Access for "Jane Doe"',
-    `Error Domain=IDE Code=1 "Cloud signing permission error" UserInfo={team=<IDEProvisioningBasicTeam: 0x1; teamID='${TEAM}', teamName='Jane Doe'>}`, `error: No profiles for '${BUNDLE_ID}' were found`].join('\n'));
-  for (const secret of ['Jane', 'Doe', TEAM, 'doe.example', '/Users', 'note']) assert.ok(!said.includes(secret), `${secret}: ${said}`);
+    `Error Domain=IDE Code=1 "Cloud signing permission error" UserInfo={team=<IDEProvisioningBasicTeam: 0x1; teamID='${TEAM}', teamName='Jane Doe'>}`, `error: No profiles for '${BUNDLE_ID}' were found`, 'error: Team "Conan O\'Brien" failed'].join('\n'));
+  for (const secret of ['Jane', 'Doe', 'Brien', TEAM, 'doe.example', '/Users', 'note']) assert.ok(!said.includes(secret), `${secret}: ${said}`);
   // what helps to find the fault stays
   for (const help of ['No profile for team', 'does not have permission', 'Cloud signing permission error', `No profiles for '${BUNDLE_ID}' were found`]) assert.ok(said.includes(help), `${help}: ${said}`);
 });

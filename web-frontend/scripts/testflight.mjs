@@ -110,7 +110,7 @@ export const redact = (text) => text.split('\n').filter((line) => /error|not per
   .replace(/\bUserInfo=.*/, 'UserInfo=…')
   .replace(/\bteamName=.*/, 'teamName=…')
   .replace(/((?:Apple |iPhone |iOS |Cloud Managed )*(?:Distribution|Development|Developer)): [^"\n]*?\([A-Z0-9]{10}\)/g, '$1: …')
-  .replace(/\b([Tt]eam|for|account|user) (["“'‘])[^"”'’]*["”'’]/g, (all, word, open) => (all.includes(BUNDLE_ID) ? all : `${word} ${open}…`))
+  .replace(/\b([Tt]eam|for|account|user) (?:"[^"]*"|“[^”]*”|'[^']*'(?!\w)|‘[^’]*’(?!\w))/g, (all, word) => (all.includes(BUNDLE_ID) ? all : `${word} "…"`))
   .replace(/\b([Tt]eam) [^"“'‘:;,]*?\([A-Z0-9]{10}\)/g, '$1 …')
   .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '…@…')
   .replace(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10}\b/g, '…')

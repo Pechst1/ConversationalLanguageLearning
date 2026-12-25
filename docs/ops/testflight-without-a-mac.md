@@ -11,7 +11,8 @@ GitHub → Actions → «iPhone app» → Run workflow (branch `main`), once the
 not have yet sends nothing and says so. When it is done, Apple prepares the build for some
 minutes, then TestFlight offers it. A build can be used for 90 days.
 
-If something is missing, the run stops within a minute and its summary says what.
+If something is missing, the run stops before it builds and its summary says what. If GitHub has no Mac free, it gives up after
+a quarter of an hour: start it again with the other kind of Mac.
 
 ## Once, by the owner
 
