@@ -6,6 +6,7 @@
  * element the person has already started with a tap (`unlock`).
  */
 import { pickFrenchVoice, speechSafetyMs } from '@/components/atelier-v2/journey/line-audio';
+import { holdForAskedVoice } from '@/lib/audio-session';
 
 import type { Say, Who } from './types';
 
@@ -86,7 +87,9 @@ const fetchPack = (day: number): Promise<ArrayBuffer | null> => {
     const data = porteur(day);
     if (data) return data;
   }
-  return fetch(`${base}day-${day}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null));
+  // the iPhone app hands its own sound files on whole, but without a status (Capacitor's
+  // WebViewAssetHandler): 0 is a file that is there. One that cannot be had is refused instead.
+  return fetch(`${base}day-${day}.mp3`).then((r) => (r.ok || r.status === 0 ? r.arrayBuffer() : null));
 };
 const pack = (day: number) => {
   packs[day] ??= fetchPack(day)
@@ -112,9 +115,18 @@ export function onMouth(fn: Listener): () => void {
 
 const tell: Listener = (who, mouth) => listeners.forEach((fn) => fn(who, mouth));
 
+/** Lets go of the phone's sound; the microphone must never find it still held for a voice. */
+let rendre: (() => void) | null = null;
+const tenir = () => {
+  rendre?.();
+  rendre = holdForAskedVoice();
+  return rendre;
+};
+
 export function hush(): void {
   turn += 1;
   element?.pause();
+  rendre?.();
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   tell(null, null);
 }
@@ -177,12 +189,14 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
   return heard || silent();
 }
 
-/** One clip on the one element; resolves when it is over, or somebody else speaks. */
+/** One clip on the one element; resolves when it is over, or somebody else speaks. The voices are the
+ * story: like a film they are heard with the phone's switch on silent (lib/audio-session.ts). */
 async function sound(el: HTMLAudioElement, data: ArrayBuffer | Blob, rate: number, me: number, onFrame?: () => void): Promise<boolean> {
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'audio/mpeg' }));
   el.src = url;
   el.playbackRate = rate;
+  const release = tenir();
   let frame = 0;
   const follow = () => {
     if (me !== turn) return;
@@ -196,6 +210,7 @@ async function sound(el: HTMLAudioElement, data: ArrayBuffer | Blob, rate: numbe
     el.play().then(onFrame ? follow : undefined).catch(() => done(false));
   });
   cancelAnimationFrame(frame);
+  release();
   return heard;
 }
 
@@ -263,7 +278,8 @@ export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise
   if (data) return sound(el, data, rate, me);
   const voice = deviceVoice();
   if (!voice) return false;
-  return new Promise((done) => {
+  const release = tenir();
+  return new Promise<boolean>((done) => {
     const u = new SpeechSynthesisUtterance(fr);
     u.voice = voice;
     u.lang = voice.lang;
@@ -274,7 +290,7 @@ export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise
     // a voice that never starts must not hold up the day
     setTimeout(end(false), speechSafetyMs(fr));
     window.speechSynthesis.speak(u);
-  });
+  }).finally(release);
 }
 
 /** What the learner has just said, once more. */
