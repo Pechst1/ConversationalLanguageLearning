@@ -92,13 +92,13 @@ stays played; day numbers stay (901 and on, ten for each journey, so seven chapt
 | | What a learner notices | Lane |
 | --- | --- | --- |
 | 1 | Two places with a programme and a bookmark each; the cabinet with the two journeys that exist | Spiel & Lernen |
-| 2 | The app opens here; the old surfaces leave the navigation | Spiel & Lernen, with Fundament |
+| 2 | The app opens here; the old surfaces leave the navigation. Built: the settings are behind the cog at the top left, and the older pages behind «Die bisherigen Seiten» in the settings | Spiel & Lernen, with Fundament |
 | 3 | Chapters six and seven, and the keepsake with one's own sentence | Geschichte writes, Spiel & Lernen builds |
 | 4 | Journeys come from the server, Marin's and Gus's also in A2 | both |
 | 5 | One new journey for each of the other six people | Geschichte |
 | 6 | The street | when several people play |
 
-The level through Le jour alone (`docs/ops/lanes.md`) comes between 1 and 2: the scene without help in part 3 can then use it.
+The level through Le jour alone (`docs/ops/lanes.md`) comes next: the scene without help in part 3 can then use it.
 
 ### Part 1 is done when
 

@@ -4,11 +4,11 @@
  */
 import React, { useState } from 'react';
 
+import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { BoutonHeft, Feuille, Folgen, Heft, trouvailles } from './Heft';
 import type { Folge } from './Heft';
-import { Croix } from './Jour';
 import { Lieux } from './Lieux';
 import { Maison } from './Maison';
 import type { PieceId } from './Maison';
@@ -59,7 +59,7 @@ export type AccueilProps = {
   avatar: AvatarConfig | null;
   onPlay: (n: number, how?: 'neuf' | 'revoir') => void;
   onLieu: (l: Lieu) => void;
-  onLeave?: () => void;
+  onReglages?: () => void;
   extra?: React.ReactNode;
   /** where the learner stands; a line here, a page behind it */
   bilan?: Bilan | null;
@@ -72,7 +72,7 @@ export type AccueilProps = {
   onVersion?: (v: Version) => void;
 };
 
-export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onLeave, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
+export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
   const t = mots(lang);
   const [sheet, setSheet] = useState<'heft' | 'folgen' | 'rappel' | null>(null);
   // while you wait, the one who said the last word still stands there
@@ -85,7 +85,7 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manq
     <div className="jr-accueil" data-lieu="histoire">
       <div className="jr-accueil__scene">
         <Maison ici={ici} line={line} vus={vus} souvenirs={souvenirs} lang={lang} avatar={avatar} onMoi={() => setSheet('heft')} onLine={() => void say(line)} />
-        {onLeave ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={t.leave} onClick={onLeave}><Croix /></button> : extra}
+        {onReglages ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={t.reglages} onClick={onReglages}><GearIcon size={22} /></button> : extra}
         <BoutonHeft n={trouvailles(joues).length} lang={lang} onOpen={() => setSheet('heft')} />
       </div>
       <div className="jr-accueil__bas">

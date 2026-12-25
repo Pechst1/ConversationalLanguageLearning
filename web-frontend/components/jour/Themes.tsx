@@ -5,13 +5,13 @@
 import React, { useEffect, useState } from 'react';
 
 import { GoldGlyph } from '@/components/gold/GoldGlyph';
+import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { Armoire } from './Armoire';
 import { serre } from './Bulle';
 import { BoutonHeft, Heft, trouvailles } from './Heft';
-import { Croix } from './Jour';
 import { Lieux } from './Lieux';
 import { Coche } from './Marques';
 import { mots, nommer } from './mots';
@@ -51,11 +51,11 @@ export type ThemesProps = {
   onAgain: (porte: PorteId) => void;
   onLieu: (l: Lieu) => void;
   onStand?: () => void;
-  onLeave?: () => void;
+  onReglages?: () => void;
   extra?: React.ReactNode;
 };
 
-export function Themes({ porte, today: day, waiting, started, open, soirs, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onLeave, extra }: ThemesProps) {
+export function Themes({ porte, today: day, waiting, started, open, soirs, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onReglages, extra }: ThemesProps) {
   const t = mots(lang);
   const [book, setBook] = useState(false);
   const [rayon, setRayon] = useState<Rayon | null>(null);
@@ -75,7 +75,7 @@ export function Themes({ porte, today: day, waiting, started, open, soirs, price
     <div className="jr-accueil" data-lieu="themes">
       <div className="jr-accueil__scene">
         <Armoire ici={porte} line={line} open={open} soirs={soirs} price={price} or={or} neuve={neuve} journal={affiche !== null} lang={lang} avatar={avatar} onRayon={setRayon} />
-        {onLeave ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={t.leave} onClick={onLeave}><Croix /></button> : extra}
+        {onReglages ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={t.reglages} onClick={onReglages}><GearIcon size={22} /></button> : extra}
         {or !== null ? <span className="jr-bourse" data-assez={(suivant && enough) || undefined} aria-label={t.leavesOf(or)}><GoldGlyph size={18} /><b>{or}</b></span> : null}
         <BoutonHeft n={trouvailles(joues).length} lang={lang} onOpen={() => setBook(true)} />
       </div>

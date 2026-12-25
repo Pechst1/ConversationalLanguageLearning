@@ -14,12 +14,22 @@ import { Action } from '@/components/atelier-v2/ui';
 import { LanguageSwitch, useOnboardingLanguage } from '@/components/onboarding/LanguageSwitch';
 import { Taste } from '@/components/onboarding/Taste';
 import { useAppSession } from '@/lib/app-auth';
+import { isNativePlatform } from '@/lib/native-platform';
 import { TASTE_COPY, TASTE_NAV } from '@/lib/onboarding-taste';
+import { useLeJour } from '@/lib/use-le-jour';
 
 export default function HomePage() {
   const router = useRouter();
   const { status } = useAppSession();
   const authed = status === 'authenticated';
+  // whoever is signed in opens the app in Le jour, not at its front door
+  const leads = useLeJour();
+  const opening = authed && leads;
+  useEffect(() => { if (opening) void router.replace('/jour'); }, [opening, router]);
+  // on the phone nobody is offered an account before it is known whether they have one
+  const [native, setNative] = useState(false);
+  useEffect(() => setNative(isNativePlatform()), []);
+  const quiet = opening || (native && status === 'loading');
   const [language, setLanguage] = useOnboardingLanguage();
   const [tasting, setTasting] = useState(false);
   const copy = TASTE_COPY[language];
@@ -78,7 +88,7 @@ export default function HomePage() {
           </header>
         )}
 
-        {tasting ? (
+        {quiet ? <AuthSpacer /> : tasting ? (
           <Taste language={language} onKeep={() => void router.push('/auth/signup')} />
         ) : (
           <>

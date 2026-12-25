@@ -98,7 +98,32 @@ try {
       value: await encode({ secret, maxAge: 60 * 86400, token: { accessToken: tokens.access_token, refreshToken: tokens.refresh_token, accessTokenExpires: now.getTime() + 36e5, id: learner.id, sub: learner.id, email: learner.email, name: 'Walk' } }),
     }]);
     round = null;
-    // the way every learner takes: Home, its one red button, the day
+    if (n === 1) {
+      // the app opens in Le jour; from there one way leads to the settings and back, and the older pages are behind them
+      await page.goto(stack.web, { waitUntil: 'domcontentloaded' });
+      await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
+      await page.locator('.jr-accueil[data-lieu]').waitFor({ timeout: 40000 });
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `${OUT}/${LANG}-opens.png` });
+      check(await page.locator('.av2-tabbar').count() === 0, 'Le jour shows the old tabs');
+      await page.locator('.jr-accueil__x').click();
+      await page.waitForURL(/\/settings/, { timeout: 40000 });
+      const old = page.locator('.st-row, .st-card').filter({ hasText: 'Feuilleton, Courrier' }).getByRole('button').first();
+      await old.waitFor({ timeout: 40000 });
+      await page.screenshot({ path: `${OUT}/${LANG}-settings.png` });
+      check(await page.locator('.av2-tabbar').count() === 0, 'the settings show the old tabs');
+      await old.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${OUT}/${LANG}-older.png` });
+      await page.locator('.app-brand--back').click();
+      await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
+      await page.locator('.jr-accueil__x').click();
+      await old.click();
+      await page.waitForURL(/\/atelier\/?$/, { timeout: 40000 });
+      // a reminder is «today», and that is Le jour
+      await page.goto(`${stack.web}/atelier?start=today`, { waitUntil: 'domcontentloaded' });
+      await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
+    }
+    // the older front page still leads into the day by its one red button
     await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
     await page.locator('a.jr-porte').waitFor({ timeout: 40000 });
     if (n > 1) await page.locator('.jr-porte__ou').waitFor({ timeout: 15000 });

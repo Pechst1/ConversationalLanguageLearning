@@ -3,7 +3,7 @@
   "short_name": "L’Atelier",
   "description": "Un quotidien de français : une histoire, vos réponses, vos corrections.",
   "lang": "fr",
-  "start_url": "/atelier",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

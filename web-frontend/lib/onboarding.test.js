@@ -268,6 +268,20 @@ test('a new account lands in today’s scene, never on the placement', () => {
   assert.equal(afterSignUpDestination('/vocabulary'), '/vocabulary');
 });
 
+test('«home» is Le jour while it is on, and every way that names a place keeps it', () => {
+  const { homeFor, homeHref } = require('./launch-flags.ts');
+  const phone = (value, check) => { global.window = { localStorage: { getItem: () => value } }; try { check(); } finally { delete global.window; } };
+  phone('on', () => {
+    assert.equal(homeHref(), '/jour');
+    for (const old of ['/atelier', '/atelier/']) assert.equal(homeFor(old), '/jour');
+    for (const kept of ['/atelier?view=journey', '/settings', '/vocabulary']) assert.equal(homeFor(kept), kept);
+  });
+  phone('off', () => {
+    assert.equal(homeHref(), '/atelier');
+    assert.equal(homeFor('/atelier'), '/atelier');
+  });
+});
+
 test('a new account makes its character first, then goes on to its landing', () => {
   assert.equal(characterFirst('/atelier?start=today'), '/personnage?first=1&next=%2Fatelier%3Fstart%3Dtoday');
   assert.equal(characterFirst('/vocabulary'), '/personnage?first=1&next=%2Fvocabulary');

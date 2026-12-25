@@ -1993,14 +1993,19 @@ export default function AtelierPage() {
   useEffect(() => {
     if (!router.isReady || startTodayRef.current !== 'idle') return;
     if (String(router.query.start || '') !== 'today') return;
+    // a reminder opens «today», and that is Le jour wherever it is on
+    if (jourLeads()) {
+      startTodayRef.current = 'done';
+      void router.replace('/jour');
+      return;
+    }
     if (loading || !journey.envelope) {
       if (loadError || journey.phase.kind === 'load_failed') startTodayRef.current = 'done';
       return;
     }
     startTodayRef.current = 'done';
     void router.replace('/atelier', undefined, { shallow: true });
-    // a reminder opens «today»: while «Le jour» leads, that is its door on Home
-    if (!journeyEnabled || jourLeads()) return;
+    if (!journeyEnabled) return;
     if (recommendation.kind === 'journey_start') {
       // The view switches only once the scene exists (effect below), so a
       // failed start never flashes an empty journey shell.
