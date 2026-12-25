@@ -1,8 +1,8 @@
 {
  "question": {
-  "fr": "Le Tour commence à Barcelone : bonne idée ?",
-  "en": "The Tour starts in Barcelona: good idea?",
-  "de": "Die Tour startet in Barcelona: gute Idee?"
+  "fr": "Le Tour commence en Écosse : bonne idée ?",
+  "en": "The Tour starts in Scotland: good idea?",
+  "de": "Die Tour startet in Schottland: gute Idee?"
  },
  "guests": [
   {
@@ -15,14 +15,14 @@
      "de": "Ich bin dafür! Drei Wochen Tour, und das kostenlos. Gar nicht schlecht!"
     },
     "a2": {
-     "fr": "Je suis pour, parce que le spectacle est gratuit, du 4 au 26 juillet. Gus, pour une fois, tu ne paies rien.",
-     "en": "I'm for it, because the show is free, from 4 to 26 July. Gus, for once you pay nothing.",
-     "de": "Ich bin dafür, weil die Show vom 4. bis 26. Juli kostenlos ist. Gus, für einmal zahlst du nichts."
+     "fr": "Je suis pour, parce que le spectacle est gratuit, du 2 au 25 juillet. Gus, pour une fois, tu ne paies rien.",
+     "en": "I'm for it, because the show is free, from 2 to 25 July. Gus, for once you pay nothing.",
+     "de": "Ich bin dafür, weil die Show vom 2. bis 25. Juli kostenlos ist. Gus, für einmal zahlst du nichts."
     },
     "b1": {
-     "fr": "Je suis pour, parce que le Tour est gratuit, et ça, c'est rare. Barcelone, c'est loin, mais ça reste trois semaines de fête. Gus, tu viens l'applaudir ?",
-     "en": "I'm for it, because the Tour is free, and that's rare. Barcelona is far, but it's still three weeks of celebration. Gus, are you coming to cheer?",
-     "de": "Ich bin dafür, weil die Tour kostenlos ist, und das ist selten. Barcelona ist weit weg, aber es sind trotzdem drei Wochen Fest. Gus, kommst du zum Anfeuern?"
+     "fr": "Je suis pour, parce que le Tour est gratuit, et ça, c'est rare. Édimbourg, c'est loin, mais ça reste trois semaines de fête. Gus, tu viens l'applaudir ?",
+     "en": "I'm for it, because the Tour is free, and that's rare. Edinburgh is far, but it's still three weeks of celebration. Gus, are you coming to cheer?",
+     "de": "Ich bin dafür, weil die Tour kostenlos ist, und das ist selten. Edinburgh ist weit weg, aber es sind trotzdem drei Wochen Fest. Gus, kommst du zum Anfeuern?"
     }
    },
    "quote": {
@@ -89,7 +89,7 @@
   "wrong_fr": "plus de 20 millions de spectateurs",
   "right_fr": "plus de 12 millions de spectateurs",
   "claim_id": "c3",
-  "distractor_fr": "du 4 au 26 juillet",
+  "distractor_fr": "du 2 au 25 juillet",
   "ask": {
    "fr": "Il y a combien de spectateurs, vraiment ?",
    "en": "How many spectators are there, really?",
@@ -234,9 +234,9 @@
   "pour": {
    "by": "augustin_de_roncourt",
    "line": {
-    "fr": "Barcelone ? Encore une foule au bord de la route. Tu as déjà vu une foule élégante, toi ?",
-    "en": "Barcelona? Another crowd by the roadside. Have you ever seen an elegant crowd?",
-    "de": "Barcelona? Wieder eine Menge am Straßenrand. Hast du je eine elegante Menge gesehen?"
+    "fr": "Édimbourg ? Encore une foule au bord de la route. Tu as déjà vu une foule élégante, toi ?",
+    "en": "Edinburgh? Another crowd by the roadside. Have you ever seen an elegant crowd?",
+    "de": "Edinburgh? Wieder eine Menge am Straßenrand. Hast du je eine elegante Menge gesehen?"
    },
    "comeback": {
     "fr": "Et toi, tu as peur des vélos ?",

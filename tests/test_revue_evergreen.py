@@ -7,7 +7,7 @@ Offline: the Anchor comparison runs against the excerpts in
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -16,6 +16,7 @@ from app.services.revue.checks import failures, run_dossier_checks
 from app.services.revue.dossier import EditorialDossier, fold
 from app.services.revue.evergreen import (
     EVERGREEN_DIR,
+    ONE_EDITION,
     SOURCES_DIR,
     evergreen_for,
     evergreen_source_texts,
@@ -139,12 +140,53 @@ def test_relevant_until_is_two_weeks_after_the_window() -> None:
         assert (scope.relevant_until - scope.end).days >= 14, dossier.id
 
 
-def test_every_week_of_2026_has_an_evergreen() -> None:
-    last = date(2026, 12, 28).isocalendar()[1]
-    assert last == 53
-    for number in range(1, last + 1):
-        week = f"2026-W{number:02d}"
-        assert evergreens_for_week(week), week
+def _weeks(year: int) -> list[str]:
+    return [f"{year}-W{number:02d}" for number in range(1, date(year, 12, 28).isocalendar()[1] + 1)]
+
+
+def test_every_week_of_this_year_and_the_next_has_a_story_the_regulars_argue_about() -> None:
+    this_year = date.today().isocalendar()[0]
+    for week in [*_weeks(this_year), *_weeks(this_year + 1)]:
+        assert any(dossier.comptoir is not None for dossier in evergreens_for_week(week)), week
+
+
+def test_what_is_offered_is_dated_for_its_week_and_passes_every_check() -> None:
+    texts = evergreen_source_texts()
+    for week in [*_weeks(2026), *_weeks(2027), *_weeks(2028)]:
+        offered = evergreens_for_week(week)
+        assert len(set(_ids(offered))) == len(offered), week
+        for dossier in offered:
+            assert dossier.week == _start_week(dossier), (week, dossier.id)
+            assert failures(run_dossier_checks(dossier, source_texts=texts, week=week)) == [], (week, dossier.id)
+
+
+def test_yearly_stories_come_back_on_their_own_days() -> None:
+    for week, dossier_id, happening in [
+        ("2026-W53", "evergreen-galette-des-rois", "2027-01-01/2027-01-31"),
+        ("2027-W24", "evergreen-bac", "2027-06-08/2027-07-12"),
+        ("2027-W35", "evergreen-rentree", "2027-08-24/2027-09-13"),
+        # the third Thursday: 19 November 2026, 18 November 2027, 16 November 2028
+        ("2026-W47", "evergreen-beaujolais-nouveau", "2026-11-19/2026-11-29"),
+        ("2027-W46", "evergreen-beaujolais-nouveau", "2027-11-18/2027-11-28"),
+        ("2028-W46", "evergreen-beaujolais-nouveau", "2028-11-16/2028-11-26"),
+    ]:
+        found = next((d for d in evergreens_for_week(week) if d.id == dossier_id), None)
+        assert found is not None and found.time_scope.happening == happening, (week, dossier_id)
+
+
+def test_a_story_with_one_years_dates_never_plays_in_another_year() -> None:
+    for dossier in DOSSIERS:
+        start, end = dossier.time_scope.start, dossier.time_scope.end
+        weeks = {week for year in range(2025, 2031) for week in _weeks(year)
+                 if dossier.id in _ids(evergreens_for_week(week))}
+        if dossier.id in ONE_EDITION:
+            own = {(start + timedelta(days=n)).isocalendar()[:2] for n in range((end - start).days + 1)}
+            assert weeks == {f"{year}-W{number:02d}" for year, number in own}, dossier.id
+        else:
+            # it says nothing that is only true in the year it was written for
+            for text in (dossier.title_fr, dossier.summary_fr):
+                assert "202" not in text, (dossier.id, text)
+            assert {week[:4] for week in weeks} >= {str(year) for year in range(2025, 2031)}, dossier.id
 
 
 def test_beaujolais_week() -> None:
@@ -161,8 +203,8 @@ def test_week_lookup_ignores_the_stored_week_and_prefers_seasonal() -> None:
     work = evergreen_for("2026-W47", topic="work")
     assert work is not None and work.id == "evergreen-greve-transports"
     assert evergreen_for("2026-W47", topic="politics") is None
-    # Outside 2026 only nothing matches (the windows are 2026 windows).
-    assert evergreens_for_week("2028-W10") == []
+    # Outside every season the two year-round ones are left.
+    assert _ids(evergreens_for_week("2028-W10")) == ["evergreen-greve-transports", "evergreen-marche-du-dimanche"]
 
 
 def test_load_returns_copies() -> None:

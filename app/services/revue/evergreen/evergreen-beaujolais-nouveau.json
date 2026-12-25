@@ -9,7 +9,7 @@
     {
       "id": "c1",
       "kind": "fact",
-      "fr": "Chaque année, le beaujolais nouveau est mis en vente dans le monde entier le même jour de novembre ; en 2026, c'est le jeudi 19 novembre.",
+      "fr": "Chaque année, le beaujolais nouveau est mis en vente dans le monde entier le même jour, entre le 15 et le 21 novembre.",
       "quote": "il est mis en vente dans le monde entier le troisième jeudi de novembre",
       "source_id": "beaujolais_wikipedia",
       "url": "https://fr.wikipedia.org/w/index.php?title=Beaujolais_nouveau&oldid=238161012",
@@ -59,8 +59,8 @@
     }
   ],
   "uncertainties": [
-    "Les sources ne disent pas si le prix d'une bouteille change en 2026.",
-    "On ne sait pas encore comment les vignerons jugent le millésime 2026."
+    "Les sources ne disent pas si le prix d'une bouteille change cette année.",
+    "On ne sait pas encore comment les vignerons jugent le vin de cette année."
   ],
   "angles": [
     {
