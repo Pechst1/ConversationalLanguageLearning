@@ -142,6 +142,7 @@ export const PLACES: Place[] = [
       file('web-frontend/components/layout/EditorialMasthead.tsx'),
       file('web-frontend/components/layout/ShellCorner.tsx'),
       file('web-frontend/components/avatar/ProfileTab.tsx'),
+      file('web-frontend/pages/jour.tsx'),
     ],
   },
   {
@@ -190,7 +191,7 @@ export const PLACES: Place[] = [
     ownShell: true,
     access: 'signed_in',
     gate: ALWAYS,
-    entries: [{ via: 'tab_bar' }],
+    entries: [{ via: 'tab_bar' }, file('web-frontend/pages/settings.tsx', "router.push('/atelier')")],
   },
   {
     route: '/audio-session',
@@ -344,7 +345,7 @@ export const PLACES: Place[] = [
     ownShell: true,
     access: 'signed_in',
     gate: ALWAYS,
-    entries: [file('web-frontend/components/jour/Porte.tsx')],
+    entries: [file('web-frontend/pages/index.tsx'), file('web-frontend/components/jour/Porte.tsx')],
   },
   {
     route: '/mur',

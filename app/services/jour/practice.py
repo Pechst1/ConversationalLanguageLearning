@@ -79,6 +79,12 @@ def open_round(
     words: Iterable[StoryWord] = (),
     now: datetime | None = None,
 ) -> dict[str, Any]:
+    """Today's round of a day of the story or of a journey; asked for again, the same one.
+
+    Whoever plays in both places on one day practises in full once: the second round has the words of
+    its own story and nothing else, neither words that are due nor a rule.
+    """
+
     from app.services.pilot_events import PilotEventService
     from app.services.streak import local_today
 
@@ -88,14 +94,22 @@ def open_round(
     for session in rounds:
         meta = _meta(session)
         if meta.get("day") == day and meta.get("date") == today.isoformat():
+            if session.status == OPENED and not meta.get("answers") and _practised_today(rounds, day=day, today=today):
+                _shorten(session)
+                db.flush([session])
             return view(session)
 
+    short = _practised_today(rounds, day=day, today=today)
     native = native_of(user)
     seed = f"{user.id}:jour:{day}:{today.isoformat()}"
     cards = _word_cards(db, user=user, words=list(words), native=native, now=now)
-    rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
-    taken = {card["word_id"] for card in cards if card["word_id"]}
-    check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
+    if short:
+        cards = _own_words(cards)
+        rule_sets, state, fingerprints, check = [], ForgeState.seance([], length=1), [], []
+    else:
+        rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
+        taken = {card["word_id"] for card in cards if card["word_id"]}
+        check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
     cards = cards[: DECK - len(check)]
 
     session = AtelierSession(
@@ -126,6 +140,29 @@ def open_round(
         payload={"day": day, "words": len(cards), "rules": len(rule_sets), "check": len(check)},
     )
     return view(session)
+
+
+def _practised_today(rounds: Iterable[AtelierSession], *, day: int, today: date) -> bool:
+    """Whether something was practised today already, for another day of the story or of a journey."""
+
+    return any(
+        meta.get("date") == today.isoformat() and meta.get("day") != day and (session.status == DONE or meta.get("answers"))
+        for session in rounds
+        for meta in [_meta(session)]
+    )
+
+
+def _own_words(cards: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [card for card in cards if card["kind"] == "story"]
+
+
+def _shorten(session: AtelierSession) -> None:
+    """A round that was opened and not begun, and by now it is the second one of its day."""
+
+    meta = _meta(session)
+    own = {"words": _own_words(meta.get("words") or []), "rules": [], "check": [], "state": ForgeState.seance([], length=1).to_dict()}
+    session.selected_concept_ids = []
+    session.quote_payload = {**(session.quote_payload or {}), KEY: {**meta, **own}}
 
 
 def view(session: AtelierSession) -> dict[str, Any]:

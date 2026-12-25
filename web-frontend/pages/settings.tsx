@@ -19,6 +19,7 @@
  */
 
 import { setArtSet, useArtSet } from '@/lib/art-set';
+import { useLeJour } from '@/lib/use-le-jour';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -440,6 +441,7 @@ function useConfirmDialog(copy: SettingsCopy) {
 
 export default function SettingsPage({ userEmail, userName }: SettingsPageProps) {
     const router = useRouter();
+    const leJour = useLeJour();
     const { data: session } = useAppSession();
     const [settings, setSettings] = useState<UserSettings>({
         ...defaultSettings,
@@ -1236,6 +1238,21 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                 </button>
                             </Row>
                         </div>
+
+                        {/* The pages from before Le jour. They are no longer in the way, and not gone. */}
+                        {leJour ? (
+                            <div className="st-card">
+                                <Row label={copy.row_old} hint={copy.row_old_hint}>
+                                    <button
+                                        type="button"
+                                        className="av2-btn av2-btn--quiet av2-btn--inline"
+                                        onClick={() => { void router.push('/atelier'); }}
+                                    >
+                                        {copy.action_open}
+                                    </button>
+                                </Row>
+                            </div>
+                        ) : null}
 
                         {/* S4 stage 4 — «Aide»: a short FAQ, the same feedback
                             sheet and the contact address (pages/help.tsx). */}

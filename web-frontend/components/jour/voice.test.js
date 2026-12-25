@@ -1,0 +1,77 @@
+/* Le jour · a line is heard: in a browser, and in the iPhone app, which hands on its own sound files
+ * without a status (seen in WebKit on a Mac, 25 December 2026: `ok` false, `status` 0, the whole file).
+ *   node --test components/jour/voice.test.js
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const Module = require('node:module');
+
+require('../../node_modules/sucrase/register/ts');
+require('../../node_modules/sucrase/register/tsx');
+const ROOT = path.resolve(__dirname, '../..');
+const originalResolve = Module._resolveFilename;
+Module._resolveFilename = function resolve(request, ...rest) {
+  if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
+  return originalResolve.call(this, request, ...rest);
+};
+
+/** A phone with one line of Gus on it; `file` is what asking for the day's voices gives. */
+function phone(file, end = 'onended') {
+  const played = [];
+  const session = { type: 'ambient' };
+  global.window = {};
+  Object.defineProperty(global, 'navigator', { value: { audioSession: session }, configurable: true });
+  global.requestAnimationFrame = (fn) => setTimeout(fn, 5);
+  global.cancelAnimationFrame = clearTimeout;
+  global.Audio = class {
+    currentTime = 0;
+    pause() {}
+    load() {}
+    async play() { played.push({ src: this.src, session: session.type }); setTimeout(() => this[end](), 10); }
+  };
+  delete require.cache[require.resolve('./voice.ts')];
+  const voice = require('./voice.ts');
+  const line = { who: 'gus', fr: 'Oui.' };
+  global.fetch = async (url) => (url.endsWith('.json')
+    ? { ok: true, status: 200, json: async () => ({ [voice.clipId(line.who, line.fr)]: [1, 2, 4, '1'] }) }
+    : file());
+  return { voice, line, played, session };
+}
+const bytes = async () => new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7]).buffer;
+
+for (const [where, status] of [['a browser', 200], ['the iPhone app', 0]]) {
+  test(`a line is heard in ${where}`, async () => {
+    const { voice, line, played, session } = phone(async () => ({ ok: status === 200, status, arrayBuffer: bytes }));
+    assert.equal(await voice.say(line), true);
+    assert.equal(played.length, 1);
+    assert.match(played[0].src, /^blob:/);
+    assert.equal(played[0].session, 'playback', 'the switch on silent does not take the voices');
+    assert.equal(session.type, 'ambient', 'and everything is as it was once the line is over');
+  });
+}
+
+test('a file that is not there leaves the line to be read', async () => {
+  for (const file of [async () => ({ ok: false, status: 404, arrayBuffer: bytes }), async () => { throw new TypeError('Load failed'); }]) {
+    const { voice, line, played } = phone(file);
+    assert.equal(await voice.say(line), false);
+    assert.equal(played.length, 0);
+  }
+});
+
+test('a line that breaks off gives the phone its sound back', async () => {
+  const { voice, line, session } = phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }), 'onerror');
+  assert.equal(await voice.say(line), false);
+  assert.equal(session.type, 'ambient');
+});
+
+test('whoever is interrupted lets go at once: the microphone is next', async () => {
+  // the phone never says that it has paused
+  const { voice, line, played, session } = phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }), 'load');
+  void voice.say(line);
+  await new Promise((done) => setTimeout(done, 8));
+  assert.equal(played.length, 1);
+  assert.equal(session.type, 'playback');
+  voice.hush();
+  assert.equal(session.type, 'ambient');
+});

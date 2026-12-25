@@ -38,7 +38,7 @@ export type AppErrorState = {
   action: { kind: AppErrorAction; label: string };
 };
 
-/** Where «home» leads: La Une. A signed-out visitor is sent on to sign-in by the route gate. */
+/** La Une: «home» where Le jour is off (`homeHref` in `launch-flags.ts`), or has failed. A signed-out visitor is sent on to sign-in by the route gate. */
 export const HOME_HREF = '/atelier';
 
 type Text = { title: string; body: string };

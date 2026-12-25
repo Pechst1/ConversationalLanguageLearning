@@ -19,10 +19,10 @@ import { useRouter } from 'next/router';
 import { DossierScreen } from '@/components/atelier-v2/dossier';
 import { dossierCopy } from '@/components/atelier-v2/dossier/dossier-copy';
 import { AtelierV2Root } from '@/components/atelier-v2/ui';
+import { homeHref } from '@/lib/launch-flags';
 import { useChromeLanguage } from '@/lib/learner-language';
 import api, { type DossierEnvelope } from '@/services/api';
 
-const HOME = '/atelier';
 /** WP-45: the level card's quiet way to the bilan. `rerun=1` because a learner
  *  who already declined once is on this screen on purpose. */
 const PLACEMENT = '/placement?rerun=1';
@@ -85,7 +85,7 @@ export default function DossierPage() {
   }, []);
 
   const leave = React.useCallback(() => {
-    void router.push(HOME);
+    void router.push(homeHref());
   }, [router]);
 
   return (

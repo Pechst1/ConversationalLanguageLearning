@@ -1,0 +1,142 @@
+name: iPhone app
+
+# Builds the phone app on GitHub's Mac and hands it to TestFlight, so that nobody needs a
+# Mac or Xcode. Started by hand (Actions → iPhone app → Run workflow), only from main.
+# What the owner sets up once: docs/ops/testflight-without-a-mac.md.
+#
+# A branch that changes the shell or this build plays everything but the upload, without
+# any of Apple's keys. A push to main does not start it: Render deploys a commit when all
+# its checks are green, and a deploy does not have to wait for a Mac.
+on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        # On 25 Dec no Apple-chip Mac was free for 15 minutes, twice, and GitHub gave up.
+        # What is built is the same on both.
+        description: Which of GitHub's Macs builds it. If none is free, take the other one.
+        type: choice
+        options: [macos-26-intel, macos-26]
+        default: macos-26-intel
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/testflight.yml
+      - web-frontend/ios/**
+      - web-frontend/scripts/testflight.mjs
+      - web-frontend/capacitor.config.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  live:
+    # A run by hand puts its checks on main's newest commit too. While that commit is not
+    # deployed yet, a red check here would keep it from being deployed, and a green one
+    # could pass for its missing CI. So the Mac starts only for the commit the server
+    # already runs; for any other this job stays open until CI has decided, as the gate
+    # in walk-main.yml does, and then only says so.
+    name: Is this version live?
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+    outputs:
+      ready: ${{ steps.live.outputs.ready }}
+    steps:
+      - id: live
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          running="$(curl -fsS --max-time 60 --retry 3 https://atelier-api-3njh.onrender.com/health | jq -r '.release // ""' || true)"
+          if [ -n "$running" ] && [ "${GITHUB_SHA#"$running"}" != "$GITHUB_SHA" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "The server runs $running, main is at $GITHUB_SHA. Waiting for CI on it."
+          for _ in $(seq 1 460); do
+            state=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)
+            case "$state" in
+              "completed success")
+                echo "::warning title=Not sent::The newest version is only being deployed now. Start this again in about ten minutes."
+                echo "### Not sent: the newest version is only being deployed now. Start this again in about ten minutes." >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              # CI's own red check already keeps this commit from being deployed
+              "completed failure") echo "::warning title=Not sent::CI on this commit is red."; exit 0 ;;
+              # a cancelled run may leave no check of its own: this one has to say it
+              completed*) echo "::error title=Not sent::CI on this commit ended: $state."; exit 1 ;;
+            esac
+            sleep 15
+          done
+          exit 1
+
+  app:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Build and send to TestFlight' || 'Build only' }}
+    needs: live
+    if: ${{ !cancelled() && (github.event_name == 'push' || needs.live.outputs.ready == 'true') }}
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 45
+    # The keys live in this environment, which only main may use.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'testflight' || '' }}
+    defaults:
+      run:
+        working-directory: web-frontend
+    env:
+      ATELIER_API_URL: https://atelier-api-3njh.onrender.com
+      NEXT_PUBLIC_API_BASE_URL: https://atelier-api-3njh.onrender.com/api/v1
+      NEXT_PUBLIC_NATIVE_PUSH_ENABLED: 'true'
+      NEXT_PUBLIC_APNS_ENVIRONMENT: production
+      NATIVE_RELEASE: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      ARCHIVE: build/testflight/Atelier.xcarchive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-frontend/package-lock.json
+      # First, so that a missing key or app record is said after a minute, not after the build.
+      - name: Is Apple ready?
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: node scripts/testflight.mjs check
+      - name: The contact address the privacy page prints
+        run: node scripts/testflight.mjs contact
+      - run: npm ci
+      - name: Build the screens and put them into the app
+        run: |
+          npm run cap:sync:ios
+          node scripts/verify-native-bundle.mjs --release ios/App/App/public
+      - name: Build the app, unsigned
+        run: |
+          set -o pipefail
+          BUILD="$(date -u +%Y%m%d%H%M)"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" 2>&1 | tee build.log | grep -E '(error|warning: .*deprecat|\*\* )' || { tail -60 build.log; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties' "$ARCHIVE/Info.plist"
+      - name: Write the app's rights into it
+        env:
+          # a branch has no team: any ten characters show that it works
+          APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID || 'AAAAAAAAA1' }}
+        run: node scripts/testflight.mjs seal "$ARCHIVE"
+      - name: Sign it and send it to TestFlight
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          node scripts/testflight.mjs send "$ARCHIVE"
+          echo "### On its way to TestFlight: build $BUILD, commit ${GITHUB_SHA:0:8}" >> "$GITHUB_STEP_SUMMARY"

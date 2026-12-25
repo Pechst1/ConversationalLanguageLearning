@@ -1,11 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { GearIcon } from '@/components/atelier-v2/ui';
+import { ArrowLeftIcon, GearIcon } from '@/components/atelier-v2/ui';
 
 import { atelierChrome } from '@/lib/atelier-v2-copy';
 import { chromeLanguage } from '@/lib/language-rule';
 import { readLearnerLanguage, readLearnerLevel } from '@/lib/learner-language';
+import { useLeJour } from '@/lib/use-le-jour';
 import {
   PHONE_PRODUCT_TABS,
   resolveProductSection,
@@ -28,6 +29,7 @@ type MastheadSection =
 
 interface EditorialMastheadProps {
   active?: MastheadSection;
+  /** Home, unless a page says otherwise. */
   brandHref?: string;
   brandLabel?: string;
   atelierHref?: string;
@@ -42,7 +44,7 @@ interface EditorialMastheadProps {
 
 export default function EditorialMasthead({
   active,
-  brandHref = '/atelier',
+  brandHref,
   brandLabel = 'L’Atelier',
   atelierHref = '/atelier',
   studioControl,
@@ -70,6 +72,8 @@ export default function EditorialMasthead({
     setLearnerLanguage(language);
     setInterfaceLanguage(chromeLanguage(language, readLearnerLevel()));
   }, []);
+  // Where the app opens in Le jour, Réglages and what opens from it belong to no tab: one way back.
+  const plain = useLeJour() && !resolveProductSection(router.pathname);
   const mobileSection = resolveProductSection(router.pathname) || productSectionFromMasthead(active);
   const mobileTitle = resolveProductTitle(mobileSection, router.pathname, learnerLanguage);
   const isSettingsActive = active === 'settings' || router.pathname === '/settings';
@@ -79,10 +83,17 @@ export default function EditorialMasthead({
   return (
     <header className={`app-masthead ${hideMobileHeader ? 'app-mobile-header-hidden' : ''} ${hideMobileTitle ? 'app-mobile-title-hidden' : ''} ${mobileAction ? 'app-has-mobile-action' : ''}`}>
       <div className="app-spread app-masthead-inner">
-        <Link className="app-brand" href={brandHref} aria-label={`Open ${brandLabel} home`}>
-          <AtelierMark />
-          <span>{brandLabel}</span>
-        </Link>
+        {plain ? (
+          <Link className="app-brand app-brand--back" href={brandHref ?? '/jour'} aria-label="Le jour">
+            <ArrowLeftIcon size={24} />
+            <span>Le jour</span>
+          </Link>
+        ) : (
+          <Link className="app-brand" href={brandHref ?? '/atelier'} aria-label={`Open ${brandLabel} home`}>
+            <AtelierMark />
+            <span>{brandLabel}</span>
+          </Link>
+        )}
         <div className="app-mobile-title" aria-hidden="true">{mobileTitle}</div>
         <div className="app-mobile-action">
           {mobileAction}
@@ -91,7 +102,7 @@ export default function EditorialMasthead({
         <div className="app-header-tools">
           <nav className="app-nav" aria-label="Primary">
             {/* WP-109: the same four places as the phone's tabs, in the same order. */}
-            {PHONE_PRODUCT_TABS.map((tab) =>
+            {!plain && PHONE_PRODUCT_TABS.map((tab) =>
               tab.id === 'atelier' ? (
                 <React.Fragment key={tab.id}>
                   {studioControl || (
@@ -112,7 +123,7 @@ export default function EditorialMasthead({
           <SettingsAffordance active={isSettingsActive} label={settingsLabel} />
         </div>
       </div>
-      {!hideMobileNav && (
+      {!hideMobileNav && !plain && (
         <PhoneProductNav active={mobileSection} />
       )}
       <style jsx global>{`
@@ -276,6 +287,10 @@ export default function EditorialMasthead({
           }
           .app-brand span {
             display: none;
+          }
+          .app-brand--back svg {
+            width: 24px;
+            height: 24px;
           }
           .app-mobile-title {
             position: absolute;

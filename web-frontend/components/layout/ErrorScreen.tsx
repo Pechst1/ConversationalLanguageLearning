@@ -14,6 +14,7 @@ import { useRouter } from 'next/router';
 import { AtelierV2Root, StateBlock } from '@/components/atelier-v2/ui';
 import { appErrorCopy, errorToState, HOME_HREF, type AppErrorKind } from '@/lib/app-errors';
 import { chromeLanguage } from '@/lib/language-rule';
+import { homeHref } from '@/lib/launch-flags';
 import { readLearnerLanguage, readLearnerLevel } from '@/lib/learner-language';
 
 export function useErrorScreenLanguage(): string {
@@ -37,8 +38,10 @@ export function ErrorScreen({ kind, eventId, reload = false }: ErrorScreenProps)
   const copy = appErrorCopy(language);
   const text = kind === 'crashed' ? copy.crashed : errorToState(kind, language);
   const goHome = () => {
-    if (reload || !router) window.location.assign(HOME_HREF);
-    else void router.push(HOME_HREF);
+    // if Le jour itself has failed, the way back must not lead into it again
+    const home = window.location.pathname.startsWith('/jour') ? HOME_HREF : homeHref();
+    if (reload || !router) window.location.assign(home);
+    else void router.push(home);
   };
   return (
     <AtelierV2Root language={language} className="app-error-screen">

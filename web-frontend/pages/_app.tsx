@@ -18,6 +18,7 @@ import {
   syncAccountScope,
 } from '@/lib/pilot-resilience';
 import { resolveLaunchResumeHref } from '@/lib/journey-resume';
+import { leJourOn } from '@/lib/launch-flags';
 import { installKeyboardFocusGuard, installKeyboardInsets } from '@/lib/journey-lifecycle';
 import { isNativePlatform } from '@/lib/native-platform';
 import { initObservability, isSignedInForObservability, setObservabilityUser } from '@/lib/observability';
@@ -198,6 +199,8 @@ export default function App({
     // on `/` or `/atelier`, read from the real URL (a static host that falls
     // back to index.html reports `/` for a load of `/settings`), so a direct
     // visit to Réglages, the Dossier or the Cahier is never taken over.
+    // Where the app opens in Le jour, an older session left open does not take the launch.
+    if (leJourOn()) return;
     const launchUrl = `${window.location.pathname}${window.location.search}`;
     const href = resolveLaunchResumeHref(launchUrl);
     if (href && href !== router.asPath) void router.replace(href);
