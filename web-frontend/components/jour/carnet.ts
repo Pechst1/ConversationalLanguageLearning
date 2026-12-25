@@ -1,6 +1,6 @@
 /** Le jour · what is remembered between two visits. */
-import { PORTES, PORTE_IDS, SOIRS, suite } from './portes';
-import type { PorteId, Version } from './types';
+import { DEHORS, PORTES, PORTE_IDS, SOIRS, soirDe, suite } from './portes';
+import type { Lieu, PorteId, Version } from './types';
 
 /**
  * How days are numbered: the season's episodes are 1, 2, 3 …; a day without one (a short scene, the
@@ -11,13 +11,28 @@ export const ENTRE = 500;
 export const SEMAINE = 5;
 export const LIBRES = 2;
 
+/** Where a day was left. */
+export type Marque = {
+  day: number; step: number;
+  /** in which version; the other one begins the day again */
+  version?: Version;
+  /** of which text: a day that was rewritten begins again too */
+  texte?: string;
+  /** what is asked there */
+  fait?: string;
+  /** when: of two phones the one that was there last knows the place */
+  le?: string;
+};
+
 export type Etat = {
   v: 1;
   /** days are numbered as above; before that, a day without an episode simply went on counting (6, 7 …) */
   compte?: 2;
   /** day → when it was finished */
   done: Record<number, string>;
-  at: { day: number; step: number; /** in which version; the other one begins the day again */ version?: Version; /** of which text: a day that was rewritten begins again too */ texte?: string; /** what is asked there */ fait?: string } | null;
+  /** the bookmark of the story, and one for each journey (`marque`) */
+  at: Marque | null;
+  la?: Partial<Record<PorteId, Marque>>;
   chosen: Record<string, string>;
   said: number;
   /** how hard it is asked (pratique.ts) */
@@ -29,14 +44,16 @@ export type Etat = {
   dit?: Record<string, string>;
   /** the endings reached so far, over every time it was played */
   fins?: string[];
-  /** the doors of the house that are open, as the server last said, and whose story is being played */
+  /** the journeys that are unwrapped, as the server last said, and the one chosen last */
   portes?: PorteId[];
   suit?: PorteId;
+  /** when a journey was last begun again: what was played of it before that is over */
+  repris?: Partial<Record<PorteId, string>>;
   /** how many episodes there are to play (saison.ts), where that is more than the app brought along */
   ecrits?: number;
   /** straight on with this episode, without the free days before it */
   vite?: number;
-  /** goes up when a story is begun again: whoever has the higher one is right (`fondre`) */
+  /** goes up when the story is begun again: whoever has the higher one is right (`fondre`). Once a journey begun again counted too */
   tour?: number;
   /** when this was last changed, and whose account it belongs to (compte.ts) */
   maj?: string;
@@ -45,54 +62,148 @@ export type Etat = {
 export const VIDE: Etat = { v: 1, compte: 2, done: {}, at: null, chosen: {}, said: 0 };
 /** How many episodes come with the app (`script/index.ts`), for whoever only wants to know where it is. */
 export const JOURS_ECRITS = 5;
-/** What was kept before free days had numbers of their own: day 6 was the first of them. */
+/**
+ * What was kept by an older app, read as it was meant. Free days once had no numbers of their own (day 6
+ * was the first of them), and there was one bookmark for everything: where it lay in a journey it goes there.
+ */
 export const propre = (e: Etat): Etat => {
-  if (e.compte === 2) return e;
-  const n = (day: number) => (day > JOURS_ECRITS && day < ENTRE ? day - JOURS_ECRITS + ENTRE : day);
-  return { ...e, compte: 2, done: Object.fromEntries(Object.entries(e.done).map(([d, when]) => [n(Number(d)), when])), at: e.at ? { ...e.at, day: n(e.at.day) } : null };
+  const n = (day: number) => (e.compte !== 2 && day > JOURS_ECRITS && day < ENTRE ? day - JOURS_ECRITS + ENTRE : day);
+  const at = e.at ? { ...e.at, day: n(e.at.day) } : null;
+  const soir = at ? soirDe(at.day) : null;
+  const done = e.compte === 2 ? e.done : Object.fromEntries(Object.entries(e.done).map(([d, when]) => [n(Number(d)), when]));
+  if (!at || !soir) return { ...e, compte: 2, done, at };
+  return { ...e, compte: 2, done, at: null, la: done[at.day] ? e.la : { ...e.la, [soir.porte]: { ...at, le: at.le ?? e.maj } } };
 };
 /** The episodes of the week one is in; between two weeks that is the one to come. */
 export const semaineDe = (n: number): number[] => Array.from({ length: SEMAINE }, (_, i) => Math.floor((n - 1) / SEMAINE) * SEMAINE + i + 1);
 /** Whether a day is an episode of the season. */
 export const episode = (n: number): boolean => n > 0 && n <= ENTRE;
 
+/** Whether it is a day without an episode. */
+export const entre = (n: number): boolean => n > ENTRE && n <= DEHORS;
+
 /** The version that plays, where anything is known about the learner. */
 export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
 export const versionOf = (e: Etat): Version => versionOfLevel(e) ?? 'A2';
 /** Whether the first week of the story is told, which has its own ending. */
 export const racontee = (e: Etat): boolean => Array.from({ length: JOURS_ECRITS }, (_, i) => e.done[i + 1]).every(Boolean);
-/** The step a day was left at, 0 if it has not begun (or was rewritten since). */
-export const reprise = (e: Etat, n: number, texte?: string): number => (e.at?.day === n && (e.at.version ?? 'A2') === versionOf(e) && e.at.texte === texte ? e.at.step : 0);
+/** Where one is: in the story, or in the journey the day belongs to. */
+const marque = (e: Etat, n: number): Marque | null => { const soir = soirDe(n); return (soir ? e.la?.[soir.porte] : e.at) ?? null; };
+/** The step a day was left at, 0 if it has not begun (or was rewritten since). A journey is told in one version only. */
+export const reprise = (e: Etat, n: number, texte?: string): number => {
+  const at = marque(e, n);
+  return at?.day === n && at.texte === texte && (soirDe(n) || (at.version ?? 'A2') === versionOf(e)) ? at.step : 0;
+};
+const sans = <V,>(all: Record<string, V> | undefined, gone: (key: string) => boolean): Record<string, V> => Object.fromEntries(Object.entries(all ?? {}).filter(([k]) => !gone(k)));
+const deLui = (porte: PorteId) => (d: string) => soirDe(Number(d))?.porte === porte;
+/** The bookmark in its own place; the other places keep theirs. */
+export const marquer = (e: Etat, at: Marque): Etat => { const soir = soirDe(at.day); return soir ? { ...e, la: { ...e.la, [soir.porte]: at } } : { ...e, at }; };
+/** A day is over, and its place has no bookmark any more. */
+export const finir = (e: Etat, n: number, when: string): Etat => {
+  const soir = soirDe(n);
+  return { ...e, ...(soir ? { la: sans(e.la, (p) => p === soir.porte) } : { at: null }), done: { ...e.done, [n]: when } };
+};
 
-/** The story from the beginning, or from one of its last days: what was decided is open again, what was reached stays. */
+/** The story from the beginning, or from one of its last days: what was decided is open again, what was reached stays. The journeys are left alone. */
 export const encore = (e: Etat, n = 1): Etat => ({
-  ...e, at: null, suit: undefined, vite: undefined, tour: (e.tour ?? 0) + 1, done: Object.fromEntries(Object.entries(e.done).filter(([d]) => Number(d) < n || !episode(Number(d)))),
-  // what happened behind the doors is another story
-  ...(n === 1 ? { chosen: desPortes(e.chosen), dit: desPortes(e.dit ?? {}) } : {}),
+  ...e, at: null, vite: undefined, tour: (e.tour ?? 0) + 1, done: sans(e.done, (d) => episode(Number(d)) && Number(d) >= n),
+  ...(n === 1 ? { chosen: sans(e.chosen, (k) => !CLES.has(k)), dit: sans(e.dit, (k) => !CLES.has(k)) } : {}),
 });
-/** A story behind a door from its first evening. */
-export const rejouer = (e: Etat, porte: PorteId): Etat => {
-  const { base, cles } = PORTES[porte];
-  const keep = <V,>(all: Record<string, V>, gone: (key: string) => boolean) => Object.fromEntries(Object.entries(all).filter(([k]) => !gone(k)));
-  return { ...e, at: null, suit: porte, tour: (e.tour ?? 0) + 1, done: keep(e.done, (d) => Number(d) > base && Number(d) <= base + SOIRS), chosen: keep(e.chosen, (k) => cles.includes(k)), dit: keep(e.dit ?? {}, (k) => cles.includes(k)) };
+/** A journey from its first chapter; the story is left alone. */
+export const rejouer = (e: Etat, porte: PorteId, now: Date): Etat => {
+  const mine = (k: string) => PORTES[porte].cles.includes(k);
+  return { ...e, suit: porte, repris: { ...e.repris, [porte]: now.toISOString() }, la: sans(e.la, (p) => p === porte), done: sans(e.done, deLui(porte)), chosen: sans(e.chosen, mine), dit: sans(e.dit, mine) };
 };
 const CLES = new Set(PORTE_IDS.flatMap((p) => PORTES[p].cles));
-const desPortes = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).filter(([k]) => CLES.has(k)));
 
-/** Two memories of the same learner, `ici` and another one (the account's, another phone's): nothing played is lost. */
+type Deux = { old: Etat; late: Etat };
+/** The place somebody was at last, if that day is not over. */
+const derniere = ({ old, late }: Deux, of: (e: Etat) => Marque | null | undefined, done: Etat['done']): Marque | null => {
+  const when = (e: Etat) => of(e)?.le ?? e.maj ?? '';
+  return (when(old) > when(late) ? [old, late] : [late, old]).map(of).find((at) => at && !done[at.day]) ?? null;
+};
+/** Everything played on either, each day when it was first played. */
+const ensemble = (...all: Array<Etat['done']>): Etat['done'] => {
+  const done: Etat['done'] = {};
+  for (const [d, when] of all.flatMap((x) => Object.entries(x))) if (!done[Number(d)] || when < done[Number(d)]) done[Number(d)] = when;
+  return done;
+};
+/**
+ * Whether the one with the higher `tour` really has begun the story again. An older app also counted there
+ * when a journey was begun again; then the story of both goes on as one.
+ */
+const recommence = (haut: Etat, bas: Etat): boolean => Boolean(haut.fins?.length) && semaineDe(1).some((d) => bas.done[d] && (!haut.done[d] || haut.done[d] > bas.done[d]));
+
+/** The story of two memories: its episodes, decisions and bookmark, and the days without an episode. */
+function fondreHistoire(two: Deux) {
+  const { old, late } = two;
+  const of = (e: Etat) => ({ done: sans(e.done, (d) => !episode(Number(d))), entre: sans(e.done, (d) => !entre(Number(d))), chosen: sans(e.chosen, (k) => CLES.has(k)), dit: sans(e.dit, (k) => CLES.has(k)) });
+  const [x, y] = [of(old), of(late)];
+  const libres = ensemble(x.entre, y.entre);
+  const [a, b] = [old.tour ?? 0, late.tour ?? 0];
+  const [haut, bas] = a > b ? [old, late] : [late, old];
+  if (a !== b && recommence(haut, bas)) {
+    const { done, chosen, dit } = haut === old ? x : y;
+    const all: Etat['done'] = { ...done, ...libres };
+    return { done: all, chosen, dit, vite: haut.vite, at: haut.at && !all[haut.at.day] ? haut.at : null };
+  }
+  const done = { ...ensemble(x.done, y.done), ...libres };
+  return { done, chosen: { ...x.chosen, ...y.chosen }, dit: { ...x.dit, ...y.dit }, vite: late.vite ?? old.vite, at: derniere(two, (e) => e.at, done) };
+}
+
+/** An older app did not keep when a journey was begun again: one that was told to its end on one phone and begins anew on the other. */
+function reprisJadis({ old, late }: Deux, porte: PorteId): string | undefined {
+  const [a, b] = [old.tour ?? 0, late.tour ?? 0];
+  if (a === b) return undefined;
+  const [haut, bas] = a > b ? [old, late] : [late, old];
+  const first = PORTES[porte].base + 1;
+  if (haut.suit !== porte || suite(bas.done, porte) !== null || recommence(haut, bas)) return undefined;
+  if (haut.done[first] && haut.done[first] <= bas.done[first]) return undefined;
+  const last = Object.entries(bas.done).filter(([d]) => deLui(porte)(d)).map(([, when]) => when).sort().pop() as string;
+  return new Date(new Date(last).getTime() + 1).toISOString();
+}
+
+/** One journey of two memories. Begun again on one of them, it goes on from there, with what was played since on either. */
+function fondreVoyage(two: Deux, porte: PorteId) {
+  const { old, late } = two;
+  const mine = (k: string) => PORTES[porte].cles.includes(k);
+  const [a, b] = [old.repris?.[porte] ?? '', late.repris?.[porte] ?? ''];
+  const jadis = a || b ? undefined : reprisJadis(two, porte);
+  const repris = (a > b ? a : b) || jadis;
+  const of = (e: Etat) => ({ done: sans(e.done, (d) => !deLui(porte)(d) || Boolean(repris && e.done[Number(d)] < repris)), chosen: sans(e.chosen, (k) => !mine(k)), dit: sans(e.dit, (k) => !mine(k)) });
+  const [x, y] = [of(old), of(late)];
+  const done = ensemble(x.done, y.done);
+  const un = jadis ? ((old.tour ?? 0) > (late.tour ?? 0) ? 'old' : 'late') : a === b ? null : a > b ? 'old' : 'late';
+  if (!un) return { repris, done, chosen: { ...x.chosen, ...y.chosen }, dit: { ...x.dit, ...y.dit }, la: derniere(two, (e) => e.la?.[porte], done) };
+  const [win, lost] = un === 'old' ? [x, y] : [y, x];
+  const since = Object.keys(lost.done).length > 0;
+  const la = two[un].la?.[porte];
+  return { repris, done, chosen: { ...(since ? lost.chosen : {}), ...win.chosen }, dit: { ...(since ? lost.dit : {}), ...win.dit }, la: la && !done[la.day] ? la : null };
+}
+
+const plein = <V extends object>(all: V): V | undefined => (Object.keys(all).length ? all : undefined);
+/**
+ * Two memories of the same learner, `ici` and another one (the account's, another phone's): nothing played
+ * is lost. The story and every journey are joined for themselves: what is begun again in one place
+ * changes nothing in another.
+ */
 export function fondre(ici: Etat, autre: Etat): Etat {
-  const [a, b] = [ici.tour ?? 0, autre.tour ?? 0];
   const [old, late] = (ici.maj ?? '') < (autre.maj ?? '') ? [ici, autre] : [autre, ici];
-  const both = {
+  const two = { old, late };
+  const story = fondreHistoire(two);
+  const trips = PORTE_IDS.map((p) => [p, fondreVoyage(two, p)] as const);
+  const all = <V,>(of: (t: ReturnType<typeof fondreVoyage>) => V | null | undefined) => plein(Object.fromEntries(trips.flatMap(([p, t]) => { const v = of(t); return v ? [[p, v]] : []; })) as Partial<Record<PorteId, V>>);
+  // what a newer app knows and this one does not is carried along
+  const autres = (d: string) => episode(Number(d)) || entre(Number(d)) || soirDe(Number(d)) !== null;
+  const inconnu = <V,>(x?: Partial<Record<PorteId, V>>, y?: Partial<Record<PorteId, V>>) => sans({ ...x, ...y } as Record<string, V>, (p) => p in PORTES);
+  return {
+    ...old, ...late,
     said: Math.max(ici.said, autre.said), fins: Array.from(new Set([...(autre.fins ?? []), ...(ici.fins ?? [])])), ecrits: Math.max(ici.ecrits ?? 0, autre.ecrits ?? 0) || undefined,
-    maj: late.maj, pour: autre.pour ?? ici.pour,
+    maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
+    portes: old.portes || late.portes ? Array.from(new Set([...(late.portes ?? []), ...(old.portes ?? [])])) : undefined, suit: late.suit ?? old.suit,
+    at: story.at, vite: story.vite, la: plein({ ...inconnu(old.la, late.la), ...all((t) => t.la) }), repris: plein({ ...inconnu(old.repris, late.repris), ...all((t) => t.repris) }),
+    done: Object.assign({}, ensemble(sans(old.done, autres), sans(late.done, autres)), story.done, ...trips.map(([, t]) => t.done)), chosen: Object.assign({}, story.chosen, ...trips.map(([, t]) => t.chosen)), dit: Object.assign({}, story.dit, ...trips.map(([, t]) => t.dit)),
   };
-  // one of them has begun a story again: what the other one remembers of it is over
-  if (a !== b) return { ...(a > b ? ici : autre), ...both };
-  const done = { ...old.done };
-  for (const [d, when] of Object.entries(late.done)) if (!done[Number(d)] || when < done[Number(d)]) done[Number(d)] = when;
-  const at = [late.at, old.at].find((x) => x && !done[x.day]) ?? null;
-  return { ...old, ...late, ...both, done, at, chosen: { ...old.chosen, ...late.chosen }, dit: { ...old.dit, ...late.dit } };
 }
 
 export type Store = {
@@ -123,6 +234,11 @@ export const local: Store = {
   },
 };
 
+const LIEU = 'atelier.jour.lieu';
+/** Where one was last, on this phone: that is where it opens. */
+export const lieuDici = (): Lieu => { try { return window.localStorage.getItem(LIEU) === 'themes' ? 'themes' : 'histoire'; } catch { return 'histoire'; } };
+export const garderLieu = (l: Lieu): void => { try { window.localStorage.setItem(LIEU, l); } catch { /* it opens in the story */ } };
+
 const JOUR = 24 * 3600 * 1000;
 /** A day begins at five in the morning, so a late evening is still the same day. */
 const debut = (when: Date): Date => new Date(when.getTime() - 5 * 3600 * 1000);
@@ -142,45 +258,54 @@ function repos(e: Etat, next: number, now: Date): number {
   const before = next - 1;
   if (before < SEMAINE || before % SEMAINE || e.vite === next || e.at?.day === next) return 0;
   const since = e.done[before];
-  const played = Object.entries(e.done).filter(([d, when]) => !episode(Number(d)) && when > since).length;
+  // days of practice counted as free days once; a journey never does, the story knows nothing of it
+  const played = Object.entries(e.done).filter(([d, when]) => entre(Number(d)) && when > since).length;
   const gone = depuis(since, now) - 1;
   return Math.max(0, LIBRES - Math.max(played, gone));
 }
+const joueeLe = (e: Etat, now: Date, which: (n: number) => boolean): boolean => Object.entries(e.done).some(([d, when]) => which(Number(d)) && dayOf(new Date(when)) === dayOf(now));
 
 export type Programme = {
-  /** the day that is on */
+  /** the day that is on; while the story rests, the episode after the free days */
   n: number;
   waiting: boolean;
   /** nothing left but the days that go round */
   finished: boolean;
-  porte: PorteId | null;
-  /** a free day between two weeks: how many are left, and the episode after them */
-  libre: { reste: number; suite: number } | null;
+  /** between two weeks: nothing starts by itself */
+  repos: boolean;
 };
 /**
- * Which evening is on, and whether it has to wait for tomorrow. The door one has chosen comes first,
- * then the season; between two of its weeks, and when it is told, whatever else is open, and
- * otherwise a day without an episode.
+ * What is on in the story, and whether it has to wait for tomorrow: the next episode, a rest of two days
+ * between two weeks, and when everything written is told a day without an episode. It asks nothing
+ * about the themes (`voyage`), and they ask nothing about it.
  */
 export function programme(e: Etat, now: Date): Programme {
   const next = premier(e.done, 1);
   const told = next > (e.ecrits ?? JOURS_ECRITS);
-  const reste = told ? 0 : repos(e, next, now);
-  const open = (e.portes ?? []).filter((p) => suite(e.done, p) !== null);
-  const porte = e.suit && open.includes(e.suit) ? e.suit : told || reste ? open[0] ?? null : null;
-  const n = porte ? suite(e.done, porte) as number : told || reste ? premier(e.done, ENTRE + 1) : next;
-  const today = Object.values(e.done).some((when) => dayOf(new Date(when)) === dayOf(now));
-  return { n, waiting: today && e.at?.day !== n, finished: told && !porte, porte, libre: reste ? { reste, suite: next } : null };
+  // a day of practice that was begun is gone on with
+  const begun = e.at && entre(e.at.day) && !e.done[e.at.day] ? e.at.day : null;
+  const n = begun ?? (told ? premier(e.done, ENTRE + 1) : next);
+  return { n, waiting: joueeLe(e, now, (d) => d <= DEHORS) && e.at?.day !== n, finished: told, repos: begun === null && !told && repos(e, next, now) > 0 };
 }
-/** The evening before this one, for whoever said the last word. */
+
+export type Voyage = { porte: PorteId; /** its next chapter */ n: number; waiting: boolean };
+/** What is on in the themes: the journey one chose last, else one that is unwrapped and not yet told. One chapter a day, whichever it is. */
+export function voyage(e: Etat, now: Date): Voyage | null {
+  const open = (e.portes ?? []).filter((p) => suite(e.done, p) !== null);
+  const porte = e.suit && open.includes(e.suit) ? e.suit : open[0];
+  if (!porte) return null;
+  const n = suite(e.done, porte) as number;
+  return { porte, n, waiting: joueeLe(e, now, (d) => d > DEHORS) && marque(e, n)?.day !== n };
+}
+/** The day of the story before this one, for whoever said the last word. */
 export const veille = (e: Etat, n: number): number => {
-  const last = Object.entries(e.done).sort(([, a], [, b]) => (a < b ? 1 : -1))[0];
+  const last = Object.entries(e.done).filter(([d]) => Number(d) <= DEHORS).sort(([, a], [, b]) => (a < b ? 1 : -1))[0];
   return last ? Number(last[0]) : n > ENTRE ? n : Math.max(1, n - 1);
 };
 
-/** The seven days of this week, from Monday: which ones were played, and which one is today. */
+/** The seven days of this week, from Monday: on which ones the story was played, and which one is today. */
 export function semaine(e: Etat, now: Date): Array<{ done: boolean; now: boolean }> {
-  const played = new Set(Object.values(e.done).map((when) => dayOf(new Date(when))));
+  const played = new Set(Object.entries(e.done).filter(([d]) => Number(d) <= DEHORS).map(([, when]) => dayOf(new Date(when))));
   const here = (new Date(now.getTime() - 5 * 3600 * 1000).getDay() + 6) % 7;
   return Array.from({ length: 7 }, (_, i) => ({ done: played.has(dayOf(new Date(now.getTime() + (i - here) * 24 * 3600 * 1000))), now: i === here }));
 }

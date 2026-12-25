@@ -48,9 +48,8 @@ export type JourProps = {
   entendre?: Oral['entendre'];
   /** what stands after the day: where the learner stands */
   after?: React.ReactNode;
-  /** the gold leaves this session has brought so far, and what the next door still costs once it is over */
+  /** the gold leaves this session has brought so far */
   leaves?: number;
-  porte?: { balance: number; price: number } | null;
   muted: boolean;
   onMute: () => void;
   onAt: (step: number, fait?: string) => void;
@@ -68,7 +67,7 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, porte, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, muted, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
@@ -192,7 +191,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
           </div>
         ) : null}
         {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} /> : null}
-        {view.over ? <Fin tally={regie.tally} objects={objects} leaves={leaves} porte={porte} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {view.over ? <Fin tally={regie.tally} objects={objects} leaves={leaves} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
@@ -237,7 +236,7 @@ function Compte({ to }: { to: number }) {
   return <>{n}</>;
 }
 
-function Fin({ tally, objects, leaves, porte, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves' | 'porte'>) {
+function Fin({ tally, objects, leaves, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
   return (
     <div className="jr-fin">
@@ -249,7 +248,6 @@ function Fin({ tally, objects, leaves, porte, lang, onDone }: { tally: Tally; ob
       {leaves ? (
         <div className="jr-fin__or">
           <p><GoldGlyph size={24} /><b>+<Compte to={leaves} /></b> {t.leaves}</p>
-          {porte && porte.price ? <><span className="jr-seuil__barre" aria-hidden="true"><i style={{ width: `${Math.min(100, (porte.balance / porte.price) * 100)}%` }} /></span><small>{porte.balance >= porte.price ? t.enough : t.toDoor(porte.price - porte.balance)}</small></> : null}
         </div>
       ) : null}
       <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>

@@ -10,7 +10,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 
 ## The rules it is built on
 
-1. **One path, one button.** The way in shows who is waiting, five dots and «Los geht’s».
+1. **Two places, one button in each.** The story and the themes (`themen.md`); each shows who is waiting, its dots and «Los geht’s».
 2. **The characters are the screen.** They stand on a stage and act; the question sits in a panel below.
 3. **A character needs every answer.** Each question takes a few seconds and the scene reacts to it.
 4. **Remembering must take effort.** A word is picked once, then completed in a sentence, then written from
@@ -26,17 +26,20 @@ fetches text and voices from the server, so a new week needs no new version of t
 | What | File |
 | --- | --- |
 | The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1); in order in `livre.ts` |
-| Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; doors from 901 |
+| Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; journeys from 901 |
+| What is on, and where one stopped | `carnet.ts`: `programme()` and `at` for the story, `voyage()` and `la` for the journeys; two phones are joined place by place in `fondre()` |
 | Fetching an episode | `saison.ts`, kept on the phone by `reserve.ts`; plain JSON written by `scripts/jour-saison.mjs`, read back by `texte.ts` |
 | The episodes and voices the server hands out | `app/data/jour/saison/`, `app/data/jour/voix/`, `app/services/jour/saison.py` |
 | How far one is, in the account | `compte.ts` on the phone, `app/services/jour/etat.py` and the table `jour_states` on the server |
 | The morning reminder | `app/services/jour/rappel.py` |
 | Lucien's portrait game | `Jeux.tsx` (`recette` with `toile`), pictures in `portrait.tsx`; his objects in `studio.tsx` |
 | The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
-| The house, its doors and their sheet | `web-frontend/components/jour/Maison.tsx`, `Seuil.tsx`; what a door is in `portes.ts`, its picture in `Scene.tsx` |
-| The evenings behind the doors | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
+| The place of the story | `web-frontend/components/jour/Accueil.tsx` with the house in `Maison.tsx`; all episodes and the notebook in `Heft.tsx` |
+| The place of the themes | `Themes.tsx` with the cabinet in `Armoire.tsx`, the sheet of a compartment in `Voyage.tsx`; compartments and journeys in `portes.ts` (a journey is called `porte` in the code) |
+| The two entries at the foot | `Lieux.tsx` |
+| The chapters of the journeys | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
 | Their games | `Jeux.tsx`: `vrai` (true or Gus), `recette` (listen and cook) |
-| Gold: what pays, what a door costs, which are open | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |
+| Gold: what pays, what a journey costs, which are unwrapped | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |
 | Romy's true story of the day | `web-frontend/components/jour/nouvelle.ts`, her own lines in `script/presse.ts`, the paper in `Papier.tsx` |
 | Word meanings (tap a word) | `web-frontend/components/jour/script/words.json`; for the fetched episodes `words-saison.json` |
 | The director: steps, answers, retries | `web-frontend/components/jour/regie.ts` |
@@ -130,19 +133,29 @@ budget. `ATELIER_SPOKEN_REPLY_ENABLED` turns it off everywhere: the round then s
 
 At the end the day says how many sentences were said aloud and, separately, how many were written.
 
-## The house and its doors
+## The story and the themes
 
-The start page is the house (`docs/story/la-maison.md` has the whole idea). `programme()` in `carnet.ts` says which
-evening is on: the story last chosen, else the five days, else another open door, else a training day.
+Two places at the foot of the screen (`docs/story/themen.md` has the whole idea); it opens where one was last on this phone.
+Neither says anything about the other.
+
+- **The story** (`programme()`): the next episode, one a day; after five of them two days of rest, on which nothing starts by
+  itself and «go on anyway» is a quiet link; when everything written is told, the days without an episode. No gold, no price.
+- **The themes** (`voyage()`): the journey chosen last, else the next one that is unwrapped and not told; one chapter a day,
+  whichever journey it is, on any day and without a single episode played.
+- **Bookmarks**: `at` is the story's, `la` has one for each journey, each with the time it was put there. Of two phones the
+  one that was in a place last knows the page.
+- **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
+  other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
+- **Getting ready** comes in full once a day: the second round of a day has the words of its own story only (`open_round`).
 
 - A rule used rightly pays 1 to 3 leaves, each rule once a day at its best. A sentence of one's own in a talk pays 5,
   half with the words on the table or under four words. An offered sentence, a card or an evening as such pay nothing.
-- A door costs 100 leaves (`PRICE`), is paid once and stays open. `POST /jour/doors/{door}` locks the learner's balance, so
-  two taps never pay twice. With `ATELIER_GOLD_MODE` off, doors are free.
+- A journey costs 100 leaves (`PRICE`), is paid once and stays open. `POST /jour/doors/{door}` locks the learner's balance, so
+  two taps never pay twice. With `ATELIER_GOLD_MODE` off, journeys are free.
 - `vrai`: cards to believe or not. A wrong guess is explained and does not count against anybody; the source stands
   under the last card. `recette`: a step is heard, the right thing goes into the bowl.
-- A new door needs: its entry in `PORTES` with every key it stores under `cles`, five evenings in `script/`, its five
-  talks in `talks.json`, a room in `Maison.tsx`, its name in `DOORS` on the server, voices. `portes.test.js` and
+- A new journey needs: its entry in `PORTES` with every key it stores under `cles`, its place in `RAYONS`, five chapters in
+  `script/`, its five talks in `talks.json` (from them the server knows what it may sell), voices. `portes.test.js` and
   `jour.test.js` name what is missing.
 
 ## Romy's true story
@@ -154,8 +167,8 @@ is (`GET /revue/week?stage=true`: only stories the regulars argue about, whateve
 said something false and put it right, write one's own sentence, look again at what Romy marked, answer back, and
 see it printed. A story left in the middle goes on where it was.
 
-- It has nothing to do with the plot, and it is not a day: the start page offers it while tomorrow is awaited
-  (`EXTRA`, day 0). On a training day it is the last part.
+- It has nothing to do with the plot, and it is not a day (day 0): today's paper lies in Romy's compartment in the themes.
+  On a day without an episode it is the last part.
 - The level decides how the learner writes: put together (A1), a sentence to finish with four words or more (A2),
   one or two sentences (B1 and up).
 - After an attempt at her marks the learner may let Romy put it right. The answer sent unchanged is no attempt.
@@ -169,7 +182,7 @@ see it printed. A story left in the middle goes on where it was.
 
 ## Days without an episode
 
-After every five episodes come two free days, and after the last written one the days go on until there is another. Nothing
+After every five episodes the story rests for two days. After the last written one days without an episode go on until there is another. Nothing
 expires: whoever stays away finds the story where they left it. `jourDe(n)` gives seven training days in turn (`ORDINAIRES`): a short joke of the house, about 30 exercises on the
 learner's own words and the next rule, a talk of three turns with whoever is there, then the news. The exercises come from the review plan, so they are new
 every day even when a scene comes round again. The paper offers one story a week inside such a day. The story stays in the notebook, with the endings found.
@@ -190,11 +203,13 @@ stories of the season (`poche.ts`), always at A2, and only simple slips are foun
 
 `leJour` in `web-frontend/launch-flags.json` is on: the session is the one red button of Home (`Porte.tsx`,
 `useJour.ts`), with the five days as dots, later the days of the week, and, once something was practised, what is
-nailed and what is shaky. While tomorrow is awaited the door leads to Romy's story. The edition of the day waits
+nailed and what is shaky. It leads to where one was last, the
+story or the journey. While the story waits or rests it offers Romy's story and
+opens her compartment (`/jour?journal=1`). The edition of the day waits
 behind one quiet button. `localStorage['atelier.leJour']` = `on` or `off` decides for
 one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` itself stays open.
 
-`npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own and once inside day 6. The older
+`npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own; on day 6 the story rests. The older
 walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`). `--end bus`, `lettre` or `cafes`
 picks the decisions. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
 test microphone is really recorded, and `mouth()` swaps the sound for the words the server's own fake reads out of it. On the other days the first line to be said is declined.
@@ -203,5 +218,5 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 - Playing it does not yet move the learner's level (A2.1 → A2.2): only an exam of the old daily journey or a placement test does.
 - The separate page has no server, so nobody can speak there.
-- The doors are told on B1 only, and four rooms of the house (Lila, M. Marchand, Camille, Romy) still wait for their story
-  behind closed shutters.
+- The journeys are told on B1 only and have five chapters; six of the eight compartments hold none yet.
+- A day of rest ends the row of days in a row: the count knows only days played.

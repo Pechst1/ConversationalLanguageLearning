@@ -282,11 +282,11 @@ test('nobody is angry with the learner, and Odile is only ever a voice and a pho
 test('a day opens at five in the morning, one after the other', () => {
   const at = (s) => new Date(2026, 11, ...s);
   const played = { ...VIDE, done: { 1: at([22, 23, 30]).toISOString() } };
-  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false, porte: null, libre: null });
+  assert.deepEqual(programme(VIDE, at([22, 9])), { n: 1, waiting: false, finished: false, repos: false });
   assert.equal(programme(played, at([23, 1])).waiting, true, 'one in the morning is still the same day');
   assert.equal(programme(played, at([23, 6])).waiting, false);
   const five = Object.fromEntries([18, 19, 20, 21, 22].map((d, i) => [i + 1, at([d, 9]).toISOString()]));
-  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 501, waiting: false, finished: true, porte: null, libre: null }, 'the story is told, the days go on');
+  assert.deepEqual(programme({ ...VIDE, done: five }, at([23, 6])), { n: 501, waiting: false, finished: true, repos: false }, 'the story is told, the days go on');
   assert.equal(programme({ ...VIDE, done: five }, at([22, 20])).waiting, true, 'and they too come one a day');
   // 22 December 2026 is a Tuesday
   assert.deepEqual(semaine({ ...VIDE, done: five }, at([22, 20])).map((d) => Number(d.done)), [1, 1, 0, 0, 0, 0, 0]);
@@ -356,8 +356,8 @@ test('after the last day the start page knows from which day another ending can 
   assert.equal(at({ verite: 'oui' }, ['bus', 'lettre']), 5);
   assert.equal(at({ verite: 'oui' }, ['bus', 'lettre', 'cafes']), null);
   const over = { ...VIDE, said: 90, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x', 5: 'x' }, chosen: { secret: 'dire' }, fins: ['bus'], dit: { journee: 'Rien.' } };
-  assert.deepEqual(encore(over, 5), { ...over, suit: undefined, vite: undefined, tour: 1, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x' } });
-  assert.deepEqual(encore(over), { ...over, suit: undefined, vite: undefined, tour: 1, done: {}, chosen: {}, dit: {} });
+  assert.deepEqual(encore(over, 5), { ...over, vite: undefined, tour: 1, done: { 1: 'x', 2: 'x', 3: 'x', 4: 'x' } });
+  assert.deepEqual(encore(over), { ...over, vite: undefined, tour: 1, done: {}, chosen: {}, dit: {} });
 });
 
 const live = (fr, more = {}) => ({ id: null, better: null, live: { on: true, say: { who: 'margaux', fr, de: 'x', en: 'x', live: '' }, help: null, ...more } });

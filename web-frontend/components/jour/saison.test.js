@@ -14,7 +14,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
   return originalResolve.call(this, request, ...rest);
 };
-const { VIDE, encore, fondre, programme, propre, reprise, semaineDe } = require('./carnet.ts');
+const { VIDE, encore, fondre, programme, propre, rejouer, reprise, semaineDe, voyage } = require('./carnet.ts');
 const { compte } = require('./compte.ts');
 const { saison } = require('./saison.ts');
 const { MOTEUR, ecrire, relire } = require('./texte.ts');
@@ -26,34 +26,37 @@ const at = (day, hour = 9) => new Date(2026, 11, day, hour);
 const iso = (day, hour) => at(day, hour).toISOString();
 /** One episode a day, the last one on `last`. */
 const told = (many, last) => Object.fromEntries(Array.from({ length: many }, (_, i) => [i + 1, iso(last - many + 1 + i)]));
-const pick = ({ n, waiting, finished, libre }) => ({ n, waiting, finished, libre });
 
-test('after a week of the story come two free days, which may also simply go by', () => {
+test('after five episodes the story rests for two days, and nothing starts by itself', () => {
+  const rest = { n: 6, waiting: false, finished: false, repos: true };
+  const on = { ...rest, repos: false };
   const e = { ...VIDE, ecrits: 10, done: told(5, 10) };
-  assert.deepEqual(pick(programme(e, at(10, 20))), { n: 501, waiting: true, finished: false, libre: { reste: 2, suite: 6 } });
-  assert.deepEqual(pick(programme(e, at(11))), { n: 501, waiting: false, finished: false, libre: { reste: 2, suite: 6 } });
-  const played = { ...e, done: { ...e.done, 501: iso(11) } };
-  assert.deepEqual(pick(programme(played, at(12))), { n: 502, waiting: false, finished: false, libre: { reste: 1, suite: 6 } });
-  assert.equal(programme(e, at(12)).libre.reste, 1, 'a day nobody came is a free day too');
-  assert.deepEqual(pick(programme(e, at(13))), { n: 6, waiting: false, finished: false, libre: null });
-  assert.deepEqual(pick(programme({ ...played, done: { ...played.done, 502: iso(12) } }, at(13))), { n: 6, waiting: false, finished: false, libre: null });
-  assert.deepEqual(pick(programme({ ...e, vite: 6 }, at(10, 20))), { n: 6, waiting: true, finished: false, libre: null }, 'whoever cannot wait goes straight on');
+  assert.deepEqual(programme(e, at(10, 20)), { ...rest, waiting: true });
+  assert.deepEqual(programme(e, at(11)), rest);
+  assert.deepEqual(programme(e, at(12)), rest);
+  assert.deepEqual(programme(e, at(13)), on, 'days nobody came are free days too');
+  assert.deepEqual(programme({ ...e, vite: 6 }, at(11)), on, 'whoever cannot wait goes straight on');
+  assert.deepEqual(programme({ ...e, vite: 6 }, at(10, 20)), { ...on, waiting: true });
   assert.equal(programme({ ...e, at: { day: 6, step: 3 } }, at(10, 20)).waiting, false, 'and what was begun is gone on with');
+  assert.equal(programme({ ...e, done: told(3, 10) }, at(11)).repos, false, 'inside a week there is no rest');
+  // a journey is not a free day and does not end one
+  const door = { ...e, portes: ['gus'], suit: 'gus', done: { ...e.done, 901: iso(11) } };
+  assert.deepEqual([programme(e, at(12)), programme(door, at(12))], [rest, rest]);
+  assert.deepEqual(programme(door, at(11)), rest);
 });
 
-test('an open door is what one does on a free day, and the season goes on behind it', () => {
-  const e = { ...VIDE, ecrits: 10, done: told(5, 10), portes: ['gus'] };
-  const plan = programme(e, at(11));
-  assert.deepEqual([plan.n, plan.porte, plan.libre], [901, 'gus', { reste: 2, suite: 6 }]);
-  const two = { ...e, done: { ...e.done, 901: iso(11), 902: iso(12) } };
-  assert.equal(programme(two, at(13)).n, 6);
-  assert.deepEqual(programme({ ...e, done: told(3, 10) }, at(11)).n, 4, 'inside a week the story comes first');
+test('a free day of the older app, played or begun, is still what it was', () => {
+  const e = { ...VIDE, ecrits: 10, done: { ...told(5, 10), 501: iso(11, 8) } };
+  assert.deepEqual(programme(e, at(12)), { n: 6, waiting: false, finished: false, repos: true });
+  assert.equal(programme({ ...e, done: { ...e.done, 502: iso(12) } }, at(13)).repos, false);
+  const begun = { ...e, at: { day: 502, step: 4 } };
+  assert.deepEqual(programme(begun, at(12)), { n: 502, waiting: false, finished: false, repos: false }, 'somebody in the middle of one goes on');
 });
 
 test('when a new week is written, whoever was waiting for it goes on', () => {
   const e = { ...VIDE, done: { ...told(5, 1), 501: iso(2), 502: iso(3), 503: iso(4) } };
-  assert.deepEqual(pick(programme(e, at(20))), { n: 504, waiting: false, finished: true, libre: null });
-  assert.deepEqual(pick(programme({ ...e, ecrits: 10 }, at(20))), { n: 6, waiting: false, finished: false, libre: null });
+  assert.deepEqual(programme(e, at(20)), { n: 504, waiting: false, finished: true, repos: false });
+  assert.deepEqual(programme({ ...e, ecrits: 10 }, at(20)), { n: 6, waiting: false, finished: false, repos: false });
   assert.deepEqual(semaineDe(6), [6, 7, 8, 9, 10]);
   assert.deepEqual(semaineDe(5), [1, 2, 3, 4, 5]);
 });
@@ -77,8 +80,102 @@ test('two memories of one learner become one, and nothing played is lost', () =>
     assert.deepEqual([both.chosen, both.at, both.said, both.fins, both.pour], [{ secret: 'dire', serment: 'or' }, { day: 3, step: 4 }, 12, ['bus'], 'me'], 'what was decided last holds');
   }
   const anew = { ...encore({ ...phone, fins: ['bus'] }), maj: iso(13) };
-  const again = fondre(pad, anew);
-  assert.deepEqual([again.done, again.chosen, again.fins, again.tour], [{}, {}, ['bus'], 1], 'a story begun again is not filled up from the old one');
+  for (const again of [fondre(pad, anew), fondre(anew, pad)]) {
+    assert.deepEqual([again.done, again.chosen, again.fins, again.tour, again.at], [{ 901: iso(11) }, { serment: 'or' }, ['bus'], 1, null], 'a story begun again is not filled up from the old one, and the journeys stay');
+  }
+});
+
+/** Two phones that knew the same, each going its own way, joined in either order: always the same. */
+const joined = (a, b) => {
+  const [x, y] = [fondre(a, b), fondre(b, a)];
+  const plain = (e) => JSON.parse(JSON.stringify({ ...e, fins: [...(e.fins ?? [])].sort() }));
+  assert.deepEqual(plain(x), plain(y));
+  assert.deepEqual(plain(fondre(x, a)), plain(x), 'and joined once more nothing comes back');
+  assert.deepEqual(plain(fondre(b, x)), plain(x));
+  return x;
+};
+const evenings = (first, last) => Object.fromEntries([0, 1, 2, 3, 4].map((i) => [first + i, iso(last - 4 + i)]));
+
+test('a journey begun again on one phone changes nothing in the story on the other', () => {
+  const both = { ...VIDE, maj: iso(12), pour: 'me', portes: ['gus', 'marin'], suit: 'marin', fins: ['bus'], done: { ...told(5, 8), ...evenings(901, 9), 911: iso(10) }, chosen: { secret: 'dire', serment: 'or', premiere: 'gus' }, dit: { enfance: 'Un chien.' }, la: { marin: { day: 912, step: 6, le: iso(12) } } };
+  const here = { ...rejouer(both, 'gus', at(13)), maj: iso(13) };
+  // meanwhile, without a net, the other one plays an episode, stops in the next and goes on with Marin
+  const there = { ...both, maj: iso(14), done: { ...both.done, 6: iso(13), 912: iso(14) }, chosen: { ...both.chosen, clef: 'oui' }, at: { day: 7, step: 3, le: iso(14) }, la: {} };
+  const one = joined(here, there);
+  assert.deepEqual(Object.keys(one.done), ['1', '2', '3', '4', '5', '6', '911', '912']);
+  assert.deepEqual([one.at.step, one.chosen, one.dit, one.la, one.repris], [3, { secret: 'dire', premiere: 'gus', clef: 'oui' }, {}, undefined, { gus: iso(13) }]);
+  assert.equal(voyage({ ...one, suit: 'gus' }, at(15)).n, 901);
+  // and what is played of it afterwards, on either, counts
+  const later = joined({ ...one, maj: iso(16), done: { ...one.done, 901: iso(15) }, chosen: { ...one.chosen, serment: 'non' } }, { ...there, maj: iso(17) });
+  assert.deepEqual([later.done[901], later.done[902], later.chosen.serment], [iso(15), undefined, 'non']);
+});
+
+test('a story begun again on one phone takes no journey away from the other', () => {
+  const both = { ...VIDE, maj: iso(12), portes: ['marin'], suit: 'marin', fins: ['bus'], done: { ...told(5, 9), 911: iso(10) }, chosen: { secret: 'dire', premiere: 'gus' } };
+  const here = { ...encore(both), maj: iso(15) };
+  const there = { ...both, maj: iso(14), portes: ['marin', 'gus'], suit: 'gus', done: { ...both.done, 901: iso(13), 912: iso(14) }, chosen: { ...both.chosen, serment: 'or' }, la: { marin: { day: 913, step: 2, le: iso(14) } } };
+  const one = joined(here, there);
+  assert.deepEqual(one.done, { 901: iso(13), 911: iso(10), 912: iso(14) });
+  assert.deepEqual([one.chosen, one.la.marin.step, [...one.portes].sort(), one.tour], [{ premiere: 'gus', serment: 'or' }, 2, ['gus', 'marin'], 1]);
+});
+
+test('of two phones the one that was in a place last knows the page, whatever else was played since', () => {
+  const both = { ...VIDE, maj: iso(10), portes: ['marin'], at: { day: 1, step: 2, le: iso(9) }, la: { marin: { day: 911, step: 2, le: iso(10) } } };
+  const trip = { ...both, maj: iso(12), la: { marin: { day: 911, step: 9, le: iso(12) } } };
+  const story = { ...both, maj: iso(13), at: { day: 1, step: 8, le: iso(13) } };
+  const one = joined(trip, story);
+  assert.deepEqual([one.at.step, one.la.marin.step], [8, 9]);
+  const over = joined(trip, { ...story, done: { 911: iso(11) }, la: {} });
+  assert.equal(over.la, undefined, 'a chapter that is over has no page');
+});
+
+/* What the app before the two places really kept: one bookmark for everything, `suit` for a door that came first,
+ * and a `tour` that also went up when a door was begun again. */
+const JADIS = {
+  v: 1, compte: 2, maj: iso(12), pour: 'me', said: 41, cran: 2, version: 'A2', ecrits: 10, portes: ['gus', 'marin'], suit: 'marin', fins: ['bus'],
+  done: { ...told(5, 8), 501: iso(9), 901: iso(10), 911: iso(11) }, chosen: { secret: 'dire', verite: 'tout', serment: 'or', premiere: 'gus' }, dit: { journee: 'Bien.', dimanche: 'Des pâtes.' },
+  at: { day: 912, step: 6, version: 'A2', texte: undefined, fait: 'free' },
+};
+
+test('an old state is read without losing a day, a door or a decision', () => {
+  const e = propre(JADIS);
+  assert.deepEqual([e.done, e.chosen, e.dit, e.portes, e.suit, e.said, e.fins], [JADIS.done, JADIS.chosen, JADIS.dit, JADIS.portes, 'marin', 41, ['bus']]);
+  assert.deepEqual([e.at, e.la.marin.day, reprise(e, 912), reprise({ ...e, version: 'B1' }, 912)], [null, 912, 6, 6], 'the page in the journey is still there');
+  assert.deepEqual(propre(e), e, 'reading it twice changes nothing');
+  assert.deepEqual([programme(e, at(13)).n, voyage(e, at(13))], [6, { porte: 'marin', n: 912, waiting: false }]);
+  // left in an episode, or in a day of practice, it stays the story's
+  assert.deepEqual([reprise(propre({ ...JADIS, at: { day: 6, step: 4 } }), 6), propre({ ...JADIS, at: { day: 502, step: 4 } }).at.day], [4, 502]);
+  // and the oldest one: practice days without numbers of their own, no doors known
+  const first = propre({ v: 1, done: { 1: iso(1), 5: iso(5), 6: iso(6) }, at: { day: 901, step: 3 }, chosen: { secret: 'dire' }, said: 3 });
+  assert.deepEqual([first.done, first.at, first.la.gus.step, first.chosen], [{ 1: iso(1), 5: iso(5), 501: iso(6) }, null, 3, { secret: 'dire' }]);
+});
+
+test('the old state of a phone and that of the account become one, whichever is read first', () => {
+  const account = { ...JADIS, maj: iso(11), at: null, portes: ['gus'], suit: 'gus', done: { ...told(5, 8), 6: iso(11), 901: iso(10), 902: iso(11) }, chosen: { secret: 'dire', chapeau: 'oui' }, dit: {} };
+  const one = joined(propre(JADIS), propre(account));
+  assert.deepEqual(one.done, { ...told(5, 8), 6: iso(11), 501: iso(9), 901: iso(10), 902: iso(11), 911: iso(11) });
+  assert.deepEqual([one.portes.length, one.chosen, one.la.marin.step, one.at], [2, { secret: 'dire', verite: 'tout', serment: 'or', premiere: 'gus', chapeau: 'oui' }, 6, null]);
+});
+
+test('an old state in which a door was begun again keeps the episodes of the other phone', () => {
+  const before = { ...JADIS, at: null, suit: 'gus', done: { ...told(5, 5), ...evenings(901, 10) } };
+  // the old way of beginning a door again: `tour` went up, its evenings were gone
+  const { serment: _gone, ...chosen } = before.chosen;
+  const anew = { ...before, maj: iso(13), tour: 1, done: { ...told(5, 5), 901: iso(12) }, chosen };
+  const other = { ...before, maj: iso(12), done: { ...before.done, 6: iso(11), 7: iso(12) }, chosen: { ...before.chosen, clef: 'oui' } };
+  const one = joined(propre(anew), propre(other));
+  assert.deepEqual(one.done, { ...told(5, 5), 6: iso(11), 7: iso(12), 901: iso(12) }, 'the story goes on, and so does the journey that was begun again');
+  assert.deepEqual(one.chosen, { secret: 'dire', verite: 'tout', premiere: 'gus', clef: 'oui' });
+  // the story itself begun again there is begun again here too
+  const house = { ...JADIS, at: null, suit: undefined, maj: iso(13), tour: 1, done: { 1: iso(13), 901: iso(10), 911: iso(11) }, chosen: { serment: 'or', premiere: 'gus' } };
+  const two = joined(propre(house), propre(JADIS));
+  assert.deepEqual([Object.keys(two.done), two.chosen.secret, two.la.marin.day], [['1', '501', '901', '911'], undefined, 912]);
+});
+
+test('what a newer app knows and this one does not is carried along', () => {
+  const newer = { ...VIDE, maj: iso(12), portes: ['lila'], done: { 921: iso(12) }, la: { lila: { day: 922, step: 1 } }, repris: { lila: iso(11) } };
+  const one = joined({ ...VIDE, maj: iso(11), done: { 1: iso(11) } }, newer);
+  assert.deepEqual([one.done, one.portes, one.la, one.repris], [{ 1: iso(11), 921: iso(12) }, ['lila'], newer.la, newer.repris]);
 });
 
 /** An account on the server, as `app/services/jour/etat.py` keeps it. */

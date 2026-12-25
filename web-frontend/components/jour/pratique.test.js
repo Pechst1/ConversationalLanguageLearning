@@ -66,6 +66,22 @@ test('first the deck, then the rule: a day has two or three minutes of this', as
   }
 });
 
+test('the second thing played on a day has a short round: the words of its own story', async () => {
+  const { source, clock } = book();
+  const [one, two] = [JOURS[0], JOURS[1]];
+  const first = await source.open(one, 'de');
+  assert.ok((await source.open(two, 'de')).rules.length, 'only looked at is not practised');
+  const { filed } = run(await source.open(one, 'de'));
+  filed.forEach((f) => source.file(first, f, { ok: true, fr: '', tr: '' }));
+  await source.finish(first);
+  const second = await source.open(two, 'de');
+  assert.deepEqual([second.rules, second.check, new Set(second.words.map((w) => w.kind))], [[], [], new Set(['story'])]);
+  clock.now = new Date(2026, 11, 23, 9);
+  assert.ok((await source.open(two, 'de')).rules.length, 'and tomorrow it is whole again');
+  const nothing = run(round([]));
+  assert.deepEqual([nothing.log, nothing.p.progress], [[], 0], 'a round may be empty');
+});
+
 test('a word that is known is turned once; nobody ever types a word on its own', () => {
   const { log, filed } = run(round(['maison', 'jardin', 'cheval', 'route'].map((w) => word(w))));
   assert.equal(log.length, 4);
