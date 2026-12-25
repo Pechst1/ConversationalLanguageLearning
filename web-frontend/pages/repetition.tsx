@@ -25,10 +25,10 @@ import { RehearsalScreen } from '@/components/atelier-v2/rehearsal';
 import type { DebriefOutcome } from '@/components/atelier-v2/rehearsal';
 import { rehearsalCopy } from '@/components/atelier-v2/rehearsal/rehearsal-copy';
 import { AtelierV2Root } from '@/components/atelier-v2/ui';
+import { homeHref } from '@/lib/launch-flags';
 import { useChromeLanguage } from '@/lib/learner-language';
 import api, { type RehearsalEnvelope } from '@/services/api';
 
-const HOME = '/atelier';
 
 /** The server sends a French sentence with most refusals; `null` means the
  *  page's own fallback (`generic_failure`) in the chrome language. */
@@ -90,7 +90,7 @@ export default function RepetitionPage() {
   }, []);
 
   const leave = React.useCallback(() => {
-    void router.push(HOME);
+    void router.push(homeHref());
   }, [router]);
 
   return (

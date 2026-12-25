@@ -284,13 +284,13 @@ export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise
     u.voice = voice;
     u.lang = voice.lang;
     u.rate = 0.95 * rate;
-    const end = (ok: boolean) => () => done(ok);
+    const end = (ok: boolean) => () => { release(); done(ok); };
     u.onend = end(true);
     u.onerror = end(false);
-    // a voice that never starts must not hold up the day
-    setTimeout(end(false), speechSafetyMs(fr));
+    // a voice that never starts must not hold up the day; one that is only slow is heard to its end
+    setTimeout(() => (window.speechSynthesis.speaking ? done(false) : end(false)()), speechSafetyMs(fr));
     window.speechSynthesis.speak(u);
-  }).finally(release);
+  });
 }
 
 /** What the learner has just said, once more. */

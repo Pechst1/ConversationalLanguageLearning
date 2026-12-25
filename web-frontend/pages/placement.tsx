@@ -50,6 +50,7 @@ import {
 } from '@/components/atelier-v2/ui';
 import { BandCheckEntry } from '@/components/atelier-v2/band-check';
 import api, { type PlacementEnvelope } from '@/services/api';
+import { homeHref } from '@/lib/launch-flags';
 import { useLearnerLanguage } from '@/lib/learner-language';
 import { pickByLanguage } from '@/lib/language-rule';
 import {
@@ -60,7 +61,6 @@ import {
   type PlacementCopy,
 } from '@/lib/placement-copy';
 
-const HOME = '/atelier';
 
 /** The screen scaffold, on `Bilan.dc.html`: a body that holds the reading and
  *  a foot that holds the actions. The foot is a sibling *after* the body in the
@@ -125,7 +125,7 @@ export default function PlacementPage() {
   }, [screenKey]);
 
   const leave = React.useCallback(() => {
-    void router.replace(HOME);
+    void router.replace(homeHref());
   }, [router]);
 
   const begin = async () => {

@@ -17,6 +17,7 @@ import {
 import { useOnboardingLanguage } from '@/components/onboarding/LanguageSwitch';
 import { sanitizeAuthCallbackUrl, useAppAuth } from '@/lib/app-auth';
 import { AUTH_EYEBROW, authCopy, signInErrorText } from '@/lib/auth-copy';
+import { homeFor } from '@/lib/launch-flags';
 
 // Messages are keys into the copy table, so the schema never fixes a language.
 const schema = yup.object({
@@ -35,8 +36,9 @@ export default function SignInPage() {
   // Stated on the screen rather than only in a toast the learner may miss, and
   // never disclosing whether the address is registered.
   const [failure, setFailure] = React.useState<string | null>(null);
-  const destination = sanitizeAuthCallbackUrl(router.query.callbackUrl);
-  const callbackQuery = destination === '/atelier' ? {} : { callbackUrl: destination };
+  const asked = sanitizeAuthCallbackUrl(router.query.callbackUrl);
+  const callbackQuery = asked === '/atelier' ? {} : { callbackUrl: asked };
+  const destination = homeFor(asked);
   const forgotPasswordHref = { pathname: '/auth/forgot-password', query: callbackQuery };
 
   const {

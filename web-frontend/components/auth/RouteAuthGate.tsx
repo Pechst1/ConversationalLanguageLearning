@@ -6,6 +6,7 @@ import { sanitizeAuthCallbackUrl, useAppSession } from '@/lib/app-auth';
 import { atelierChrome } from '@/lib/atelier-v2-copy';
 import { readLearnerLanguage, readLearnerLevel } from '@/lib/learner-language';
 import { chromeLanguage } from '@/lib/language-rule';
+import { homeFor } from '@/lib/launch-flags';
 import { guestOnlyRoutes, publicRoutes } from '@/lib/places';
 import { reconnectWebSession, SESSION_EXPIRED_EVENT, sessionExpiredCopy } from '@/lib/session-recovery';
 
@@ -67,7 +68,7 @@ export default function RouteAuthGate({ children }: { children: React.ReactNode 
     }
 
     if (isGuestOnly && status === 'authenticated') {
-      const destination = sanitizeAuthCallbackUrl(router.query.callbackUrl);
+      const destination = homeFor(sanitizeAuthCallbackUrl(router.query.callbackUrl));
       if (router.asPath === destination || pendingRedirectRef.current === destination) return;
       pendingRedirectRef.current = destination;
       void router.replace(destination, undefined, { scroll: false }).finally(() => {

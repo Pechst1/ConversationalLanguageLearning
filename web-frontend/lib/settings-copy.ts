@@ -107,6 +107,8 @@ export type SettingsCopyKey =
   | 'row_rehearsal_hint'
   | 'row_dossier'
   | 'row_dossier_hint'
+  | 'row_old'
+  | 'row_old_hint'
   | 'row_help'
   | 'row_help_hint'
   | 'action_help'
@@ -348,6 +350,8 @@ const EN: SettingsCopy = {
   row_rehearsal_hint: 'Rehearse a real errand once.',
   row_dossier: 'Your dossier',
   row_dossier_hint: 'What we know, and why.',
+  row_old: 'The earlier pages',
+  row_old_hint: 'Feuilleton, Courrier and Cahier, as before.',
   row_help: 'Help',
   row_help_hint: 'Questions, a problem, the contact address.',
   action_help: 'Open help',
@@ -586,6 +590,8 @@ const DE: SettingsCopy = {
   row_rehearsal_hint: 'Einen echten Termin einmal proben.',
   row_dossier: 'Dein Dossier',
   row_dossier_hint: 'Was wir wissen, und warum.',
+  row_old: 'Die bisherigen Seiten',
+  row_old_hint: 'Feuilleton, Courrier und Cahier, wie bisher.',
   row_help: 'Hilfe',
   row_help_hint: 'Fragen, ein Problem, die Kontaktadresse.',
   action_help: 'Hilfe öffnen',
@@ -828,6 +834,8 @@ const FR: SettingsCopy = {
   row_rehearsal_hint: 'Répéter une vraie démarche.',
   row_dossier: 'Ton dossier',
   row_dossier_hint: 'Ce que nous savons, et pourquoi.',
+  row_old: 'Les pages d’avant',
+  row_old_hint: 'Feuilleton, Courrier et Cahier, comme avant.',
   row_help: 'Aide',
   row_help_hint: 'Des questions, un problème, l’adresse de contact.',
   action_help: 'Ouvrir l’aide',

@@ -3,7 +3,7 @@
  * (components/jour). The story is written by hand and lies in the build: nothing to wait for.
  * The exercises between its scenes are the learner's own words and rules, from the server.
  *
- * The page is always served; Home leads to it while `leJour` is on (`lib/launch-flags.ts`).
+ * The app opens here while `leJour` is on (`lib/launch-flags.ts`); from here there is one way on, to Réglages.
  * A learner's own sentence is read here by the written patterns (components/jour/engine.ts).
  */
 import dynamic from 'next/dynamic';
@@ -27,7 +27,7 @@ export default function JourPage() {
     <AtelierV2Root as="main" language={language}>
       <Head><title>Le jour · L’Atelier</title></Head>
       {/* the query is empty on the first paint of a static page */}
-      {router.isReady ? <JourServi lang={quartierNative(language)} avatar={avatar} standing={router.query.stand === '1'} journal={router.query.journal === '1'} onLeave={() => { void router.push('/atelier'); }} /> : null}
+      {router.isReady ? <JourServi lang={quartierNative(language)} avatar={avatar} standing={router.query.stand === '1'} journal={router.query.journal === '1'} onReglages={() => { void router.push('/settings'); }} /> : null}
     </AtelierV2Root>
   );
 }

@@ -7,7 +7,7 @@ import type { Lang, Version } from './types';
 const de = {
   told: 'Wie die Geschichte erzählt wird', toldAs: { A2: 'A2: kurze Sätze', B1: 'B1: wie man wirklich spricht' } as Record<Version, string>,
   start: 'Los geht’s', minutes: (n: number) => `${n} Min.`, resume: 'Weiterspielen', again: 'Noch mal spielen', day: (n: number) => `Folge ${n}`, free1: 'Freier Tag', of: 'von 5',
-  next: 'Weiter', check: 'Prüfen', skip: 'Weiter', close: 'Schließen', leave: 'Zurück zur App', soundOn: 'Ton an', soundOff: 'Ton aus', replay: 'Noch mal hören', slow: 'Langsam',
+  next: 'Weiter', check: 'Prüfen', skip: 'Weiter', close: 'Schließen', reglages: 'Einstellungen', soundOn: 'Ton an', soundOff: 'Ton aus', replay: 'Noch mal hören', slow: 'Langsam',
   say: 'Was sagst du?', build: 'Sag es auf Französisch', write: 'Was hörst du?', hear: 'Was heißt das?', gap: 'Welches Wort fehlt?', find: 'Tippe es an', pairs: 'Was gehört zusammen?', who: 'Wer ist es?', pick: 'Alles verstanden?',
   free: 'Sag es mit deinen Worten', page: 'Finde ihre Wörter', hold: 'Halte den Finger darauf', bet: 'Deine Wette', choice: 'Du entscheidest', again1: 'Noch einmal',
   words: 'Wörter zeigen', type: 'Selbst schreiben', placeholder: 'Schreib auf Französisch …', send: 'Sagen',
@@ -43,7 +43,7 @@ type Mots = typeof de;
 const en: Mots = {
   told: 'How the story is told', toldAs: { A2: 'A2: short sentences', B1: 'B1: the way people really talk' },
   start: 'Let’s go', minutes: (n) => `${n} min`, resume: 'Keep playing', again: 'Play again', day: (n) => `Episode ${n}`, free1: 'Free day', of: 'of 5',
-  next: 'Continue', check: 'Check', skip: 'Continue', close: 'Close', leave: 'Back to the app', soundOn: 'Sound on', soundOff: 'Sound off', replay: 'Hear it again', slow: 'Slowly',
+  next: 'Continue', check: 'Check', skip: 'Continue', close: 'Close', reglages: 'Settings', soundOn: 'Sound on', soundOff: 'Sound off', replay: 'Hear it again', slow: 'Slowly',
   say: 'What do you say?', build: 'Say it in French', write: 'What do you hear?', hear: 'What does it mean?', gap: 'Which word is missing?', find: 'Tap it', pairs: 'What goes together?', who: 'Who is it?', pick: 'Got it?',
   free: 'Say it in your own words', page: 'Find her words', hold: 'Hold your finger on it', bet: 'Your bet', choice: 'It’s up to you', again1: 'Once more',
   words: 'Show words', type: 'Write it myself', placeholder: 'Write in French…', send: 'Say it',

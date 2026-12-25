@@ -70,9 +70,9 @@ export function grammarPilotOn(): boolean {
 export const LE_JOUR_STORAGE_KEY = 'atelier.leJour';
 
 /**
- * Le jour (`/jour`): the daily session on a stage, one path and one button. Off until the owner
- * says so: five days are written. `leJour` in `launch-flags.json`, or `atelier.leJour` = `on` on
- * one device, puts its door on Home; the page itself is always served. Read at call time.
+ * Le jour (`/jour`): the daily session on a stage, one path and one button. While `leJour` in
+ * `launch-flags.json` is on (or `atelier.leJour` = `on` on one device) the app opens there
+ * (`homeHref`), and the older pages are reached from Réglages only. Read at call time.
  */
 export function leJourOn(): boolean {
   if (typeof window !== 'undefined') {
@@ -86,3 +86,9 @@ export function leJourOn(): boolean {
   }
   return Boolean((launchFlags as Record<string, unknown>).leJour);
 }
+
+/** Where the app opens and where «home» leads: Le jour, or La Une where it is off. */
+export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/atelier');
+
+/** A way that only says «home» (`/atelier`, the old one) leads to the home there is; any other stays. */
+export const homeFor = (path: string): string => (/^\/atelier\/?$/.test(path) ? homeHref() : path);
