@@ -20,8 +20,12 @@ The buttons are named here in German; an account in English shows the English on
 | an episode is on | that episode, to «Für heute geschafft!» |
 | an episode was left in the middle | that one to its end, no other |
 | «Zwei freie Tage» | nothing of the story, and not «Trotzdem weiterspielen». In the themes one chapter: of the journey that is on, else unwrap the first one the account's leaves pay for |
-| everything written is told | the day without an episode, on two nights. Then, if there is still no new episode, «Alle Folgen» → «Von vorn spielen», in the version (A2 or B1) not played last, with other decisions than last time |
+| everything written is told | the day without an episode, on two nights. Then, if there is still no new episode, from the beginning in the version (A2 or B1) not played last, with other decisions than last time (steps below) |
 | «Morgen geht es weiter», though nothing was played this night | «Jetzt schon weiterspielen», and say so in the report: the day of Le jour begins at five in the morning, and last night's walk ended after that |
+
+To begin again in the other version: «Alle Folgen» → «Von vorn spielen», and a second time after «Wirklich von vorn?». Episode 1
+starts at once in the old version; leave it with «Schließen», choose A2 or B1 on the start page (the choice is only
+there while an episode is on), then start.
 
 Then, every night, **Romy's true story of the day** in her compartment of the themes («Nachrichten und Welt»,
 about four minutes), unless it was already part of the day. One story day, one Romy, at most one chapter: no more,
@@ -39,7 +43,8 @@ Be a curious adult whose first language is German, at the account's level. Do no
 - **Your own sentences** are the heart of the walk. Write real French with typical slips. Over the night: one
   clear refusal («Non, …»), two concrete things nobody can have expected, one question back. Never the sentence that is offered.
 - **Live or written:** `talks` in the answer of the control API says for each sentence whether the model answered
-  (`live: true`) or the written line had to do. A written line is allowed and the learner is not told; judge
+  (`live: true`) or the written line had to do (`live: false`; no entry at all means the same: nothing was asked). Romy's
+  desk is not in `talks`; judge her marks and answers from the screen. A written line is allowed and the learner is not told; judge
   whether it still fits. Half or more of a night's sentences without a live answer is a finding.
 - **Decisions:** note what was decided and what somebody quotes from earlier days, and check that it is true.
 - **Speaking** cannot be tested here (no microphone): say so once with «Kann gerade nicht sprechen», then type and tap.
@@ -123,14 +128,17 @@ ATELIER_WALK_EMAIL=… ATELIER_WALK_PASSWORD=… npm run explore:live -- [--skip
 
 The control API on `127.0.0.1:7778` takes `snap`, `click`, `type`, `key`, `goto`, `scroll`, `wait`, `note`, `stop` and, for Le jour:
 
-- `on`: taps on while somebody is only talking and gives back every line (`said`). It stops at each question and each
-  verdict. «Weiter» under a verdict is a `click`.
+- `on`: taps on while somebody is only talking, and stops at each question and each verdict. «Weiter» under a verdict
+  is a `click`.
+- `said`, in every answer: all lines spoken since the last one, with who said them. The scene goes on by itself while
+  you think, so judge the story by these lines, not by the one still on the screen.
 - `hold` `{"text":"Mais c’était"}`: press and keep the finger down.
 
 Three traps:
 
 - Every word of a spoken line is a button. Click answers with `"exact": true`, and the word cards too («Gewusst»):
-  without it the card itself is hit and only turns over.
+  without it the card itself is hit and only turns over. Decisions and votes carry their translation in the same button:
+  click those by `index`.
 - «Fertig» stands twice when «Wo du stehst» is shown: the last one closes it.
 - The numbers at the end count up from 0: `wait` two seconds before reading them.
 

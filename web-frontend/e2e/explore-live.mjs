@@ -91,6 +91,24 @@ const READ_SCREEN = () => {
   };
 };
 
+// «Le jour» goes on by itself when a line has been spoken, also while the walk is thinking. So the page
+// keeps every line of every balloon until the next `snap` takes them. A line that is only to be
+// heard (a dictation) has no text in its balloon and is not given away here either.
+const LISTEN = () => {
+  window.walkSaid = [];
+  let last = '';
+  const read = () => {
+    for (const el of document.querySelectorAll('.jr-bulle')) {
+      const copy = el.cloneNode(true);
+      copy.querySelectorAll('.jr-gloss, .jr-bulle__tr, .jr-ecoute').forEach((x) => x.remove());
+      const line = copy.textContent.replace(/\s+/g, ' ').trim();
+      const key = `${el.dataset.who}: ${line}`;
+      if (line && key !== last) { last = key; window.walkSaid.push(key); }
+    }
+  };
+  new MutationObserver(read).observe(document, { subtree: true, childList: true, characterData: true });
+};
+
 let proxy;
 let browser;
 let page;
@@ -98,6 +116,16 @@ let seq = 0;
 let lastShot = null;
 const consoleErrors = [];
 const talks = [];
+
+// Le jour: what a character answered to a sentence of one's own, and whether it was made up on the spot
+// or the written line had to do. The screen shows no difference.
+const isTalk = (r) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/talk');
+function heardBack(request, reply, failed) {
+  const asked = request.postDataJSON() ?? {};
+  const heard = { talk: asked.talk, turn: asked.turn, said: asked.text, live: Boolean(reply), on: reply?.on, answer: reply?.fr, better: reply?.better, why: reply?.why, failed };
+  talks.push(heard);
+  log('transcript.jsonl', { action: 'talk', ...heard });
+}
 
 async function settle() {
   // Real generation is slower than the fake provider: a busy screen gets up to 45 s.
@@ -119,12 +147,14 @@ async function snap() {
   lastShot = path.relative(outDir, file);
   const errors = consoleErrors.splice(0);
   const heard = talks.splice(0);
-  log('transcript.jsonl', { action: 'snap', shot: lastShot, ...screen, errors });
+  const said = await page.evaluate(() => (window.walkSaid ?? []).splice(0));
+  log('transcript.jsonl', { action: 'snap', shot: lastShot, ...screen, said, errors });
   return {
     shot: file,
     ...screen,
     controls: screen.controls.map((c, i) => `${i}: [${c.tag}${c.disabled ? ', disabled' : ''}] ${c.text}`),
     errors,
+    ...(said.length ? { said } : {}),
     ...(heard.length ? { talks: heard } : {}),
   };
 }
@@ -168,23 +198,20 @@ const routes = {
   snap: () => snap(),
   click: async (b) => { await click(b); return snap(); },
   type: async (b) => { await type(b); return { ok: true }; },
-  // «Le jour»: tap on while somebody is only talking, and give back what was said on the way. It
-  // stops at every question and at every verdict, so nothing that is to be judged is passed over.
+  // «Le jour»: tap on while somebody is only talking. It stops at every question and at every
+  // verdict, so nothing that is to be judged is passed over; `said` has the lines (LISTEN).
   on: async ({ max = 40 }) => {
-    const said = [];
     for (let i = 0; i < Number(max); i += 1) {
       const tap = page.locator('.jr-tap');
       if (!(await tap.count())) {
         await sleep(400);
         if (!(await tap.count())) break;
       }
-      const line = (await page.locator('.jr-app').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-      if (line && line !== said.at(-1)) said.push(line);
       await tap.click({ timeout: 1500, force: true }).catch(() => {});
       await sleep(350);
     }
-    log('transcript.jsonl', { action: 'on', said });
-    return { said, ...(await snap()) };
+    log('transcript.jsonl', { action: 'on' });
+    return snap();
   },
   // press and keep the finger down: «Le jour» asks for it once (the page held against the light)
   hold: async ({ text, ms = 1500 }) => { await page.locator(CONTROLS).filter({ visible: true }).filter({ hasText: text }).first().click({ delay: Number(ms), timeout: 8000 }); log('transcript.jsonl', { action: 'hold', text, ms }); return snap(); },
@@ -211,20 +238,14 @@ async function main() {
   // Run the bundle as the app does: Capacitor reports a native platform, so sign-in uses
   // the token flow the phone uses (not next-auth, which needs a Next server), and every
   // plugin falls back to its web implementation (secure storage → localStorage).
+  await context.addInitScript(LISTEN);
   await context.addInitScript(() => { window.CapacitorCustomPlatform = { name: 'ios', plugins: {} }; });
   page = await context.newPage();
   page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${String(e.message).slice(0, 200)}`));
+  // the app stops waiting for an answer after a while: that is a written line too
+  page.on('requestfailed', (r) => { if (isTalk(r)) heardBack(r, null, r.failure()?.errorText ?? 'failed'); });
   page.on('response', (r) => {
-    // Le jour: what a character answered to a sentence of one's own, and whether it was made up on the
-    // spot or the written line had to do (`reply: null`). The screen shows no difference.
-    if (r.url().endsWith('/talk') && r.request().method() === 'POST') {
-      const asked = r.request().postDataJSON();
-      void r.json().then(({ reply }) => {
-        const heard = { talk: asked.talk, turn: asked.turn, said: asked.text, live: Boolean(reply), on: reply?.on, answer: reply?.fr, better: reply?.better, why: reply?.why, ms: Math.round(r.request().timing().responseStart) };
-        talks.push(heard);
-        log('transcript.jsonl', { action: 'talk', ...heard });
-      }).catch(() => {});
-    }
+    if (isTalk(r.request())) void r.json().then(({ reply }) => heardBack(r.request(), reply), () => heardBack(r.request(), null, `status ${r.status()}`));
     if (r.status() >= 500 && r.url().includes('/api/')) consoleErrors.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`);
   });
   await signIn();
