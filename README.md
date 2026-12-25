@@ -36,7 +36,7 @@ Backend, on port 8010:
 python3.11 -m venv venv
 venv/bin/pip install -e '.[dev]'
 cp .env.example .env            # then fill in the database URL and the model keys
-venv/bin/python -m spacy download fr_core_news_sm
+PYTHON=venv/bin/python sh scripts/install_spacy_model.sh
 venv/bin/alembic upgrade head
 venv/bin/python scripts/sync_core_lexicon.py
 CELERY_TASK_ALWAYS_EAGER=true venv/bin/uvicorn app.main:app --port 8010 --timeout-keep-alive 75
