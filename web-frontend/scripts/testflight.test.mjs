@@ -31,15 +31,19 @@ test('Apple’s pass is signed with the key and is over within 20 minutes', () =
 });
 
 test('before building, whatever is missing at Apple is named', async () => {
-  const apple = (bundles, apps, status = 200) => async (url) => ({ status, ok: status === 200, json: async () => ({ data: url.includes('/bundleIds') ? bundles : apps }) });
-  const bundle = { attributes: { identifier: BUNDLE_ID, seedId: TEAM } };
-  const app = { attributes: { bundleId: BUNDLE_ID } };
-  assert.deepEqual(await check(who, apple([{ attributes: { identifier: `${BUNDLE_ID}.dev`, seedId: 'ZZZZZZZZZ9' } }, bundle], [app])), { team: TEAM });
-  await assert.rejects(check(who, apple([], [])), /not registered/);
-  await assert.rejects(check(who, apple([bundle], [])), /no app for/);
-  await assert.rejects(check(who, apple([], [], 401)), /does not accept the key/);
-  await assert.rejects(check(who, apple([], [], 403)), /«Admin»/);
-  await assert.rejects(check(who, apple([], [], 503)), Hint);
+  const bundle = { id: 'B1', attributes: { identifier: BUNDLE_ID, seedId: TEAM } };
+  const all = {
+    bundleIds: [{ id: 'B0', attributes: { identifier: `${BUNDLE_ID}.dev`, seedId: 'ZZZZZZZZZ9' } }, bundle], apps: [{ attributes: { bundleId: BUNDLE_ID } }],
+    bundleIdCapabilities: [{ attributes: { capabilityType: 'PUSH_NOTIFICATIONS' } }], users: [{ attributes: { firstName: 'Jane', lastName: 'van Doe', username: 'jane@doe.example' } }],
+  };
+  const apple = (some = {}, status = 200) => async (url) => ({ status, ok: status === 200, json: async () => ({ data: { ...all, ...some }[new URL(url).pathname.split('/').pop()] }) });
+  assert.deepEqual(await check(who, apple()), { team: TEAM, secret: ['Jane van Doe', 'Jane', 'van', 'Doe', 'jane@doe.example'] });
+  await assert.rejects(check(who, apple({ bundleIds: [all.bundleIds[0]] })), /not registered/);
+  await assert.rejects(check(who, apple({ apps: [] })), /no app for/);
+  await assert.rejects(check(who, apple({ bundleIdCapabilities: [] })), /Push Notifications/);
+  await assert.rejects(check(who, apple({}, 401)), /does not accept the key/);
+  await assert.rejects(check(who, apple({}, 403)), /«Admin»/);
+  await assert.rejects(check(who, apple({}, 503)), Hint);
 });
 
 test('the app keeps its rights, for the App Store', () => {
@@ -51,10 +55,13 @@ test('the app keeps its rights, for the App Store', () => {
   assert.match(exportOptions(TEAM), /<key>destination<\/key><string>upload<[\s\S]*<string>ABCDE12345</);
 });
 
-test('the public log never names the account holder', () => {
-  const said = redact(`note: fine\nerror: No profile for team "Jane Doe" matching "Cloud Managed Apple Distribution: Jane Doe (${TEAM})" jane@doe.example /Users/runner/x`);
-  assert.match(said, /No profile for team/);
-  for (const secret of ['Jane', 'Doe', TEAM, 'doe.example', '/Users', 'note']) assert.ok(!said.includes(secret), secret);
+test('Xcode’s error lines are printed without the account holder’s name', () => {
+  const said = redact(['note: fine', `error: No profile for team "Jane Doe" matching "Cloud Managed Apple Distribution: Jane Doe (${TEAM})" jane@doe.example /Users/runner/x`,
+    'error: exportArchive Team “Jane Doe” does not have permission', `error: Team Jane Doe (${TEAM}) has no permission`, 'error: No Accounts with App Store Connect Access for "Jane Doe"',
+    `Error Domain=IDE Code=1 "Cloud signing permission error" UserInfo={team=<IDEProvisioningBasicTeam: 0x1; teamID='${TEAM}', teamName='Jane Doe'>}`, `error: No profiles for '${BUNDLE_ID}' were found`].join('\n'));
+  for (const secret of ['Jane', 'Doe', TEAM, 'doe.example', '/Users', 'note']) assert.ok(!said.includes(secret), `${secret}: ${said}`);
+  // what helps to find the fault stays
+  for (const help of ['No profile for team', 'does not have permission', 'Cloud signing permission error', `No profiles for '${BUNDLE_ID}' were found`]) assert.ok(said.includes(help), `${help}: ${said}`);
 });
 
 test('the contact address comes from the privacy page', () => {
@@ -66,9 +73,10 @@ test('Apple’s keys are only there for a run by hand from main, and a push to m
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /branches-ignore: \[main\]/);
   assert.ok(!workflow.includes('pull_request'));
-  assert.match(workflow, /if: github\.event_name == 'push' \|\| github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /github\.event_name == 'push' \|\| needs\.live\.outputs\.ready == 'true'/);
   assert.match(workflow, /environment: \$\{\{ github\.event_name == 'workflow_dispatch' && 'testflight' \|\| '' \}\}/);
-  const steps = workflow.split(/\n {6}- /).filter((step) => step.includes('secrets.'));
+  const steps = workflow.split(/\n {6}- /).filter((step) => step.includes('secrets.ASC'));
   assert.equal(steps.length, 2);
   for (const step of steps) assert.match(step, /if: github\.event_name == 'workflow_dispatch'/);
 });

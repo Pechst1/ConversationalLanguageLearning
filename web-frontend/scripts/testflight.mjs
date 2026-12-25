@@ -9,8 +9,9 @@
 // The archive is built unsigned and signed only when it is sent. Signing it while building would leave a new
 // development certificate in the Apple account with every run, because each run is a new machine.
 //
-// The logs of this repository are public. Apple's answers and Xcode's output name the account holder, so
-// neither is printed: only our own sentences, and Xcode's error lines without names (`redact`).
+// The logs of this repository are public, and Apple's answers and Xcode's output name the account holder. So
+// only our own sentences are printed, and Xcode's error lines without names (`redact`); besides, `check` has
+// GitHub hide the holder's name in every later line.
 import { spawnSync } from 'node:child_process';
 import { createPrivateKey, sign } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -55,7 +56,7 @@ export function token({ id, issuer, pem }, now = Math.floor(Date.now() / 1000)) 
   return `${body}.${sign('sha256', Buffer.from(body), { key: pem, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
 }
 
-/** Whether Apple has everything a build needs. Returns the team; throws a `Hint` for whatever the owner has to do. */
+/** Whether Apple has everything a build needs. Returns the team and the words no log may show; throws a `Hint` for whatever the owner has to do. */
 export async function check(who, ask = fetch) {
   const get = async (where) => {
     const answer = await ask(`${APPLE}${where}`, { headers: { Authorization: `Bearer ${token(who)}` } });
@@ -71,7 +72,11 @@ export async function check(who, ask = fetch) {
   if (!app) throw new Hint(`App Store Connect has no app for ${BUNDLE_ID} yet: Apps → + → New App.`);
   const team = bundle.attributes.seedId;
   if (!/^[A-Z0-9]{10}$/.test(team ?? '')) throw new Hint('Apple did not name the team of the app id.');
-  return { team };
+  const rights = await get(`/bundleIds/${bundle.id}/bundleIdCapabilities`);
+  if (!rights.some((r) => r.attributes?.capabilityType === 'PUSH_NOTIFICATIONS')) throw new Hint(`The app id ${BUNDLE_ID} has no Push Notifications: developer.apple.com → Identifiers → the app id → tick it.`);
+  const holders = await get('/users?filter[roles]=ACCOUNT_HOLDER&limit=10');
+  const secret = holders.flatMap(({ attributes: { firstName = '', lastName = '', username = '' } }) => [`${firstName} ${lastName}`.trim(), ...`${firstName} ${lastName}`.split(/\s+/), username]);
+  return { team, secret: Array.from(new Set(secret)).filter((word) => word.length > 2) };
 }
 
 export function contactOf(html) {
@@ -102,8 +107,11 @@ export const exportOptions = (team) => `<?xml version="1.0" encoding="UTF-8"?>
 
 /** Xcode's error lines, without the account holder's name, the team, addresses and folders. */
 export const redact = (text) => text.split('\n').filter((line) => /error|not permitted|denied/i.test(line)).slice(-25).map((line) => line
+  .replace(/\bUserInfo=.*/, 'UserInfo=…')
+  .replace(/\bteamName=.*/, 'teamName=…')
   .replace(/((?:Apple |iPhone |iOS |Cloud Managed )*(?:Distribution|Development|Developer)): [^"\n]*?\([A-Z0-9]{10}\)/g, '$1: …')
-  .replace(/\b[Tt]eam "[^"]*"/g, 'team "…"')
+  .replace(/\b([Tt]eam|for|account|user) (["“'‘])[^"”'’]*["”'’]/g, (all, word, open) => (all.includes(BUNDLE_ID) ? all : `${word} ${open}…`))
+  .replace(/\b([Tt]eam) [^"“'‘:;,]*?\([A-Z0-9]{10}\)/g, '$1 …')
   .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '…@…')
   .replace(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10}\b/g, '…')
   .replace(/\/(?:Users|var|private)\/\S+/g, '…')).join('\n');
@@ -113,9 +121,10 @@ const run = (command, args) => {
   if (done.status !== 0) throw new Error(`${command} failed\n${redact(`${done.stdout ?? ''}\n${done.stderr ?? ''}\n${done.error ?? ''}`)}`);
   return `${done.stdout}`;
 };
+/** Hidden in every later line of the public log. */
+const hide = (value) => console.log(`::add-mask::${value}`);
 const remember = (name, value) => {
-  // hidden in every later line of the public log
-  console.log(`::add-mask::${value}`);
+  hide(value);
   if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
 };
 const appIn = (archive) => {
@@ -162,7 +171,9 @@ async function main([what, archive], env = process.env) {
     const page = await fetch(`${env.ATELIER_API_URL}/privacy`, { signal: AbortSignal.timeout(60000) });
     remember('NEXT_PUBLIC_LEGAL_CONTACT_EMAIL', contactOf(await page.text()));
   } else if (what === 'check') {
-    remember('APPLE_TEAM_ID', (await check(credentials(env))).team);
+    const { team, secret } = await check(credentials(env));
+    for (const word of secret) hide(word);
+    remember('APPLE_TEAM_ID', team);
     console.log('Apple is ready for a build.');
   } else if (what === 'seal' && archive) seal(path.resolve(archive), teamOf(env));
   else if (what === 'send' && archive) send(path.resolve(archive), teamOf(env), credentials(env));

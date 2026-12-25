@@ -5,8 +5,8 @@ name: iPhone app
 # What the owner sets up once: docs/ops/testflight-without-a-mac.md.
 #
 # A branch that changes the shell or this build plays everything but the upload, without
-# any of Apple's keys. Not on main: Render deploys a commit when all its checks are green,
-# and a deploy does not have to wait for a Mac.
+# any of Apple's keys. A push to main does not start it: Render deploys a commit when all
+# its checks are green, and a deploy does not have to wait for a Mac.
 on:
   workflow_dispatch:
   push:
@@ -25,9 +25,50 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
+  live:
+    # A run by hand puts its checks on main's newest commit too. While that commit is not
+    # deployed yet, a red check here would keep it from being deployed, and a green one
+    # could pass for its missing CI. So the Mac starts only for the commit the server
+    # already runs; for any other this job stays open until CI has decided, as the gate
+    # in walk-main.yml does, and then only says so.
+    name: Is this version live?
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+    outputs:
+      ready: ${{ steps.live.outputs.ready }}
+    steps:
+      - id: live
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          running="$(curl -fsS --max-time 60 --retry 3 https://atelier-api-3njh.onrender.com/health | jq -r '.release // ""')"
+          if [ -n "$running" ] && [ "${GITHUB_SHA#"$running"}" != "$GITHUB_SHA" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "The server runs $running, main is at $GITHUB_SHA. Waiting for CI on it."
+          for _ in $(seq 1 460); do
+            state=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)
+            case "$state" in
+              "completed success")
+                echo "::warning title=Not sent::The newest version is only being deployed now. Start this again in about ten minutes."
+                echo "### Not sent: the newest version is only being deployed now. Start this again in about ten minutes." >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              completed*) echo "::error title=Not sent::CI on this commit ended: $state."; exit 1 ;;
+            esac
+            sleep 15
+          done
+          exit 1
+
   app:
     name: ${{ github.event_name == 'workflow_dispatch' && 'Build and send to TestFlight' || 'Build only' }}
-    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    needs: live
+    if: ${{ !cancelled() && (github.event_name == 'push' || needs.live.outputs.ready == 'true') }}
     runs-on: macos-26
     timeout-minutes: 45
     # The keys live in this environment, which only main may use.
