@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // The exploratory walk against the REAL API: the static native bundle, served by a local
 // proxy that forwards /api/ to production, played in a phone-sized browser. Same control
-// API as `npm run explore` (snap, click, type, key, goto, scroll, wait, note, stop), so
-// the explore-walk skill drives it unchanged; there is no clock and no throwaway learner,
-// because this is the real server and a real (test) account.
+// API as `npm run explore` (snap, click, type, key, goto, scroll, wait, note, stop), and
+// `on` and `hold` for «Le jour»; there is no clock and no throwaway learner,
+// because this is the real server and a real (test) account. The app opens in «Le jour», as it
+// does for every learner; what to play is in docs/ops/live-walk.md.
 //
 //   ATELIER_WALK_EMAIL=… ATELIER_WALK_PASSWORD=… npm run explore:live -- [--api URL] [--port 7778] [--app-port 7781] [--skip-build] [--out DIR]
 //
 // It signs in through the sign-in screen, as a person would. Use a dedicated test
 // account that is on the API's registration allowlist, never a learner's own account:
 // every answer is written to the production database and the model calls are paid.
-import { editionFirst } from './lib/session.mjs';
 import { chromium } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -97,6 +97,7 @@ let page;
 let seq = 0;
 let lastShot = null;
 const consoleErrors = [];
+const talks = [];
 
 async function settle() {
   // Real generation is slower than the fake provider: a busy screen gets up to 45 s.
@@ -117,22 +118,27 @@ async function snap() {
   await page.screenshot({ path: file, animations: 'disabled' });
   lastShot = path.relative(outDir, file);
   const errors = consoleErrors.splice(0);
+  const heard = talks.splice(0);
   log('transcript.jsonl', { action: 'snap', shot: lastShot, ...screen, errors });
   return {
     shot: file,
     ...screen,
     controls: screen.controls.map((c, i) => `${i}: [${c.tag}${c.disabled ? ', disabled' : ''}] ${c.text}`),
     errors,
+    ...(heard.length ? { talks: heard } : {}),
   };
 }
 
 const CONTROLS = 'button, a[href], [role=button], [role=tab], [role=radio], [role=option], input[type=checkbox], input[type=radio], select';
 
+// French sets « ? ! : » with a space that never breaks, and ’: any space and either apostrophe will do.
+const exactly = (text) => new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s/g, '\\s').replace(/['’]/g, "['’]")}\\s*$`);
+
 async function click({ text, index, exact = false }) {
   const loc = page.locator(CONTROLS).filter({ visible: true });
   let target;
   if (index !== undefined) target = loc.nth(Number(index));
-  else target = loc.filter({ hasText: exact ? new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) : text }).first();
+  else target = loc.filter({ hasText: exact ? exactly(text) : text }).first();
   if (!(await target.count())) target = page.getByLabel(text).first();
   await target.click({ timeout: 8000 });
   log('transcript.jsonl', { action: 'click', text, index });
@@ -162,6 +168,26 @@ const routes = {
   snap: () => snap(),
   click: async (b) => { await click(b); return snap(); },
   type: async (b) => { await type(b); return { ok: true }; },
+  // «Le jour»: tap on while somebody is only talking, and give back what was said on the way. It
+  // stops at every question and at every verdict, so nothing that is to be judged is passed over.
+  on: async ({ max = 40 }) => {
+    const said = [];
+    for (let i = 0; i < Number(max); i += 1) {
+      const tap = page.locator('.jr-tap');
+      if (!(await tap.count())) {
+        await sleep(400);
+        if (!(await tap.count())) break;
+      }
+      const line = (await page.locator('.jr-app').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+      if (line && line !== said.at(-1)) said.push(line);
+      await tap.click({ timeout: 1500, force: true }).catch(() => {});
+      await sleep(350);
+    }
+    log('transcript.jsonl', { action: 'on', said });
+    return { said, ...(await snap()) };
+  },
+  // press and keep the finger down: «Le jour» asks for it once (the page held against the light)
+  hold: async ({ text, ms = 1500 }) => { await page.locator(CONTROLS).filter({ visible: true }).filter({ hasText: text }).first().click({ delay: Number(ms), timeout: 8000 }); log('transcript.jsonl', { action: 'hold', text, ms }); return snap(); },
   key: async ({ key }) => { await page.keyboard.press(key); log('transcript.jsonl', { action: 'key', key }); return snap(); },
   goto: async ({ path: p }) => { await page.goto(`${proxy.url}${p}`, { waitUntil: 'domcontentloaded' }); log('transcript.jsonl', { action: 'goto', path: p }); return snap(); },
   scroll: async ({ dy = 600 }) => { await page.mouse.wheel(0, dy); return snap(); },
@@ -182,7 +208,6 @@ async function main() {
   proxy = await startLiveProxy({ port: appPort, root, upstream, log: (row) => log('proxy.jsonl', row) });
   browser = await chromium.launch(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {});
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, locale: 'de-DE', timezoneId: WALK_TIMEZONE });
-  await editionFirst(context);
   // Run the bundle as the app does: Capacitor reports a native platform, so sign-in uses
   // the token flow the phone uses (not next-auth, which needs a Next server), and every
   // plugin falls back to its web implementation (secure storage → localStorage).
@@ -190,6 +215,16 @@ async function main() {
   page = await context.newPage();
   page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${String(e.message).slice(0, 200)}`));
   page.on('response', (r) => {
+    // Le jour: what a character answered to a sentence of one's own, and whether it was made up on the
+    // spot or the written line had to do (`reply: null`). The screen shows no difference.
+    if (r.url().endsWith('/talk') && r.request().method() === 'POST') {
+      const asked = r.request().postDataJSON();
+      void r.json().then(({ reply }) => {
+        const heard = { talk: asked.talk, turn: asked.turn, said: asked.text, live: Boolean(reply), on: reply?.on, answer: reply?.fr, better: reply?.better, why: reply?.why, ms: Math.round(r.request().timing().responseStart) };
+        talks.push(heard);
+        log('transcript.jsonl', { action: 'talk', ...heard });
+      }).catch(() => {});
+    }
     if (r.status() >= 500 && r.url().includes('/api/')) consoleErrors.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`);
   });
   await signIn();
