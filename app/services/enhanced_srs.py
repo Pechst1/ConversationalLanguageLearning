@@ -444,5 +444,3 @@ class EnhancedSRSService:
         review_log.set_anki_transition(old_ease, outcome.ease_factor, old_interval, outcome.interval_days)
         
         self.db.add(review_log)
-    
-    
