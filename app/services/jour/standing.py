@@ -8,7 +8,7 @@ stands beside the claim: so many nailed words asked cold, so many still known.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -41,10 +41,15 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
             "percent": plan["percent"],
             "verified": plan["verified"],
             "words": {key: plan["words"][key] for key in ("known", "required", "on_the_way", "not_met")},
-            "rules": {key: plan["rules"][key] for key in ("held", "required")},
+            "rules": {
+                **{key: plan["rules"][key] for key in ("held", "required", "total")},
+                # above A2 not every rule has exercises yet: said, so that nobody waits for a level that cannot come
+                "practised": _practisable(db, plan["rules"]["items"]),
+            },
+            "exam": _exam(plan["epreuve"], user=user),
         },
         "words": _words(db, user=user, native=native, now=now),
-        "rules": _rules(plan["rules"]["items"], native=native),
+        "rules": _rules(plan["rules"]["items"], native=native, today=today),
         "check": {"asked": len(checks), "known": sum(right for _day, right in checks)} if checks else None,
         "streak": {"days": streak.days, "today": streak.today_done},
     }
@@ -96,10 +101,26 @@ def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, 
     }
 
 
-def _rules(items: list[dict[str, Any]], *, native: str) -> dict[str, Any]:
-    """The rules of the level in work: held, met, ahead."""
+def _practisable(db: Session, items: list[dict[str, Any]]) -> int:
+    from app.services import item_bank
+    from app.services.concept_life import STAGE_HELD
+
+    return sum(1 for item in items if item["stage"] == STAGE_HELD or item_bank.units_for_external_id(item["external_id"]))
+
+
+def _exam(epreuve: dict[str, Any], *, user: User) -> dict[str, Any]:
+    """The exam at the end of the level: ``locked`` until words and rules are there, ``failed`` for a week."""
+
+    from app.services.jour.examen import TASKS, _local_day, to_pass
+
+    return {"state": epreuve["state"], "retry_on": _local_day(user, epreuve["retry_after"]), "tasks": TASKS, "pass": to_pass(TASKS)}
+
+
+def _rules(items: list[dict[str, Any]], *, native: str, today: date) -> dict[str, Any]:
+    """The rules of the level in work: held, met (with what each still needs), ahead."""
 
     from app.services.concept_life import STAGE_HELD, STAGE_NEW
+    from app.services.jour.niveau import steps
 
     def title(item: dict[str, Any]) -> str:
         titles = item.get("titles") or {}
@@ -109,7 +130,12 @@ def _rules(items: list[dict[str, Any]], *, native: str) -> dict[str, Any]:
     for item in items:
         stage = item["stage"]
         groups["nailed" if stage == STAGE_HELD else "ahead" if stage == STAGE_NEW else "shaky"].append(title(item))
-    return {**{key: len(names) for key, names in groups.items()}, **{f"{key}_list": names for key, names in groups.items()}}
+    met = [item for item in items if item["stage"] not in {STAGE_HELD, STAGE_NEW}]
+    return {
+        **{key: len(names) for key, names in groups.items()},
+        **{f"{key}_list": names for key, names in groups.items()},
+        "steps": [{**step, "title": title(item)} for step, item in zip(steps(met, today=today), met, strict=True)],
+    }
 
 
 __all__ = ["standing"]

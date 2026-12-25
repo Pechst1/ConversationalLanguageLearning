@@ -49,6 +49,16 @@ class AnswersRequest(BaseModel):
     answers: list[Answer] = Field(..., min_length=1, max_length=120)
 
 
+class ExamAnswer(BaseModel):
+    id: str = Field(..., min_length=1, max_length=120)
+    #: Empty when the learner did not know.
+    answer: str = Field("", max_length=300)
+
+
+class ExamRequest(BaseModel):
+    answers: list[ExamAnswer] = Field(..., min_length=1, max_length=20)
+
+
 class TalkRequest(BaseModel):
     talk: str = Field(..., min_length=1, max_length=40)
     turn: int = Field(..., ge=0, le=9)
@@ -152,7 +162,9 @@ def talk(
 ) -> dict[str, Any]:
     """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
 
+    from app.db.savepoint import run_best_effort
     from app.services.jour.maison import pay_reply
+    from app.services.jour.niveau import note_sentence
     from app.services.jour.talk import respond
 
     reply = respond(
@@ -162,6 +174,11 @@ def talk(
         reply = {**reply, "gold": 0}
         # the second time anything is let be, so it proves nothing
         if reply["on"] and not payload.again:
+            if not payload.helped:
+                # what it proves must never cost the learner the answer
+                run_best_effort(
+                    db, "jour: sentence", lambda: note_sentence(db, user=current_user, text=payload.text, better=reply["better"]), default=[]
+                )
             reply["gold"] = pay_reply(
                 db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, helped=payload.helped
             )
@@ -235,7 +252,9 @@ def finish_day(
 ) -> dict[str, Any]:
     """The session is over: the day counts, and here is where the learner stands and what the house holds."""
 
+    from app.db.savepoint import run_best_effort
     from app.services.analytics import AnalyticsService
+    from app.services.cefr_progress import measure_up
     from app.services.jour.etat import garder_bilan
     from app.services.jour.maison import house
     from app.services.jour.practice import finish_round, round_of
@@ -248,6 +267,8 @@ def finish_day(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
         finish_round(db, user=current_user, session=session)
     record_practice_day(db, current_user)
+    # words and rules may have opened the exam: from now on it stays open
+    run_best_effort(db, "jour: level", lambda: measure_up(db, current_user, source="jour"), default=None)
     db.commit()
     AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
     stand = standing(db, user=current_user)
@@ -331,6 +352,45 @@ def read_standing(
     from app.services.jour.standing import standing
 
     return standing(db, user=current_user)
+
+
+@router.post("/exam", responses={409: {"description": "Words and rules are not there yet, or the last try is less than a week ago"}})
+def open_an_exam(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The exam at the end of the level; opened again before it is handed in, the same one."""
+
+    from app.services.jour.examen import NotOpen, open_exam
+
+    try:
+        exam = open_exam(db, user=current_user)
+    except NotOpen as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="jour_exam_not_open") from exc
+    db.commit()
+    return exam
+
+
+@router.post("/exam/{exam_id}")
+def hand_in_an_exam(
+    exam_id: UUID,
+    payload: ExamRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    from app.services.jour.examen import NotOpen, exam_of, hand_in
+
+    session = exam_of(db, user=current_user, exam_id=exam_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exam not found")
+    try:
+        result = hand_in(db, user=current_user, session=session, answers={answer.id: answer.answer for answer in payload.answers})
+    except NotOpen as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="jour_exam_not_open") from exc
+    db.commit()
+    return result
 
 
 @router.get("/house")

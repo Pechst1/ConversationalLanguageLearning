@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Accueil } from './Accueil';
+import { Examen } from './Examen';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
@@ -103,6 +104,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     asked.current = source.standing(lang).then((b) => { if (on && b) setBilan(b); return b; });
     return () => { on = false; };
   }, [source, lang]);
+  const [epreuve, setEpreuve] = useState(false);
+  const passer = source.examen ? () => { setPlaying(null); setStand(false); setEpreuve(true); } : undefined;
   const ready = etat !== null;
   // the house as the server last said; what this phone remembers of it until then, and without a net
   const [maison, setMaison] = useState<Maison | null>(null);
@@ -292,7 +295,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         <Jour
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
           leaves={leaves}
-          after={day.n ? <Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} last /> : null}
+          after={day.n ? <Stand bilan={bilan} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} last /> : null}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
           keep={(key, text) => note((e) => ({ ...e, dit: { ...e.dit, [key]: text } }))}
@@ -319,7 +322,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}
-      {stand && !playing ? <Stand bilan={bilan} lang={lang} onLeave={() => setStand(false)} /> : null}
+      {stand && !playing ? <Stand bilan={bilan} lang={lang} onLeave={() => setStand(false)} onExam={passer} /> : null}
+      {epreuve && !playing ? <Examen source={source} lang={lang} onNote={() => { void source.standing(lang).then((b) => { if (b) setBilan(b); }); }} onLeave={() => { setEpreuve(false); setStand(true); }} /> : null}
     </div>
   );
 }

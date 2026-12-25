@@ -273,6 +273,29 @@
 .jr-app .jr-stand > .jr-stand__in > .jr-tr { margin: 0; }
 .jr-stand__niveau .jr-barre { flex: none; }
 .jr-app .jr-stand__niveau p { margin-top: 9px; font-size: 0.98rem; line-height: 1.5; color: var(--av2-ink-2); }
+.jr-app .jr-stand__niveau .jr-stand__reste { font-size: 1.06rem; font-weight: 600; color: var(--av2-ink); }
+.jr-app .jr-stand__pas { list-style: none; display: grid; gap: 7px; margin: 12px 0 0; padding: 0; }
+.jr-stand__pas li { display: flex; align-items: center; gap: 10px; font-size: 0.98rem; color: var(--av2-ink-2); }
+.jr-stand__pas i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--av2-line); color: var(--av2-card); }
+.jr-stand__pas [data-done] i { border-color: var(--av2-green); background: var(--av2-green); }
+.jr-stand__niveau .jr-go { margin-top: 16px; }
+.jr-stand__liste .jr-stand__etape { display: grid; gap: 3px; }
+.jr-stand__liste .jr-stand__etape small { text-align: left; }
+.jr-app .jr-stand__liste .jr-tr + ul { margin-top: 10px; }
+.jr-examen .jr-stand__in { display: flex; flex-direction: column; }
+.jr-examen .jr-stand__in > header { flex: none; gap: 14px; }
+.jr-examen .jr-consigne { display: block; min-height: 0; }
+.jr-examen__tache { flex: 1; display: flex; flex-direction: column; }
+.jr-examen__tache .jr-saisie { flex: 1; }
+.jr-app .jr-examen__dit { margin-bottom: 10px; font-size: 1.12rem; line-height: 1.45; }
+.jr-app .jr-examen__niveau { margin: 4px 0 14px; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 5rem; line-height: 1; color: var(--av2-green); }
+.jr-app .jr-examen__liste { list-style: none; margin: 12px 0 0; padding: 0; }
+.jr-examen__liste li { display: grid; grid-template-columns: 1.4em 1fr; padding: 9px 0; border-top: 1.5px solid var(--av2-line); }
+.jr-examen__liste li::before { font-weight: 800; }
+.jr-examen__liste [data-mark='ok']::before { content: '✓'; color: var(--av2-green); }
+.jr-examen__liste [data-mark='no']::before { content: '✕'; color: var(--av2-red); }
+.jr-examen__liste li > span { font-family: var(--av2-serif); font-style: italic; font-size: 1.18rem; line-height: 1.3; }
+.jr-examen__liste small { grid-column: 2; font-size: 0.95rem; color: var(--av2-muted); }
 .jr-stand__demain { display: grid; gap: 6px; }
 .jr-stand__demain:empty { display: none; }
 .jr-stand__demain p { font-size: 1.02rem; }
