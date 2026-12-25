@@ -53,6 +53,9 @@ npm run cap:sync:ios
 
 ## 3. Archive automation
 
+Without a Mac, GitHub builds and uploads the app: [ops/testflight-without-a-mac.md](ops/testflight-without-a-mac.md).
+On a Mac:
+
 Install Fastlane once:
 
 ```sh
