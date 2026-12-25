@@ -43,8 +43,9 @@ Be a curious adult whose first language is German, at the account's level. Do no
 - **Your own sentences** are the heart of the walk. Write real French with typical slips. Over the night: one
   clear refusal («Non, …»), two concrete things nobody can have expected, one question back. Never the sentence that is offered.
 - **Live or written:** `talks` in the answer of the control API says for each sentence whether the model answered
-  (`live: true`) or the written line had to do (`live: false`; no entry at all means the same: nothing was asked). Romy's
-  desk is not in `talks`; judge her marks and answers from the screen. A written line is allowed and the learner is not told; judge
+  (`live: true`) or the written line had to do (`live: false`). The entry
+  often comes only with the next answer, so count when the conversation is over; a sentence that has none by then was
+  not sent to the model. Romy's desk is not in `talks`; judge her marks and answers from the screen. A written line is allowed and the learner is not told; judge
   whether it still fits. Half or more of a night's sentences without a live answer is a finding.
 - **Decisions:** note what was decided and what somebody quotes from earlier days, and check that it is true.
 - **Speaking** cannot be tested here (no microphone): say so once with «Kann gerade nicht sprechen», then type and tap.
