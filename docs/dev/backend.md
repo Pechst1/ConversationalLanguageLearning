@@ -57,7 +57,7 @@ French model (configurable via `FRENCH_NLP_MODEL`) after setting up the virtual
 environment:
 
 ```bash
-python -m spacy download fr_core_news_sm
+sh scripts/install_spacy_model.sh
 ```
 
 ### Full Stack Quickstart (Docker)
@@ -82,7 +82,7 @@ cp .env.example .env
 # Edit .env and supply database passwords, JWT secrets, and LLM credentials
 
 # 5. Download the required spaCy language model once
-python -m spacy download fr_core_news_sm
+sh scripts/install_spacy_model.sh
 
 # 6. Build & launch the complete stack with hot reload
 docker compose -f docker/docker-compose.dev.yml up --build

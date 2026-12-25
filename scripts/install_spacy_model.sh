@@ -7,13 +7,13 @@
 # 10, 20, 40 and 80 seconds between five tries. When the last one fails, so does
 # this script; nothing goes on without the model.
 #
-# PYTHON: the interpreter to install for. SPACY_MODEL_PAUSE: the first pause.
+# PYTHON: the interpreter to install for.
 set -u
 
 MODEL=fr_core_news_sm
 PYTHON="${PYTHON:-python}"
 TRIES=5
-pause="${SPACY_MODEL_PAUSE:-10}"
+pause=10
 
 try=1
 while :; do
