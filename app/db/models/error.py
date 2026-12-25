@@ -70,7 +70,7 @@ class UserError(Base):
     #: The last day a repair was accepted, so two repairs in one sitting cannot
     #: buy two steps towards mastery.
     last_correct_date = Column(DateTime(timezone=True), nullable=True)
-    #: SM-2 ease, carried between reviews (app.core.srs.schedule).
+    #: SM-2 ease, carried between reviews.
     ease_factor = Column(Float, default=2.5, nullable=True)
 
     last_review_date = Column(DateTime(timezone=True))

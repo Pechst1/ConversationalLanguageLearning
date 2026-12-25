@@ -27,7 +27,6 @@ celery_app = Celery(
         "app.tasks.analytics",
         "app.tasks.notifications",
         "app.tasks.achievements",
-        "app.tasks.anki_sync",
         "app.tasks.serial_generation",
         "app.tasks.atelier",
         "app.tasks.book_library",
@@ -47,7 +46,7 @@ celery_app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
-    timezone="Europe/Berlin",  # Changed to Berlin timezone for 4 AM local time
+    timezone="Europe/Berlin",
     enable_utc=True,
     task_track_started=True,
     task_time_limit=30 * 60,
@@ -106,10 +105,6 @@ celery_app.conf.beat_schedule = {
     "send-appel-pushes": {
         "task": "app.tasks.notifications.send_appel_pushes",
         "schedule": crontab(minute="*/15"),
-    },
-    "sync-anki-cards-daily": {
-        "task": "app.tasks.anki_sync.sync_anki_cards_for_all_users",
-        "schedule": crontab(hour=4, minute=0),  # 4 AM daily
     },
     "audit-atelier-word-banks-weekly": {
         "task": "app.tasks.atelier.audit_atelier_word_banks",

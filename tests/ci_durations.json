@@ -61,7 +61,6 @@
 "tests/test_closing_hook_guard.py": 0.06,
 "tests/test_cohorts.py": 1.36,
 "tests/test_compact_lemmas.py": 7.15,
-"tests/test_content_import_security.py": 0.01,
 "tests/test_contract_reask.py": 3.57,
 "tests/test_contract_stand_in.py": 28.45,
 "tests/test_contraction_miss_1187.py": 0.6,

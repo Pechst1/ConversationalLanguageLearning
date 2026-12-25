@@ -132,18 +132,6 @@ class BandCheckResult(BaseModel):
     resume_band: str | None = None
 
 
-@router.get("/band-check", response_model=list[BandCheckSubBand])
-def list_band_checks(
-    db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user),
-) -> list[dict[str, Any]]:
-    """The sub-bands below the learner's level whose words a short check can credit."""
-
-    from app.services import band_check
-
-    return band_check.checkable(db, current_user)
-
-
 @router.get("/band-check/ladder", response_model=BandCheckLadder)
 def band_check_ladder(
     db: Session = Depends(deps.get_db),
@@ -197,7 +185,6 @@ def submit_band_check(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="stale_attempt") from None
     db.commit()
     return result
-
 
 
 def _core_sub_band(word: VocabularyWord) -> str:
@@ -1610,4 +1597,3 @@ def get_vocabulary_word(
     payload = _word_payload(word, viewer_language)
     cache_backend.set("vocabulary:item", cache_key, payload, ttl_seconds=3600)
     return payload
-

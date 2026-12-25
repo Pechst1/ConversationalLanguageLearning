@@ -20,13 +20,6 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.srs.schedule import (
-    LAPSE_INTERVAL_DAYS,
-    ScheduleState,
-    interval_for_score,
-    quality_from_score,
-    schedule_next,
-)
 from app.db.models.error import UserError
 from app.db.models.user import User
 from app.services.error_memory import (
@@ -205,7 +198,7 @@ def test_a_failed_repair_resets_the_streak_and_the_interval(db_session) -> None:
     failed = _repair(db_session, user, error, when=NOW + timedelta(days=2), correct=False)
     assert failed.state == ERROR_STATE_REPAIRING
     assert failed.mastery_streak == 0
-    assert failed.scheduled_days == LAPSE_INTERVAL_DAYS
+    assert failed.scheduled_days == 1
 
 
 def test_a_recurrence_reopens_a_mastered_erratum(db_session) -> None:
@@ -274,45 +267,6 @@ def test_a_repeated_success_compounds_instead_of_repeating_one_day(db_session) -
         intervals.append(error.scheduled_days)
     assert intervals == sorted(intervals), intervals
     assert intervals[-1] > intervals[0], intervals
-
-
-def test_a_lapse_costs_ease_as_well_as_interval() -> None:
-    state = ScheduleState(reps=5, interval_days=30, ease_factor=2.5, phase="review")
-    lapsed = schedule_next(now=NOW, quality=0, state=state, min_interval_days=1)
-    assert lapsed.interval_days == LAPSE_INTERVAL_DAYS
-    assert lapsed.ease_factor < state.ease_factor
-    assert lapsed.lapses == 1
-
-
-def test_the_interval_depends_on_history_not_only_on_the_score() -> None:
-    """The bug this replaces: two items with the same score, same interval."""
-
-    young = interval_for_score(7, previous_interval_days=1, reps=1)
-    old = interval_for_score(7, previous_interval_days=30, reps=9)
-    assert old > young
-
-
-def test_a_first_review_still_grants_the_historic_seed_interval() -> None:
-    """Backwards compatibility: WP-24 re-dates nothing that already exists."""
-
-    assert interval_for_score(10) == timedelta(days=30)
-    assert interval_for_score(8) == timedelta(days=14)
-    assert interval_for_score(6) == timedelta(days=7)
-    assert interval_for_score(4) == timedelta(days=3)
-    assert interval_for_score(1) == timedelta(days=1)
-
-
-def test_five_is_a_pass_everywhere_including_the_scheduler() -> None:
-    assert quality_from_score(5) >= 3
-    assert quality_from_score(4.9) < 3
-    assert quality_from_score(10) == 4
-    assert quality_from_score(0) == 0
-
-
-def test_the_scheduler_never_files_an_item_for_this_instant() -> None:
-    for quality in range(5):
-        decision = schedule_next(now=NOW, quality=quality, min_interval_days=1)
-        assert decision.due_at > NOW
 
 
 def test_grammar_review_no_longer_uses_a_five_branch_day_table() -> None:

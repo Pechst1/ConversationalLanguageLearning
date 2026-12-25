@@ -11,9 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.core.srs import memory
 from app.core.srs.memory import Evidence, EvidenceFormat, MemoryDecision, MemoryState
-from app.db.models.grammar import GrammarConcept, GrammarConceptLocalization, UserGrammarProgress
+from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.user import User
-from app.services.concept_titles import concept_title_fr
 from app.services.grammar_catalog import FrenchCoreGrammarCatalog, active_catalog_version
 
 # WP-L3: grammar is scheduled by the one memory model (`app.core.srs.memory`),
@@ -119,21 +118,6 @@ def apply_grammar_evidence(
     return decision
 
 
-def previous_interval_days(progress: UserGrammarProgress) -> int:
-    """The interval the last review actually granted, in days.
-
-    `UserGrammarProgress` has no interval column, so it is read back off the
-    schedule the last review wrote. Zero when there is no such pair, which the
-    scheduler reads as "no history".
-    """
-
-    last = getattr(progress, "last_review", None)
-    nxt = getattr(progress, "next_review", None)
-    if not last or not nxt:
-        return 0
-    return max(0, (nxt - last).days)
-
-
 # `UserGrammarProgress.notes` is written from two very different places: the
 # learner types into "Notes en marge" on the Cahier fiche, and the review
 # recorders stamp provenance ("Atelier session <uuid>", "[conversation] …").
@@ -187,101 +171,9 @@ class GrammarService:
     # Concept Management
     # ─────────────────────────────────────────────────────────────────
 
-    def list_concepts(
-        self,
-        *,
-        level: str | None = None,
-        category: str | None = None,
-        limit: int = 100,
-        offset: int = 0,
-    ) -> list[GrammarConcept]:
-        """List grammar concepts, optionally filtered by level or category."""
-        query = self.db.query(GrammarConcept)
-        if level:
-            query = query.filter(GrammarConcept.level == level)
-        if category:
-            query = query.filter(GrammarConcept.category == category)
-        query = query.order_by(GrammarConcept.level, GrammarConcept.difficulty_order)
-        return list(query.offset(offset).limit(limit).all())
-
     def get_concept(self, concept_id: int) -> GrammarConcept | None:
         """Get a single grammar concept by ID."""
         return self.db.get(GrammarConcept, concept_id)
-
-    def create_concept(
-        self,
-        *,
-        name: str,
-        level: str,
-        external_id: str | None = None,
-        language: str = "fr",
-        category: str | None = None,
-        subskill: str | None = None,
-        description: str | None = None,
-        examples: str | None = None,
-        difficulty_order: int = 0,
-        core_rule: str | None = None,
-        main_traps: str | None = None,
-        anchor_examples: str | None = None,
-        exercise_tags: list[str] | None = None,
-        is_foundation: bool = False,
-        active: bool = True,
-    ) -> GrammarConcept:
-        """Create a new grammar concept."""
-        concept = GrammarConcept(
-            external_id=external_id,
-            language=language,
-            name=name,
-            level=level,
-            category=category,
-            subskill=subskill,
-            description=description,
-            examples=examples,
-            difficulty_order=difficulty_order,
-            core_rule=core_rule,
-            main_traps=main_traps,
-            anchor_examples=anchor_examples,
-            exercise_tags=exercise_tags or [],
-            is_foundation=is_foundation,
-            active=active,
-        )
-        self.db.add(concept)
-        self.db.commit()
-        self.db.refresh(concept)
-        logger.info("Created grammar concept", concept_id=concept.id, name=name)
-        return concept
-
-    def bulk_create_concepts(self, concepts: list[dict]) -> int:
-        """Bulk create grammar concepts from a list of dicts."""
-        created = 0
-        for data in concepts:
-            existing = self.db.query(GrammarConcept).filter(
-                GrammarConcept.name == data.get("name"),
-                GrammarConcept.level == data.get("level"),
-            ).first()
-            if not existing:
-                concept = GrammarConcept(
-                    external_id=data.get("external_id"),
-                    language=data.get("language", "fr"),
-                    name=data.get("name", ""),
-                    level=data.get("level", "A1"),
-                    category=data.get("category"),
-                    subskill=data.get("subskill"),
-                    description=data.get("description"),
-                    examples=data.get("examples"),
-                    difficulty_order=data.get("difficulty_order", 0),
-                    core_rule=data.get("core_rule"),
-                    main_traps=data.get("main_traps"),
-                    anchor_examples=data.get("anchor_examples"),
-                    exercise_tags=data.get("exercise_tags") or [],
-                    is_foundation=data.get("is_foundation", False),
-                    active=data.get("active", True),
-                )
-                self.db.add(concept)
-                created += 1
-        self.db.commit()
-        logger.info("Bulk created grammar concepts", count=created)
-        return created
 
     # ─────────────────────────────────────────────────────────────────
     # User Progress
@@ -310,22 +202,6 @@ class GrammarService:
             self.db.add(progress)
             self.db.flush([progress])
         return progress
-
-    def get_user_progress(
-        self,
-        *,
-        user: User,
-        level: str | None = None,
-    ) -> list[UserGrammarProgress]:
-        """Get all user progress, optionally filtered by level."""
-        query = (
-            self.db.query(UserGrammarProgress)
-            .join(GrammarConcept)
-            .filter(UserGrammarProgress.user_id == user.id)
-        )
-        if level:
-            query = query.filter(GrammarConcept.level == level)
-        return list(query.order_by(GrammarConcept.level, GrammarConcept.difficulty_order).all())
 
     def get_due_concepts(
         self,
@@ -565,234 +441,9 @@ class GrammarService:
             "level_counts": level_counts,
         }
 
-    def get_concepts_by_level(self, *, user: User) -> dict[str, list[dict]]:
-        """Get concepts grouped by level with user progress."""
-        concepts = self.list_concepts(limit=1000)  # Fetch all concepts
-        progress_map = {
-            p.concept_id: p
-            for p in self.db.query(UserGrammarProgress)
-            .filter(UserGrammarProgress.user_id == user.id)
-            .all()
-        }
-        fr_localizations = self._fr_localizations([concept.id for concept in concepts])
-
-        result: dict[str, list[dict]] = {}
-        for concept in concepts:
-            level = concept.level
-            if level not in result:
-                result[level] = []
-
-            progress = progress_map.get(concept.id)
-            localization = fr_localizations.get(concept.id)
-            result[level].append({
-                "id": concept.id,
-                "name": concept.name,
-                "title_fr": concept_title_fr(concept, localization),
-                "category": concept.category,
-                "category_label_fr": (localization.category_label if localization else None) or concept.category,
-                "description": concept.description,
-                "score": progress.score if progress else None,
-                "state": progress.state if progress else "neu",
-                "reps": progress.reps if progress else 0,
-                "next_review": progress.next_review.isoformat() if progress and progress.next_review else None,
-            })
-
-        return result
-
-    def _fr_localizations(self, concept_ids: list[int]) -> dict[int, GrammarConceptLocalization]:
-        """Bulk-fetch 'fr' localization rows (publication-language titles)."""
-        if not concept_ids:
-            return {}
-        rows = (
-            self.db.query(GrammarConceptLocalization)
-            .filter(
-                GrammarConceptLocalization.concept_id.in_(concept_ids),
-                GrammarConceptLocalization.locale == "fr",
-            )
-            .all()
-        )
-        return {row.concept_id: row for row in rows}
-
-    def get_concepts_for_user_errors(
-        self,
-        *,
-        user: User,
-        limit: int = 5,
-    ) -> list[tuple[GrammarConcept, list[str]]]:
-        """Get grammar concepts related to the user's most frequent errors.
-        
-        This creates the Error→Grammar synergy by identifying which grammar
-        concepts the user should review based on their error patterns.
-        
-        Returns:
-            List of (GrammarConcept, [error_patterns]) tuples where the 
-            grammar concept matches the user's problematic error patterns.
-        """
-        from app.core.error_concepts import (
-            ERROR_CONCEPT_REGISTRY,
-            get_concept_for_category,
-            get_concept_for_pattern,
-        )
-        from app.db.models.error import UserError
-        
-        # Get user's most problematic errors
-        errors = (
-            self.db.query(UserError)
-            .filter(
-                UserError.user_id == user.id,
-                UserError.state != "mastered",
-            )
-            .order_by(
-                UserError.lapses.desc(),
-                UserError.occurrences.desc(),
-            )
-            .limit(20)  # Get more to find matching concepts
-            .all()
-        )
-        
-        if not errors:
-            return []
-        
-        # Map errors to error concepts
-        concept_errors: dict[str, list[str]] = {}  # concept_id -> [error patterns]
-        
-        for error in errors:
-            # Try to find matching error concept
-            error_concept = get_concept_for_pattern(error.error_pattern)
-            if not error_concept:
-                error_concept = get_concept_for_category(error.error_category)
-            
-            if error_concept:
-                if error_concept.id not in concept_errors:
-                    concept_errors[error_concept.id] = []
-                if error.error_pattern:
-                    concept_errors[error_concept.id].append(error.error_pattern)
-        
-        # Find matching GrammarConcepts in the database
-        results: list[tuple[GrammarConcept, list[str]]] = []
-        seen_concepts: set[int] = set()
-        
-        for error_concept_id, patterns in concept_errors.items():
-            # Map error concept name to grammar concepts
-            error_concept = ERROR_CONCEPT_REGISTRY.get(error_concept_id)
-            if not error_concept:
-                continue
-            
-            # Search for grammar concepts with matching names
-            matching = (
-                self.db.query(GrammarConcept)
-                .filter(
-                    GrammarConcept.name.ilike(f"%{error_concept.name}%")
-                    | GrammarConcept.category.ilike(f"%{error_concept.name}%")
-                    | GrammarConcept.name.ilike(f"%{error_concept.name_de}%")
-                )
-                .all()
-            )
-            
-            for grammar_concept in matching:
-                if grammar_concept.id not in seen_concepts:
-                    results.append((grammar_concept, patterns))
-                    seen_concepts.add(grammar_concept.id)
-                    
-                    if len(results) >= limit:
-                        break
-            
-            if len(results) >= limit:
-                break
-        
-        if results:
-            logger.info(
-                "Error→Grammar linking",
-                user_id=str(user.id),
-                linked_concepts=len(results),
-                error_patterns=sum(len(p) for _, p in results),
-            )
-        
-        return results
-
-
     # ─────────────────────────────────────────────────────────────────
     # Concept Graph & Chapter Integration
     # ─────────────────────────────────────────────────────────────────
-
-    def get_concept_graph(
-        self,
-        *,
-        user: User,
-        level: str | None = None,
-    ) -> dict:
-        """
-        Get the concept dependency graph for visualization.
-
-        Returns a graph structure with nodes (concepts) and edges (prerequisites).
-        Each node includes the user's mastery status.
-        """
-        # Get all concepts with optional level filter
-        query = self.db.query(GrammarConcept)
-        if level:
-            query = query.filter(GrammarConcept.level == level)
-        query = query.order_by(GrammarConcept.level, GrammarConcept.difficulty_order)
-        concepts = query.all()
-
-        # Get user progress for all concepts
-        progress_map = {
-            p.concept_id: p
-            for p in self.db.query(UserGrammarProgress)
-            .filter(UserGrammarProgress.user_id == user.id)
-            .all()
-        }
-
-        # Build nodes
-        nodes = []
-        for concept in concepts:
-            progress = progress_map.get(concept.id)
-            prerequisites = concept.prerequisites or []
-
-            # Check if all prerequisites are mastered (unlocked)
-            is_locked = False
-            if prerequisites:
-                for prereq_id in prerequisites:
-                    prereq_progress = progress_map.get(prereq_id)
-                    if not prereq_progress or prereq_progress.state not in ["gefestigt", "gemeistert"]:
-                        is_locked = True
-                        break
-
-            nodes.append({
-                "id": concept.id,
-                "name": concept.name,
-                "level": concept.level,
-                "category": concept.category,
-                "description": concept.description,
-                "visualization_type": concept.visualization_type,
-                "prerequisites": prerequisites,
-                "is_locked": is_locked,
-                "state": progress.state if progress else "neu",
-                "score": progress.score if progress else 0,
-                "reps": progress.reps if progress else 0,
-            })
-
-        # Build edges from prerequisites
-        edges = []
-        for node in nodes:
-            for prereq_id in node["prerequisites"]:
-                edges.append({
-                    "source": prereq_id,
-                    "target": node["id"],
-                })
-
-        # Group by level for layout
-        levels = {}
-        for node in nodes:
-            lvl = node["level"]
-            if lvl not in levels:
-                levels[lvl] = []
-            levels[lvl].append(node["id"])
-
-        return {
-            "nodes": nodes,
-            "edges": edges,
-            "levels": levels,
-        }
 
     def get_concepts_for_chapter(
         self,
@@ -914,5 +565,4 @@ __all__ = [
     "apply_grammar_evidence",
     "determine_state",
     "grammar_memory_state",
-    "previous_interval_days",
 ]

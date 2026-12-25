@@ -325,7 +325,6 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # (#770: main's walk read «429 POST …/repair ×77»).
         ("POST", "/atelier/attempts/{attempt_id}/ai-review"),
         ("POST", "/atelier/errata/{error_id}/attempt"),
-        ("POST", "/atelier/workshop/compose"),
         ("POST", "/atelier/translate"),
         ("POST", "/atelier/gloss"),
         # Les appels: picking up, a voicemail and each line may call the model
@@ -343,9 +342,6 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/graphic-novel/scenes"),
         ("POST", "/graphic-novel/scenes/"),
         ("POST", "/graphic-novel/scenes/{scene_id}/attempts"),
-        ("POST", "/serial/threads"),
-        ("POST", "/serial/threads/"),
-        ("POST", "/serial/threads/{thread_id}/advance"),
         # companions
         ("POST", "/intake/text"),
         ("POST", "/intake/photo"),
@@ -358,13 +354,8 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/rehearsals/{rehearsal_id}/debrief"),
         # legacy conversation and stories
         ("POST", "/sessions"),
-        ("POST", "/sessions/quick-start"),
         ("POST", "/sessions/{session_id}/messages"),
         ("POST", "/sessions/{session_id}/moments/{moment_id}/submit"),
-        ("POST", "/stories/{story_id}/input"),
-        ("POST", "/stories/{story_id}/discuss"),
-        ("GET", "/stories/{story_id}/scene/{scene_id}/visualization"),
-        ("GET", "/stories/{story_id}/chapter/{chapter_id}/cover"),
     }
 )
 

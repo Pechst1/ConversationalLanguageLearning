@@ -4,8 +4,6 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
-
 from app.db.models.error import UserError
 from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
@@ -226,35 +224,3 @@ def test_completing_error_item_credits_linked_grammar_and_vocabulary(db_session)
     assert grammar_progress.notes and "unified_srs" in grammar_progress.notes
     assert vocab_progress.last_review_date is not None
     assert vocab_progress.reps >= 1
-
-
-def test_unified_queue_endpoint_returns_serialized_items(client: TestClient, db_session) -> None:
-    email = f"unified-api-{uuid4().hex}@example.com"
-    client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": email,
-            "password": "strongpass",
-            "target_language": "fr",
-            "native_language": "en",
-        },
-    )
-    login = client.post(
-        "/api/v1/auth/login",
-        json={"email": email, "password": "strongpass"},
-    )
-    token = login.json()["access_token"]
-    user = db_session.query(User).filter(User.email == email).one()
-    _seed_due_memory(db_session, user)
-
-    response = client.get(
-        "/api/v1/progress/unified-queue",
-        params={"limit": 10},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["summary"]["total_due"] >= 3
-    assert {item["item_type"] for item in payload["queue"]} >= {"error", "grammar", "vocab"}
-    assert payload["queue"][0]["metadata"]

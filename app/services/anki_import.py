@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from io import StringIO
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.progress import UserVocabularyProgress
@@ -771,58 +771,6 @@ class AnkiImportService:
             progress.phase = "review"
         else:
             progress.phase = "learn"
-
-    def get_import_statistics(self, user_id: str) -> dict[str, Any]:
-        """Get statistics about imported Anki cards for a user."""
-        # Count vocabulary words
-        vocab_count = self.db.scalar(
-            select(func.count()).select_from(VocabularyWord)
-            .where(VocabularyWord.is_anki_card.is_(True))
-        ) or 0
-        
-        # Count user progress
-        progress_count = self.db.scalar(
-            select(func.count()).select_from(UserVocabularyProgress)
-            .where(
-                UserVocabularyProgress.user_id == user_id,
-                UserVocabularyProgress.scheduler == "anki"
-            )
-        ) or 0
-        
-        # Count by direction
-        fr_to_de = self.db.scalar(
-            select(func.count()).select_from(VocabularyWord)
-            .where(
-                VocabularyWord.is_anki_card.is_(True),
-                VocabularyWord.direction == "fr_to_de"
-            )
-        ) or 0
-        
-        de_to_fr = self.db.scalar(
-            select(func.count()).select_from(VocabularyWord)
-            .where(
-                VocabularyWord.is_anki_card.is_(True),
-                VocabularyWord.direction == "de_to_fr"
-            )
-        ) or 0
-        
-        # Count paired cards
-        paired_count = self.db.scalar(
-            select(func.count()).select_from(VocabularyWord)
-            .where(
-                VocabularyWord.is_anki_card.is_(True),
-                VocabularyWord.linked_word_id.is_not(None)
-            )
-        ) or 0
-        
-        return {
-            'total_vocabulary': vocab_count,
-            'user_progress_entries': progress_count,
-            'french_to_german_cards': fr_to_de,
-            'german_to_french_cards': de_to_fr,
-            'paired_cards': paired_count,
-            'unique_pairs': paired_count // 2 if paired_count > 0 else 0,
-        }
 
     @staticmethod
     def _parse_int_value(value: Any) -> int | None:

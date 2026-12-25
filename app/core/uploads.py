@@ -15,7 +15,6 @@ class ImportBodyLimitMiddleware:
             f"{api_prefix}/anki/import": MAX_ANKI_UPLOAD_BYTES + 65_536,
             f"{api_prefix}/anki/import/text": MAX_ANKI_UPLOAD_BYTES + 65_536,
             f"{api_prefix}/stories/upload-book": MAX_BOOK_UPLOAD_BYTES + 65_536,
-            f"{api_prefix}/stories/library/upload": MAX_BOOK_UPLOAD_BYTES + 65_536,
         }
 
     async def __call__(self, scope, receive, send):

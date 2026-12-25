@@ -320,10 +320,7 @@ class SessionService:
         prefix = f"{user_id}:"
         for namespace in (
             "analytics:summary",
-            "analytics:statistics",
             "analytics:streak",
-            "analytics:heatmap",
-            "analytics:error_patterns",
         ):
             cache_backend.invalidate(namespace, prefix=prefix)
 

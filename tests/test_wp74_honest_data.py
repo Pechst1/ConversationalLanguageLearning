@@ -1,7 +1,6 @@
 """WP-74 — honest data: graders, vocabulary, word counts, cost rows, export."""
 from __future__ import annotations
 
-import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -34,7 +33,6 @@ from app.services.missions import (
     MissionSRSService,
     is_polluted_mission_word,
 )
-from app.services.story_visualization import StoryVisualizationService
 
 
 def _user(db_session, *, native: str = "en", email: str | None = None) -> User:
@@ -307,31 +305,6 @@ def test_mission_llm_call_writes_a_cost_row(db_session) -> None:
     ).all()
     assert len(rows) == 1 and abs(rows[0].cost_usd - 0.0123) < 1e-9
     assert rows[0].payload["purpose"] == "correction"
-
-
-def test_story_image_writes_a_cost_row(db_session, monkeypatch) -> None:
-    user = _user(db_session)
-    service = StoryVisualizationService(db_session, user_id=user.id)
-    monkeypatch.setattr(type(service), "api_key", property(lambda self: "sk-test"), raising=False)
-
-    class _Response:
-        def raise_for_status(self) -> None:
-            return None
-
-        def json(self):  # type: ignore[no-untyped-def]
-            return {"data": [{"url": "https://example.test/image.png"}]}
-
-    class _Client:
-        async def post(self, *args, **kwargs):  # type: ignore[no-untyped-def]
-            return _Response()
-
-    monkeypatch.setattr(type(service), "client", property(lambda self: _Client()), raising=False)
-    url = asyncio.run(service._call_dalle("a door"))
-    assert url.endswith("image.png")
-    rows = db_session.scalars(
-        select(PilotEvent).where(PilotEvent.user_id == user.id, PilotEvent.event_type == "story_image_cost")
-    ).all()
-    assert len(rows) == 1 and rows[0].cost_usd > 0
 
 
 # -- 5. GDPR export --------------------------------------------------------------

@@ -396,22 +396,6 @@ def test_resubmitting_an_item_does_not_count_twice(client: TestClient, db_sessio
     assert again.json()["forge"]["answered"] == 1
 
 
-def test_forge_state_endpoint_reports_rung_stage_and_next_due(client: TestClient, db_session):
-    token = _token(client)
-    headers = {"Authorization": f"Bearer {token}"}
-    _prime_core_exercise_sets(db_session)
-    neg = db_session.query(GrammarConcept).filter(GrammarConcept.external_id == "FR_A2_NEG_001").one()
-    data = client.post("/api/v1/atelier/sessions", headers=headers, json={"preferred_concept_id": neg.id}).json()
-    nxt = data["forge"]["next"]
-    _submit(client, headers, data["session_id"], nxt, _answer_for(_item(data, nxt), nxt["round"], nxt["mode"]))
-    state = client.get(f"/api/v1/atelier/forge/state?concept_id={neg.id}", headers=headers)
-    assert state.status_code == 200
-    rule = state.json()["rules"][0]
-    assert rule["concept_id"] == neg.id
-    assert rule["rung_name"] in {"discriminate", "build"}
-    assert rule["stage"] == "practising" and rule["next_due"]
-
-
 def test_test_out_fail_through_the_api_places_the_rule_on_the_failed_rung(client: TestClient, db_session):
     token = _token(client)
     headers = {"Authorization": f"Bearer {token}"}

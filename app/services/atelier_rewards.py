@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter, defaultdict
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -61,25 +60,6 @@ WORKSHOP_RULES: dict[str, dict[str, Any]] = {
 }
 
 
-@dataclass
-class AtelierWorkshopShortfall(Exception):
-    target: str
-    member_kind: str
-    required: int
-    available: int
-
-    @property
-    def payload(self) -> dict[str, Any]:
-        return {
-            "code": "atelier_workshop_shortfall",
-            "target": self.target,
-            "member_kind": self.member_kind,
-            "required": self.required,
-            "available": self.available,
-            "shortfall": max(0, self.required - self.available),
-        }
-
-
 def serialize_collectible(item: AtelierCollectible, *, members: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     payload = {
         "id": str(item.id),
@@ -97,7 +77,7 @@ def serialize_collectible(item: AtelierCollectible, *, members: list[dict[str, A
 
 
 class AtelierRewardService:
-    """Mint, query, and compose Atelier collectibles."""
+    """Mint and query Atelier collectibles."""
 
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -287,81 +267,6 @@ class AtelierRewardService:
             "progress": self.workshop_progress(user_id=user_id),
             "plates": plates,
             "totals": dict(Counter(row.kind for row in rows)),
-        }
-
-    def compose(self, *, user_id: UUID, target: str) -> dict[str, Any]:
-        if target not in WORKSHOP_RULES:
-            raise ValueError(f"Unsupported Atelier workshop target: {target}")
-        rule = WORKSHOP_RULES[target]
-        member_kind = str(rule["member_kind"])
-        required = int(rule["required"])
-        members = (
-            self.db.query(AtelierCollectible)
-            .filter(
-                AtelierCollectible.user_id == user_id,
-                AtelierCollectible.kind == member_kind,
-                AtelierCollectible.composed.is_(False),
-            )
-            .order_by(AtelierCollectible.minted_at.asc(), AtelierCollectible.id.asc())
-            .limit(required)
-            .all()
-        )
-        if len(members) < required:
-            raise AtelierWorkshopShortfall(
-                target=target,
-                member_kind=member_kind,
-                required=required,
-                available=len(members),
-            )
-
-        member_ids = [str(member.id) for member in members]
-        source_ref = self._compose_source_ref(target, member_ids)
-        existing = self._existing(
-            user_id=user_id,
-            kind=target,
-            source_kind="compose",
-            source_ref=source_ref,
-        )
-        created = existing is None
-        if existing:
-            plate = existing
-            members = (
-                self.db.query(AtelierCollectible)
-                .filter(AtelierCollectible.composed_into_id == plate.id)
-                .order_by(AtelierCollectible.minted_at.asc(), AtelierCollectible.id.asc())
-                .all()
-            )
-        else:
-            plate = AtelierCollectible(
-                user_id=user_id,
-                kind=target,
-                source_kind="compose",
-                source_ref=source_ref,
-                metadata_payload={
-                    "name": str(rule["label"]),
-                    "target": target,
-                    "member_kind": member_kind,
-                    "required": required,
-                    "member_ids": member_ids,
-                    "date": self._date_for(None),
-                },
-            )
-            self.db.add(plate)
-            self.db.flush([plate])
-            for member in members:
-                member.composed = True
-                member.composed_into_id = plate.id
-                self.db.add(member)
-            self.db.commit()
-            self.db.refresh(plate)
-            for member in members:
-                self.db.refresh(member)
-
-        return {
-            "plate": serialize_collectible(plate),
-            "members": [serialize_collectible(member) for member in members],
-            "progress": self.workshop_progress(user_id=user_id),
-            "minted_collectibles": [serialize_collectible(plate)] if created else [],
         }
 
     def workshop_progress(self, *, user_id: UUID) -> dict[str, dict[str, Any]]:
@@ -555,11 +460,6 @@ class AtelierRewardService:
         concept_ref = str(attempt.concept_id) if attempt.concept_id is not None else "session"
         raw = f"{attempt.atelier_session_id}:{concept_ref}:{attempt.round}:{attempt.mode}:{attempt.exercise_id}"
         return raw[:180]
-
-    @staticmethod
-    def _compose_source_ref(target: str, member_ids: list[str]) -> str:
-        digest = hashlib.sha256("|".join(member_ids).encode("utf-8")).hexdigest()[:24]
-        return f"{target}:{digest}"
 
     @staticmethod
     def _gilt_variant(completed_at: datetime, source_ref: str) -> str:

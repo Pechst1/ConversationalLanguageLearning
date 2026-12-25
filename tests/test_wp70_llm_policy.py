@@ -20,7 +20,6 @@ from app.services.llm_service import (
     call_with_retries,
     circuit_breaker_for,
     conservative_text_price,
-    estimate_image_cost_usd,
     estimate_text_cost_usd,
     estimate_tts_cost_usd,
     reset_circuit_breakers,
@@ -372,13 +371,8 @@ def test_snapshots_price_as_their_family_but_a_new_version_does_not() -> None:
     assert text_price_for("gpt-5.5") == (TEXT_PRICES_PER_1K_TOKENS["gpt-5.5"], True)
 
 
-def test_speech_transcription_and_images_are_priced() -> None:
+def test_speech_and_transcription_are_priced() -> None:
     assert estimate_tts_cost_usd("tts-1-hd", 1000) == pytest.approx(0.03)
     assert estimate_tts_cost_usd("tts-1", 1000) == pytest.approx(0.015)
     assert estimate_tts_cost_usd("eleven_turbo_v2_5", 1000) > 0
-    assert estimate_image_cost_usd("gpt-image-2.5-flare") == pytest.approx(
-        float(settings.GRAPHIC_NOVEL_IMAGE_COST_USD_PER_PANEL)
-    )
-    assert estimate_image_cost_usd("dall-e-3") == pytest.approx(0.04)
-    assert estimate_image_cost_usd("some-new-image-model") > 0
     assert llm_service.TRANSCRIPTION_PRICES_PER_MINUTE["whisper-1"] > 0

@@ -333,12 +333,6 @@ def test_the_achievements_api_names_each_reward(client: TestClient, db_session: 
     mine = client.get("/api/v1/achievements/my", params={"include_locked": True}, headers=headers).json()
     assert {a["achievement_key"]: a["reward_item"] for a in mine} == rewards
 
-    _missions(db_session, _user(db_session, email), 1)
-    checked = client.post("/api/v1/achievements/check", headers=headers).json()
-    assert [(a["achievement_key"], a["reward_item"]) for a in checked["newly_unlocked"]] == [
-        ("first_letter", "crayon")
-    ]
-
 
 def test_the_data_export_carries_the_avatar(client: TestClient) -> None:
     headers = _headers(client, "avatar-export@example.com")

@@ -1,34 +1,13 @@
 """Pydantic schemas for the Serial World spine."""
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Literal
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class WorldBibleRead(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    logline: str | None = None
-    setting: dict[str, Any] = Field(default_factory=dict)
-    protagonist: dict[str, Any] = Field(default_factory=dict)
-    cast: list[dict[str, Any]] = Field(default_factory=list)
-    register_map: dict[str, Any] = Field(default_factory=dict)
-    season_arcs: list[dict[str, Any]] = Field(default_factory=list)
-
-
 class SerialStateRead(BaseModel):
     model_config = ConfigDict(extra="allow")
-
-
-class StateDelta(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    set: dict[str, Any] = Field(default_factory=dict)
-    reason: str = ""
-    source: dict[str, Any] = Field(default_factory=dict)
 
 
 class ArcStage(BaseModel):
@@ -104,59 +83,6 @@ class EpisodeBrief(BaseModel):
     next_beat_kind: Literal["mission", "feuilleton"] = "mission"
 
 
-class HookRead(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    text: str = ""
-    unresolved_question: str = ""
-    next_beat_kind: Literal["mission", "feuilleton"] = "mission"
-    teaser: str = ""
-
-
-class EpisodeRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True, extra="allow")
-
-    thread_id: UUID
-    episode_index: int
-    kind: Literal["mission", "feuilleton"]
-    mission_id: UUID | None = None
-    scene_id: UUID | None = None
-    hook_from_previous: dict[str, Any] | None = None
-    status: Literal["available", "in_progress", "completed"] | str = "available"
-    location_id: str | None = None
-    brief_payload: dict[str, Any] = Field(default_factory=dict)
-
-
-class SerialThreadRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True, extra="allow")
-
-    id: UUID
-    user_id: UUID
-    status: str = "active"
-    world_bible: WorldBibleRead = Field(default_factory=WorldBibleRead)
-    state: dict[str, Any] = Field(default_factory=dict)
-    news_seed: dict[str, Any] = Field(default_factory=dict)
-    current_episode_index: int = 0
-    episodes: list[EpisodeRead] = Field(default_factory=list)
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
-
-
-class SerialThreadCreateRequest(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    world_bible: dict[str, Any] | None = None
-    state: dict[str, Any] | None = None
-    news_seed: dict[str, Any] | None = None
-
-
-class SerialAdvanceRequest(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    mission_id: UUID | None = None
-    scene_id: UUID | None = None
-    state_delta: StateDelta | dict[str, Any] | None = None
-    hook: HookRead | dict[str, Any] | None = None
 
 
 class SerialAvatarRequest(BaseModel):
@@ -174,15 +100,8 @@ __all__ = [
     "EpisodeBPlot",
     "EpisodeBrief",
     "EpisodePlot",
-    "EpisodeRead",
-    "HookRead",
     "RelationshipEntry",
-    "SerialAdvanceRequest",
     "SerialAvatarRequest",
     "SerialStateRead",
-    "SerialThreadCreateRequest",
-    "SerialThreadRead",
     "SeasonArc",
-    "StateDelta",
-    "WorldBibleRead",
 ]

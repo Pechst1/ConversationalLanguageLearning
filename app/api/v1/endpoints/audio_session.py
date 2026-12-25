@@ -90,15 +90,6 @@ class AudioSessionEndResponse(BaseModel):
 # Endpoints
 # ─────────────────────────────────────────────────────────────────
 
-@router.get("/scenarios", response_model=list[dict])
-def list_audio_scenarios(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> list[dict]:
-    """List available roleplay scenarios."""
-    service = AudioSessionService(db, initialize_llm=False)
-    return service.get_available_scenarios()
-
 
 @router.post("/start", response_model=AudioSessionStartResponse)
 @off_event_loop
@@ -313,7 +304,6 @@ async def end_audio_session(
             },
         )
         db.commit()
-
 
     return AudioSessionEndResponse(
         session_id=str(session.id),
