@@ -8937,7 +8937,7 @@
     "deu": "Ich darf nicht zu lange schlafen."
    },
    "sne_say_23": {
-    "deu": "Der Arzt muss dringend nach Hause kommen."
+    "deu": "Der Arzt muss dringend zu uns ins Haus kommen."
    },
    "sne_say_24": {
     "deu": "Ihr müsst ein Gericht auswählen."
@@ -9151,7 +9151,7 @@
     "deu": "Ich glaube nicht, dass er bleiben kann."
    },
    "osu_say_5": {
-    "deu": "Sie denkt nicht, dass du unrecht hast."
+    "deu": "Ich denke nicht, dass du unrecht hast."
    },
    "osu_say_6": {
     "deu": "Wir glauben nicht, dass der Zug pünktlich fährt."
@@ -9160,37 +9160,37 @@
     "deu": "Ich finde nicht, dass dieses Kleid zu teuer ist."
    },
    "osu_say_8": {
-    "deu": "Er glaubt nicht, dass ich fahren kann."
+    "deu": "Ich glaube nicht, dass er fahren kann."
    },
    "osu_say_9": {
-    "deu": "Er ist nicht sicher, ob sie den Zug nimmt."
+    "deu": "Wir denken nicht, dass sie den Zug nimmt."
    },
    "osu_say_10": {
     "deu": "Ich denke nicht, dass der Laden offen ist."
    },
    "osu_say_11": {
-    "deu": "Sie (alle) denken nicht, dass wir Zeit haben."
+    "deu": "Ich denke nicht, dass wir Zeit haben."
    },
    "osu_say_12": {
     "deu": "Ich glaube nicht, dass seine Eltern reich sind."
    },
    "osu_say_13": {
-    "deu": "Wir denken nicht, dass der Regen bald aufhört."
+    "deu": "Wir denken nicht, dass der Film vor Mitternacht zu Ende ist."
    },
    "osu_say_14": {
     "deu": "Ich finde nicht, dass du zu schnell sprichst."
    },
    "osu_say_15": {
-    "deu": "Sie glaubt nicht, dass ich die Wahrheit sage."
+    "deu": "Ich glaube nicht, dass er die Wahrheit sagt."
    },
    "osu_say_16": {
     "deu": "Ich denke nicht, dass wir warten müssen."
    },
    "osu_say_17": {
-    "deu": "Sie ist nicht sicher, ob der Bus ins Zentrum fährt."
+    "deu": "Wir glauben nicht, dass der Bus ins Zentrum fährt."
    },
    "osu_say_18": {
-    "deu": "Mein Vater glaubt nicht, dass ich gehen will."
+    "deu": "Ich glaube nicht, dass mein Vater gehen will."
    },
    "osu_say_19": {
     "deu": "Ich denke nicht, dass die Kinder schon schlafen."
@@ -9202,7 +9202,7 @@
     "deu": "Ich glaube nicht, dass meine Tante noch schreibt."
    },
    "osu_say_22": {
-    "deu": "Er denkt nicht, dass seine Nachbarn das Klavier hören."
+    "deu": "Ich denke nicht, dass die Nachbarn das Klavier hören."
    },
    "osu_say_23": {
     "deu": "Ich glaube nicht, dass der Schlüssel diese Tür öffnet."
@@ -9211,19 +9211,19 @@
     "deu": "Ich denke nicht, dass es draußen kalt ist."
    },
    "osu_say_25": {
-    "deu": "Sie (alle) finden nicht, dass das lustig ist."
+    "deu": "Wir finden nicht, dass das lustig ist."
    },
    "osu_say_26": {
     "deu": "Ich denke nicht, dass sie diese Arbeit annimmt."
    },
    "osu_say_27": {
-    "deu": "Sie glaubt nicht, dass ihr Sohn oft die Unwahrheit sagt."
+    "deu": "Ich glaube nicht, dass sein Sohn oft die Unwahrheit sagt."
    },
    "osu_say_28": {
     "deu": "Ich denke nicht, dass du genug schläfst."
    },
    "osu_say_29": {
-    "deu": "Meine Freunde denken nicht, dass ich gewinnen kann."
+    "deu": "Ich denke nicht, dass sie gewinnen können."
    },
    "osu_say_30": {
     "deu": "Ich glaube nicht, dass es ein Problem gibt."
@@ -9232,10 +9232,10 @@
     "deu": "Ich denke nicht, dass diese Pflanzen viel Wasser brauchen."
    },
    "osu_say_32": {
-    "deu": "Er findet nicht, dass wir zu viel Lärm machen."
+    "deu": "Ich finde nicht, dass die Kinder zu viel Lärm machen."
    },
    "osu_say_33": {
-    "deu": "Er ist nicht sicher, dass diese Adresse richtig ist."
+    "deu": "Ich glaube nicht, dass diese Adresse richtig ist."
    },
    "osu_say_34": {
     "deu": "Wir denken nicht, dass der Preis fair ist."
@@ -9244,13 +9244,13 @@
     "deu": "Ich glaube nicht, dass ihr meinen Bruder kennt."
    },
    "osu_say_36": {
-    "deu": "Sie denkt nicht, dass wir morgen gehen."
+    "deu": "Ich denke nicht, dass sie morgen geht."
    },
    "osu_say_37": {
     "deu": "Ich finde nicht, dass diese Stadt Charme hat."
    },
    "osu_say_38": {
-    "deu": "Sie (alle) glauben nicht, dass das Haus hundert Jahre alt ist."
+    "deu": "Wir glauben nicht, dass das Haus hundert Jahre alt ist."
    },
    "osu_say_39": {
     "deu": "Ich denke nicht, dass mein Chef alle Nachrichten liest."
@@ -9265,7 +9265,7 @@
     "deu": "Ich denke nicht, dass deine Idee schlecht ist."
    },
    "osu_say_43": {
-    "deu": "Er glaubt nicht, dass wir nach Hause gehen müssen."
+    "deu": "Ich glaube nicht, dass du sofort nach Hause gehen musst."
    },
    "osu_say_44": {
     "deu": "Ich denke nicht, dass diese Straße bis zum Meer geht."
@@ -9330,7 +9330,7 @@
     "deu": "Sie liest eine Geschichte vor, bis ihre Tochter schläft."
    },
    "sco_say_20": {
-    "deu": "Er bezahlt mein Essen, ohne dass ich frage."
+    "deu": "Er bezahlt mein Essen, ohne dass ich darum bitte."
    },
    "sco_say_21": {
     "deu": "Zieh einen Mantel an, bevor wir gehen."
@@ -9366,7 +9366,7 @@
     "deu": "Wir müssen handeln, bevor es zu spät ist."
    },
    "sco_say_32": {
-    "deu": "Wir spielen Karten, bis der Regen aufhört."
+    "deu": "Wir spielen Karten, bis der Kuchen fertig ist."
    },
    "sco_say_33": {
     "deu": "Sie hängt einen Zettel an die Tür, damit ich weiß, wo sie ist."
@@ -9809,13 +9809,13 @@
   },
   "rpa_say": {
    "rpa_say_1": {
-    "deu": "Sie hat mir gesagt, dass sie krank war."
+    "deu": "Sie hat mir gesagt, dass sie an diesem Tag krank war."
    },
    "rpa_say_2": {
-    "deu": "Er hat gesagt, dass er zur Feier kommen würde."
+    "deu": "Er hat gesagt, dass er am nächsten Tag kommen würde."
    },
    "rpa_say_3": {
-    "deu": "Sie (alle) haben erklärt, dass sie den Zug verpasst hatten."
+    "deu": "Sie (alle) haben erklärt, dass sie am Tag davor den Zug verpasst hatten."
    },
    "rpa_say_4": {
     "deu": "Der Arzt hat mir gesagt, ich soll im Bett bleiben."
@@ -9824,16 +9824,16 @@
     "deu": "Mein Bruder hat versprochen, dass er mir am nächsten Tag helfen würde."
    },
    "rpa_say_6": {
-    "deu": "Sie hat geantwortet, dass sie schon gegessen hatte."
+    "deu": "Sie hat geantwortet, dass sie am Tag davor bei ihrer Tante gegessen hatte."
    },
    "rpa_say_7": {
-    "deu": "Er sagte, dass er diese Stadt sehr mochte."
+    "deu": "Er sagte, dass er diese Stadt damals sehr mochte."
    },
    "rpa_say_8": {
-    "deu": "Wir haben gesagt, dass wir zu spät waren."
+    "deu": "Wir haben gesagt, dass wir an diesem Morgen zu spät waren."
    },
    "rpa_say_9": {
-    "deu": "Du hast mir gesagt, dass du dein Fahrrad verkauft hattest."
+    "deu": "Du hast mir gesagt, dass du dein Fahrrad am Tag davor verkauft hattest."
    },
    "rpa_say_10": {
     "deu": "Sie hat geschrieben, dass sie am nächsten Dienstag ankommen würde."
@@ -9842,103 +9842,103 @@
     "deu": "Mein Vater hat mich gebeten, die Tür zu schließen."
    },
    "rpa_say_12": {
-    "deu": "Sie (alle) haben angekündigt, dass sie heiraten wollten."
+    "deu": "Sie (alle) haben angekündigt, dass sie im Jahr darauf heiraten wollten."
    },
    "rpa_say_13": {
-    "deu": "Er hat erzählt, dass er im Wald einen Wolf gesehen hatte."
+    "deu": "Er hat erzählt, dass er am Tag davor einen Wolf gesehen hatte."
    },
    "rpa_say_14": {
     "deu": "Sie hat mir geraten, den Nachtzug zu nehmen."
    },
    "rpa_say_15": {
-    "deu": "Der Kellner hat gesagt, dass die Küche zu war."
+    "deu": "Der Kellner hat gesagt, dass die Küche an diesem Abend zu war."
    },
    "rpa_say_16": {
-    "deu": "Ich habe gesagt, dass ich das Essen bezahlen würde."
+    "deu": "Ich habe gesagt, dass ich am nächsten Tag bezahlen würde."
    },
    "rpa_say_17": {
-    "deu": "Sie hat zugegeben, dass sie nachts Angst hatte."
+    "deu": "Sie hat zugegeben, dass sie in dieser Nacht Angst hatte."
    },
    "rpa_say_18": {
     "deu": "Der Lehrer hat uns gesagt, wir sollen den Text zweimal lesen."
    },
    "rpa_say_19": {
-    "deu": "Meine Eltern haben gesagt, dass sie ohne uns fahren würden."
+    "deu": "Meine Eltern haben gesagt, dass sie am nächsten Morgen fahren würden."
    },
    "rpa_say_20": {
-    "deu": "Er hat geschworen, dass er die Wahrheit sagte."
+    "deu": "Er hat geschworen, dass er an diesem Tag die Wahrheit sagte."
    },
    "rpa_say_21": {
-    "deu": "Meine Tante hat gesagt, dass sie ein Haus gekauft hatte."
+    "deu": "Meine Tante hat gesagt, dass sie im Jahr davor ein Haus gekauft hatte."
    },
    "rpa_say_22": {
     "deu": "Man hat mir gesagt, ich soll hier warten."
    },
    "rpa_say_23": {
-    "deu": "Du hast versprochen, dass du kochen würdest."
+    "deu": "Du hast versprochen, dass du an diesem Abend kochen würdest."
    },
    "rpa_say_24": {
-    "deu": "Sie erklärte, dass sie nachts arbeitete."
+    "deu": "Sie erklärte, dass sie damals nachts arbeitete."
    },
    "rpa_say_25": {
-    "deu": "Er hat gesagt, dass er uns helfen konnte."
+    "deu": "Er hat gesagt, dass er uns am nächsten Tag helfen könnte."
    },
    "rpa_say_26": {
-    "deu": "Mein Kollege hat wiederholt, dass er das Büro wechseln wollte."
+    "deu": "Mein Kollege hat wiederholt, dass er an diesem Tag früher gehen wollte."
    },
    "rpa_say_27": {
     "deu": "Sie hat mir verboten, diese Kiste zu öffnen."
    },
    "rpa_say_28": {
-    "deu": "Der Führer hat gesagt, dass das Schloss im Krieg gebrannt hatte."
+    "deu": "Der Führer hat gesagt, dass das Schloss im Jahr davor gebrannt hatte."
    },
    "rpa_say_29": {
-    "deu": "Sie (alle) haben gesagt, dass sie vor zwölf Uhr fertig sein würden."
+    "deu": "Sie (alle) haben gesagt, dass sie diese Arbeit am nächsten Tag beenden würden."
    },
    "rpa_say_30": {
     "deu": "Er hat mir vorgeschlagen, bei ihm zu schlafen."
    },
    "rpa_say_31": {
-    "deu": "Ich habe geantwortet, dass ich schon alles wusste."
+    "deu": "Ich habe geantwortet, dass ich an diesem Tag schon alles wusste."
    },
    "rpa_say_32": {
-    "deu": "Sie hat gesagt, dass ihr Sohn noch schlief."
+    "deu": "Sie hat gesagt, dass ihr Sohn an diesem Morgen noch schlief."
    },
    "rpa_say_33": {
-    "deu": "Ihr habt gesagt, dass ihr reserviert hattet."
+    "deu": "Ihr habt gesagt, dass ihr am Tag davor reserviert hattet."
    },
    "rpa_say_34": {
-    "deu": "Mein Chef hat bestätigt, dass er im Mai eine Entscheidung treffen würde."
+    "deu": "Mein Chef hat bestätigt, dass er im Monat darauf eine Entscheidung treffen würde."
    },
    "rpa_say_35": {
     "deu": "Er hat uns daran erinnert, die Fenster zu schließen."
    },
    "rpa_say_36": {
-    "deu": "Sie hat zugegeben, dass sie sich geirrt hatte."
+    "deu": "Sie hat zugegeben, dass sie sich am Tag davor geirrt hatte."
    },
    "rpa_say_37": {
-    "deu": "Der Nachbar hat gesagt, dass es zu viel Lärm gab."
+    "deu": "Der Nachbar hat gesagt, dass es an diesem Abend zu viel Lärm gab."
    },
    "rpa_say_38": {
     "deu": "Sie (alle) haben mir gesagt, ich soll am Montag wiederkommen."
    },
    "rpa_say_39": {
-    "deu": "Er schrieb, dass er an sie dachte."
+    "deu": "Er hat geschrieben, dass er an diesem Abend an sie dachte."
    },
    "rpa_say_40": {
     "deu": "Meine Oma erzählte, dass sie zu Fuß zur Schule ging."
    },
    "rpa_say_41": {
-    "deu": "Man hat uns gesagt, dass das Museum um zehn Uhr öffnen würde."
+    "deu": "Man hat uns gesagt, dass das Museum am nächsten Tag öffnen würde."
    },
    "rpa_say_42": {
-    "deu": "Sie hat gesagt, dass sie es nicht verstanden hatte."
+    "deu": "Sie hat gesagt, dass sie in der Nacht davor nicht geschlafen hatte."
    },
    "rpa_say_43": {
     "deu": "Mein Freund hat mir gesagt, ich soll diesen Käse probieren."
    },
    "rpa_say_44": {
-    "deu": "Der Kunde hat gesagt, dass er ein Geschenk suchte."
+    "deu": "Der Kunde hat gesagt, dass er an diesem Morgen ein Geschenk suchte."
    }
   },
   "opp_say": {
@@ -10381,7 +10381,7 @@
     "deu": "Wir sehen uns nächste Woche."
    },
    "adj_say_13": {
-    "deu": "Die Antwort steht auf der nächsten Seite."
+    "deu": "Lyon ist die nächste Station der Reise."
    },
    "adj_say_14": {
     "deu": "Das ist mein ehemaliger Mathelehrer."
@@ -10506,7 +10506,7 @@
     "deu": "Er hat ein Viertel seines Gehalts ausgegeben."
    },
    "ord_say_10": {
-    "deu": "Drei Viertel der Stadt sind von hier aus zu Fuß zu erreichen."
+    "deu": "Drei Viertel der Stadt sind zu Fuß zu erreichen."
    },
    "ord_say_11": {
     "deu": "Das ist mein erster Besuch in Bordeaux."
@@ -10658,7 +10658,7 @@
     "deu": "Wir bleiben bis Montag hier."
    },
    "tcl_say_16": {
-    "deu": "Sie wartet draußen, bis der Regen aufhört."
+    "deu": "Sie wartet im Café, bis der Regen aufhört."
    },
    "tcl_say_17": {
     "deu": "Sprich nicht, während ich arbeite."
@@ -10768,7 +10768,7 @@
     "deu": "Wir haben beim Film wirklich gelacht."
    },
    "adp_say_8": {
-    "deu": "Er hat sich seit der Schule sehr verändert."
+    "deu": "Er hat sein Auto schon verkauft."
    },
    "adp_say_9": {
     "deu": "Du hast diesen Wein gut ausgesucht."
@@ -10792,7 +10792,7 @@
     "deu": "Er hat sich immer geweigert zu fliegen."
    },
    "adp_say_16": {
-    "deu": "Wir haben in diesem Restaurant sehr gut gegessen."
+    "deu": "Wir haben in diesem Restaurant schon zu Abend gegessen."
    },
    "adp_say_17": {
     "deu": "Ich bin mit meiner Arbeit gut vorangekommen."
@@ -10810,7 +10810,7 @@
     "deu": "Wir haben noch nicht entschieden, wohin wir fahren."
    },
    "adp_say_22": {
-    "deu": "Sie hat in den Ferien viel gelesen."
+    "deu": "Sie hat fast ihren Termin vergessen."
    },
    "adp_say_23": {
     "deu": "Du hast das Fenster nicht richtig geschlossen."
@@ -10834,7 +10834,7 @@
     "deu": "Sie (alle) haben immer in dieser Straße gewohnt."
    },
    "adp_say_30": {
-    "deu": "Ich habe gestern viel an dich gedacht."
+    "deu": "Ich wollte schon immer Klavier lernen."
    },
    "adp_say_31": {
     "deu": "Der Nachbar hat schon wieder seine Schlüssel vergessen."
@@ -10849,7 +10849,7 @@
     "deu": "Wir haben wegen des Lärms schlecht geschlafen."
    },
    "adp_say_35": {
-    "deu": "Er ist in einem Jahr so gewachsen!"
+    "deu": "Mein Sohn hat schon wieder seine Handschuhe verloren."
    },
    "adp_say_36": {
     "deu": "Wir haben fast den Zug verpasst."
@@ -10867,10 +10867,10 @@
     "deu": "Der Lehrer hat unsere Texte schon korrigiert."
    },
    "adp_say_41": {
-    "deu": "Ich habe euren Brief gut erhalten."
+    "deu": "Ich habe die Küche gut aufgeräumt."
    },
    "adp_say_42": {
-    "deu": "Sie (alle) sind vor ihrer Hochzeit viel gereist."
+    "deu": "Sie (alle) haben schon einen Namen für das Baby ausgesucht."
    },
    "adp_say_43": {
     "deu": "Sie hat meinen Namen auf der Karte falsch geschrieben."
