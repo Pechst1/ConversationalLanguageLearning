@@ -31,6 +31,8 @@ export type T = Native & { fr: string };
 /** One spoken line, and how it is acted. */
 export type Say = T & {
   who: Who; face?: ExpressionId; act?: GestureId;
+  /** whom it is said to, where that is somebody else than the learner; an angry line always has it (figures.test.js) */
+  to?: Who;
   /** made up a moment ago, as an answer to the learner: where its voice is, or '' for none */
   live?: string;
 };

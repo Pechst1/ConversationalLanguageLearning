@@ -175,7 +175,7 @@ export const day5: Day = {
       do: 'free', talk: ['marchand-5', 1],
       lines: [
         M('« Il va croire que c’est non. Mais c’était oui. »', '„Er wird glauben, es sei ein Nein. Aber es war ein Ja.“', '“He’ll think it’s a no. But it was a yes.”', 'emu'),
-        C('Grand-père ? …Vous signez ?', 'Großvater? … Unterschreiben Sie?', 'Grandfather? …Are you signing?', 'surprise'),
+        C('Il est dix heures, grand-père.', 'Es ist zehn Uhr, Großvater.', 'It’s ten o’clock, Grandfather.', 'neutre'),
         M('Trois ans… Et si c’est trop tard ?', 'Drei Jahre … Und wenn es zu spät ist?', 'Three years… And what if it’s too late?', 'emu', 'reflechit'),
       ],
       goal: n('Er zweifelt. Sag ihm, was du denkst.', 'He has doubts. Tell him what you think.'),
@@ -184,7 +184,7 @@ export const day5: Day = {
         { id: 'oui', kw: /\b(c'est|est) trop tard|oui.*tard/, ok: true, lines: [M('Peut-être. Mais je veux en être sûr.', 'Vielleicht. Aber ich will es genau wissen.', 'Maybe. But I want to be sure.', 'neutre')] },
         { id: 'temps', kw: /tard|jamais|encore|temps|toujours/, ok: true, lines: [M('Vous parlez comme Odile.', 'Sie reden wie Odile.', 'You sound like Odile.', 'joie')] },
         { id: 'aime', kw: /aim|attend|manque|amour|heureu/, ok: true, lines: [M('Vous croyez ? …Vous le croyez vraiment.', 'Glauben Sie? … Sie glauben es wirklich.', 'You think so? …You really think so.', 'emu')] },
-        { id: 'faire', kw: /cherch|aller|allez|ecri|appel|trouv|parl|essay/, ok: true, lines: [M('Doucement. J’ai soixante-cinq ans.', 'Langsam. Ich bin fünfundsechzig.', 'Slow down. I’m sixty-five.', 'malice')] },
+        { id: 'faire', kw: /cherch|aller|allez|ecri|appel|trouv|parl|essay/, ok: true, lines: [M('C’est facile à dire.', 'Das sagt sich leicht.', 'That’s easy to say.', 'fatigue')] },
         { id: 'autre', kw: /\b(je|il|elle|vous|non|oui|c'est|on|ca)\b|\bj'/, ok: true, lines: [M('Je vais réfléchir. Vite, cette fois.', 'Ich denke darüber nach. Schnell, diesmal.', 'I’ll think about it. Quickly, this time.', 'malice')] },
       ],
       other: [M('Pardon ? Dites-le encore, s’il vous plaît.', 'Wie bitte? Sagen Sie es noch einmal, bitte.', 'Pardon? Say it again, please.', 'emu')],

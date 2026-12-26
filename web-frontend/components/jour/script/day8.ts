@@ -1,7 +1,9 @@
 import type { Day, Shot } from '../types';
-import { G, L, M, O, U, V, X, n, t, tip } from './dire';
+import { G, L, M, N, O, U, V, X, n, t, tip } from './dire';
 
 const DEUX: Shot = { set: 'mistral', cast: [{ who: 'marchand', x: 170 }, { who: 'lucien', x: 330 }, { who: 'margaux', x: 500, behind: true }] };
+/** The same table, with Marin at the counter, who takes all of it to heart. */
+const TROIS: Shot = { ...DEUX, cast: [...DEUX.cast, { who: 'marin', x: 596 }] };
 const COMPTOIR: Shot = { set: 'mistral', cast: [{ who: 'lucien', x: 300 }, { who: 'margaux', x: 450, behind: true }] };
 
 /** Monday. The politest duel in Paris, and a picture with writing on its back. */
@@ -92,10 +94,11 @@ export const day8: Day = {
       after: [X('Bien. Va les sauver, maintenant.', 'Gut. Jetzt rette sie.', 'Good. Now go and save them.', 'joie')],
     },
     {
-      do: 'write', shot: DEUX,
+      do: 'write', shot: TROIS,
       line: X('Il y a un seul croissant, et ils sont deux.', 'Es gibt nur ein Croissant, und sie sind zu zweit.', 'There’s only one croissant, and there are two of them.', 'malice'),
       extra: ['ont', 'une'],
       tip: tip('ils *sont* deux', 'Zu zweit sein: être deux. Nicht mit avoir.', 'There are two of them: être deux, not avoir.'),
+      after: [N('C’est un signe !', 'Das ist ein Zeichen!', 'It’s a sign!', 'fier')],
     },
     {
       do: 'choice', key: 'croissant',
@@ -115,6 +118,7 @@ export const day8: Day = {
         else: [{ do: 'lines', lines: [U('Et cette tasse, elle est à qui ?', 'Und die Tasse da, wem gehört die?', 'And that cup, whose is it?', 'neutre'), M('À elle. Je la garde au chaud.', 'Ihr. Ich halte sie warm.', 'Hers. I keep it warm.', 'emu')] }],
       }],
     },
+    { do: 'lines', lines: [N('Et maintenant, je pleure ?', 'Und jetzt, weine ich jetzt?', 'And now, do I cry now?', 'emu')] },
     {
       do: 'free', talk: ['marchand-8', 0],
       shot: { set: 'mistral', cast: [{ who: 'marchand', x: 250 }] },

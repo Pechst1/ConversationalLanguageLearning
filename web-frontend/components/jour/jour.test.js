@@ -274,7 +274,8 @@ test('what is to be found is really in the picture, and has a name', () => {
 });
 
 test('nobody is angry with the learner, and Odile is only ever a voice and a photograph', () => {
-  for (const l of lines) assert.notEqual(l.face, 'fache', l.fr);
+  // They may be angry with one another; then the line says with whom (`to`), and that is never the learner.
+  for (const l of lines) assert.ok(l.face !== 'fache' || (l.to && l.to !== 'toi'), l.fr);
   for (const shot of BOTH.flatMap((d) => [d.cover.shot, d.end, ...all(d.steps).map((s) => s.shot)]).filter(Boolean)) {
     assert.ok(!shot.cast.some((p) => p.who === 'odile' || p.who === 'toi'));
   }
