@@ -118,7 +118,7 @@ export const day8: Day = {
         else: [{ do: 'lines', lines: [U('Et cette tasse, elle est à qui ?', 'Und die Tasse da, wem gehört die?', 'And that cup, whose is it?', 'neutre'), M('À elle. Je la garde au chaud.', 'Ihr. Ich halte sie warm.', 'Hers. I keep it warm.', 'emu')] }],
       }],
     },
-    { do: 'lines', lines: [N('Et maintenant, je pleure ?', 'Und jetzt, weine ich jetzt?', 'And now, do I cry now?', 'emu')] },
+    { do: 'lines', lines: [N('Et maintenant, je pleure ?', 'Und jetzt? Soll ich weinen?', 'And now, do I cry now?', 'emu')] },
     {
       do: 'free', talk: ['marchand-8', 0],
       shot: { set: 'mistral', cast: [{ who: 'marchand', x: 250 }] },
