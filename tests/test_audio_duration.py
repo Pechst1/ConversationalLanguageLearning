@@ -65,11 +65,11 @@ def test_a_measured_length_wins_over_the_byte_rate_but_not_below_the_floor():
     big = 30 * MAX_PLAUSIBLE_BYTES_PER_SECOND
     assert estimate_audio_seconds(big, "audio/webm", measured_seconds=1.0) == pytest.approx(30.0)
     assert estimate_transcription_cost_usd(ios, "audio/webm", measured_seconds=25.0) == pytest.approx(
-        0.0025
+        25 * 0.0045 / 60, abs=1e-6
     )
 
 
-def test_an_m4a_branded_upload_is_named_m4a_for_whisper(monkeypatch):
+def test_an_m4a_branded_upload_is_named_m4a_for_the_recogniser(monkeypatch):
     import httpx
 
     from app.services import llm_service

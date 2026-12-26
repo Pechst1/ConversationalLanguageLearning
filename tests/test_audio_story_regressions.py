@@ -490,12 +490,16 @@ def test_openai_transcription_uses_safe_mp4_multipart_metadata(monkeypatch):
         b"iphone-audio",
         filename="../../recording.webm",
         content_type="audio/mp4; codecs=mp4a.40.2",
+        language="fr",
+        prompt="On va où ?",
     )
 
     assert result == "bonjour"
     path, request = captured["post"]
     assert path == "/audio/transcriptions"
     assert request["files"] == {"file": ("audio.mp4", b"iphone-audio", "audio/mp4")}
+    # gpt-transcribe refuses the singular ``language`` the older recognisers took.
+    assert request["data"] == {"model": "gpt-transcribe", "languages[]": ["fr"], "prompt": "On va où ?"}
 
 
 def test_tts_endpoint_does_not_expose_provider_errors():

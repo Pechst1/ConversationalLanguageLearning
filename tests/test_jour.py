@@ -737,7 +737,7 @@ def test_what_is_said_aloud_comes_back_as_text_and_is_paid_for_once(aloud):
     how = ear.asked[0]
     assert how["language"] == "fr" and how["model"] == listening.MODEL and how["prompt"].endswith("On va où ? C’est combien ?")
     row = aloud.db.query(PilotEvent).filter(PilotEvent.entity_type == listening.ENTITY_TYPE).one()
-    assert row.entity_id == aloud.opened["id"] and float(row.cost_usd) == pytest.approx(9000 / 4000 * 0.003 / 60, abs=1e-6)
+    assert row.entity_id == aloud.opened["id"] and float(row.cost_usd) == pytest.approx(9000 / 4000 * 0.0045 / 60, abs=1e-6)
     assert "va" not in json.dumps(row.payload).split()
 
 
@@ -747,11 +747,11 @@ def test_silence_is_silence_whatever_the_recogniser_makes_of_it(aloud, heard):
     assert answer.json() == {"text": ""}
 
 
-def test_a_recording_the_first_ear_cannot_open_goes_to_the_other(aloud):
+def test_a_refused_recording_is_tried_once_more_without_the_hints(aloud):
     from app.services.llm_service import LLMProviderError
 
     answer, ear = aloud.hear(LLMProviderError("unsupported", status_code=400), "Bonjour.")
-    assert answer.json() == {"text": "Bonjour."} and "language" not in ear.asked[1], "told to expect French, that one translates"
+    assert answer.json() == {"text": "Bonjour."} and not {"language", "prompt"} & set(ear.asked[1])
     # Both tries fit into the time the phone waits (15 seconds, `hearInJour`).
     first, second = (how["deadline_seconds"] for how in ear.asked)
     assert first <= 12 and second <= first

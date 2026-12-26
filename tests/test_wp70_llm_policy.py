@@ -375,4 +375,6 @@ def test_speech_and_transcription_are_priced() -> None:
     assert estimate_tts_cost_usd("tts-1-hd", 1000) == pytest.approx(0.03)
     assert estimate_tts_cost_usd("tts-1", 1000) == pytest.approx(0.015)
     assert estimate_tts_cost_usd("eleven_turbo_v2_5", 1000) > 0
-    assert llm_service.TRANSCRIPTION_PRICES_PER_MINUTE["whisper-1"] > 0
+    from app.services.transcription_cost import USD_PER_MINUTE
+
+    assert llm_service.TRANSCRIPTION_PRICES_PER_MINUTE == {llm_service.TRANSCRIPTION_MODEL: USD_PER_MINUTE}

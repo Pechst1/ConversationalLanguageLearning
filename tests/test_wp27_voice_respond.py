@@ -108,8 +108,8 @@ def test_the_estimate_is_derived_from_the_one_thing_measured():
     assert estimate_audio_seconds(0) == 0.0
     # One oversized upload cannot distort a day's ledger.
     assert estimate_audio_seconds(ASSUMED_BYTES_PER_SECOND * 10_000) == MAX_ESTIMATED_SECONDS
-    # Ten seconds of whisper-1 at $0.006/min.
-    assert estimate_transcription_cost_usd(ASSUMED_BYTES_PER_SECOND * 10) == 0.001
+    # Ten seconds of gpt-transcribe at $0.0045/min.
+    assert estimate_transcription_cost_usd(ASSUMED_BYTES_PER_SECOND * 10) == 0.00075
 
 
 def test_every_transcription_leaves_one_priced_row_that_declares_its_basis(db_session):

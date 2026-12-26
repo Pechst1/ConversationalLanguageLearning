@@ -3,11 +3,11 @@
 Speech becomes text and the text is read like a typed answer; nothing is ever said about how it was
 pronounced (owner decision, WP-27). The recording is not kept.
 
-The recogniser differs from the other spoken surfaces on purpose. Tried on the session's own lines
-(2026-12-22), ``whisper-1`` told to expect French translates German speech into French, which would
-count as an answer, smooths over mistakes, and hears subtitles in silence. ``gpt-4o-mini-transcribe``
-does none of that and costs half; told which lines are on the screen it also gets the short ones.
-What it does do is repeat that hint when nobody speaks, so a repeated hint counts as silence.
+What the recogniser must do here: write German down as German (translated into French it would count
+as an answer), keep the learner's mistakes, and hear nothing in silence. Told which lines are on the
+screen it also gets the short ones; one that repeats that hint when nobody speaks is not believed, so
+a repeated hint counts as silence. ``gpt-transcribe`` replaces ``gpt-4o-mini-transcribe``, which
+stops on 26 February 2027; ``scripts/compare_transcribers.py`` tries both on exactly these cases.
 """
 from __future__ import annotations
 
@@ -23,9 +23,8 @@ from app.config import settings
 from app.db.models.atelier import AtelierSession
 from app.db.models.user import User
 from app.services.audio_duration import audio_seconds
-from app.services.llm_service import LLMProviderError
+from app.services.llm_service import TRANSCRIPTION_MODEL, LLMProviderError
 from app.services.transcription_cost import (
-    USD_PER_MINUTE,
     estimate_audio_seconds,
     record_transcription_cost,
 )
@@ -33,19 +32,17 @@ from app.services.transcription_cost import (
 SURFACE = "jour"
 #: The ledger entity a recording is booked against, so a round's spending can be summed.
 ENTITY_TYPE = "jour_round"
-MODEL, MODEL_USD_PER_MINUTE = "gpt-4o-mini-transcribe", 0.003
-#: For a recording the first one cannot open.
-FALLBACK_MODEL = "whisper-1"
+MODEL = TRANSCRIPTION_MODEL
 MAX_BYTES = 2 * 1024 * 1024
 #: About ten minutes of talking: several times what a day asks for, played twice.
-MAX_USD_PER_ROUND = 0.03
+MAX_USD_PER_ROUND = 0.045
 MAX_EXPECTED, MAX_EXPECTED_CHARS, MAX_TEXT = 4, 200, 300
 #: Both tries together. The phone stops waiting after 15 seconds (``hearInJour``) and lets the
 #: learner type; nothing may still be listened to, and paid for, after that.
 PATIENCE_SECONDS = 11.0
 
 NAMES = "Marin, Margaux, Lila, Gus, Camille, Romy, monsieur Marchand, Odile, Napoléon, le Mistral."
-#: What Whisper hears when nobody speaks.
+#: What a recogniser hears when nobody speaks.
 _PHANTOM = re.compile(r"sous-?titr|amara|d'avoir regard|abonnez|soustitreur", re.IGNORECASE)
 
 
@@ -112,7 +109,6 @@ def hear(
         llm = FakeTranscriber()
     lines = [" ".join(line.split())[:MAX_EXPECTED_CHARS] for line in expected[:MAX_EXPECTED]]
     hint = " ".join([NAMES, *(line for line in lines if line)])
-    price = MODEL_USD_PER_MINUTE
     since = monotonic()
     try:
         text = llm.transcribe_audio(
@@ -121,13 +117,12 @@ def hear(
     except LLMProviderError as exc:
         if exc.retryable or exc.status_code not in (400, 415, 422):
             raise
-        # Without the language: told to expect French, this one translates. It has what is left of the wait.
+        # The request was refused, perhaps for its hints: once more without them, in what is left of the wait.
         left = max(2.0, PATIENCE_SECONDS - (monotonic() - since))
-        text = llm.transcribe_audio(content, filename=filename, content_type=content_type, model=FALLBACK_MODEL, deadline_seconds=left)
-        price = USD_PER_MINUTE
+        text = llm.transcribe_audio(content, filename=filename, content_type=content_type, model=MODEL, deadline_seconds=left)
     record_transcription_cost(
         db, user_id=user_id, byte_count=len(content), content_type=content_type, measured_seconds=measured,
-        surface=SURFACE, entity_type=ENTITY_TYPE, entity_id=str(round_id), usd_per_minute=price,
+        surface=SURFACE, entity_type=ENTITY_TYPE, entity_id=str(round_id),
     )
     db.commit()
     return said(text, hint=hint)

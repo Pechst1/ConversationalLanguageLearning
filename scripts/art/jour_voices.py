@@ -89,7 +89,7 @@ def plain(text: str) -> str:
 
 
 def likeness(line: str, clip: bytes) -> float:
-    r = post("transcriptions", data={"model": "gpt-4o-mini-transcribe", "language": "fr"},
+    r = post("transcriptions", data={"model": "gpt-transcribe", "languages[]": "fr"},
              files={"file": ("take.mp3", clip, "audio/mpeg")})
     return SequenceMatcher(None, plain(line), plain(r.json()["text"])).ratio() if r else 0.0
 
