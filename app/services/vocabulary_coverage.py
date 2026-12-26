@@ -21,6 +21,7 @@ from app.db.models.vocabulary import UserConjugationProgress, VerbConjugation, V
 from app.services.chrome_language import user_mother_tongue
 from app.services.conjugation import CEFR_ORDER, CORE_TENSES, DISPLAY_TENSES
 from app.services.glosses import gloss_map, word_gloss
+from app.services.vocabulary import outgoing_tags
 
 NAILED_RETRIEVABILITY = 0.9
 NAILED_MIN_REVIEWS = 2
@@ -1085,7 +1086,7 @@ class VocabularyCoverageService:
             "language": word.language,
             "direction": word.direction,
             "part_of_speech": word.part_of_speech,
-            "topic_tags": word.topic_tags or [],
+            "topic_tags": outgoing_tags(word),
             "scheduler": progress.scheduler if progress else ("anki" if word.is_anki_card else "fsrs"),
             "state": progress.state if progress else "new",
             "phase": progress.phase if progress else None,

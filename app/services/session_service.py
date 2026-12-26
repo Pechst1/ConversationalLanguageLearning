@@ -54,6 +54,7 @@ from app.services.session_moment_planner import (
 from app.services.session_moment_planner import (
     PRIMARY_VOCAB_DECK_NAME as DEFAULT_PRIMARY_VOCAB_DECK_NAME,
 )
+from app.services.vocabulary import is_shown_to, shown_to
 from app.services.vocabulary_credit import VocabularyCreditService
 from app.utils.cache import build_cache_key, cache_backend
 
@@ -1057,6 +1058,7 @@ class SessionService:
             .filter(VocabularyWord.language == (user.target_language or "fr"))
             .filter(func.length(VocabularyWord.word) > 2)
             .filter(func.lower(VocabularyWord.word).notin_(self.COMMON_STOPWORDS))
+            .filter(shown_to(user.id))
             .order_by(
                 VocabularyWord.frequency_rank.asc().nullslast(),
                 VocabularyWord.difficulty_level.asc().nullslast(),
@@ -1383,8 +1385,7 @@ class SessionService:
         exposure_type: str,
     ) -> None:
         exposure_key = exposure_type if exposure_type in {"hint", "translation"} else "hint"
-        vocab = self.db.get(VocabularyWord, word_id)
-        if not vocab:
+        if not is_shown_to(self.db, word_id, user.id):
             return
         interaction = WordInteraction(
             session_id=session.id,
@@ -1415,8 +1416,7 @@ class SessionService:
         word_id: int,
         reason: str | None = None,
     ) -> None:
-        vocab = self.db.get(VocabularyWord, word_id)
-        if not vocab:
+        if not is_shown_to(self.db, word_id, user.id):
             return
         progress = self.progress_service.get_or_create_progress(user_id=user.id, word_id=word_id)
         if (progress.difficulty or 0) < 5.0:

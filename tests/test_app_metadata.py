@@ -52,6 +52,22 @@ def test_readiness_endpoint_reports_database_failure() -> None:
     assert response.json() == {"detail": "database unavailable"}
 
 
+def test_the_api_is_described_everywhere_but_in_production(monkeypatch) -> None:
+    from app.config import settings
+    from app.main import create_app
+
+    pages = {"/openapi.json", "/api/v1/docs", "/api/v1/redoc", "/docs/oauth2-redirect"}
+
+    def paths() -> set[str]:
+        return {getattr(route, "path", "") for route in create_app().routes}
+
+    described = paths()
+    assert pages <= described
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    assert paths() == described - pages
+    assert create_app().openapi()["paths"], "the schema can still be exported"
+
+
 def test_openapi_schema_builds(client: TestClient) -> None:
     response = client.get("/openapi.json")
 

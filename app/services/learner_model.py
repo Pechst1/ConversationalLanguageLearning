@@ -71,6 +71,7 @@ from app.services.error_memory import (
 from app.services.journey_capabilities import EVIDENCE_READ_LIMIT, build_capability_summary
 from app.services.journey_learning import answer_matches, fold_for_comparison, read_journey_evidence
 from app.services.pilot_events import PilotEventService
+from app.services.vocabulary import is_shown_to
 from app.services.vocabulary_coverage import NAILED_RETRIEVABILITY, VocabularyCoverageService
 from app.services.vocabulary_credit import VocabularyCreditService
 
@@ -1207,7 +1208,7 @@ def _word_row(db: Session, *, user: User, target_id: str) -> VocabularyWord | No
         return None
     language = str(getattr(user, "target_language", None) or "fr").strip() or "fr"
     word = db.query(VocabularyWord).filter(VocabularyWord.id == identity).first()
-    if word is None or str(word.language or "") != language:
+    if word is None or str(word.language or "") != language or not is_shown_to(db, word.id, user.id):
         return None
     return word
 

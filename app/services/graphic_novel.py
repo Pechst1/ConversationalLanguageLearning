@@ -46,6 +46,7 @@ from app.services.revue import feuilleton_bridge
 from app.services.revue.dossier import EditorialDossier
 from app.services.serial_costs import serial_generation_cost_event
 from app.services.serial_notifications import enqueue_serial_edition_notification
+from app.services.vocabulary import shown_to
 from app.services.vocabulary_credit import VocabularyCreditService
 
 
@@ -1440,7 +1441,7 @@ class GraphicNovelScheduler:
 
         preferred_word_ids = _dedupe_ints(preferred_vocabulary_ids or [])
         if preferred_word_ids:
-            rows = self.db.query(VocabularyWord).filter(VocabularyWord.id.in_(preferred_word_ids)).all()
+            rows = self.db.query(VocabularyWord).filter(VocabularyWord.id.in_(preferred_word_ids), shown_to(user.id)).all()
             by_id = {row.id: row for row in rows}
             missing_ids = [word_id for word_id in preferred_word_ids if word_id not in by_id]
             if missing_ids and preferred_vocabulary_source == "explicit":
@@ -1464,7 +1465,7 @@ class GraphicNovelScheduler:
 
         linked_word_ids = _dedupe_ints([error.linked_word_id for error in errata if error.linked_word_id])
         if linked_word_ids:
-            rows = self.db.query(VocabularyWord).filter(VocabularyWord.id.in_(linked_word_ids)).all()
+            rows = self.db.query(VocabularyWord).filter(VocabularyWord.id.in_(linked_word_ids), shown_to(user.id)).all()
             by_id = {row.id: row for row in rows}
             for word_id in linked_word_ids:
                 word = by_id.get(word_id)

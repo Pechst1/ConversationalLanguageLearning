@@ -48,6 +48,7 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.chrome_language import user_mother_tongue
 from app.services.glosses import gloss_map, normalize_language, resolve_gloss
+from app.services.vocabulary import shown_to
 
 KEPT_INTERACTION_TYPE = "kept_from_story"
 KEPT_PROVENANCE = "kept_from_story"
@@ -249,7 +250,7 @@ def keep_word(
     native = user_mother_tongue(user)
     # WP-138: the same row the word-help sheet looked up (``/vocabulary/lookup``),
     # so the meaning the learner read is the meaning that is kept.
-    word = catalogue_row_for(db, term=term, language=language, native=native)
+    word = catalogue_row_for(db, term=term, language=language, native=native, among=shown_to(user.id))
     if word is None:
         raise KeepRefused("not_in_lexicon")
     gloss, gloss_language = resolve_gloss(word, native)
@@ -419,7 +420,7 @@ _BAND_DIFFICULTY = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 5}
 
 
 def catalogue_row_for(
-    db: Session, *, term: str, language: str, native: Any
+    db: Session, *, term: str, language: str, native: Any, among: Any = None
 ) -> VocabularyWord | None:
     """WP-138 — the one catalogue row a learner reads and keeps for ``term``.
 
@@ -429,6 +430,9 @@ def catalogue_row_for(
     show one row's meaning and the keep refuse another's. Both read this instead:
     a row with a gloss in the learner's language first, then the core list, then
     the frequency rank, then the oldest — never a row the old mission bank invented.
+
+    ``among``: the rows to choose from (``vocabulary.shown_to``) when the word came in
+    with a request; the words of a written script are looked up in all of them.
     """
 
     from app.services.lexical_coverage import fold
@@ -446,6 +450,7 @@ def catalogue_row_for(
                 VocabularyWord.normalized_word == value,
                 VocabularyWord.normalized_word == fold(value),
             ),
+            *([] if among is None else [among]),
         )
         .order_by(VocabularyWord.id.asc())
         .limit(25)
@@ -456,11 +461,11 @@ def catalogue_row_for(
         # word (#59, owner decision 2026-10-08); its rows are ranked the same way.
         from app.services.vocabulary import VocabularyService
 
-        lemma_row = VocabularyService(db)._lemma_row(value, language)
+        lemma_row = VocabularyService(db)._lemma_row(value, language, among=among)
         lemma = " ".join(str(getattr(lemma_row, "word", "") or "").split()).lower()
         if not lemma or lemma == value:
             return None
-        return catalogue_row_for(db, term=lemma, language=language, native=native)
+        return catalogue_row_for(db, term=lemma, language=language, native=native, among=among)
     preferred = normalize_language(native)
 
     def rank(row: VocabularyWord) -> tuple[int, int, int, int]:
