@@ -510,11 +510,13 @@ class ProgressService:
         include_shared_phrases: bool = False,
         now: datetime | None = None,
         exclude_new_word_ids: set[int] | None = None,
+        due_by: datetime | None = None,
     ) -> dict[str, Any]:
         """Return due, fragile, and new words ranked by FSRS-style memory urgency.
 
         ``exclude_new_word_ids`` (WP-L6) are never offered as new: today's
         journey has reserved them, and a word is introduced once.
+        ``due_by``: a word counts as due when its time comes by then, not only by ``now``.
         """
 
         now = now or datetime.now(UTC)
@@ -594,7 +596,7 @@ class ProgressService:
 
             is_due = vocabulary_progress_is_due(
                 progress,
-                now,
+                due_by or now,
                 include_upcoming_days=include_upcoming_days,
             )
             # "Fragile" is the shaky-but-not-due shelf. It read no dates at
@@ -1062,6 +1064,7 @@ class ProgressService:
         linked_word_ids: list[int] | None = None,
         now: datetime | None = None,
         exclude_new_word_ids: set[int] | None = None,
+        due_by: datetime | None = None,
     ) -> dict[str, Any]:
         """Return a bucketed vocabulary bundle for contextual mobile surfaces."""
 
@@ -1075,6 +1078,7 @@ class ProgressService:
             direction=direction,
             now=now,
             exclude_new_word_ids=exclude_new_word_ids,
+            due_by=due_by,
         )
         from app.services.chrome_language import user_chrome_language
 

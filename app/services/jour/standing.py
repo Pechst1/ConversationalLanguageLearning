@@ -50,7 +50,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
             },
             "exam": _exam(plan["epreuve"], user=user),
         },
-        "words": _words(db, user=user, native=native, now=now),
+        "words": _words(db, user=user, native=native, today=today, now=now),
         "rules": _rules(plan["rules"]["items"], native=native, today=today),
         "check": {"asked": len(checks), "known": sum(right for _day, right in checks)} if checks else None,
         "streak": {"days": streak.days, "today": streak.today_done},
@@ -58,10 +58,10 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
     }
 
 
-def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, Any]:
+def _words(db: Session, *, user: User, native: str, today: date, now: datetime) -> dict[str, Any]:
     from app.services.glosses import resolve_gloss
     from app.services.jour.practice import noun_fields
-    from app.services.jour.preuve import DAYS, recall_of, zone_of
+    from app.services.jour.preuve import DAYS, day_end, recall_of, zone_of
     from app.services.level_coverage import is_word_known, word_retrievability
     from app.services.lexicon_grammar import word_grammar, word_number
     from app.services.progress import vocabulary_progress_is_due
@@ -73,6 +73,7 @@ def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, 
         .all()
     )
     zone = zone_of(user)
+    tonight, tomorrow = day_end(today, zone), day_end(today + timedelta(days=1), zone)
     groups: dict[str, list[tuple[int, float, VocabularyWord]]] = {"nailed": [], "understood": [], "shaky": []}
     due_now = due_tomorrow = 0
     for progress, word in rows:
@@ -80,9 +81,9 @@ def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, 
         recall = recall_of(progress, zone=zone)
         group = "shaky" if not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
         groups[group].append((DAYS - recall.missing, 1.0 if chance is None else chance, word))
-        if vocabulary_progress_is_due(progress, now):
+        if vocabulary_progress_is_due(progress, tonight):
             due_now += 1
-        elif vocabulary_progress_is_due(progress, now, include_upcoming_days=1):
+        elif vocabulary_progress_is_due(progress, tomorrow):
             due_tomorrow += 1
 
     def listed(group: str) -> list[dict[str, Any]]:
