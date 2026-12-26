@@ -51,6 +51,38 @@ SEASON_WEEK_TWO = (
     "FR2_B12_PASSIVE",
 )
 WEEK_ONE = (*SCHEDULER_FIRST_EIGHT, "FR2_B11_PREP_INFINITIVE", "FR2_B12_SUBJ_FORM", *SEASON_WEEK_TWO)
+#: The rest of B1.1: «Le jour» can only move a learner up once every rule of the level can be asked.
+REST_OF_B11 = (
+    "FR2_B11_Y_EN_VERBS",
+    "FR2_B11_PP_AGREEMENT_AVOIR",
+    "FR2_B11_NEG_NI_AUCUN",
+    "FR2_B11_NEG_INFINITIVE",
+    "FR2_B11_POSSESSIVE_PRONOUNS",
+    "FR2_B11_VERB_A_DE_INFINITIVE",
+    "FR2_B11_OPINION",
+    "FR2_B11_CAUSE_PREPOSITIONS",
+    "FR2_B11_DE_PLUS_EN_PLUS",
+)
+REST_OF_B12 = (
+    "FR2_B12_SUBJ_IRREGULAR",
+    "FR2_B12_SUBJ_NECESSITY",
+    "FR2_B12_SUBJ_WILL",
+    "FR2_B12_OPINION_SUBJ",
+    "FR2_B12_SUBJ_CONJUNCTIONS",
+    "FR2_B12_GERUND",
+    "FR2_B12_LEQUEL",
+    "FR2_B12_RELATIVE_PREPOSITION",
+    "FR2_B12_REPORTED_PAST",
+    "FR2_B12_OPPOSITION",
+    "FR2_B12_CONSEQUENCE",
+    "FR2_B12_CHAQUE_CHACUN",
+    "FR2_B12_ADJ_MEANING",
+    "FR2_B12_ORDINALS_FRACTIONS",
+    "FR2_B12_TIME_CLAUSES",
+    "FR2_B12_ADVERB_POSITION",
+    "FR2_B12_PASSE_SIMPLE",
+)
+WRITTEN = (*WEEK_ONE, *REST_OF_B11, *REST_OF_B12)
 
 DAYS = 5
 ITEMS_PER_DAY = 8
@@ -66,12 +98,12 @@ def _said_to_nobody(sentence: str) -> str:
     return ib.normalize(bare)
 
 
-@pytest.mark.parametrize("unit", WEEK_ONE)
-def test_every_week_one_b1_rule_has_a_unit(unit: str) -> None:
+@pytest.mark.parametrize("unit", WRITTEN)
+def test_every_written_b1_rule_has_a_unit(unit: str) -> None:
     assert ib.units_for_external_id(unit) == [unit], f"{unit} has no sentence templates"
 
 
-@pytest.mark.parametrize("unit", WEEK_ONE)
+@pytest.mark.parametrize("unit", WRITTEN)
 def test_sample_yields_forty_distinct_items_on_every_rung(unit: str) -> None:
     stream = ib.default_bank().sample(unit, random.Random(f"p6:{unit}"), detector=ib.unit_detector(unit))
     items = [item for _, item in zip(range(40), stream, strict=False)]
@@ -83,7 +115,7 @@ def test_sample_yields_forty_distinct_items_on_every_rung(unit: str) -> None:
         assert len(posed) >= 20, f"{unit}: {rung} poses {len(posed)} of 40"
 
 
-@pytest.mark.parametrize("unit", WEEK_ONE)
+@pytest.mark.parametrize("unit", WRITTEN)
 def test_five_forge_days_never_repeat_a_sentence(unit: str) -> None:
     """Eight items a day for five days, the seven-day window excluded, as La Forge draws them."""
 
@@ -129,3 +161,48 @@ def test_scheduler_first_eight_for_a_b1_learner_all_have_templates(db_session, m
         assert tuple(met) == SCHEDULER_FIRST_EIGHT, met
     finally:
         FrenchCoreGrammarCatalog(db_session, "v1").ensure_catalog()
+
+
+# --------------------------------------------------------------------------- #
+# B1.2: an answer that is right French is never counted as wrong
+# --------------------------------------------------------------------------- #
+
+
+def _written(unit: str) -> list[ib.BankItem]:
+    return ib.default_bank().sample(unit, random.Random(unit), detector=ib.unit_detector(unit))
+
+
+@pytest.mark.parametrize(("unit", "sentence", "also_right"), [
+    ("FR2_B12_LEQUEL", "De ces deux routes, laquelle est la plus courte ?", "De ces deux routes, quelle est la plus courte ?"),
+    ("FR2_B12_ORDINALS_FRACTIONS", "C'est la deuxième porte à droite.", "C'est la seconde porte à droite."),
+    ("FR2_B12_CONSEQUENCE", "J'avais froid, du coup j'ai mis un pull.", "J'avais froid, donc j'ai mis un pull."),
+    ("FR2_B12_CONSEQUENCE", "J'avais froid, du coup j'ai mis un pull.", "J'avais froid, alors j'ai mis un pull."),
+    ("FR2_B12_OPPOSITION", "Elle sourit alors qu'elle est triste.", "Elle sourit tandis qu'elle est triste."),
+    ("FR2_B12_TIME_CLAUSES", "Le téléphone a sonné pendant que nous mangions.", "Le téléphone a sonné alors que nous mangions."),
+    ("FR2_B12_ADVERB_POSITION", "Il a trop mangé à midi.", "Il a mangé trop à midi."),
+])
+def test_another_right_answer_is_accepted(unit: str, sentence: str, also_right: str) -> None:
+    item = next(item for item in _written(unit) if item.sentence == sentence)
+    assert also_right in item.accepted and not ib.shown_wrong(item, also_right)
+
+
+def test_quel_is_no_trap_before_a_superlative() -> None:
+    for item in _written("FR2_B12_LEQUEL"):
+        if re.match(r"(?:est|sont) (?:l[ae]s? plus|l[ae]s? meilleure?s?)\b", item.suffix.strip()):
+            assert not {"quel", "quelle", "quels", "quelles"} & set(item.traps), item.sentence
+
+
+def test_an_adverb_heard_on_both_sides_is_no_trap() -> None:
+    for item in _written("FR2_B12_ADVERB_POSITION"):
+        for trap in item.traps:
+            assert not re.search(r"\w+[éiu]s? (?:beaucoup|tellement|trop|très bien)$", trap), (item.sentence, trap)
+
+
+def test_a_reported_tense_is_only_wrong_where_the_sentence_is_set_in_the_past() -> None:
+    """«Il a dit qu'il viendra» is right while it still lies ahead: such a trap needs «le lendemain», «ce soir-là»."""
+
+    then = re.compile(r"-là\b|\bla veille\b|\ble lendemain\b|\b(?:suivante?|précédente?)\b|à cette époque|à l'école à pied")
+    for item in _written("FR2_B12_REPORTED_PAST"):
+        if re.match(r"d(?:e |')", item.target):
+            continue  # «Le médecin m'a dit de rester»: no tense to choose
+        assert then.search(item.sentence), item.sentence

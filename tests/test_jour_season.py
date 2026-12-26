@@ -285,3 +285,36 @@ def test_an_old_bookmark_brought_along_is_no_day_begun(db_session):
     old = {"day": 3, "step": 2, "version": "A2", "le": (T0 - timedelta(days=4)).isoformat()}
     etat.write(db_session, user=user, owner=str(user.id), rev=0, etat=_state(2, at=old), now=T0)
     assert _told(db_session, "jour_begun") == []
+
+
+@pytest.mark.parametrize(("band", "count"), [("B11", 21), ("B12", 20)])
+def test_every_rule_of_b1_gives_sentences_in_both_languages(catalog, band, count):
+    from app.db.models.grammar import GrammarConcept
+    from app.services.jour import practice
+
+    user = _at(catalog, "B1")
+    rules = catalog.query(GrammarConcept).filter(GrammarConcept.external_id.like(f"FR2_{band}_%")).all()
+    assert len(rules) == count
+    for rule in rules:
+        for native in ("de", "en"):
+            items = practice._bank_items(catalog, user=user, concept=rule, count=8, blocked=set(), native=native, seed=band)
+            assert len(items) == 8, f"{rule.external_id} ({native}): {len(items)}"
+            assert len({item["id"] for item in items}) == 8, f"{rule.external_id} ({native}) repeats itself"
+
+
+@pytest.mark.parametrize(("unit", "verbs"), [
+    ("FR2_B12_SUBJ_IRREGULAR", {"être", "avoir", "aller", "faire", "pouvoir", "savoir", "vouloir"}),
+    ("FR2_B12_PASSE_SIMPLE", None),
+])
+def test_a_form_unlike_its_infinitive_still_says_which_verb_is_asked(unit, verbs):
+    """«sois» and «fut» do not begin like «être»: a typed gap without the verb would have more than one answer."""
+
+    import random
+
+    from app.services import item_bank
+    from app.services.jour.items import rule_item
+
+    drawn = item_bank.default_bank().sample(unit, random.Random(unit), detector=item_bank.unit_detector(unit))
+    asked = [rule_item(item, concept_id=1, native="de") for _, item in zip(range(40), drawn, strict=False)]
+    assert len(asked) == 40 and all(item and item["verb"] for item in asked)
+    assert verbs is None or {item["verb"] for item in asked} <= verbs

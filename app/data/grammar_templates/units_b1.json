@@ -164,5 +164,153 @@
    {"id": "pv-by", "fr": "{N.cap} [[{N.fr} // {N.t1} // {N.t2}]] par {A.fr}.", "en": "{N.en} by {A.en}.", "de": "{N.deu} von {A.deu} {N.pp}.", "slots": {"N": "pv_thing", "A": "pv_by"}, "weight": 4},
    {"id": "pv-when", "fr": "{N.cap} [[{N.fr} // {N.t1} // {N.t2}]] {Y.fr}.", "en": "{N.en} {Y.en}.", "de": "{N.deu} {Y.deu} {N.pp}.", "slots": {"N": "pv_built", "Y": "pv_when"}, "weight": 1}
   ]
+ },
+ "FR2_B11_Y_EN_VERBS": {
+  "frames": [
+   {"id": "yen", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ye_say:!alt"}, "weight": 53},
+   {"id": "yen-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "ye_say:alt"}, "weight": 1}
+  ]
+ },
+ "FR2_B11_PP_AGREEMENT_AVOIR": {
+  "frames": [
+   {"id": "pp-avoir", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ppa_say"}, "weight": 52}
+  ]
+ },
+ "FR2_B11_NEG_NI_AUCUN": {
+  "frames": [
+   {"id": "ni-aucun", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "nia_say:!alt"}, "weight": 40},
+   {"id": "ni-aucun-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "nia_say:alt"}, "weight": 12}
+  ]
+ },
+ "FR2_B11_NEG_INFINITIVE": {
+  "frames": [
+   {"id": "ne-pas-inf", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "nin_say"}, "weight": 47}
+  ]
+ },
+ "FR2_B11_POSSESSIVE_PRONOUNS": {
+  "frames": [
+   {"id": "possessif", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "pop_say"}, "weight": 51}
+  ]
+ },
+ "FR2_B11_VERB_A_DE_INFINITIVE": {
+  "frames": [
+   {"id": "a-de-inf", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "vad_say:!alt"}, "weight": 48},
+   {"id": "a-de-inf-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "vad_say:alt"}, "weight": 1}
+  ]
+ },
+ "FR2_B11_OPINION": {
+  "frames": [
+   {"id": "opinion", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "opi_say:!alt"}, "weight": 35},
+   {"id": "opinion-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "opi_say:alt"}, "weight": 13}
+  ]
+ },
+ "FR2_B11_CAUSE_PREPOSITIONS": {
+  "gloss": true,
+  "frames": [
+   {"id": "cause", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "cau_say:!alt"}, "weight": 45},
+   {"id": "cause-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "cau_say:alt"}, "weight": 2}
+  ]
+ },
+ "FR2_B11_DE_PLUS_EN_PLUS": {
+  "frames": [
+   {"id": "de-plus-en-plus", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "dpp_say"}, "weight": 48}
+  ]
+ },
+ "FR2_B12_SUBJ_IRREGULAR": {
+  "frames": [
+   {"id": "subj-irregulier", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sir_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_SUBJ_NECESSITY": {
+  "frames": [
+   {"id": "il-faut-que", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sne_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_SUBJ_WILL": {
+  "frames": [
+   {"id": "vouloir-que", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "swi_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_OPINION_SUBJ": {
+  "frames": [
+   {"id": "penser-pas-que", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "osu_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_SUBJ_CONJUNCTIONS": {
+  "frames": [
+   {"id": "conjonctions-subj", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sco_say:!alt"}, "weight": 40},
+   {"id": "conjonctions-subj-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "sco_say:alt"}, "weight": 4}
+  ]
+ },
+ "FR2_B12_GERUND": {
+  "frames": [
+   {"id": "gerondif", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ger_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_LEQUEL": {
+  "frames": [
+   {"id": "lequel", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "leq_say:!alt"}, "weight": 40},
+   {"id": "lequel-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "leq_say:alt"}, "weight": 4}
+  ]
+ },
+ "FR2_B12_RELATIVE_PREPOSITION": {
+  "frames": [
+   {"id": "relatif-preposition", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "rpr_say:!alt"}, "weight": 28},
+   {"id": "relatif-preposition-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "rpr_say:alt"}, "weight": 16}
+  ]
+ },
+ "FR2_B12_REPORTED_PAST": {
+  "frames": [
+   {"id": "discours-passe", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "rpa_say:!alt"}, "weight": 43},
+   {"id": "discours-passe-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "rpa_say:alt"}, "weight": 1}
+  ]
+ },
+ "FR2_B12_OPPOSITION": {
+  "gloss": true,
+  "frames": [
+   {"id": "opposition", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "opp_say:!alt"}, "weight": 3},
+   {"id": "opposition-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "opp_say:alt"}, "weight": 41}
+  ]
+ },
+ "FR2_B12_CONSEQUENCE": {
+  "frames": [
+   {"id": "consequence-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "csq_say:alt"}, "weight": 23},
+   {"id": "consequence-alts", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}", "{X.alt2}"], "slots": {"X": "csq_say:alts"}, "weight": 21}
+  ]
+ },
+ "FR2_B12_CHAQUE_CHACUN": {
+  "frames": [
+   {"id": "chaque-chacun", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "chq_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_ADJ_MEANING": {
+  "gloss": true,
+  "frames": [
+   {"id": "adjectif-sens", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "adj_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_ORDINALS_FRACTIONS": {
+  "frames": [
+   {"id": "ordinaux-fractions", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ord_say:!alt"}, "weight": 42},
+   {"id": "ordinaux-fractions-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "ord_say:alt"}, "weight": 2}
+  ]
+ },
+ "FR2_B12_TIME_CLAUSES": {
+  "frames": [
+   {"id": "propositions-temps", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "tcl_say:!alt,!alts"}, "weight": 33},
+   {"id": "propositions-temps-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "tcl_say:alt"}, "weight": 7},
+   {"id": "propositions-temps-alts", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}", "{X.alt2}"], "slots": {"X": "tcl_say:alts"}, "weight": 4}
+  ]
+ },
+ "FR2_B12_ADVERB_POSITION": {
+  "frames": [
+   {"id": "place-adverbe", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "adp_say:!alt"}, "weight": 40},
+   {"id": "place-adverbe-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "adp_say:alt"}, "weight": 4}
+  ]
+ },
+ "FR2_B12_PASSE_SIMPLE": {
+  "frames": [
+   {"id": "passe-simple-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "psi_say:alt"}, "weight": 44}
+  ]
  }
 }
