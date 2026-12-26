@@ -112,3 +112,13 @@ test('no element or no way to animate is simply nothing to wait for', async () =
 test('with no window there is no motion', () => {
   assert.equal(motionIsStill(), true);
 });
+
+test('a slower scene stretches the animation and its delay, not the hold', async () => {
+  const scene = createScene(() => false);
+  const timings = [];
+  const element = { animate: (_, timing) => { timings.push([timing.duration, timing.delay]); return { finished: Promise.resolve(), finish() {}, cancel() {} }; } };
+  await scene.animate(element, [], { duration: 200, delay: 50 });
+  scene.slow(2);
+  await scene.animate(element, [], { duration: 200, delay: 50 });
+  assert.deepEqual(timings, [[200, 50], [400, 100]]);
+});

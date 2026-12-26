@@ -290,3 +290,59 @@ test('no line begins with the comma or the question mark behind a gap', () => {
   assert.match(html('?'), /rien<\/span>\u00a0\?<\/span><\/p>/);
   assert.match(html('dans la rue.'), /rien<\/span><\/span> dans la rue\./);
 });
+
+test('a rule acted out: a picture for every tap, and verbs that stand on the side the grammar has them', () => {
+  const { numeroDe } = require('./numeros.ts');
+  const { montageFor } = require('../../lib/rule-montage.ts');
+  const n = numeroDe('FR2_A21_PC_AVOIR');
+  assert.equal(n.mises.length, montageFor(n.unit).beats.length + 1);
+  assert.equal(numeroDe('FR2_A21_COD'), null);
+  assert.deepEqual(n.tri.cartes.map((c) => [c.verbe, c.cote]), [['manger', 'avoir'], ['partir', 'être'], ['se lever', 'être'], ['courir', 'avoir'], ['être', 'avoir']]);
+  for (const c of n.tri.cartes) {
+    // the sentence shows the helper of its side
+    assert.match(c.fr, c.cote === 'avoir' ? /\*a[ *]/ : /\*est\*/, c.fr);
+    // an exception explains itself when it jumps; any other verb gives a hint that does not name the side
+    assert.ok(c.saute ? /avoir/.test(c.saute.de) && /avoir/.test(c.saute.en) : !/avoir|être/.test(c.indice.de + c.indice.en), c.verbe);
+  }
+});
+
+test('the verbs choose their side: two places to tap, and nothing given away before', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Tri, Accessoires } = require('./Numero.tsx');
+  const { numeroDe } = require('./numeros.ts');
+  const numero = numeroDe('FR2_A21_PC_AVOIR');
+  const nothing = () => {};
+  const html = renderToStaticMarkup(React.createElement(Tri, { numero, lang: 'de', onMise: nothing, onShow: nothing, onDone: nothing, onSkip: nothing }));
+  assert.equal((html.match(/<button[^>]*data-cote=/g) ?? []).length, 2);
+  assert.match(html, /data-verbe="true"[^>]*>manger</);
+  assert.doesNotMatch(html, /mangé|Fast alle|Ausprobieren/);
+  for (const m of [...numero.mises, ...numero.tri.cartes.flatMap((c) => [c.avant, c.apres])]) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Accessoires, { mise: m }))), /hier|aujourd’hui/);
+});
+
+test('the bar counts what is there: begun is half, only what holds is full, and today’s rule fills after it was seen', () => {
+  const { dite } = require('./Famille.tsx');
+  const forme = (fr, parts, met = 0, held = 0) => ({ fr, parts, met, held });
+  const passe = (over = {}) => ({ id: 'passe', title: 'Vergangenheit', at: 0, part: 1, new: true, formes: [forme('Passé composé', 4), forme('Passé récent', 1), forme('Imparfait', 2), forme('Plus-que-parfait', 1), forme('Passé simple', 2)], ...over });
+  assert.deepEqual(dite(passe(), false, 'de'), { fields: ['', '', '', '', ''], right: 'deine 1. von 5 Formen', form: 'Passé composé', under: 'Teil 1 von 4' });
+  assert.deepEqual(dite(passe(), true, 'de'), { fields: ['half', '', '', '', ''], right: '1 von 5 angefangen', form: 'Passé composé', under: 'Teil 1 von 4 geschafft' });
+  const later = passe({ at: 1, formes: [forme('Passé composé', 4, 4, 4), forme('Passé récent', 1), ...passe().formes.slice(2)] });
+  assert.deepEqual(dite(later, false, 'en'), { fields: ['full', '', '', '', ''], right: 'form 2 of 5 for you', form: 'Passé récent', under: '' });
+  // three of four rules hold: still half. And a rule met before today is not counted twice
+  const nearly = passe({ new: false, part: 4, formes: [forme('Passé composé', 4, 4, 3), ...passe().formes.slice(1)] });
+  assert.deepEqual([dite(nearly, false, 'de').fields[0], dite(nearly, true, 'de').right], ['half', '1 von 5 angefangen']);
+  // the number is that of the marked field, also for somebody who starts at B1
+  assert.equal(dite(passe({ at: 3 }), false, 'de').right, 'Form 4 von 5');
+});
+
+test('the end of the acted-out rule is one card: the rule, a sentence to hear, both sides, and the bar if there is one', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Resume } = require('./Numero.tsx');
+  const { numeroDe } = require('./numeros.ts');
+  const nothing = () => {};
+  const famille = { id: 'passe', title: 'Vergangenheit', at: 0, part: 1, new: true, formes: [{ fr: 'Passé composé', parts: 4, met: 0, held: 0 }, { fr: 'Imparfait', parts: 2, met: 0, held: 0 }] };
+  const page = (over) => renderToStaticMarkup(React.createElement(Resume, { numero: numeroDe('FR2_A21_PC_AVOIR'), lang: 'de', onMise: nothing, onDone: nothing, onAgain: nothing, ...over }));
+  assert.match(page({ famille }), /Vergangenheit.*avoir \+ Partizip.*Anhören.*mang<b>é<\/b>.*fast alle.*alles mit se.*Ausprobieren/s);
+  assert.doesNotMatch(page({ famille: null }), /jr-famille/);
+});

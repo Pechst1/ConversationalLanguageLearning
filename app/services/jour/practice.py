@@ -35,6 +35,7 @@ from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
 from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
@@ -523,6 +524,7 @@ def _rule_sets(
     # one sentence a day is written by hand: for the rule that needs it most, the second time before the first
     writers = [u for u in units if u.rung >= WRITES_FROM and u.concept_id in begun and owes_sentence(begun[u.concept_id], now=now)]
     writer = max(writers, key=lambda u: begun[u.concept_id].free_use_first_at is not None).concept_id if writers else None
+    stages = _stages_beside(db, concepts.values(), begun=begun)
     sets: list[dict[str, Any]] = []
     fingerprints: list[tuple[str, str]] = []
     for unit in units:
@@ -544,6 +546,8 @@ def _rule_sets(
                 "rung": int(unit.rung if unit.warmup is None else min(unit.rung, unit.warmup)),
                 "title": concept_title(concept, native),
                 "card": rule_note(concept.external_id, native),
+                # which form of what it is, and how much of that is there already
+                "famille": famille_de(concept.external_id, stages=stages, native=native),
                 # its last sentence is written whole, without a word to tap
                 "write": unit.concept_id == writer,
                 "items": items,
@@ -554,6 +558,20 @@ def _rule_sets(
         [unit for unit in units if unit.concept_id in kept], length=max(1, sum(len(rule["items"]) for rule in sets))
     )
     return sets, state, fingerprints
+
+
+def _stages_beside(
+    db: Session, concepts: Iterable[GrammarConcept], *, begun: dict[int, UserGrammarProgress]
+) -> dict[str, str]:
+    """How far this learner is with every rule that stands in a family with one of these."""
+
+    from app.services.concept_life import concept_stage
+
+    beside = units_beside(concept.external_id for concept in concepts)
+    if not beside:
+        return {}
+    rows = db.query(GrammarConcept.external_id, GrammarConcept.id).filter(GrammarConcept.external_id.in_(beside))
+    return {external_id: concept_stage(begun.get(concept_id)) for external_id, concept_id in rows}
 
 
 def _towards_the_level(

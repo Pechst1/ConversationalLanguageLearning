@@ -16,6 +16,7 @@ import { EASE_OVER, flyWords, motionIsStill, PRINT_KEYFRAMES, useScene } from '@
 import { parseMarked, pick, RULE_CARD_COPY, type RuleCardData } from '@/lib/rule-card';
 import {
   MONTAGE_COPY,
+  montageSentence,
   type MontageBeat,
   type MontageCast,
   type MontageLine,
@@ -38,6 +39,16 @@ function MarkedText({ value }: { value: string }) {
   );
 }
 
+/** Where the surface has a stage of its own: it shows what the sentence says, and says it. */
+export type MontageLive = {
+  /** the sentence before the first tap (0), then after each */
+  stage: (state: number) => void;
+  /** a sentence that stands: resolves when it has been said */
+  said: (fr: string) => Promise<unknown>;
+  /** what follows the last tap, in place of the examples */
+  then: (again: () => void) => React.ReactNode;
+};
+
 type Seen = Map<string, { rect: DOMRect; html: string }>;
 
 export function RuleMontage({
@@ -48,6 +59,8 @@ export function RuleMontage({
   onSkip,
   face = 'lg',
   voice,
+  head,
+  live,
 }: {
   script: RuleMontageScript;
   card: Pick<RuleCardData, 'rule'>;
@@ -60,6 +73,9 @@ export function RuleMontage({
   face?: 'md' | 'lg';
   /** What lets an example be heard, where the surface has a voice for it. */
   voice?: (fr: string) => React.ReactNode;
+  /** What stands above the sentence, and above the examples once it is built. */
+  head?: (ended: boolean) => React.ReactNode;
+  live?: MontageLive;
 }) {
   const copy = MONTAGE_COPY[language] ?? MONTAGE_COPY.en;
   const tryIt = (RULE_CARD_COPY[language] ?? RULE_CARD_COPY.en).tryIt;
@@ -69,9 +85,15 @@ export function RuleMontage({
   const sentenceRef = useRef<HTMLParagraphElement | null>(null);
   const trayRef = useRef<HTMLDivElement | null>(null);
   const portraitRef = useRef<HTMLSpanElement | null>(null);
+  // on a stage there are two things to look at: everything takes longer
   const scene = useScene();
+  scene.slow(live ? 1.7 : 1);
   /** Each playthrough's id: a replay or a skip leaves an older one with nothing to do. */
   const runRef = useRef(0);
+  /** Ends the wait for a voice, as a tap ends every other wait. */
+  const cutRef = useRef<() => void>(() => undefined);
+  const liveRef = useRef(live);
+  liveRef.current = live;
 
   const [tokens, setTokens] = useState<MontageToken[]>(script.start);
   const [subject, setSubject] = useState<MontageCast>(script.subject);
@@ -83,13 +105,18 @@ export function RuleMontage({
 
   useEffect(() => {
     const root = rootRef.current;
-    const skip = () => scene.finish();
+    const skip = () => { scene.finish(); cutRef.current(); };
     root?.addEventListener('pointerdown', skip, true);
     return () => {
       root?.removeEventListener('pointerdown', skip, true);
       runRef.current += 1;
     };
   }, [scene]);
+
+  useEffect(() => {
+    liveRef.current?.stage(0);
+    void liveRef.current?.said(montageSentence(script.start));
+  }, [script]);
 
   const tokenNode = useCallback((key: string) => sentenceRef.current?.querySelector<HTMLElement>(`[data-k="${key}"]`) ?? null, []);
 
@@ -227,6 +254,7 @@ export function RuleMontage({
       setTokens(beat.then);
       if (beat.subject) setSubject(beat.subject);
     });
+    live?.stage(script.beats.indexOf(beat) + 1);
     if (beat.subject) {
       void scene.animate(portraitRef.current, [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OVER });
     }
@@ -253,7 +281,13 @@ export function RuleMontage({
       }
     }
     if (beat.say) setLine(say(beat.say));
-    await scene.wait(beat.hold);
+    // A sentence with a struck word in it is not one to hear.
+    const prints = beat.thread?.prints;
+    const spoken = live && !beat.then.some((token) => token.off || token.gap)
+      ? live.said(montageSentence(beat.then.map((token) => (token.k === prints?.k ? { ...token, text: prints.text } : token))))
+      : null;
+    const read = !live ? beat.hold : beat.say ? Math.max(3400, 1800 + say(beat.say).length * 60) : 2600;
+    await Promise.all([scene.wait(read), spoken && Promise.race([spoken, new Promise<void>((cut) => { cutRef.current = cut; })])]);
     if (stale()) return;
     const index = script.beats.indexOf(beat);
     if (index + 1 < script.beats.length) {
@@ -271,6 +305,7 @@ export function RuleMontage({
       setTokens(script.start);
       setSubject(script.subject);
     });
+    live?.stage(0);
     openBeat(0, runRef.current);
   };
 
@@ -282,7 +317,8 @@ export function RuleMontage({
       {!ended && (
         <button type="button" className="rm-skip" onClick={() => { runRef.current += 1; onSkip(); }}>{copy.skip}</button>
       )}
-      {ended ? (
+      {ended && live ? null : head?.(ended)}
+      {ended && live ? live.then(replay) : ended ? (
         <div className="rm-end">
           <ul className="rm-examples" lang="fr">
             {script.examples.map((example) => (
@@ -300,9 +336,11 @@ export function RuleMontage({
       ) : (
         <>
           <div className="rm-stage">
-            <span className="rm-portrait" ref={portraitRef} key={subject.id}>
-              <CastPortrait characterId={subject.id} name={subject.name} size={face} />
-            </span>
+            {live ? null : (
+              <span className="rm-portrait" ref={portraitRef} key={subject.id}>
+                <CastPortrait characterId={subject.id} name={subject.name} size={face} />
+              </span>
+            )}
             <p className="rm-sentence" ref={sentenceRef} lang="fr">
               {tokens.map((token, index) => {
                 const tappable = waiting && tap.kind === 'token' && tap.k === token.k;
