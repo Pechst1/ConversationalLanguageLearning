@@ -645,7 +645,7 @@ class Settings(BaseSettings):
         0.012,
         description=(
             "WP-158: the cost ceiling of one story turn's transcriptions, estimated as "
-            "WP-27 prices them (about four 30 s recordings at whisper-1 rates). Above it "
+            "WP-27 prices them (four to five 30 s recordings). Above it "
             "the upload is refused before any provider call and the turn stays typed."
         ),
     )

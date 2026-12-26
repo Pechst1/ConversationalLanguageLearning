@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.llm_service import fast_reply_effort, openai_reasoning_effort, takes_reasoning_effort
+from app.services.llm_service import (
+    fast_reply_effort,
+    openai_reasoning_effort,
+    takes_reasoning_effort,
+)
 
 
 @pytest.mark.parametrize(
