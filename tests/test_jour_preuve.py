@@ -11,6 +11,7 @@ from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.services.jour import practice, preuve
 from app.services.jour.items import RIGHT, WRONG
 from app.services.jour.standing import standing
+from app.services.jour.tempo import TEMPI
 from app.services.level_coverage import is_word_known
 from app.services.word_review import review_card
 from tests.test_jour import _learner, _open, _progress, _word, catalog  # noqa: F401
@@ -85,6 +86,7 @@ def test_when_a_word_is_asked_for(row, asked):
 
 def test_five_words_are_answered_on_top_of_the_deck_and_the_nearest_come_first(catalog):  # noqa: F811
     db, user = catalog, _learner(catalog)
+    user.daily_pace = "ruhig"
     for i in range(20):
         _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
     near = _word(db, "pont", "die Brücke", rank=300, gender="m", example="Voici le pont.")
@@ -94,7 +96,7 @@ def test_five_words_are_answered_on_top_of_the_deck_and_the_nearest_come_first(c
     asked = [card for card in opened["words"] if "ask" in card]
     assert len(asked) == practice.ASKED_WORDS and opened["check"] == []
     assert len({card["id"] for card in opened["words"]}) == len(opened["words"]), "no word twice"
-    assert sum(card["kind"] == "due" and "ask" not in card for card in opened["words"]) == practice.DUE_WORDS
+    assert sum(card["kind"] == "due" and "ask" not in card for card in opened["words"]) == TEMPI["ruhig"].due
     first = asked[0]
     assert (first["word_id"], first["ask"], first["front"], first["line"]["w"]) == (near.id, "line", "tr", "pont")
     assert {card["ask"] for card in asked[1:]} == {"type"}, "without a sentence it stands alone"

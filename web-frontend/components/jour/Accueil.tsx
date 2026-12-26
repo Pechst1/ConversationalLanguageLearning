@@ -126,7 +126,7 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manq
             </>
           )
         ) : waiting ? null
-          : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setSheet('rappel') : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, false))}</small></button>}
+          : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setSheet('rappel') : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, false, bilan?.ready_seconds))}</small></button>}
         <div className="jr-accueil__pied">
           {repos ? <button type="button" className="jr-link" onClick={() => onSuite(day.n)}>{t.quandMeme}</button>
             : waiting && !manque ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}

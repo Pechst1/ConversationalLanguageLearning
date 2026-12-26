@@ -2,7 +2,7 @@
 
 `/jour` is the one daily session: a story in episodes, one a day, five a week, with two free days after each week, and
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
-rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
+rules, 25 to 80 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
 
 The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
 and 2 («Troisième étage») are written and recorded, each in A2 and B1. Week 1 is part of the app; from episode 6 on the phone
@@ -69,10 +69,10 @@ fetches text and voices from the server, so a new week needs no new version of t
 story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
 as nailed. Only the first try at an answer moves a word in the review plan.
 
-Today's rule is explained before it is asked. For the rules in `lib/rule-montage.ts` it builds itself the first time, in
-four or five taps on one sentence; afterwards, and for every other rule, it is a card (`Regle` in `Exercices.tsx`), and
-the card has the way back to the moving one. What has been seen is kept on the phone. `grammarPilot` in
-`launch-flags.json` switches it off.
+Today's rule, on a fast day each of the two new ones, is explained before it is asked. For the rules in
+`lib/rule-montage.ts` it builds itself the first time, in four or five taps on one sentence; afterwards, and for every other
+rule, it is a card (`Regle` in `Exercices.tsx`), and the card has the way back to the moving one. What has been seen is kept
+on the phone. `grammarPilot` in `launch-flags.json` switches it off.
 
 One rule, the passé composé with avoir, is **acted out** as a sample (`numeros.ts`, `Numero.tsx`; owner, 26 December 2026): Gus
 plays every sentence on the stage, each finished sentence is said aloud, and a second part answers «which one when»: five
@@ -81,9 +81,10 @@ It ends on one card (`Resume`): the rule in a line, a sentence to hear, and what
 
 A rule of the past says **which form of the past it is** (`Famille.tsx`; owner, 26 December 2026): five fields, one for each
 form, above the rule and again at its end, where today's field fills. The server counts them (`app/services/jour/familles.py`):
-a form is half full once one of its rules was met, and full only when all of them are held.
+a form is half full once one of its rules was met, and full only when all of them are held. On a fast day the
+second new rule counts the first one as met.
 
-Up to 14 words are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
+Up to 14, 35 or 60 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
 put right before it counts. On the day of the check its five words take their place.
@@ -194,6 +195,23 @@ Neither says anything about the other.
 - **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
   other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
 - **Getting ready** comes in full once a day: the second round of a day has the words of its own story only (`open_round`).
+
+## How fast somebody goes
+
+The speed chosen in the settings (`users.daily_pace`) sets the size of «Getting ready» (`app/services/jour/tempo.py`). The
+story, the conversation, the exam and the five words to write or say are the same at every speed.
+
+| Speed | Cards to turn, at most | New words beside the story's, at most | Rules | Sentences written by hand | New rules a week |
+| --- | --- | --- | --- | --- | --- |
+| Quiet (`ruhig`) | 14 | 2 | up to 2 | 1 | 3 |
+| Normal (`normal`) | 35 | 10 | up to 3 | up to 2 | 5 |
+| Fast (`schnell`) | 60 | 20 | up to 4, two of them new | up to 3 | 8 |
+
+- In the two larger decks everything that is due comes first. After a pause there are reviews and the story's words, nothing else new.
+- The written sentences follow the speed because a rule is held only after two of them, a week apart: with one a day, three
+  or four rules a week would be held at any speed.
+- A round that is already dealt stays as it is; a new speed counts from the next day on.
+- The minutes on the start button count a full deck at the learner's speed (`ready_seconds` in `GET /jour/standing`).
 
 - A rule used rightly pays 1 to 3 leaves, each rule once a day at its best. A sentence of one's own in a talk pays 5,
   half with the words on the table or under four words. An offered sentence, a card or an evening as such pay nothing.
