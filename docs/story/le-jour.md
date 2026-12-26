@@ -239,8 +239,7 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 ## What it does not do yet
 
-- Rules have exercises up to B1.1. On B1.2 only 3 of 20 have some, above that none: such a level cannot be
-  finished by playing yet, and «Where you stand» says how many rules there are exercises for.
+- Rules have exercises up to B1.2, above that none: such a level cannot be finished by playing yet, and «Where you stand» says how many rules there are exercises for.
 - The separate page has no server, so nobody can speak there.
 - The journeys are told on B1 only and have five chapters; six of the eight compartments hold none yet.
 - A day of rest ends the row of days in a row: the count knows only days played.
