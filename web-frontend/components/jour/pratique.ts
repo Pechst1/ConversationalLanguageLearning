@@ -41,6 +41,8 @@ export type Carte = {
 export type Phrase = {
   id: string;
   concept_id: number;
+  /** the rule's name in the grammar plan */
+  unit?: string;
   a: string;
   w: string;
   b: string;
@@ -59,7 +61,7 @@ export type Phrase = {
 };
 
 export type Note = { fr: string; tr: string; rule: string; wrong: string; right: string };
-export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; items: Phrase[] };
+export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** its name in the grammar plan; from the server it is on each sentence */ unit?: string; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; items: Phrase[] };
 export type Resultat = 'right' | 'wrong' | 'open';
 export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
 

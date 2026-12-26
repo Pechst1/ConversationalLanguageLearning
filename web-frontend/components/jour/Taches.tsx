@@ -308,13 +308,18 @@ const Tete = ({ who, avatar, width = 92 }: { who: Who; avatar: AvatarConfig | nu
 );
 
 /** What a sentence with a hole looks like; filled in once it is answered. */
+/** What follows a gap: a comma or a question mark stays with it, so no line begins with one. */
+export function Suite({ b, children }: { b: string; children: React.ReactNode }) {
+  const [, close = '', far = '', rest = ''] = /^([.,…]*)([?!:;»]*)([^]*)$/.exec(b.trim()) ?? [];
+  return <><span className="jr-colle">{children}{close}{far ? `\u00a0${far}` : ''}</span>{rest ? ` ${rest.trim()}` : ''}</>;
+}
+
 export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'>; done: boolean }) {
   const tight = /[’']$/.test(step.a);
   return (
     <p className="jr-phrase" lang="fr">
       {step.a}{step.a && !tight ? ' ' : ''}
-      <span className="jr-trou" data-now={!done || undefined} data-full={done || undefined}>{done ? step.w : ''}</span>
-      {/^[.,…]/.test(step.b) ? '' : ' '}{step.b}
+      <Suite b={step.b}><span className="jr-trou" data-now={!done || undefined} data-full={done || undefined}>{done ? step.w : ''}</span></Suite>
     </p>
   );
 }

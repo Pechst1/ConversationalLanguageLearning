@@ -4,15 +4,20 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
+import { RuleMontage } from '@/components/atelier-v2/rule/RuleMontage';
+import { grammarPilotOn } from '@/lib/launch-flags';
+import { markMontageSeen, montageFor, montageSeen } from '@/lib/rule-montage';
+
 import { Speaker } from './Bulle';
 import { Juger, Paquet } from './Cartes';
 import { marked, plain } from './engine';
 import { mots } from './mots';
-import type { Question } from './pratique';
+import type { Question, Regle as RegleDuJour } from './pratique';
 import { Micro } from './Parler';
 import type { Oral } from './Parler';
 import type { Verdict, View } from './regie';
-import { Atelier, Consigne, Parmi, Trou } from './Taches';
+import { sound } from './sounds';
+import { Atelier, Consigne, Parmi, Suite, Trou } from './Taches';
 import type { TacheProps } from './Taches';
 import type { Lang } from './types';
 
@@ -74,8 +79,7 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
       {hole ? (
         <p className="jr-phrase jr-phrase--saisie" lang="fr">
           {curly(hole.a)}{hole.a && !/[’']$/.test(hole.a) ? ' ' : ''}
-          <input {...common} type="text" className="jr-blanc" autoCapitalize={hole.a ? 'none' : 'sentences'} maxLength={60} style={{ width: `${Math.min(17, Math.max(4.6, Math.max(hole.w.length, text.length) * 0.62 + 1.2))}em` }} />
-          {/^[.,…]/.test(hole.b) ? '' : ' '}{curly(hole.b)}
+          <Suite b={curly(hole.b)}><input {...common} type="text" className="jr-blanc" autoCapitalize={hole.a ? 'none' : 'sentences'} maxLength={60} style={{ width: `${Math.min(17, Math.max(4.6, Math.max(hole.w.length, text.length) * 0.62 + 1.2))}em` }} /></Suite>
         </p>
       ) : rows > 1 ? <textarea {...common} className="jr-champ" rows={rows} autoCapitalize="sentences" maxLength={240} placeholder={t.placeholder} />
         : <input {...common} type="text" className="jr-champ" autoCapitalize="none" maxLength={80} placeholder={t.placeholder} />}
@@ -120,10 +124,29 @@ function Mot({ ex, common, oral }: { ex: Of<'mot'>; common: Common; oral?: Oral 
   );
 }
 
+/** The rule built in a few taps on one sentence (lib/rule-montage.ts), for the rules that have it. */
+export const montageDe = (regle: RegleDuJour) => (grammarPilotOn() ? montageFor(regle.unit ?? regle.items[0]?.unit) : null);
+
+/** Shown moving the first time, and on the card from then on; the card has the way back to it. */
 function Regle({ ex, lang, answer, speak }: { ex: Of<'note'> } & Pick<TacheProps, 'lang' | 'answer' | 'speak'>) {
   const t = mots(lang);
   const { card, title } = ex.regle;
+  const montage = useMemo(() => montageDe(ex.regle), [ex.regle]);
+  const [moving, setMoving] = useState(() => Boolean(montage && !montageSeen(montage.unit)));
   if (!card) return null;
+  if (montage && moving) {
+    const seen = () => markMontageSeen(montage.unit);
+    return (
+      <div className="jr-montage" onClickCapture={(e) => { if ((e.target as Element).closest('.rm-tap')) sound.tap(); }}>
+        <p className="jr-label">{t.rule}</p>
+        <RuleMontage
+          script={montage} card={{ rule: { de: card.rule, en: card.rule } }} language={lang} face="md"
+          onDone={() => { seen(); answer('ok'); }} onSkip={() => { seen(); setMoving(false); }}
+          voice={(fr) => <button type="button" className="jr-son" aria-label={t.listenTo} onClick={() => speak({ who: 'toi', fr: fr.replace(/[[\]]/g, '') })}><Speaker /></button>}
+        />
+      </div>
+    );
+  }
   return (
     <div className="jr-regle">
       <Consigne label={t.rule}>{curly(title)}</Consigne>
@@ -138,7 +161,9 @@ function Regle({ ex, lang, answer, speak }: { ex: Of<'note'> } & Pick<TacheProps
           <li data-mark="ok"><Marks text={card.right} /></li>
         </ul>
       ) : null}
-      <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.gotIt}</button></div>
+      <div className="jr-foot"><button type="button" className="jr-go" onClick={() => answer('ok')}>{t.gotIt}</button>
+        {montage ? <button type="button" className="jr-link" onClick={() => setMoving(true)}>{t.inTaps}</button> : null}
+      </div>
     </div>
   );
 }

@@ -46,14 +46,20 @@ export function RuleMontage({
   language,
   onDone,
   onSkip,
+  face = 'lg',
+  voice,
 }: {
   script: RuleMontageScript;
-  card: RuleCardData;
+  card: Pick<RuleCardData, 'rule'>;
   language: ControlLanguage;
   /** «Try it»: the first drill. */
   onDone: () => void;
   /** «Skip»: the rule card. */
   onSkip: () => void;
+  /** Le jour has its stage above the sentence, so the portrait is smaller there. */
+  face?: 'md' | 'lg';
+  /** What lets an example be heard, where the surface has a voice for it. */
+  voice?: (fr: string) => React.ReactNode;
 }) {
   const copy = MONTAGE_COPY[language] ?? MONTAGE_COPY.en;
   const tryIt = (RULE_CARD_COPY[language] ?? RULE_CARD_COPY.en).tryIt;
@@ -283,6 +289,7 @@ export function RuleMontage({
               <li key={example.fr}>
                 <CastPortrait characterId={example.cast.id} name={example.cast.name} size="sm" ring />
                 <span className="rm-example"><MarkedText value={example.fr} /></span>
+                {voice?.(example.fr)}
               </li>
             ))}
           </ul>
@@ -294,7 +301,7 @@ export function RuleMontage({
         <>
           <div className="rm-stage">
             <span className="rm-portrait" ref={portraitRef} key={subject.id}>
-              <CastPortrait characterId={subject.id} name={subject.name} size="lg" />
+              <CastPortrait characterId={subject.id} name={subject.name} size={face} />
             </span>
             <p className="rm-sentence" ref={sentenceRef} lang="fr">
               {tokens.map((token, index) => {
