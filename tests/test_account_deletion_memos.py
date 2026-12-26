@@ -194,8 +194,9 @@ def test_events_keep_numbers_and_codes_and_no_words(deletable) -> None:  # noqa:
     db = deletable
     leaver, other = _user(db), _user(db)
     payload = {
-        "model": "gpt-5.1-mini", "level": "A2.1", "when": "2026-12-25T10:00:00+01:00", "tokens": 12, "ok": True,
-        "title": "Demain, le dentiste", "name": "Dominique", "mail": "a@example.com", "url": "https://example.com/x",
+        "model": "gpt-5.1-mini", "level": "A2.1", "since": "2026-12-25T10:00:00+01:00", "tokens": 12, "ok": True,
+        "title": "Demain, le dentiste", "mail": "a@example.com", "url": "https://example.com/x", "user_id": "u-1",
+        "brief": {"learner_name": "lea", "facts": ["teacher", "Jean-Luc"], "scene_id": "s-3"}, "status": "two words",
         "ids": [3, 4], "rows": [{"code": "too_long", "text": "Ma sœur habite à Lyon"}],
     }
     for who in (leaver, other):
@@ -212,8 +213,8 @@ def test_events_keep_numbers_and_codes_and_no_words(deletable) -> None:  # noqa:
     kept = {row.user_id == other_id: row.payload for row in db.scalars(select(PilotEvent))}
     assert kept[True] == payload
     assert kept[False] == {
-        "model": "gpt-5.1-mini", "level": "A2.1", "when": "2026-12-25T10:00:00+01:00", "tokens": 12, "ok": True,
-        "ids": [3, 4], "rows": [{"code": "too_long"}],
+        "model": "gpt-5.1-mini", "level": "A2.1", "since": "2026-12-25T10:00:00+01:00", "tokens": 12, "ok": True,
+        "brief": {"facts": [], "scene_id": "s-3"}, "ids": [3, 4], "rows": [{"code": "too_long"}],
     }
     reports = {row.user_id == other_id: row.payload for row in db.scalars(select(AtelierGenerationEvent))}
     assert reports == {True: {"round": "sentence", "reason": "faux"}, False: {"round": "sentence"}}

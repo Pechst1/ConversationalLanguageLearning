@@ -48,20 +48,32 @@ def _day_bounds(day: date) -> tuple[datetime, datetime]:
     return start_local.astimezone(UTC), end_local.astimezone(UTC)
 
 
-#: A code: an id, a model, a level, a status, a date. Never a sentence, a name or an address.
-_CODE = re.compile(r"(?![A-Z][a-z]+$)(?!.*//)[A-Za-z0-9_.:+/-]{1,120}")
+#: Where an event keeps a code (a model, a level, a status). A one-word name looks like a
+#: code, so the key decides: the text under any other key goes.
+_CODE_KEYS = frozenset(
+    {
+        "band", "code", "conflict_kind", "cost_basis", "format", "generator_version", "help_kind", "kind",
+        "language", "level", "mode", "model", "outcome", "phase", "provider", "reason", "reasons", "release",
+        "round", "rung", "since", "source", "stage", "state", "status", "step_kind", "surface", "timezone",
+        "verdict", "version",
+    }
+)
+#: The id of a thing (a journey, an item), never of a person.
+_THING_ID = re.compile(r"(?!user_|learner_|account_)[a-z_]+_id")
+_ONE_TOKEN = re.compile(r"\S{1,120}")
 
 
-def counts_and_codes(value: Any) -> Any:
+def counts_and_codes(value: Any, key: str = "") -> Any:
     """An event's payload without its words: numbers, flags and codes stay, texts go."""
 
     if isinstance(value, dict):
-        kept = {key: counts_and_codes(item) for key, item in value.items()}
-        return {key: item for key, item in kept.items() if item is not None}
+        kept = {name: counts_and_codes(item, name) for name, item in value.items()}
+        return {name: item for name, item in kept.items() if item is not None}
     if isinstance(value, list):
-        return [item for item in map(counts_and_codes, value) if item is not None]
+        return [kept for item in value if (kept := counts_and_codes(item, key)) is not None]
     if isinstance(value, str):
-        return value if _CODE.fullmatch(value) else None
+        named = key in _CODE_KEYS or _THING_ID.fullmatch(key)
+        return value if named and _ONE_TOKEN.fullmatch(value) else None
     return value
 
 

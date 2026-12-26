@@ -64,6 +64,9 @@ def test_a_verdict_stays_when_somebody_is_left_behind_it(deletable) -> None:  # 
     _memo(db, "turn", backing=[turn], revoked_reason=f"revoked by {user.id}")
     _memo(db, "nobody named")
     _memo(db, "lost", backing=[lost])
+    _memo(db, "lost turn", backing=[{"subject_type": "placement_turn", "subject_id": f"{uuid4()}:2"}])
+    _memo(db, "lost step", backing=[{"subject_type": "journey_step", "subject_id": str(uuid4())}])
+    _memo(db, "lost appeal", backing=[{**mine, "appeal": lost_appeal}])
     _memo(db, "lost use", settled=[{**lost, "user_id": lost_user}])
     _memo(
         db, "shared", backing=[lost], settled=[{**lost, "user_id": lost_user}, used],
@@ -110,8 +113,9 @@ def test_events_without_an_account_keep_counts_and_codes(deletable) -> None:  # 
     event("throttle", entity_type="user", entity_id=lost, payload={"state": "on", "since": "2026-12-01T10:00:00+00:00"})
     event("reminder", entity_id=f"rehearsal-ready:{lost}:2026-12-01", payload={"title": "Demain, Lyon", "deliveries": 1})
     event("gold_shadow_report", payload={"learners": 1, "note": "a text", "learners_detail": [{"user_id": lost, "days": 3}]})
-    event("client_crash", payload={"message": "Cannot read x"})
-    event("cost", entity_type="scene", entity_id=str(user.id), payload={"model": "gpt-5.1-mini", "tokens": 12})
+    event("client_crash", payload={"message": "Cannot read x", "signed_in": False})
+    event("client_crash", entity_id="signed in", payload={"message": "Cannot read Léa", "route": "/x", "source": "web"})
+    event("cost", entity_type="scene", entity_id=str(user.id), payload={"model": "gpt-5.1-mini", "tokens": 12, "name": "lea", "user_id": lost})
     event("reminder", user.id, entity_id=f"rehearsal-ready:{user.id}:x", payload={"title": "Demain, Lyon"})
     for who in (None, user.id):
         db.add(AtelierGenerationEvent(
@@ -123,14 +127,17 @@ def test_events_without_an_account_keep_counts_and_codes(deletable) -> None:  # 
     _run(db)
 
     rows = db.scalars(select(PilotEvent)).all()
-    assert len(rows) == 6 and sum(row.cost_usd for row in rows) == 1.5
+    assert len(rows) == 7 and sum(row.cost_usd for row in rows) == 1.75
+    signed_in = next(row for row in rows if row.entity_id == "signed in")
+    assert signed_in.payload == {"source": "web"}
+    rows.remove(signed_in)
     assert lost not in json.dumps([[row.entity_id, row.payload] for row in rows])
     by = {(row.event_type, row.user_id is None): row for row in rows}
     assert by["throttle", True].payload == {"state": "on", "since": "2026-12-01T10:00:00+00:00"}
     assert by["reminder", True].entity_id == "rehearsal-ready:deleted:2026-12-01"
     assert by["reminder", True].payload == {"deliveries": 1}
     assert by["gold_shadow_report", True].payload == {"learners": 1, "note": "a text", "learners_detail": [{"days": 3}]}
-    assert by["client_crash", True].payload == {"message": "Cannot read x"}
+    assert by["client_crash", True].payload == {"message": "Cannot read x", "signed_in": False}
     assert by["cost", True].payload == {"model": "gpt-5.1-mini", "tokens": 12}
     assert by["cost", True].entity_id == str(user.id)
     assert by["reminder", False].payload == {"title": "Demain, Lyon"}

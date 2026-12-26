@@ -65,7 +65,17 @@ SUBJECTS = {
     "journey_step": "daily_journey_steps",
 }
 ITEM_KEYS = ("instruction", "instruction_fr", "prompt", "prompt_fr", "sentence", "source_fr", "example_answer")
-CODE = re.compile(r"(?![A-Z][a-z]+$)(?!.*//)[A-Za-z0-9_.:+/-]{1,120}")
+#: Where an event keeps a code; the text under any other key goes.
+CODE_KEYS = frozenset(
+    {
+        "band", "code", "conflict_kind", "cost_basis", "format", "generator_version", "help_kind", "kind",
+        "language", "level", "mode", "model", "outcome", "phase", "provider", "reason", "reasons", "release",
+        "round", "rung", "since", "source", "stage", "state", "status", "step_kind", "surface", "timezone",
+        "verdict", "version",
+    }
+)
+THING_ID = re.compile(r"(?!user_|learner_|account_)[a-z_]+_id")
+ONE_TOKEN = re.compile(r"\S{1,120}")
 ANY_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
@@ -87,14 +97,15 @@ def _missing(bind: Any, table: str, values: set[str]) -> set[str]:
     return {value for value in values if (key := _as_uuid(value)) is not None and key not in found}
 
 
-def _codes(value: Any) -> Any:
+def _codes(value: Any, key: str = "") -> Any:
     if isinstance(value, dict):
-        kept = {key: _codes(item) for key, item in value.items()}
-        return {key: item for key, item in kept.items() if item is not None}
+        kept = {name: _codes(item, name) for name, item in value.items()}
+        return {name: item for name, item in kept.items() if item is not None}
     if isinstance(value, list):
-        return [item for item in map(_codes, value) if item is not None]
+        return [kept for item in value if (kept := _codes(item, key)) is not None]
     if isinstance(value, str):
-        return value if CODE.fullmatch(value) else None
+        named = key in CODE_KEYS or THING_ID.fullmatch(key)
+        return value if named and ONE_TOKEN.fullmatch(value) else None
     return value
 
 
@@ -120,6 +131,11 @@ def _shared_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _memos(bind: Any) -> None:
+    if bind.dialect.name == "postgresql":
+        # Learners answer while this runs, and an answer writes the same lists: they wait
+        # for this step, and it reads what they wrote.
+        bind.execute(sa.text("SET LOCAL lock_timeout = '60s'"))
+        bind.execute(sa.text("LOCK TABLE answer_memos IN SHARE ROW EXCLUSIVE MODE"))
     rows = bind.execute(
         sa.select(MEMOS.c.id, MEMOS.c.backing, MEMOS.c.settled, MEMOS.c.revoked_reason).order_by(MEMOS.c.id)
     ).all()
@@ -174,6 +190,9 @@ def _memos(bind: Any) -> None:
 
 def _event(row: Any) -> dict[str, Any]:
     payload = row.payload or {}
+    if row.event_type == "client_crash" and isinstance(payload, dict) and payload.get("signed_in") is False:
+        # Reported before anybody signed in: written without an account to begin with.
+        return {"payload": payload}
     if row.event_type == "gold_shadow_report":
         detail = [{key: value for key, value in item.items() if key != "user_id"} for item in payload.get("learners_detail") or []]
         return {"entity_id": row.entity_id, "payload": {**payload, "learners_detail": detail}}
@@ -199,15 +218,15 @@ def _in_batches(bind: Any, table: Any, where: Any, change: Any) -> None:
 
 def upgrade() -> None:
     bind = op.get_bind()
-    _memos(bind)
-    # A crash report keeps its message: it is written without an account to begin with.
-    _in_batches(bind, EVENTS, sa.and_(EVENTS.c.user_id.is_(None), EVENTS.c.event_type != "client_crash"), _event)
+    _in_batches(bind, EVENTS, EVENTS.c.user_id.is_(None), _event)
     _in_batches(
         bind,
         REPORTS,
         sa.and_(REPORTS.c.user_id.is_(None), REPORTS.c.event_type == "user_report"),
         lambda row: {"payload": _codes({**(row.payload or {}), "reason": None})},
     )
+    # Last, so the table is locked for as short as possible and in the order a deletion locks.
+    _memos(bind)
 
 
 def downgrade() -> None:
