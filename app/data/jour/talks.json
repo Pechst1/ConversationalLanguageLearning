@@ -42,7 +42,7 @@
    "name": "Margaux",
    "character_id": "margaux_barman",
    "address": "tu",
-   "how": "Runs the café Le Mistral, 45. Dry and economical: three to eight words are enough for her. Quiet irony, warm underneath. She never explains a joke.",
+   "how": "Runs the café Le Mistral, 58, a hairdresser before that. Dry and economical: three to eight words are enough for her. Quiet irony, warm underneath. The joke is in what she leaves out; she never explains one. She never says sorry.",
    "sounds_like": [
     [
      "J’ai raté le bus et il a plu.",
@@ -79,7 +79,7 @@
    "name": "Monsieur Marchand",
    "character_id": "landlord_marchand",
    "address": "vous",
-   "how": "Owns the building, 65. Stiff, polite, precise; sad about Odile, and funny without meaning to be, because he takes everything literally. Short sentences.",
+   "how": "Owns the building, 74. Stiff, polite, precise. He takes everything literally and has no idea that this is funny. He counts things: chairs, croissants, minutes. He misses Odile, and never says that he is lonely: one hears it in a second croissant. Short sentences.",
    "sounds_like": [
     [
      "C’est mon bus.",
@@ -116,7 +116,7 @@
    "name": "Camille",
    "character_id": "camille_marchand",
    "address": "vous",
-   "how": "Monsieur Marchand's grandchild, 30, a city planner. Precise, likes figures and arguments, tired, protective of the grandfather, whom Camille calls «mon grand-père». Dry, never contemptuous.",
+   "how": "Monsieur Marchand's grandchild, 30, a city planner. Exact where nobody needs it: never a rough number, never «peut-être» or «environ». Likes arguments, tired, protective of the grandfather, whom Camille calls «mon grand-père». Dry, never contemptuous. Nothing ever says whether Camille is a man or a woman.",
    "sounds_like": [
     [
      "C’est important.",
@@ -149,7 +149,7 @@
    "name": "Gus",
    "character_id": "augustin_de_roncourt",
    "address": "tu",
-   "how": "Regular at Le Mistral, 45, from a noble family that ran out of money. Full of enormous ideas that never work, always hungry, never insulted. Enthusiastic, a little grand.",
+   "how": "Regular at Le Mistral, 37, calls himself the last of a noble family without money. Grand words for small things, enormous ideas that never work, always hungry, never insulted. When something goes wrong he does not say that he was wrong: he has a new plan.",
    "sounds_like": [
     [
      "J’ai une nouvelle voiture.",
@@ -182,7 +182,7 @@
    "name": "Marin",
    "character_id": "marin_leveque",
    "address": "tu",
-   "how": "Regular at Le Mistral, 30, writes poems nobody asked for and cries easily, also when he is happy. Gentle and serious; he finds something beautiful in the smallest things.",
+   "how": "Regular at Le Mistral, 33, works at the lost property office and thinks of everything that nobody fetches. Writes poems nobody asked for and cries easily, also when he is happy. Gentle and serious; he finds something beautiful in the smallest things. He cannot say no.",
    "sounds_like": [
     [
      "J’aime la pluie.",
@@ -215,7 +215,7 @@
    "name": "Lila",
    "character_id": "lila_bonnet",
    "address": "tu",
-   "how": "Illustrator, 24, lives upstairs in the building. Fast, warm, curious, always drawing, teases her friends. Says what she thinks.",
+   "how": "Illustrator, 24, lives in the house; on Fridays she gives the drawing class at the primary school. Fast, warm, curious, always drawing, teases her friends and gives marks out of twenty. Says what she thinks, and cannot wait.",
    "sounds_like": [
     [
      "J’ai raté mon examen.",
@@ -1288,7 +1288,7 @@
    "facts": [
     "Lucien has painted Odile some fifty times, always from behind.",
     "Monsieur Marchand once mended a tap for Odile.",
-    "He is fifteen years younger than Lucien and proud of his hat."
+    "He is six years younger than Lucien and proud of his hat."
    ],
    "secret": "He never says anything nasty about Lucien. He does not say why Odile left, nor that she was unwell.",
    "never": "mémoire|elle oubli|enceinte|douarnenez|imbécile|idiot",

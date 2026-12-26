@@ -209,33 +209,33 @@ _PERSONA: dict[str, tuple[str, str]] = {
     ),
     "romy_tremblay": (
         _ACCENT_QUEBEC,
-        "Personnage : Romy, journaliste de télévision québécoise, 32 ans, installée à Paris. "
+        "Personnage : Romy, journaliste québécoise, 32 ans, installée à Paris. "
         "Sèche, précise, pince-sans-rire, jamais larmoyante ; la chaleur ne vient qu'une fois en confiance.",
     ),
     "marin_leveque": (
         _ACCENT_PARIS,
-        "Personnage : Marin, 33 ans, employé d'une ONG, un grand gentil. Voix grave, douce et posée, "
+        "Personnage : Marin, 33 ans, employé aux objets trouvés, un grand gentil. Voix grave, douce et posée, "
         "un peu rêveuse ; sentimental, jamais pressé, il évite le conflit.",
     ),
     "lila_bonnet": (
         _ACCENT_PARIS,
-        f"Personnage : Lila, 31 ans, {role_of('lila_bonnet')}. Voix claire, vive et lumineuse, "
+        f"Personnage : Lila, 24 ans, {role_of('lila_bonnet')}. Voix claire, vive et lumineuse, "
         "taquine, généreuse ; juste une pointe de chaleur méridionale dans le rythme, sans accent marqué.",
     ),
     "augustin_de_roncourt": (
         _ACCENT_PARIS,
-        "Personnage : Augustin, dit « Gus », 35 ans, dandy en costume impeccable qui se raconte comme "
+        "Personnage : Augustin, dit « Gus », 37 ans, dandy en costume impeccable qui se raconte comme "
         "une légende. Voix théâtrale, soignée, un brin emphatique et comique, diction parfaite ; "
         "toujours drôle, jamais caricatural.",
     ),
     "margaux_barman": (
         _ACCENT_PARIS,
-        "Personnage : Margaux, la patronne du bar Le Mistral, 45 ans, qui a tout vu passer à son comptoir. "
+        "Personnage : Margaux, la patronne du bar Le Mistral, 58 ans, qui a tout vu passer à son comptoir. "
         "Voix basse, sèche, économe ; peu de mots, ironie tranquille, aucun effet.",
     ),
     "landlord_marchand": (
         _ACCENT_PARIS,
-        "Personnage : M. Marchand, propriétaire, 65 ans, parisien de la vieille école. Voix un peu rauque, "
+        "Personnage : M. Marchand, propriétaire, 74 ans, parisien de la vieille école. Voix un peu rauque, "
         "diction soignée et formelle ; poli mais sec, il vouvoie et ne s'excuse pas.",
     ),
     "camille_marchand": (
