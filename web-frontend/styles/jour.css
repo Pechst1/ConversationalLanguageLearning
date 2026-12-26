@@ -463,11 +463,12 @@
 .jr-chemin li[data-state='done'] { background: var(--av2-ink); border-color: var(--av2-ink); color: var(--av2-on-ink); }
 .jr-chemin li[data-state='now'] { background: var(--av2-red); border-color: var(--av2-red); color: var(--av2-on-red); box-shadow: 0 0 0 5px color-mix(in srgb, var(--av2-red) 22%, transparent); }
 .jr-app .jr-accueil h1 { margin-top: 2px; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 2.3rem; line-height: 1.08; }
-.jr-accueil__haut { position: relative; display: grid; place-items: center; min-height: 44px; }
-.jr-niveau { position: absolute; right: 0; top: 0; display: flex; padding: 0; }
+.jr-accueil__haut { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+.jr-niveau { display: flex; margin-left: auto; padding: 0; }
 .jr-app .jr-niveau button { min-width: 40px; height: 44px; font-size: 0.84rem; font-weight: 700; color: var(--av2-muted); }
 .jr-app .jr-niveau button[aria-pressed='true'] { color: var(--av2-ink); box-shadow: inset 0 -13px 0 -10px var(--av2-ink); }
 .jr-app .jr-accueil__sous { margin: 3px 0 18px; color: var(--av2-muted); }
+.jr-app .jr-accueil__dite { margin: -12px 0 16px; }
 .jr-app .jr-demain { margin-bottom: 14px; font-weight: 600; font-size: 1.06rem; color: var(--av2-ink-2); }
 .jr-demain span { font-family: var(--av2-serif); font-style: italic; font-size: 1.2em; color: var(--av2-ink); }
 
@@ -514,6 +515,8 @@
   .jr-app .jr-opt { min-height: 50px; padding: 8px 14px 9px; }
   .jr-app .jr-mot { min-height: 42px; padding: 4px 11px 6px; font-size: 1.18rem; }
   .jr-ligne { min-height: 96px; background: repeating-linear-gradient(transparent 0 46px, var(--av2-line-2) 46px 48px); }
+  /* three rows of words: one line to begin with, so that the question stays in sight */
+  .jr-ligne:has(~ .jr-table > :nth-child(7)) { min-height: 48px; }
   .jr-atelier { gap: 12px; }
   .jr-tete { width: 76px; height: 76px; }
 }
@@ -643,6 +646,7 @@
 .jr-app .jr-carte__demande { font-size: 0.98rem; color: var(--av2-ink-2); }
 .jr-app .jr-carte__demande[lang='fr'] { font-family: var(--av2-serif); font-style: italic; font-size: 1.24rem; }
 .jr-carte .jr-son { margin: 0; }
+.jr-vignette { width: min(116px, 32%); height: auto; }
 .jr-carte__ligne { margin-top: 4px; padding-top: 12px; border-top: 2px solid var(--av2-line); }
 .jr-app .jr-carte__ligne > [lang='fr'] { font-family: var(--av2-serif); font-style: italic; font-size: 1.24rem; line-height: 1.3; text-wrap: balance; }
 .jr-carte__ligne b { font-weight: 700; color: var(--av2-red-deep); }

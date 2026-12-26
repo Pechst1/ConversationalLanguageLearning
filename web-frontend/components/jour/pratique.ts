@@ -134,6 +134,7 @@ export class Pratique {
   /** the rule's questions, first tries only */
   first = { right: 0, asked: 0 };
   cartes = { su: 0, vu: 0 };
+  private doux = false;
   private queue: Tache[] = [];
   private readonly filed: Set<string>;
   private current: { tache: Tache; q: Question; since: number } | null = null;
@@ -165,12 +166,19 @@ export class Pratique {
     }
   }
 
+  /** A day of first words (`Day.doux`): nothing is typed, and the only new words are the episode's own. The others stay new for another day. */
+  doucement(): void {
+    this.doux = true;
+    this.queue = this.queue.filter((t) => t.is !== 'carte' || t.carte.kind !== 'new');
+  }
+
   get progress(): number {
     return this.done / Math.max(1, this.done + this.queue.length + (this.current ? 1 : 0));
   }
 
-  next(): Question | null {
-    const tache = this.queue.shift();
+  /** The next one; with `mots` only as long as there are cards, which come first. */
+  next(part?: 'mots' | 'regle'): Question | null {
+    const tache = part === 'mots' && this.queue[0]?.is !== 'carte' ? undefined : this.queue.shift();
     this.current = tache ? { tache, q: this.pose(tache), since: this.now() } : null;
     return this.current?.q ?? null;
   }
@@ -236,10 +244,11 @@ export class Pratique {
     if (tache.is === 'carte') {
       const { carte } = tache;
       const left = 1 + this.queue.filter((t) => t.is === 'carte').length;
-      if (carte.ask && !again) return { kind: 'mot', format: carte.line ? carte.ask : 'type', carte, left, again };
+      if (carte.ask && !again && !this.doux) return { kind: 'mot', format: carte.line ? carte.ask : 'type', carte, left, again };
       return { kind: 'carte', carte, front: carte.front ?? 'fr', again, left, n: this.turned };
     }
-    const { phrase, regle, format } = tache;
+    const { phrase, regle } = tache;
+    const format = this.doux && tache.format === 'write' ? 'tiles' : tache.format;
     return { kind: 'regle', format, phrase, regle, again, options: format === 'choose' ? shuffled([phrase.w, ...phrase.traps], phrase.id) : [] };
   }
 }

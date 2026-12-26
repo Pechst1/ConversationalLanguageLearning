@@ -31,11 +31,11 @@ DOORS = ("gus", "marin")
 
 
 def rules() -> list[str]:
-    """Every rule a day the app brings along names, in the order of the days, the first version of the story before the second, then what is behind the doors."""
+    """Every rule a day the app brings along names, in the order of the days, the first version of the story before the second, then what is behind the doors, then the first words."""
 
     named: list[str] = []
     days = sorted([*SCRIPT.glob("day[1-5].ts"), *SCRIPT.glob("day[1-5]b.ts")], key=lambda day: (day.stem.endswith("b"), day.stem))
-    for day in [*days, *(SCRIPT / f"{door}.ts" for door in DOORS)]:
+    for day in [*days, *(SCRIPT / f"{door}.ts" for door in DOORS), *sorted(SCRIPT.glob("day[1-5]a.ts"))]:
         for found in re.findall(r"learn: \{\s*rules: \[([^\]]*)\]", day.read_text(encoding="utf-8")):
             named += re.findall(r"'([^']+)'", found)
     return list(dict.fromkeys(named))
