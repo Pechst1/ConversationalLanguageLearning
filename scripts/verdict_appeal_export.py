@@ -6,9 +6,13 @@ the learner was right. This script writes the ones not exported yet to
 ``tests/verdict_corpus/candidates/appeals-<date>.jsonl``, one JSON object per line:
 ``id``, ``surface``, ``text`` (the learner's answer), ``item`` (the exercise as the
 appeal model read it), ``was`` (the verdict appealed), ``expected`` (``right``), the
-model's ``reason`` and the ``judge_version``. The night shift reads the folder and opens
-a PR that adds the case to the replay corpus (``scripts/verdict_replay.py``), so the next
-judge change is measured against it. It marks each row exported, so a case is written once.
+model's ``reason`` and the ``judge_version``. It marks each row exported, so a case is
+written once.
+
+The files hold learners' own words and stay on the machine: git ignores them. The night
+shift reads the folder and opens a PR that adds each case to the replay corpus
+(``scripts/verdict_replay.py``) with a sentence of its own that shows the same thing, never
+the learner's, so the next judge change is measured against it. Then the file is deleted.
 
 Usage::
 

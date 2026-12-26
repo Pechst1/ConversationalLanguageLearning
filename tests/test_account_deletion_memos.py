@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.verdict import Outcome
 from app.db.models.answer_memo import AnswerMemo
-from app.db.models.atelier import AtelierAttempt, AtelierSession
+from app.db.models.atelier import AtelierAttempt, AtelierGenerationEvent, AtelierSession
 from app.db.models.daily_journey import DailyJourney, DailyJourneyStep
 from app.db.models.pilot_event import PilotEvent
 from app.db.models.placement import PlacementSession
@@ -188,6 +188,36 @@ def test_events_stay_as_counts_and_name_nobody(deletable) -> None:  # noqa: F811
     assert len(rows) == 8 and sum(row.cost_usd for row in rows) == 1.0
     assert leaver_id not in text and text.count(other_id) == 4
     assert "rehearsal-ready:deleted:2026-12-25" in text and text.count('{"é": 1}') == 2
+
+
+def test_events_keep_numbers_and_codes_and_no_words(deletable) -> None:  # noqa: F811
+    db = deletable
+    leaver, other = _user(db), _user(db)
+    payload = {
+        "model": "gpt-5.1-mini", "level": "A2.1", "since": "2026-12-25T10:00:00+01:00", "tokens": 12, "ok": True,
+        "title": "Demain, le dentiste", "mail": "a@example.com", "url": "https://example.com/x", "user_id": "u-1",
+        "brief": {"learner_name": "lea", "facts": ["teacher", "Jean-Luc"], "scene_id": "s-3"}, "status": "two words",
+        "ids": [3, 4], "rows": [{"code": "too_long", "text": "Ma sœur habite à Lyon"}],
+    }
+    for who in (leaver, other):
+        PilotEventService(db).record("x", user_id=who.id, payload=payload)
+        db.add(AtelierGenerationEvent(
+            id=uuid4(), user_id=who.id, generator_version="v", event_type="user_report", passed=False,
+            payload={"round": "sentence", "reason": "faux"},
+        ))
+    db.commit()
+    other_id = other.id
+
+    _delete(db, leaver)
+
+    kept = {row.user_id == other_id: row.payload for row in db.scalars(select(PilotEvent))}
+    assert kept[True] == payload
+    assert kept[False] == {
+        "model": "gpt-5.1-mini", "level": "A2.1", "since": "2026-12-25T10:00:00+01:00", "tokens": 12, "ok": True,
+        "brief": {"facts": [], "scene_id": "s-3"}, "ids": [3, 4], "rows": [{"code": "too_long"}],
+    }
+    reports = {row.user_id == other_id: row.payload for row in db.scalars(select(AtelierGenerationEvent))}
+    assert reports == {True: {"round": "sentence", "reason": "faux"}, False: {"round": "sentence"}}
 
 
 def test_what_is_the_learners_is_read_before_the_account_goes_and_the_verdicts_cleaned_after(

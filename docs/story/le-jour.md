@@ -180,6 +180,29 @@ see it printed. A story left in the middle goes on where it was.
   the last two weeks the learner has not played, else a story of the season (`_spares` in `encounter.py`).
 - No story at all, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
 
+## The way to the next level
+
+Whoever plays only this session can move up (owner, 25 December 2026). A level needs three things:
+
+1. **Words.** Eight in ten of the level's core words are nailed (`WORDS_KNOWN_SHARE`).
+2. **Rules.** 85 % of its rules are held: about 17. A rule is held when it is still known two weeks or more after it was met, and
+   the learner has used it alone twice, a week or more apart. Using it alone is a whole sentence written in the
+   exercises (`write`), or a sentence of four words or more in a conversation, at the first try and without the words on
+   the table. Tapped words never count.
+3. **The exam.** Ten questions, eight right, everything typed, no help. A failed one opens again after a week.
+
+Nothing is lost by playing: no level, no rule that was held. Gold and days played do not count.
+
+- `niveau.py` finds the rules of the level that lack something today; the round brings those back before a rule that is only looked at again.
+  One sentence a day is written by hand, for the rule that needs it most (`write` on the rule).
+- `examen.py` makes the exam: five words in a sentence, five sentences of the level's held rules. No model is asked. The questions
+  are fixed when it is opened and carry no answer to the phone; the server marks it and `level_checkpoint` keeps the result.
+- `POST /jour/finish` stores the level (`measure_up`), upwards only.
+- «Where you stand» shows words, rules and exam, how much is missing, and for each rule what it lacks and from which day that is possible.
+- Rules about pronouns are asked in short exchanges («Tu cherches le carnet ? Oui, je le cherche.»): the learner
+  answers, and what was said before stands beside the meaning.
+- Simulated with 85 % right answers and daily play from nothing: A1.1 takes about 140 days, A2.1 about 207.
+
 ## Days without an episode
 
 After every five episodes the story rests for two days. After the last written one days without an episode go on until there is another. Nothing
@@ -216,7 +239,8 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 ## What it does not do yet
 
-- Playing it does not yet move the learner's level (A2.1 → A2.2): only an exam of the old daily journey or a placement test does.
+- Rules have exercises up to A2.2. On B1.1 only 12 of 21 have some, on B1.2 3 of 20, above that none: such a level cannot be
+  finished by playing yet, and «Where you stand» says how many rules there are exercises for.
 - The separate page has no server, so nobody can speak there.
 - The journeys are told on B1 only and have five chapters; six of the eight compartments hold none yet.
 - A day of rest ends the row of days in a row: the count knows only days played.

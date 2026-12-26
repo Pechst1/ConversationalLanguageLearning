@@ -31,11 +31,13 @@ export type SaisieProps = {
   answer: (value: string) => void;
   /** the way out: words to tap, or «I don't know» */
   help?: () => void;
+  /** what the button says, where nothing is checked on the spot */
+  button?: string;
   children?: React.ReactNode;
 };
 
 /** An answer from the keyboard, in the sentence itself where there is one. */
-export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, children }: SaisieProps) {
+export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, button, children }: SaisieProps) {
   const t = mots(lang);
   const [text, setText] = useState(start);
   const [sent, setSent] = useState(false);
@@ -74,7 +76,7 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
       {children}
       {empty ? <p className="jr-tr" role="status">{t.empty}</p> : null}
       <div className="jr-foot" hidden={off}>
-        <button type="submit" className="jr-go" disabled={!text.trim()}>{t.check}</button>
+        <button type="submit" className="jr-go" disabled={!text.trim()}>{button ?? t.check}</button>
         <button type="button" className="jr-link" onClick={() => { if (help) help(); else { setSent(true); answer(''); } }}>{help ? t.words : t.dunno}</button>
       </div>
     </form>

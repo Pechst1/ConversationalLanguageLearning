@@ -42,7 +42,7 @@ Every surface calls it. `judge_version` is a hash of the rule set, the prompt an
 - Confirmed «not yet» memos keep their verified edits, so the same miss gets the same explanation.
 - Revoking a memo supersedes the records it settled. `/pilot-ops` lists candidates and confirmed memos.
 
-**E. An appeal.** On a `not_yet` or `partly` verdict, one quiet line: «Je pense que c'est juste». It enqueues a re-judge by the stronger model with the appeal prompt. Upheld: the record is superseded, the memo gains the answer, and the case is written to `tests/verdict_corpus/candidates/` by a script for the night shift to open as a PR. Refused: the learner gets the reason in one sentence. Limited per day. av2 only: no new colour, font or component shape.
+**E. An appeal.** On a `not_yet` or `partly` verdict, one quiet line: «Je pense que c'est juste». It enqueues a re-judge by the stronger model with the appeal prompt. Upheld: the record is superseded, the memo gains the answer, and the case is written to `tests/verdict_corpus/candidates/` by a script for the night shift, which opens a PR with a sentence of its own (the exported answers stay out of the repository). Refused: the learner gets the reason in one sentence. Limited per day. av2 only: no new colour, font or component shape.
 
 **F. A replay gate.** `tests/verdict_corpus/`: the walk and issue sentences, the gold set, the negative corpus, a list of valid 1990-reform spellings and other valid variants. `scripts/verdict_replay.py` runs a corpus, or an export of the ledger, through two judge versions (model answers from the `tests/prompt_regression` cache) and prints every flip. CI fails on a right→wrong flip and on any edit of a valid variant.
 

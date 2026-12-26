@@ -2038,6 +2038,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/exam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open An Exam
+         * @description The exam at the end of the level; opened again before it is handed in, the same one.
+         */
+        post: operations["open_an_exam_api_v1_jour_exam_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/exam/{exam_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand In An Exam */
+        post: operations["hand_in_an_exam_api_v1_jour_exam__exam_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/finish": {
         parameters: {
             query?: never;
@@ -7600,6 +7637,21 @@ export interface components {
          * @enum {string}
          */
         EvidenceKind: "recognized" | "produced_supported" | "produced_independent" | "not_yet" | "unscored";
+        /** ExamAnswer */
+        ExamAnswer: {
+            /**
+             * Answer
+             * @default
+             */
+            answer?: string;
+            /** Id */
+            id: string;
+        };
+        /** ExamRequest */
+        ExamRequest: {
+            /** Answers */
+            answers: components["schemas"]["ExamAnswer"][];
+        };
         /**
          * FeedbackReportCreate
          * @description Payload submitted by the global feedback widget.
@@ -20488,6 +20540,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_an_exam_api_v1_jour_exam_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Words and rules are not there yet, or the last try is less than a week ago */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hand_in_an_exam_api_v1_jour_exam__exam_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

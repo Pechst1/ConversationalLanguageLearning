@@ -30,6 +30,13 @@ const de = {
    accent: (w: string) => `Achte auf den Akzent: ${w}`, typo: (w: string) => `Kleiner Tippfehler: ${w}`, gender: 'Das Wort stimmt, der Artikel nicht.', open: 'So kann man es sagen:',
   stand: 'Wo du stehst', standOpen: (n: number, m: number) => `${n} ${n === 1 ? 'sitzt' : 'sitzen'} · ${m} ${m === 1 ? 'wackelt' : 'wackeln'}`, standNone: 'Nach der ersten Übung siehst du hier, was sitzt.', wordsNailed: (n: number): string => (n === 1 ? 'Wort sitzt' : 'Wörter sitzen'), wordsShaky: (n: number): string => (n === 1 ? 'Wort wackelt' : 'Wörter wackeln'), nailedWords: 'Diese Wörter sitzen', shakyWords: 'Diese Wörter wackeln noch', nailedRules: 'Diese Regeln sitzen', shakyRules: 'Diese Regeln wackeln noch', more: (n: number) => `${n} weitere zeigen`,
   toLevel: (b: string) => `Auf dem Weg zu ${b}`,
+  missingFor: (w: number, r: number): string => `Noch ${[w ? `${w} ${w === 1 ? 'Wort' : 'Wörter'}` : '', r ? `${r} ${r === 1 ? 'Regel' : 'Regeln'}` : ''].filter(Boolean).join(' und ')}, dann kommt die Prüfung.`,
+  exam: 'Die Prüfung', toExam: 'Zur Prüfung', examStep: (n: number, k: number) => `Prüfung: ${n} Aufgaben, ${k} richtig`, examReady: 'Wörter und Regeln hast du. Jetzt fehlt nur noch die Prüfung.',
+  examIntro: (n: number, k: number, b: string) => `${n} Aufgaben aus ${b}, ohne Hilfe. ${k} müssen stimmen.`, examSafe: 'Klappt es nicht, kannst du es in einer Woche noch mal versuchen. Verlieren kannst du nichts. Gehst du vorher raus, zählt es nicht.',
+  examPassed: 'Geschafft!', examFailed: 'Noch nicht ganz', examScore: (k: number, n: number) => `${k} von ${n} richtig.`, examAgain: (d: string | null) => (d ? `Ab ${d} kannst du die Prüfung noch mal versuchen. Alles, was sitzt, bleibt.` : 'Bald kannst du die Prüfung noch mal versuchen. Alles, was sitzt, bleibt.'), examKept: 'Gerade keine Verbindung. Deine Antworten sind noch da.', youWrote: 'Du:', noAnswer: 'Ohne Antwort',
+  ruleHow: 'Eine Regel sitzt, wenn du sie nach zwei Wochen noch weißt und zweimal selbst einen ganzen Satz damit geschrieben hast, mit einer Woche dazwischen. Das geht in den Übungen und in Gesprächen.',
+  needWrite: (n: number): string => (n === 1 ? 'Noch einmal selbst einen Satz schreiben' : 'Zweimal selbst einen Satz schreiben'), needPause: 'Nach zwei Wochen noch wissen', from: (d: string) => `ab ${d}`,
+  rulesShort: (k: number, n: number) => `Übungen gibt es hier erst für ${k} von ${n} Regeln. Die anderen kommen noch.`,
   coverage: (k: number, n: number) => `${k} von ${n} Wörtern`, held: (k: number, n: number) => `${k} von ${n} Regeln`, back: (n: number): string => (n === 1 ? 'Wort kommt morgen wieder' : 'Wörter kommen morgen wieder'), backNow: (n: number): string => (n === 1 ? 'Wort ist noch dran' : 'Wörter sind noch dran'),
   checkTitle: 'Der Check', checked: (k: number, n: number) => `${n} Wörter ohne Vorwarnung gefragt, ${k} gewusst.`, checkNone: 'Einmal pro Woche liegen „sitzende“ Wörter ohne Vorwarnung zwischen deinen Karten. Dann siehst du, ob die Zahl stimmt.',
   days: (n: number): string => (n === 1 ? 'Tag in Folge' : 'Tage in Folge'), what: 'Ein Wort „sitzt“, wenn du es an verschiedenen Tagen selbst gewusst hast und es auch jetzt noch wissen müsstest.', firstTry: (k: number, n: number) => `${k} von ${n} auf Anhieb richtig`,
@@ -66,6 +73,13 @@ const en: Mots = {
    accent: (w) => `Mind the accent: ${w}`, typo: (w) => `Small typo: ${w}`, gender: 'The word is right, the article isn’t.', open: 'One way to say it:',
   stand: 'Where you stand', standOpen: (n, m) => `${n} nailed · ${m} shaky`, standNone: 'After your first practice you’ll see here what you have nailed.', wordsNailed: (n) => (n === 1 ? 'word nailed' : 'words nailed'), wordsShaky: (n) => (n === 1 ? 'word shaky' : 'words shaky'), nailedWords: 'Words you have nailed', shakyWords: 'Words that are still shaky', nailedRules: 'Rules you have nailed', shakyRules: 'Rules that are still shaky', more: (n) => `Show ${n} more`,
   toLevel: (b) => `On the way to ${b}`,
+  missingFor: (w, r) => `${[w ? `${w} more ${w === 1 ? 'word' : 'words'}` : '', r ? `${r} more ${r === 1 ? 'rule' : 'rules'}` : ''].filter(Boolean).join(' and ')}, then comes the exam.`,
+  exam: 'The exam', toExam: 'Take the exam', examStep: (n, k) => `Exam: ${n} questions, ${k} right`, examReady: 'You have the words and the rules. Only the exam is missing now.',
+  examIntro: (n, k, b) => `${n} questions from ${b}, without help. ${k} have to be right.`, examSafe: 'If it doesn’t work out, you can try again in a week. There is nothing to lose. If you leave before the end, it doesn’t count.',
+  examPassed: 'You did it!', examFailed: 'Not quite yet', examScore: (k, n) => `${k} of ${n} right.`, examAgain: (d) => (d ? `From ${d} you can try the exam again. Everything you have nailed stays.` : 'You can try the exam again soon. Everything you have nailed stays.'), examKept: 'No connection right now. Your answers are still here.', youWrote: 'You:', noAnswer: 'No answer',
+  ruleHow: 'A rule is nailed when you still know it after two weeks and have written a whole sentence with it yourself twice, a week apart. You can do that in the exercises and in conversations.',
+  needWrite: (n) => (n === 1 ? 'Write one more sentence yourself' : 'Write a sentence yourself, twice'), needPause: 'Still know it after two weeks', from: (d) => `from ${d}`,
+  rulesShort: (k, n) => `There are exercises for only ${k} of ${n} rules here so far. The others are still to come.`,
   coverage: (k, n) => `${k} of ${n} words`, held: (k, n) => `${k} of ${n} rules`, back: (n) => (n === 1 ? 'word comes back tomorrow' : 'words come back tomorrow'), backNow: (n) => (n === 1 ? 'word is still due' : 'words are still due'),
   checkTitle: 'The check', checked: (k, n) => `Asked ${n} words without warning, you knew ${k}.`, checkNone: 'Once a week “nailed” words lie among your cards without warning, so you can see whether the number is true.',
   days: (n) => (n === 1 ? 'day in a row' : 'days in a row'), what: 'A word is “nailed” when you have known it by yourself on different days and should still know it now.', firstTry: (k, n) => `${k} of ${n} right first time`,
@@ -76,6 +90,11 @@ const en: Mots = {
   spoken: (n) => (n === 1 ? 'sentence said aloud in French' : 'sentences said aloud in French'), alsoWrote: (n) => `and ${n} ${n === 1 ? 'sentence' : 'sentences'} written yourself`,
 };
 export const mots = (lang: Lang): Mots => (lang === 'de' ? de : en);
+/** «3. Januar», from 2027-01-03. */
+export const jourDit = (iso: string, lang: Lang): string => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long' }).replace(/ /g, '\u00a0');
+};
 /** «Folge 3», a free day, or «Abend 2» behind a door. */
 export const nommer = (day: { n: number; soir?: number }, lang: Lang): string => (day.soir ? mots(lang).chapter(day.soir) : day.n > ENTRE ? mots(lang).free1 : mots(lang).day(day.n));
 
