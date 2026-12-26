@@ -215,5 +215,96 @@
   "frames": [
    {"id": "de-plus-en-plus", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "dpp_say"}, "weight": 48}
   ]
+ },
+ "FR2_B12_SUBJ_IRREGULAR": {
+  "frames": [
+   {"id": "subj-irregulier", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sir_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_SUBJ_NECESSITY": {
+  "frames": [
+   {"id": "il-faut-que", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sne_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_SUBJ_WILL": {
+  "frames": [
+   {"id": "vouloir-que", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "swi_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_OPINION_SUBJ": {
+  "frames": [
+   {"id": "penser-pas-que", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "osu_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_SUBJ_CONJUNCTIONS": {
+  "frames": [
+   {"id": "conjonctions-subj", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sco_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_GERUND": {
+  "frames": [
+   {"id": "gerondif", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ger_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_LEQUEL": {
+  "frames": [
+   {"id": "lequel", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "leq_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_RELATIVE_PREPOSITION": {
+  "frames": [
+   {"id": "relatif-preposition", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "rpr_say:!alt"}, "weight": 28},
+   {"id": "relatif-preposition-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "rpr_say:alt"}, "weight": 16}
+  ]
+ },
+ "FR2_B12_REPORTED_PAST": {
+  "frames": [
+   {"id": "discours-passe", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "rpa_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_OPPOSITION": {
+  "gloss": true,
+  "frames": [
+   {"id": "opposition", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "opp_say:!alt"}, "weight": 6},
+   {"id": "opposition-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "opp_say:alt"}, "weight": 38}
+  ]
+ },
+ "FR2_B12_CONSEQUENCE": {
+  "frames": [
+   {"id": "consequence", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "csq_say:!alt"}, "weight": 23},
+   {"id": "consequence-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "csq_say:alt"}, "weight": 21}
+  ]
+ },
+ "FR2_B12_CHAQUE_CHACUN": {
+  "frames": [
+   {"id": "chaque-chacun", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "chq_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_ADJ_MEANING": {
+  "gloss": true,
+  "frames": [
+   {"id": "adjectif-sens", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "adj_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_ORDINALS_FRACTIONS": {
+  "frames": [
+   {"id": "ordinaux-fractions", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ord_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_TIME_CLAUSES": {
+  "frames": [
+   {"id": "propositions-temps", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "tcl_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_ADVERB_POSITION": {
+  "frames": [
+   {"id": "place-adverbe", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "adp_say"}, "weight": 44}
+  ]
+ },
+ "FR2_B12_PASSE_SIMPLE": {
+  "frames": [
+   {"id": "passe-simple", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "psi_say:!alt"}, "weight": 0},
+   {"id": "passe-simple-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "psi_say:alt"}, "weight": 44}
+  ]
  }
 }

@@ -113,7 +113,8 @@ def _verb(item: Any) -> str | None:
         if not infinitive:
             continue
         stem, past = strip_accents(infinitive.split()[-1])[:2], strip_accents(str(bound.get("pp") or "-"))
-        if any(word.startswith(stem) or word.startswith(past) for word in said if len(word) > 2 or word == past):
+        # «sois», «aille», «fut» do not begin like their infinitive: the sentence says itself that it asks for it
+        if bound.get("asks") or any(word.startswith(stem) or word.startswith(past) for word in said if len(word) > 2 or word == past):
             return infinitive
     return None
 
