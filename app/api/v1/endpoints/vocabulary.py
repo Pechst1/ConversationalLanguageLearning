@@ -40,7 +40,7 @@ from app.services.daily_session import DAY_DECK_LIMIT, DAY_DECK_NEW_WORDS
 from app.services.daily_words import DailyWordSlateService
 from app.services.glosses import gloss_payload
 from app.services.progress import ProgressService
-from app.services.vocabulary import VocabularyNotFoundError, VocabularyService
+from app.services.vocabulary import VocabularyNotFoundError, VocabularyService, outgoing_tags
 from app.services.vocabulary_coverage import VocabularyCoverageService
 from app.services.vocabulary_pace import (
     grant_extra_new_words,
@@ -221,6 +221,7 @@ def _word_payload(word: Any, viewer_language: str) -> dict[str, Any]:
     """A vocabulary row plus the gloss the learner should actually read."""
     payload = VocabularyWordRead.model_validate(word).model_dump(mode="json")
     payload.update(gloss_payload(word, viewer_language))
+    payload["topic_tags"] = outgoing_tags(word)
     return payload
 
 
@@ -246,19 +247,22 @@ def list_vocabulary(
         limit=limit,
         offset=offset,
         gloss=viewer_language,
+        viewer=str(viewer.id) if viewer else None,
     )
     cached = cache_backend.get("vocabulary:list", cache_key)
     if cached is not None:
         return cached
 
     service = VocabularyService(db)
-    items = service.list_words(language=language, search=search, limit=limit, offset=offset)
-    total = service.count_words(language=language, search=search)
+    viewer_id = viewer.id if viewer else None
+    items = service.list_words(language=language, search=search, limit=limit, offset=offset, viewer_id=viewer_id)
+    total = service.count_words(language=language, search=search, viewer_id=viewer_id)
     payload = {
         "total": total,
         "items": [_word_payload(item, viewer_language) for item in items],
     }
-    cache_backend.set("vocabulary:list", cache_key, payload, ttl_seconds=3600)
+    # A signed-in list has the learner's own words in it: short, so a new one shows up.
+    cache_backend.set("vocabulary:list", cache_key, payload, ttl_seconds=60 if viewer else 3600)
     return payload
 
 
@@ -463,6 +467,12 @@ def _example_payloads(db: Session, *, user: User, word: Any) -> list[VocabularyB
             )
         )
         seen_sentences.add(word.example_sentence.strip().lower())
+    from app.services.intake import own_sentence
+
+    own = own_sentence(db, user=user, word=word)
+    if own and own.lower() not in seen_sentences:
+        examples.append(VocabularyBiographyExample(sentence=own, source="document", occurred_at=word.created_at))
+        seen_sentences.add(own.lower())
 
     interactions = (
         db.query(WordInteraction)
@@ -1428,9 +1438,10 @@ def get_vocabulary_word_biography(
 ) -> VocabularyBiographyResponse:
     """Return a concise, user-aware memory thread for a vocabulary word."""
 
-    word = db.get(VocabularyWord, word_id)
-    if not word:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vocabulary word not found")
+    try:
+        word = VocabularyService(db).get_word(word_id, viewer_id=current_user.id)
+    except VocabularyNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
     now = datetime.now(UTC)
     progress_service = ProgressService(db)
@@ -1584,14 +1595,16 @@ def get_vocabulary_word(
     """Retrieve a vocabulary word by identifier."""
 
     viewer_language = _viewer_language(viewer)
-    cache_key = build_cache_key(word_id=word_id, gloss=viewer_language)
+    cache_key = build_cache_key(
+        word_id=word_id, gloss=viewer_language, viewer=str(viewer.id) if viewer else None
+    )
     cached = cache_backend.get("vocabulary:item", cache_key)
     if cached is not None:
         return cached
 
     service = VocabularyService(db)
     try:
-        word = service.get_word(word_id)
+        word = service.get_word(word_id, viewer_id=viewer.id if viewer else None)
     except VocabularyNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     payload = _word_payload(word, viewer_language)

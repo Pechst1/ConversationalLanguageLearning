@@ -1037,7 +1037,6 @@ class IntakeService:
                 key=key,
                 gloss=str(item.get("gloss") or ""),
                 gloss_language=native,
-                example=str(item.get("example_fr") or ""),
             )
             progress = self.db.scalars(
                 select(UserVocabularyProgress).where(
@@ -1076,8 +1075,9 @@ class IntakeService:
         key: str,
         gloss: str,
         gloss_language: str,
-        example: str,
     ) -> VocabularyWord:
+        """The shared row: the word and its meaning. The sentence stays with the artefact."""
+
         existing = self.db.scalars(
             select(VocabularyWord)
             .where(VocabularyWord.language == language, VocabularyWord.normalized_word == key)
@@ -1093,8 +1093,6 @@ class IntakeService:
             word=surface,
             normalized_word=key,
             definition=gloss or None,
-            example_sentence=example or None,
-            usage_notes="Relevé dans un document apporté par l'apprenant.",
             difficulty_level=2,
             topic_tags=["learner_artefact", "bring_your_own"],
             **{column: gloss or None},
@@ -1137,6 +1135,29 @@ class IntakeService:
         self.db.delete(artefact)
         self.db.commit()
         return True
+
+
+def own_sentence(db: Session, *, user: User, word: VocabularyWord) -> str | None:
+    """The sentence this learner's own document has this word in, while they keep the document."""
+
+    ref = db.scalar(
+        select(UserVocabularyProgress.provenance_ref).where(
+            UserVocabularyProgress.user_id == user.id,
+            UserVocabularyProgress.word_id == word.id,
+            UserVocabularyProgress.provenance == LEARNER_SOURCED_PROVENANCE,
+        )
+    )
+    try:
+        artefact = db.get(LearnerArtefact, UUID(str(ref))) if ref else None
+    except ValueError:
+        return None
+    if artefact is None or artefact.user_id != user.id:
+        return None
+    for item in (artefact.artefact or {}).get("glossed_words") or []:
+        key = normalize_word(item.get("lemma") or item.get("word") or "")
+        if item.get("word_id") == word.id or key == word.normalized_word:
+            return str(item.get("example_fr") or "").strip() or None
+    return None
 
 
 def intake_digest_line(db: Session, *, since: datetime, until: datetime) -> str:
