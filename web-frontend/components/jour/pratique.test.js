@@ -115,6 +115,15 @@ test('the words to write lie in small groups between the cards, and one that wen
   assert.deepEqual(['pont', 'Le pont.', 'la pont', 'port'].map(say), [[true, undefined, 'pont'], [true, undefined, 'pont'], [false, 'gender', 'pont'], [false, undefined, 'pont']]);
 });
 
+test('on a day of first words only the episode brings new ones, and nothing is typed', () => {
+  const ronde = round([word('maison', { kind: 'story', is_new: true }), word('page', { kind: 'story', is_new: true }), word('mer', { kind: 'due', ask: 'type' }), word('oui', { kind: 'new', is_new: true })]);
+  const p = new Pratique(ronde, { cran: new Cran(4) });
+  p.doucement();
+  const seen = [];
+  for (let q = p.next(); q; q = p.next()) { seen.push(`${q.kind} ${q.carte.fr}`); p.answer(SU); }
+  assert.deepEqual(seen.sort(), ['carte maison', 'carte mer', 'carte page']);
+});
+
 test('a card not known comes back four cards later until it is, and three times at most', () => {
   const ronde = round(['maison', 'jardin', 'cheval', 'route', 'arbre', 'pierre'].map((w) => word(w)));
   const first = new Pratique(ronde, { cran: new Cran() }).next().carte.fr;

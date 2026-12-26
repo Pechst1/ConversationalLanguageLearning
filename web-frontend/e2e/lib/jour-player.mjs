@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** The script of the days, as the app has it. */
 export async function readScript() {
   const built = await require('esbuild').build({
-    stdin: { contents: "export { JOURS } from './components/jour/script'; import { jourDe as brought } from './components/jour/script'; import { LIVRE } from './components/jour/script/livre'; export const jourDe = (n: number, version: 'A2' | 'B1' = 'A2') => LIVRE[version].find((d) => d.n === n) ?? brought(n, version); export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { JOURS } from './components/jour/script'; import { jourDe as brought } from './components/jour/script'; import { LIVRE } from './components/jour/script/livre'; import { dite } from './components/jour/carnet'; export const jourDe = (n: number, version: 'A1' | 'A2' | 'B1' = 'A2') => LIVRE[dite(n, version)].find((d) => d.n === n) ?? brought(n, version); export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': ROOT }, external: ['@capacitor/*'], logLevel: 'error',
   });
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
@@ -157,6 +157,14 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   const news = async (kind, n) => {
     if (kind === 'papier') { await press(go); return { kind: 'papier' }; }
     if (kind === 'choice') { await press(page.locator('.jr-tache .jr-opt')); return { kind: 'news-choice' }; }
+    // at A1 her sentence lies there in pieces; which order is hers only she knows, so she shows it
+    if (kind === 'build') {
+      // a high stair asks for it typed: then the words are fetched first
+      if (!await page.locator('.jr-table').count()) await press(page.locator('.jr-tache .jr-link').last());
+      await oneTile();
+      await press(go);
+      return { kind: 'news-build' };
+    }
     if (kind !== 'free') return null;
     const field = page.locator('.jr-tache .jr-champ');
     if (await page.locator('.jr-tache .jr-souligne').count()) {
@@ -250,14 +258,18 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       await page.waitForTimeout(1500);
       await page.mouse.up();
     } else if (kind === 'free' && dire && await page.locator('.jr-micro').count()) {
-      await dire(wrong ? 'bla bla' : own[step.talk.join(':')] ?? step.help.fr);
+      await dire(wrong ? 'bla bla' : own[step.talk?.join(':')] ?? step.help.fr);
       await onScreen('free-heard', n);
       await press(go);
       return { kind: 'free-aloud', wrong };
+    } else if (kind === 'free' && !step.talk && !typed) {
+      // a first sentence of one's own: its words lie on the table
+      await (wrong ? oneTile() : tiles(step.help.fr));
+      await press(go);
     } else if (kind === 'free') {
       // the words on the table may belong to a question somebody has just made up: write it oneself
       if (!typed) await press(page.locator('.jr-tache .jr-link'));
-      await write(own[step.talk.join(':')] ?? step.help.fr);
+      await write(own[step.talk?.join(':')] ?? step.help.fr);
     }
     else return null;
     return { kind, wrong };

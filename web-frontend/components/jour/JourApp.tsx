@@ -10,7 +10,7 @@ import { Examen } from './Examen';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, compter, dejaJoue, depuis, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
+import { ENTRE, SEMAINE, VIDE, compter, dejaJoue, depuis, dite, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Chrono } from './chrono';
 import { Jour } from './Jour';
@@ -272,7 +272,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const from = back || how === 'revoir' ? 0 : reprise(here, n, episodeDe(n, versionOf(here))?.texte);
     chrono.current = new Chrono(from ? dejaJoue(here, n) : 0);
     pas.current = null;
-    setPlaying({ n, from, run: runs.current, version: versionOf(here), revoir: how === 'revoir' });
+    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), revoir: how === 'revoir' });
   };
   const practice = async () => {
     const ronde = await round.current?.ronde;

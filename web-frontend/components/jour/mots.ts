@@ -8,7 +8,7 @@ import type { Lang, Version } from './types';
 const deux = (...parts: Array<[number, string]>): string => parts.filter(([n]) => n > 0).slice(0, 2).map(([n, what]) => `${n} ${what}`).join(' · ');
 
 const de = {
-  told: 'Wie die Geschichte erzählt wird', toldAs: { A2: 'A2: kurze Sätze', B1: 'B1: wie man wirklich spricht' } as Record<Version, string>,
+  told: 'Wie die Geschichte erzählt wird', toldAs: { A1: 'A1: die ersten Wörter', A2: 'A2: kurze Sätze', B1: 'B1: wie man wirklich spricht' } as Record<Version, string>, pasEncore: (n: number): string => `Auf A1 gibt es bisher nur Folge 1. Folge ${n} wird auf A2 erzählt.`,
   start: 'Los geht’s', minutes: (n: number) => `${n} Min.`, resume: 'Weiterspielen', again: 'Noch mal spielen', day: (n: number) => `Folge ${n}`, free1: 'Freier Tag', of: 'von 5',
   next: 'Weiter', check: 'Prüfen', skip: 'Weiter', close: 'Schließen', reglages: 'Einstellungen', soundOn: 'Ton an', soundOff: 'Ton aus', replay: 'Noch mal hören', slow: 'Langsam',
   say: 'Was sagst du?', build: 'Sag es auf Französisch', write: 'Was hörst du?', hear: 'Was heißt das?', gap: 'Welches Wort fehlt?', find: 'Tippe es an', pairs: 'Was gehört zusammen?', who: 'Wer ist es?', pick: 'Alles verstanden?',
@@ -52,11 +52,11 @@ const de = {
   microPret: 'Tippen und sprechen', microEcoute: 'Ich höre zu …', microFini: 'Fertig gesprochen', microLit: 'Einen Moment …', microRien: 'Ich habe nichts gehört. Noch mal, etwas lauter?', microRefus: 'Das Mikrofon ist nicht erlaubt. Du kannst es in den Einstellungen deines Telefons einschalten.', microSans: 'Hier gibt es kein Mikrofon. Schreib einfach.', microPanne: 'Das hat gerade nicht geklappt. Noch mal, oder schreib es.',
   microLequel: (heard: string) => `Gehört: «\u00a0${heard}\u00a0» Noch mal, oder tippe auf einen Satz.`, sayAloud: 'Sag es laut, oder tippe', speak: 'Lieber sprechen', heardThis: 'Das habe ich gehört. Du kannst es noch ändern.', pasMaintenant: 'Kann gerade nicht sprechen',
   dis: 'Jetzt du: Sag es laut', disOui: 'Alles verstanden!', disPresque: 'Fast! Tippe auf das Unterstrichene und hör es dir an', disEncore: 'Noch mal sprechen', disModele: 'Vorbild', disMoi: 'Du',
-  spoken: (n: number): string => (n === 1 ? 'Satz laut auf Französisch gesagt' : 'Sätze laut auf Französisch gesagt'), alsoWrote: (n: number) => `und ${n} ${n === 1 ? 'Satz' : 'Sätze'} selbst geschrieben`,
+  spoken: (n: number): string => (n === 1 ? 'Satz laut auf Französisch gesagt' : 'Sätze laut auf Französisch gesagt'), alsoWrote: (n: number) => `und ${n} ${n === 1 ? 'Satz' : 'Sätze'} selbst geschrieben`, alsoBuilt: (n: number) => `und ${n} ${n === 1 ? 'Satz' : 'Sätze'} selbst gebaut`, built: (n: number): string => (n === 1 ? 'Satz auf Französisch gebaut' : 'Sätze auf Französisch gebaut'),
 };
 type Mots = typeof de;
 const en: Mots = {
-  told: 'How the story is told', toldAs: { A2: 'A2: short sentences', B1: 'B1: the way people really talk' },
+  told: 'How the story is told', toldAs: { A1: 'A1: the first words', A2: 'A2: short sentences', B1: 'B1: the way people really talk' }, pasEncore: (n) => `At A1 there is only episode 1 so far. Episode ${n} is told at A2.`,
   start: 'Let’s go', minutes: (n) => `${n} min`, resume: 'Keep playing', again: 'Play again', day: (n) => `Episode ${n}`, free1: 'Free day', of: 'of 5',
   next: 'Continue', check: 'Check', skip: 'Continue', close: 'Close', reglages: 'Settings', soundOn: 'Sound on', soundOff: 'Sound off', replay: 'Hear it again', slow: 'Slowly',
   say: 'What do you say?', build: 'Say it in French', write: 'What do you hear?', hear: 'What does it mean?', gap: 'Which word is missing?', find: 'Tap it', pairs: 'What goes together?', who: 'Who is it?', pick: 'Got it?',
@@ -100,7 +100,7 @@ const en: Mots = {
   microPret: 'Tap and speak', microEcoute: 'I’m listening…', microFini: 'Done speaking', microLit: 'One moment…', microRien: 'I didn’t hear anything. Once more, a little louder?', microRefus: 'The microphone isn’t allowed. You can switch it on in your phone’s settings.', microSans: 'There is no microphone here. Just write.', microPanne: 'That didn’t work just now. Try again, or write it.',
   microLequel: (heard) => `Heard: «\u00a0${heard}\u00a0» Once more, or tap a line.`, sayAloud: 'Say it aloud, or tap', speak: 'I’d rather speak', heardThis: 'This is what I heard. You can still change it.', pasMaintenant: 'Can’t speak right now',
   dis: 'Now you: say it aloud', disOui: 'All understood!', disPresque: 'Nearly! Tap what is underlined and listen to it', disEncore: 'Say it again', disModele: 'Example', disMoi: 'You',
-  spoken: (n) => (n === 1 ? 'sentence said aloud in French' : 'sentences said aloud in French'), alsoWrote: (n) => `and ${n} ${n === 1 ? 'sentence' : 'sentences'} written yourself`,
+  spoken: (n) => (n === 1 ? 'sentence said aloud in French' : 'sentences said aloud in French'), alsoWrote: (n) => `and ${n} ${n === 1 ? 'sentence' : 'sentences'} written yourself`, alsoBuilt: (n) => `and ${n} ${n === 1 ? 'sentence' : 'sentences'} put together yourself`, built: (n) => (n === 1 ? 'sentence put together in French' : 'sentences put together in French'),
 };
 export const mots = (lang: Lang): Mots => (lang === 'de' ? de : en);
 /** «3. Januar», from 2027-01-03. */

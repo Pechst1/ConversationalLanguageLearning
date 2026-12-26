@@ -8,11 +8,12 @@
 //   npm run walk:jour                      (from web-frontend/)
 //     --days 6       how many days (on the sixth and seventh the story rests: nothing starts by itself)
 //     --lang de      de or en
-//     --level A2     or B1: the story is told the other way
+//     --level A2     or A1, B1: the story is told another way
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
 //     --end bus      which ending: bus, lettre or cafes
 //     --out DIR      pictures and server logs (default e2e/out/jour)
+//     --film         a picture of every question
 //     --stack FILE   a running stack ({web, api, secret}) instead of a new one
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -28,10 +29,13 @@ const opt = (name, dflt) => { const i = argv.lastIndexOf(`--${name}`); return i 
 const DAYS = Number(opt('days', 6));
 const LANG = opt('lang', 'de');
 const LEVEL = opt('level', 'A2');
-const VERSION = LEVEL.startsWith('B') ? 'B1' : 'A2';
+const VERSION = LEVEL.startsWith('B') ? 'B1' : LEVEL.startsWith('A1') ? 'A1' : 'A2';
 const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = opt('out', 'e2e/out/jour');
+// the learner's own sentence in the news: put together from its words at A1, written from A2 on
+const MINE = VERSION === 'A1' ? 'news-build' : 'news-write';
+const FILM = argv.includes('--film');
 const END = opt('end', 'bus');
 const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre' } }[END];
 // sentences nobody has written an answer for; a walk reaches no model, so the written answer is played
@@ -65,7 +69,7 @@ try {
   }
   browser = await chromium.launch({ args: EARS, ...(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {}) });
   const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: LEVEL, tag: 'jour' });
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(FILM ? { deviceScaleFactor: 2 } : {}), hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
   const page = await ctx.newPage();
   const dire = await mouth(page);
   let round = null;
@@ -163,7 +167,9 @@ try {
       day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
       // aloud on every other day; on the others the learner is somewhere they cannot speak
       dire: n % 2 ? dire : null,
-      onScreen: async (kind) => {
+      onScreen: async (kind, i) => {
+        if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
+        if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
         if (/^word/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
         if (kind === 'verdict' && !reported) {
           // one correction is reported, the way a learner would who does not believe it
@@ -198,7 +204,7 @@ try {
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
     asked += log.filter((x) => x.kind === 'word').length;
     check(standing?.words.nailed + standing?.words.understood + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
-    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === 'news-write');
+    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));
     if (no > ENTRE && offered) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);

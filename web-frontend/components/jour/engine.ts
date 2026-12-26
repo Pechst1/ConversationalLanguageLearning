@@ -170,11 +170,13 @@ export const marked = (text: string): Array<[string, boolean]> =>
 
 /** Seconds somebody takes for a question, besides listening to it. */
 const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, gap: 13, build: 18, write: 20, who: 9, pick: 9, pairs: 25, page: 45, hold: 6, bet: 9, choice: 9, clue: 5, free: 38, prep: 215, vrai: 55, recette: 60, papier: 35, fin: 12 };
+/** «Getting ready» on a day of first words, whatever the speed: the episode's own words and one rule. */
+const DOUX = 150;
 /** What the button promises, in minutes: what is said, what is asked, and Romy's story where there is one today. */
 export const minutesDe = (day: Day, news: boolean, /** «Getting ready» at the learner's speed, in seconds (`Bilan`) */ prep: number = DUREE.prep ?? 0): number => {
   const steps = flat(day.steps, {});
   const said = [...spoken(steps), day.hook].reduce((n, l) => n + l.fr.length / 13 + 0.7, 0);
-  const asked = steps.reduce((n, s) => n + (s.do === 'prep' ? prep : DUREE[s.do] ?? 0), 0);
+  const asked = steps.reduce((n, s) => n + (s.do === 'prep' ? (day.doux ? DOUX : prep) / (s.part ? 2 : 1) : DUREE[s.do] ?? 0), 0);
   // the lines of every answer that could be given are in `spoken`, and one of them is heard
   return Math.round((said * 0.62 + asked) / 60) + (news && steps.some((s) => s.do === 'nouvelle') ? 4 : 0);
 };

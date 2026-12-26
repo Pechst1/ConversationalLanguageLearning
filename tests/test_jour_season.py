@@ -100,6 +100,16 @@ def test_how_an_episode_went_is_kept_the_first_time_only(client: TestClient, db_
     assert client.get("/api/v1/jour/state", headers=headers).json()["etat"] is None, "a record is not yet a story"
 
 
+def test_an_episode_told_in_its_first_words_is_kept_as_one(client: TestClient, db_session):
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    episode = {"day": 1, "version": "A1", "heard": {"right": 1, "asked": 1}, "first": {"right": 13, "asked": 15}, "said": 3, "aloud": 0, "sentences": ["Un café, s’il vous plaît."]}
+    done = client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": None, "episode": episode})
+    assert done.status_code == 200, done.text
+    assert db_session.query(JourState).one().bilans["1"]["version"] == "A1"
+    refused = client.post("/api/v1/jour/finish", headers=headers, json={"practice_id": None, "episode": {**episode, "version": "C2"}})
+    assert refused.status_code == 422
+
+
 def test_the_season_is_served_whole(client: TestClient):
     headers = {"Authorization": f"Bearer {_token(client)}"}
     season = client.get("/api/v1/jour/season", headers=headers).json()

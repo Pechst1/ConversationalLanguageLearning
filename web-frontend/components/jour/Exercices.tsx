@@ -106,7 +106,7 @@ export function Exercice({ view, lang, answer, speak, oral, onMise }: Pick<Tache
   switch (ex.kind) {
     case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} onMise={onMise} />;
     case 'mot': return <Mot ex={ex} common={common} oral={oral} />;
-    case 'carte': return <Paquet ex={ex} lang={lang} answer={answer} speak={speak} />;
+    case 'carte': return <Paquet ex={ex} image={view.doux} lang={lang} answer={answer} speak={speak} />;
     default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
 }
