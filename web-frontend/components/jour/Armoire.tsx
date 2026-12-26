@@ -15,7 +15,7 @@ import { C, L, Plant, R } from './decors/kit';
 import { mots, nameOf } from './mots';
 import { OBJETS } from './objets';
 import { SOUVENIR } from './pieces';
-import { PLACES, RAYONS, SOIRS } from './portes';
+import { PLACES, PORTES, RAYONS, SOIRS } from './portes';
 import type { Rayon } from './portes';
 import type { Lang, PorteId, Say } from './types';
 
@@ -81,6 +81,8 @@ export type ArmoireProps = {
   line: Say | null;
   open: PorteId[];
   soirs: Record<PorteId, number>;
+  /** the journeys told above the learner's level */
+  hauts: PorteId[];
   price: number;
   or: number | null;
   /** unwrapped a moment ago */
@@ -94,7 +96,7 @@ export type ArmoireProps = {
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export function Armoire({ ici, line, open, soirs, price, or, neuve, journal, lang, avatar, onRayon }: ArmoireProps) {
+export function Armoire({ ici, line, open, soirs, hauts, price, or, neuve, journal, lang, avatar, onRayon }: ArmoireProps) {
   const t = mots(lang);
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ w: 390, h: 480 });
@@ -124,6 +126,7 @@ export function Armoire({ ici, line, open, soirs, price, or, neuve, journal, lan
           const voyage = r.voyages[0];
           const nom = r.who ? nameOf(r.who) : null;
           const etat = voyage ? paquetDe(voyage, open, soirs) : null;
+          const haut = voyage && etat === 'ferme' && hauts.includes(voyage) ? t.fromLevel(PORTES[voyage].niveau) : null;
           const box: React.CSSProperties = { left: leftOf(i), top: topOf(Math.floor(i / COLS)), width: WIDE * k, height: G.h * k };
           const inside = (
             <>
@@ -131,14 +134,15 @@ export function Armoire({ ici, line, open, soirs, price, or, neuve, journal, lan
               <Places rayon={r} open={open} soirs={soirs} lang={lang} />
               {r.id === 'romy' && journal ? <Gazette /> : null}
               <span className="jr-rayon__nom"><b>{r.sujet[lang]}</b></span>
-              {etat === 'ferme' && price ? <span className="jr-rayon__prix" data-assez={(or ?? 0) >= price || undefined}><GoldGlyph size={14} /> {price}</span>
+              {haut ? <span className="jr-rayon__prix">{haut}</span>
+                : etat === 'ferme' && price ? <span className="jr-rayon__prix" data-assez={(or ?? 0) >= price || undefined}><GoldGlyph size={14} /> {price}</span>
                 : etat === 'ouvert' ? <span className="jr-rayon__prix">{soirs[voyage]}/{SOIRS}</span> : null}
             </>
           );
           // only where something stands is there anything to touch
           return voyage || (r.id === 'romy' && journal) ? (
             <button key={r.id} type="button" className="jr-rayon" data-rayon={r.id} data-ici={at === i || undefined} data-neuve={(voyage && neuve === voyage) || undefined} style={box} onClick={() => onRayon(r)}
-              aria-label={[r.sujet[lang], nom, etat === 'ferme' ? `${t.packed}${price ? `, ${t.leavesOf(price)}` : ''}` : etat === 'ouvert' ? t.unpacked : etat === 'fini' ? t.tripTold : t.newsToday].filter(Boolean).join(', ')}>{inside}</button>
+              aria-label={[r.sujet[lang], nom, haut, etat === 'ferme' ? `${t.packed}${price ? `, ${t.leavesOf(price)}` : ''}` : etat === 'ouvert' ? t.unpacked : etat === 'fini' ? t.tripTold : t.newsToday].filter(Boolean).join(', ')}>{inside}</button>
           ) : <div key={r.id} className="jr-rayon" data-rayon={r.id} style={box}>{inside}</div>;
         })}
       </div>

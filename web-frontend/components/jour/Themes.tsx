@@ -10,7 +10,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { Armoire } from './Armoire';
-import { serre } from './Bulle';
+import { Francais, serre } from './Bulle';
 import { BoutonHeft, Heft, trouvailles } from './Heft';
 import { Lieux } from './Lieux';
 import { Coche } from './Marques';
@@ -33,6 +33,8 @@ export type ThemesProps = {
   started: boolean;
   open: PorteId[];
   soirs: Record<PorteId, number>;
+  /** the journeys told above the learner's level: marked, and never offered by themselves */
+  hauts: PorteId[];
   price: number;
   or: number | null;
   neuve: PorteId | null;
@@ -55,7 +57,7 @@ export type ThemesProps = {
   extra?: React.ReactNode;
 };
 
-export function Themes({ porte, today: day, waiting, started, open, soirs, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onReglages, extra }: ThemesProps) {
+export function Themes({ porte, today: day, waiting, started, open, soirs, hauts, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onReglages, extra }: ThemesProps) {
   const t = mots(lang);
   const [book, setBook] = useState(false);
   const [rayon, setRayon] = useState<Rayon | null>(null);
@@ -67,14 +69,15 @@ export function Themes({ porte, today: day, waiting, started, open, soirs, price
   }, [journal, affiche]);
   const on = porte && day ? { porte, day } : null;
   // whoever has nothing unwrapped is shown the next parcel
-  const suivant = RAYONS.flatMap((r) => r.voyages).find((p) => !open.includes(p)) ?? null;
+  const fermes = RAYONS.flatMap((r) => r.voyages).filter((p) => !open.includes(p));
+  const suivant = fermes.find((p) => !hauts.includes(p)) ?? null;
   const enough = suivant !== null && (or === null || or >= price);
   const hier = on && waiting ? HISTOIRES[on.porte][Math.max(0, soirs[on.porte] - 1)] : null;
   const line = on ? (hier ? hier.hook : on.day.cover.line) : null;
   return (
     <div className="jr-accueil" data-lieu="themes">
       <div className="jr-accueil__scene">
-        <Armoire ici={porte} line={line} open={open} soirs={soirs} price={price} or={or} neuve={neuve} journal={affiche !== null} lang={lang} avatar={avatar} onRayon={setRayon} />
+        <Armoire ici={porte} line={line} open={open} soirs={soirs} hauts={hauts} price={price} or={or} neuve={neuve} journal={affiche !== null} lang={lang} avatar={avatar} onRayon={setRayon} />
         {onReglages ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={t.reglages} onClick={onReglages}><GearIcon size={22} /></button> : extra}
         {or !== null ? <span className="jr-bourse" data-assez={(suivant && enough) || undefined} aria-label={t.leavesOf(or)}><GoldGlyph size={18} /><b>{or}</b></span> : null}
         <BoutonHeft n={trouvailles(joues).length} lang={lang} onOpen={() => setBook(true)} />
@@ -112,6 +115,18 @@ export function Themes({ porte, today: day, waiting, started, open, soirs, price
             {or !== null && !enough ? <p className="jr-seuil__or"><span className="jr-seuil__barre" aria-hidden="true"><i style={{ width: `${Math.min(100, (or / price) * 100)}%` }} /></span><GoldGlyph size={17} /> <b>{or}</b> / {price}</p> : null}
             <button type="button" className="jr-go" data-tone={enough ? undefined : 'calme'} onClick={() => setRayon(rayonDe(suivant))}>{t.seeTrip}{enough && price ? <small>{t.leavesOf(price)}</small> : null}</button>
           </>
+        ) : fermes.length && affiche ? (
+          // what is left is told above their level: today's paper is written for it
+          <>
+            <div className="jr-accueil__haut"><p className="jr-label">{t.newsToday}</p></div>
+            <h1><Francais text={affiche.question?.fr ?? affiche.titre} lang={lang} /></h1>
+            <button type="button" className="jr-go" onClick={() => onPlay(0)}>{t.news}<small>{t.minutes(4)}</small></button>
+          </>
+        ) : fermes.length ? (
+          <>
+            <h1>{t.tooHighAll(PORTES[fermes[0]].niveau)}</h1>
+            <p className="jr-accueil__sous">{t.tooHighHint}</p>
+          </>
         ) : (
           <>
             <h1>{t.allTold}</h1>
@@ -122,7 +137,7 @@ export function Themes({ porte, today: day, waiting, started, open, soirs, price
       <Lieux lieu="themes" lang={lang} onLieu={onLieu} />
       {rayon ? (
         <Voyage
-          key={rayon.id} rayon={rayon} open={open} soirs={soirs} now={porte !== null && rayon.voyages.includes(porte)} waiting={waiting} price={price} or={or} affiche={rayon.id === 'romy' ? affiche : null} lang={lang} avatar={avatar}
+          key={rayon.id} rayon={rayon} open={open} soirs={soirs} hauts={hauts} now={porte !== null && rayon.voyages.includes(porte)} waiting={waiting} price={price} or={or} affiche={rayon.id === 'romy' ? affiche : null} lang={lang} avatar={avatar}
           onOpen={async (p) => { const ok = await onOpen(p); if (ok) setRayon(null); return ok; }} onSuit={(p) => { onSuit(p); setRayon(null); }} onAgain={(p) => { onAgain(p); setRayon(null); }} onNews={() => onPlay(0)} onLeave={() => setRayon(null)}
         />
       ) : null}

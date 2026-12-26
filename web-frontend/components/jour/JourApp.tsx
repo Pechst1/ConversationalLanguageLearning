@@ -18,7 +18,7 @@ import type { Ronde } from './pratique';
 import type { StepOf } from './engine';
 import type { Affiche, Kiosque, Nouvelle } from './nouvelle';
 import type { Crew, Heard, Tally } from './regie';
-import { PORTE_IDS, jouees, ouvertes } from './portes';
+import { PORTE_IDS, jouees, ouvertes, tropHaut } from './portes';
 import type { Maison } from './portes';
 import type { Saison } from './saison';
 import { HISTOIRES, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
@@ -310,7 +310,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         />
       ) : lieu === 'themes' ? (
         <Themes
-          porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>}
+          porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>} hauts={PORTE_IDS.filter((p) => tropHaut(p, etat))}
           price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} journal={journal} onJournal={() => setJournal(false)} bilan={bilan} lang={lang} avatar={avatar}
           onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p, now()))} onLieu={aller} onStand={() => setStand(true)} onReglages={onReglages} extra={extra}
         />

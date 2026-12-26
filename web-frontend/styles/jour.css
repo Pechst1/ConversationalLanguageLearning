@@ -340,6 +340,7 @@
 .jr-app .jr-niveau button { min-width: 40px; height: 44px; font-size: 0.84rem; font-weight: 700; color: var(--av2-muted); }
 .jr-app .jr-niveau button[aria-pressed='true'] { color: var(--av2-ink); box-shadow: inset 0 -13px 0 -10px var(--av2-ink); }
 .jr-app .jr-accueil__sous { margin: 3px 0 18px; color: var(--av2-muted); }
+.jr-app .jr-accueil h1 + .jr-go { margin-top: 18px; }
 .jr-app .jr-demain { margin-bottom: 14px; font-weight: 600; font-size: 1.06rem; color: var(--av2-ink-2); }
 .jr-demain span { font-family: var(--av2-serif); font-style: italic; font-size: 1.2em; color: var(--av2-ink); }
 
@@ -626,6 +627,7 @@
 .jr-carnet .jr-seuil__quoi li > span { flex: 1; min-width: 0; display: block; width: auto; }
 .jr-seuil__quoi em { font-family: var(--av2-serif); font-weight: 600; font-size: 1.14em; }
 .jr-app .jr-seuil__or { display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.jr-app .jr-seuil__haut { margin: 0 auto 12px; max-width: 34em; font-weight: 600; line-height: 1.36; text-wrap: pretty; }
 .jr-seuil__barre { flex: 1; display: block; height: 12px; max-width: 220px; margin-right: 6px; overflow: hidden; border-radius: 99px; background: var(--av2-line-2); }
 .jr-seuil__barre i { display: block; height: 100%; border-radius: 99px; background: var(--av2-yellow); transition: width 0.9s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .jr-seuil__soirs { list-style: none; margin: 14px 0 18px; text-align: left; }
