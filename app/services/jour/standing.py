@@ -5,6 +5,9 @@ One truth for the whole app: a word counts as *nailed* exactly when the level co
 forgetting curve, still remembered with a probability of 85 % or more), a rule when it is held
 (:mod:`app.services.concept_life`). Everything met but not nailed is *shaky*. The weekly check
 stands beside the claim: so many nailed words asked cold, so many still known.
+
+It speaks of the French house: words and checks of another one are not counted. The level itself
+(:mod:`app.services.level_plan`) does not tell the houses apart yet.
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.cours import FRENCH, words_of
 from app.services.jour.items import meaning
 
 #: How far back the check speaks for today's claims.
@@ -65,7 +69,7 @@ def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, 
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
-        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1)
+        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, words_of(FRENCH))
         .all()
     )
     nailed: list[tuple[float, VocabularyWord]] = []

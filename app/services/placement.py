@@ -1240,8 +1240,11 @@ def latest_placement_prior(db: Session, user: User) -> dict[str, Any] | None:
     Returns ``None`` when there is no completed placement, when it produced no
     level, or when its confidence is below :data:`MIN_PRIOR_CONFIDENCE`. Every
     one of those is "we did not measure this learner", and none of them may be
-    dressed up as one.
+    dressed up as one. The conversation is held in French, so it says nothing
+    about a learner in the house of another language (``app.services.jour.cours``).
     """
+    if getattr(user, "placed_in_french", True) is False:
+        return None
     row = (
         db.query(PlacementSession)
         .filter(

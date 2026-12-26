@@ -163,8 +163,10 @@ def talk(
     """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
 
     from app.db.savepoint import run_best_effort
+    from app.services.jour.cours import FRENCH
     from app.services.jour.maison import pay_reply
     from app.services.jour.niveau import note_sentence
+    from app.services.jour.practice import language_of, round_of
     from app.services.jour.talk import respond
 
     reply = respond(
@@ -175,10 +177,13 @@ def talk(
         # the second time anything is let be, so it proves nothing
         if reply["on"] and not payload.again:
             if not payload.helped:
+                def note() -> list[int]:
+                    session = round_of(db, user=current_user, round_id=practice_id, lock=False)
+                    language = language_of(session) if session is not None else FRENCH
+                    return note_sentence(db, user=current_user, text=payload.text, better=reply["better"], language=language)
+
                 # what it proves must never cost the learner the answer
-                run_best_effort(
-                    db, "jour: sentence", lambda: note_sentence(db, user=current_user, text=payload.text, better=reply["better"]), default=[]
-                )
+                run_best_effort(db, "jour: sentence", note, default=[])
             reply["gold"] = pay_reply(
                 db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, helped=payload.helped
             )

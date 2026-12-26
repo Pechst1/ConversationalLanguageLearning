@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models.atelier import AtelierSession
 from app.db.models.user import User
-from app.services.jour.practice import KEY, _meta, native_of, recent_rounds, round_of
+from app.services.jour.practice import KEY, _meta, language_of, native_of, recent_rounds, round_of
 from app.services.season.turns import reply_is_not_french
 
 COST_EVENT = "jour_talk_cost"
@@ -287,7 +287,7 @@ def _memory(db: Session, *, user: User, session: AtelierSession, key: str) -> li
 
     who = book()["talks"][key]["who"]
     out: list[str] = []
-    for past in recent_rounds(db, user, limit=10):
+    for past in recent_rounds(db, user, language=language_of(session), limit=10):
         if past.id == session.id:
             continue
         for name, entries in (_meta(past).get("talks") or {}).items():
