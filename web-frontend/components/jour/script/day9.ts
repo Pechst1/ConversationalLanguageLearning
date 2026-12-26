@@ -147,6 +147,15 @@ export const day9: Day = {
     },
     { do: 'clue', name: t('Sa petite-fille', 'Lila ist Luciens Enkelin. Ihre Mutter ist am 3. März 1971 geboren.', 'Lila is Lucien’s granddaughter. Her mother was born on 3 March 1971.') },
     {
+      do: 'bet', key: 'nuit',
+      ask: n('Was sagen sich Lila und Lucien heute Nacht?', 'What do Lila and Lucien say to each other tonight?'),
+      options: [
+        { id: 'tout', ...t('Tout, jusqu’au matin.', 'Alles, bis zum Morgen.', 'Everything, until morning.') },
+        { id: 'dispute', ...t('Des choses méchantes.', 'Böse Worte.', 'Unkind things.') },
+        { id: 'rien', ...t('Rien du tout.', 'Gar nichts.', 'Nothing at all.') },
+      ],
+    },
+    {
       do: 'when', key: 'mains', is: 'dire',
       then: [
         {

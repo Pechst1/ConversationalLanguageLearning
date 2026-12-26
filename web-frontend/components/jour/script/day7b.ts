@@ -108,6 +108,7 @@ export const day7b: Day = {
         U('Alors, je n’ai jamais déménagé. Imaginez qu’elle ait gardé la clé.', 'Also bin ich nie umgezogen. Stellen Sie sich vor, sie hat den Schlüssel noch.', 'So I never moved. Imagine she’d kept the key.', 'emu'),
       ],
     },
+    pareil(day7, 'bet'),
     {
       do: 'free', talk: ['lucien-7b', 0], keep: 'modele',
       lines: [U('Assez parlé de moi. Parlez-moi de quelqu’un dont vous connaissez le visage par cœur.', 'Genug von mir. Erzählen Sie mir von jemandem, dessen Gesicht Sie auswendig kennen.', 'Enough about me. Tell me about someone whose face you know by heart.', 'joie', 'reflechit')],
