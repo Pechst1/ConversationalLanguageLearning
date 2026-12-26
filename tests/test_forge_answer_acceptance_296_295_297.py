@@ -173,6 +173,27 @@ def test_a_frame_that_writes_tu_itself_names_the_person_in_english():
     assert "you (formal or plural)" in polite.en
 
 
+def test_a_named_person_never_stands_before_a_contraction():
+    """«You (informal)'ll feel better» is not English: the verb is written out."""
+
+    bank = ib.default_bank()
+    broken = {
+        (unit, item.en) for unit in ib.template_units() for item in bank.generate(unit, 400, seed="contraction") if re.search(r"\)['’]", item.en)
+    }
+    assert not broken, sorted(broken)[:5]
+
+
+@pytest.mark.parametrize(("english", "french", "named"), [
+    ("By leaving early, you'll sit down.", "En partant tôt, tu seras assis.", "By leaving early, you (informal) will sit down."),
+    ("You've got two bikes.", "Tu as deux vélos.", "You (informal) have got two bikes."),
+    ("They're rich, yet they aren't happy.", "Ils sont riches, pourtant ils ne sont pas heureux.", "They (m.) are rich, yet they aren't happy."),
+    ("You'd do better not to buy it.", "Tu ferais mieux de ne pas l'acheter.", "You (informal) would do better not to buy it."),
+    ("You'd better go.", "Vous devriez partir.", "You (formal or plural) had better go."),
+])
+def test_the_verb_after_a_named_person_is_written_out(english, french, named):
+    assert ib.name_the_person(english, french, (french,)) == named
+
+
 def test_ils_and_elles_aident_both_pass_the_fill(db_session):
     item = _frame_item(
         "FR2_A11_ER_VERBS", "er-comp", lambda it: it.en.startswith("They help") and it.target in {"Ils aident", "Elles aident"}

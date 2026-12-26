@@ -35,9 +35,9 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
     bare = item_bank.without_vocative(item)
     if bare is None:
         return None
-    fingerprint, said = bare.fingerprint, ""
+    fingerprint, before = bare.fingerprint, ""
     if (answer := _answer_of(bare, native)) is not None:
-        said, bare = answer
+        before, bare = answer
     meaning = bare.de if native == "de" else bare.en
     if not meaning or not bare.traps:
         return None
@@ -58,7 +58,8 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
         "w": bare.target,
         "b": bare.suffix.strip(),
         "fr": bare.sentence,
-        "tr": f"«\u00a0{said}\u00a0» {meaning}" if said else meaning,
+        # on a line of its own: only what follows it is to be said in French (an older app shows one line)
+        "tr": f"{before}\n{meaning}" if before else meaning,
         "traps": list(bare.traps[:2]),
         "spare": spare[:2],
         "wrong": fix["source"] if fix else None,
@@ -81,7 +82,8 @@ def _answer_of(item: Any, native: str) -> tuple[str, Any] | None:
 
     A pronoun needs something it stands for, so the rules about them are asked in short exchanges. Only the
     answer is judged, built and written, at every rung the same sentence; what was said before stands beside
-    its meaning. ``None``: one sentence, or an exchange that cannot be told apart in both languages.
+    its meaning, in French for the gender («La valise ?» asks for «la») and in the learner's language for its own
+    pronoun («Der Koffer? Schließ ihn nicht!»). ``None``: one sentence, or an exchange that cannot be told apart in both languages.
     """
 
     from dataclasses import replace
@@ -99,7 +101,8 @@ def _answer_of(item: Any, native: str) -> tuple[str, Any] | None:
     answer = replace(
         item, sentence=scope.sentence, prefix=item.prefix[at:], accepted=scope.accepted, en=scope.en, de=scope.de, wrong_sentences=wrong
     )
-    return before.strip(), answer
+    asked = re.sub(r" (?=[?!:;])", "\u00a0", before.strip())
+    return f"«\u00a0{asked}\u00a0» {scope.context[native if native == 'de' else 'en']}", answer
 
 
 def _verb(item: Any) -> str | None:

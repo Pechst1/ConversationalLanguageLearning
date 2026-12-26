@@ -69,10 +69,22 @@ def test_a_rule_about_pronouns_is_asked_with_what_was_said_before(external_id, n
     asked = [item for item in built if item["tr"].startswith("«")]
     assert asked, "the question stands beside the meaning"
     for item in asked:
-        before = item["tr"][1:item["tr"].index("»")].strip()
+        cue, meaning = item["tr"].split("\n")
+        before, own = (part.strip().replace("\u00a0", " ") for part in cue[1:].split("»"))
         assert before not in item["fr"] and before.endswith(("?", ".", "!"))
+        assert own.endswith(("?", ".", "!")) and meaning, f"{item['tr']}: the question is there in the learner's own language, too"
         assert all(grade(item, fmt, item["fr"]) == RIGHT for fmt in ("tiles", "write", "fix")) and grade(item, "choose", item["w"]) == RIGHT
         assert item["wrong"] is None or before not in item["wrong"]
+
+
+def test_the_german_pronoun_stands_for_a_german_word():
+    """«la valise» is «der Koffer»: with the question in French only, «ihn» stood for a word that asks for «la»."""
+
+    bank = item_bank.default_bank()
+    drawn = [bare for seed in range(8) for bare in islice(bank.sample("FR2_A22_IMPERATIVE_PRONOUNS", random.Random(seed)), 20)]
+    cases = [item for bare in drawn if (item := rule_item(bare, concept_id=1, native="de")) and "La valise\u00a0?" in item["tr"]]
+    assert cases
+    assert all(item["tr"].startswith("«\u00a0La valise\u00a0?\u00a0» Der Koffer?\n") and " la" in f" {item['fr']}".replace("-", " ") for item in cases)
 
 
 def test_a_sentence_written_whole_is_the_learners_own_and_a_tapped_one_is_not(catalog):  # noqa: F811
