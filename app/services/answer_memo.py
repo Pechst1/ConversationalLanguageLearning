@@ -18,8 +18,7 @@ it cost a call every time and could be judged differently each time (#174). Now:
    each Forge answer it settled is superseded by an unread record, and its gold is voided.
 5. **Forget.** :func:`forget` (account deletion) takes a learner out of the memos: every
    reference to them and their answers goes, and so does a memo only they stood behind,
-   because its wording is theirs. A memo other learners' answers back stays, for them, and
-   so does an accepted answer to a drill: it completes the drill's key for everybody.
+   because its wording is theirs. A memo other learners' answers back stays, for them.
 """
 
 from __future__ import annotations
@@ -213,6 +212,13 @@ def _for_writing(db: Session, memo: AnswerMemo) -> AnswerMemo | None:
         ).first()
 
 
+def _label(label: str | None) -> str:
+    """The item's name for ``/pilot-ops``. A retest's name ends in the id of the learner's
+    first answer (``<exercise>:retest:<id>``): the item is the exercise."""
+
+    return (label or "").split(":retest:", 1)[0][:400]
+
+
 def _find(db: Session, task: Task, normalised: str, states: Iterable[str]) -> AnswerMemo | None:
     with db.no_autoflush:
         return db.scalars(
@@ -327,7 +333,7 @@ def remember(
                 item_fingerprint=task.item,
                 answer_hash=_hash(normalised),
                 answer_norm=normalised,
-                item_label=label[:400],
+                item_label=_label(label),
                 outcome=outcome.value,
                 edits=edits,
                 payload=dict(payload),
@@ -662,10 +668,10 @@ def forget(db: Session, traces: LearnerTraces) -> dict[str, int]:
     """Take a learner out of every memo. Flushes, never commits.
 
     A memo no other learner's answer stands behind is deleted: its wording is this
-    learner's. The next learner who gives that answer is read by the model again. Any other
-    memo stays and settles as before, without this learner's entries. ``hits`` stays: a
-    plain count. A confirmed drill memo always stays: no model reads drills, and who else
-    it has settled is not noted, so without it the others' right answer would be a miss.
+    learner's. That answer is then judged as if for the first time: by the model, or for a
+    drill by its key and an appeal (a drill may ask for a sentence of one's own, so its
+    memo is no exception). Any other memo stays and settles as before, without this
+    learner's entries. ``hits`` stays: a plain count.
     """
 
     revoked_by = f"revoked by {traces.user_id}"
@@ -687,11 +693,10 @@ def forget(db: Session, traces: LearnerTraces) -> dict[str, int]:
         ).all()
         for memo in memos:
             entries = [*(memo.backing or []), *(memo.settled or [])]
-            shared = memo.surface == "recall" and memo.state == "confirmed"
             built_from = any(traces.owns(row) for row in memo.backing or [])
             backing = [row for row in memo.backing or [] if not traces.owns(row)]
             settled = [row for row in memo.settled or [] if not traces.owns(row)]
-            if len(backing) + len(settled) < len(entries) and not (backing or settled or shared):
+            if len(backing) + len(settled) < len(entries) and not backing and not settled:
                 db.delete(memo)
                 deleted += 1
                 continue
@@ -699,6 +704,7 @@ def forget(db: Session, traces: LearnerTraces) -> dict[str, int]:
             memo.settled = settled
             if built_from:
                 memo.payload = _shared_payload(memo)
+                memo.item_label = _label(memo.item_label)
             if str((memo.confirmation or {}).get("appeal") or "") in traces.appeals:
                 memo.confirmation = {key: value for key, value in memo.confirmation.items() if key != "appeal"}
             if memo.revoked_reason == revoked_by:

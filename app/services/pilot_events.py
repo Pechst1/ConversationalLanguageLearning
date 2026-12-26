@@ -84,14 +84,16 @@ class PilotEventService:
         """Account deletion: the learner's events stay as counts and name nobody.
 
         ``user_id`` itself is cleared by its foreign key; here the id also leaves the keys
-        and payloads that were built from it. Call before the account goes. Never commits.
+        and payloads that were built from it, also in the reports that belong to nobody
+        (the nightly gold report lists its learners). Call before the account goes, while
+        ``user_id`` still says whose events they are. Never commits.
         """
 
         identifier = str(user_id)
         events = (
             self.db.query(PilotEvent)
             .filter(
-                PilotEvent.user_id == UUID(identifier),
+                or_(PilotEvent.user_id == UUID(identifier), PilotEvent.user_id.is_(None)),
                 or_(
                     PilotEvent.entity_id.contains(identifier),
                     cast(PilotEvent.payload, Text).contains(identifier),

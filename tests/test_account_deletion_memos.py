@@ -91,9 +91,10 @@ def _delete(db, user) -> None:
 def test_a_verdict_only_the_deleted_learner_stood_behind_goes_with_the_account(deletable) -> None:  # noqa: F811
     db = deletable
     user = _user(db)
-    turn, attempt = f"{_placement(db, user).id}:2", str(_attempt(db, user).id)
+    turn, attempt, step = f"{_placement(db, user).id}:2", str(_attempt(db, user).id), str(_step(db, user).id)
     _memo(db, "placement", "Je m’appelle Dominique", built_from=("placement_turn", turn))
     _memo(db, "forge", "Je finis tôt", built_from=("forge_attempt", attempt))
+    _memo(db, "recall", "J’habite à Lyon avec ma sœur", built_from=("journey_step", step))
 
     _delete(db, user)
 
@@ -146,7 +147,10 @@ def test_a_shared_forge_verdict_keeps_the_item_and_nothing_of_who_it_was_built_f
             "item": {"round": "conversation", "mode": "sentence", "prompt": prompt},
         },
         backing={"subject_type": "forge_attempt", "subject_id": str(_attempt(db, leaver).id)},
+        label="conversation · FR_A1_X:sentence:retest:retest:their-attempt",
     )
+    assert memo.item_label == "conversation · FR_A1_X:sentence"
+    memo.item_label += ":retest:retest:their-attempt"  # as labels were written before
     memo.state = "confirmed"
     answer_memo.note_use(db, memo.id, subject_type="forge_attempt", subject_id=uuid4(), user_id=other.id)
     db.commit()
@@ -158,22 +162,9 @@ def test_a_shared_forge_verdict_keeps_the_item_and_nothing_of_who_it_was_built_f
     assert set(kept.payload) == {"correction", "item"}
     assert set(kept.payload["item"]) == {"round", "mode", "prompt"}
     assert set(kept.payload["item"]["prompt"]) == {"prompt", "accepted_answers"}
+    assert kept.item_label == "conversation · FR_A1_X:sentence"
     assert "Je finis tôt." in kept.payload["item"]["prompt"]["accepted_answers"]
     assert judge.consult(task, "je FINIS tôt", memos=answer_memo.Memos(db)) is not None
-
-
-def test_an_accepted_drill_answer_stays_right_for_everybody_without_its_author(deletable) -> None:  # noqa: F811
-    db = deletable
-    user = _user(db)
-    step = str(_step(db, user).id)
-    _memo(db, "recall", "le paquet", built_from=("journey_step", step))
-
-    _delete(db, user)
-
-    kept = db.scalars(select(AnswerMemo)).one()
-    assert (kept.backing, kept.payload) == ([], {})
-    assert step not in _everything(db)
-    assert judge.consult(judge.Task("recall", item="item-recall"), "Le paquet", memos=answer_memo.Memos(db)) is not None
 
 
 def test_events_stay_as_counts_and_name_nobody(deletable) -> None:  # noqa: F811
@@ -186,6 +177,7 @@ def test_events_stay_as_counts_and_name_nobody(deletable) -> None:  # noqa: F811
         events.record(
             "reminder", user_id=who.id, entity_id=f"rehearsal-ready:{who.id}:2026-12-25", payload={"n": [str(who.id)]}
         )
+        events.record("gold_shadow_report", user_id=None, payload={"learners_detail": [{"user_id": str(who.id)}]})
         events.record("opened", user_id=who.id, entity_id="grammar_map", payload={"é": 1}, cost_usd=0.5)
     db.commit()
 
@@ -193,12 +185,12 @@ def test_events_stay_as_counts_and_name_nobody(deletable) -> None:  # noqa: F811
 
     rows = db.scalars(select(PilotEvent)).all()
     text = json.dumps([[row.entity_id, row.payload] for row in rows], ensure_ascii=False)
-    assert len(rows) == 6 and sum(row.cost_usd for row in rows) == 1.0
-    assert leaver_id not in text and text.count(other_id) == 3
+    assert len(rows) == 8 and sum(row.cost_usd for row in rows) == 1.0
+    assert leaver_id not in text and text.count(other_id) == 4
     assert "rehearsal-ready:deleted:2026-12-25" in text and text.count('{"é": 1}') == 2
 
 
-def test_the_answers_are_read_before_the_account_goes_and_the_verdicts_cleaned_after(
+def test_what_is_the_learners_is_read_before_the_account_goes_and_the_verdicts_cleaned_after(
     deletable, monkeypatch  # noqa: F811
 ) -> None:
     db = deletable
@@ -206,21 +198,21 @@ def test_the_answers_are_read_before_the_account_goes_and_the_verdicts_cleaned_a
     user_id = user.id
     seen = []
 
-    def spy(name):
-        real = getattr(answer_memo, name)
+    def spy(owner, name):
+        real = getattr(owner, name)
 
-        def call(session, *args):
-            exists = session.scalar(select(User.id).where(User.id == user_id)) is not None
-            seen.append((name, exists))
-            return real(session, *args)
+        def call(*args):
+            seen.append((name, db.scalar(select(User.id).where(User.id == user_id)) is not None))
+            return real(*args)
 
-        monkeypatch.setattr(answer_memo, name, call)
+        monkeypatch.setattr(owner, name, call)
 
-    spy("traces_of")
-    spy("forget")
+    spy(answer_memo, "traces_of")
+    spy(PilotEventService, "anonymise")
+    spy(answer_memo, "forget")
     _delete(db, user)
 
-    assert seen == [("traces_of", True), ("forget", False)]
+    assert seen == [("traces_of", True), ("anonymise", True), ("forget", False)]
 
 
 def test_another_learners_verdicts_are_left_exactly_as_they_were(deletable) -> None:  # noqa: F811
