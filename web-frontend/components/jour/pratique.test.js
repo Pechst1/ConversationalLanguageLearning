@@ -290,3 +290,32 @@ test('no line begins with the comma or the question mark behind a gap', () => {
   assert.match(html('?'), /rien<\/span>\u00a0\?<\/span><\/p>/);
   assert.match(html('dans la rue.'), /rien<\/span><\/span> dans la rue\./);
 });
+
+test('a rule acted out: a picture for every tap, and verbs that stand on the side the grammar has them', () => {
+  const { numeroDe } = require('./numeros.ts');
+  const { montageFor } = require('../../lib/rule-montage.ts');
+  const n = numeroDe('FR2_A21_PC_AVOIR');
+  assert.equal(n.mises.length, montageFor(n.unit).beats.length + 1);
+  assert.equal(numeroDe('FR2_A21_COD'), null);
+  assert.deepEqual(n.tri.cartes.map((c) => [c.verbe, c.cote]), [['manger', 'avoir'], ['partir', 'être'], ['se lever', 'être'], ['courir', 'avoir'], ['être', 'avoir']]);
+  for (const c of n.tri.cartes) {
+    // the sentence shows the helper of its side
+    assert.match(c.fr, c.cote === 'avoir' ? /\*a[ *]/ : /\*est\*/, c.fr);
+    // an exception explains itself when it jumps; any other verb gives a hint that does not name the side
+    assert.ok(c.saute ? /avoir/.test(c.saute.de) && /avoir/.test(c.saute.en) : !/avoir|être/.test(c.indice.de + c.indice.en), c.verbe);
+  }
+});
+
+test('the verbs choose their side: two places to tap, and nothing given away before', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Tri, Accessoires } = require('./Numero.tsx');
+  const { numeroDe } = require('./numeros.ts');
+  const numero = numeroDe('FR2_A21_PC_AVOIR');
+  const nothing = () => {};
+  const html = renderToStaticMarkup(React.createElement(Tri, { numero, lang: 'de', onMise: nothing, onShow: nothing, onDone: nothing, onSkip: nothing, onAgain: nothing }));
+  assert.equal((html.match(/<button[^>]*data-cote=/g) ?? []).length, 2);
+  assert.match(html, /data-verbe="true"[^>]*>manger</);
+  assert.doesNotMatch(html, /mangé|Fast alle|Ausprobieren/);
+  for (const m of [...numero.mises, ...numero.tri.cartes.flatMap((c) => [c.avant, c.apres])]) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Accessoires, { mise: m }))), /hier|aujourd’hui/);
+});

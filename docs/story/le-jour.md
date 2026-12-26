@@ -70,6 +70,10 @@ four or five taps on one sentence; afterwards, and for every other rule, it is a
 the card has the way back to the moving one. What has been seen is kept on the phone. `grammarPilot` in
 `launch-flags.json` switches it off.
 
+One rule, the passé composé with avoir, is **acted out** as a sample (`numeros.ts`, `Numero.tsx`; owner, 26 December 2026): Gus
+plays every sentence on the stage, each finished sentence is said aloud, and a second part answers «which one when»: five
+verbs go to «avoir» or «être». A wrong side gives a hint and a second try; an exception (courir, être) jumps across by itself.
+
 Up to 14 words are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be

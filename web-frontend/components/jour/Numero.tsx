@@ -67,7 +67,7 @@ const Train = () => (
 );
 
 const Calendrier = ({ quand }: { quand: Mise['quand'] }) => (
-  <g transform="translate(26 98)">
+  <g transform="translate(44 98)">
     <L d="M0,4 L52,-16 L104,4" c={C.woodDark} w={3} />
     <R x={0} y={4} w={104} h={84} r={7} f="#ffffff" />
     <path d="M0,28 L0,11 Q0,4 7,4 L97,4 Q104,4 104,11 L104,28 Z" fill={C.red} />

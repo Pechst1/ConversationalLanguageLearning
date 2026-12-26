@@ -54,7 +54,7 @@ const AVOIR: Numero = {
     hier(cafe(gus({ face: 'surprise' })), 'miettes'),
     hier(cafe(gus({ face: 'fier' })), 'miettes'),
     hier(cafe(gus({ face: 'fier', act: 'montre' })), 'fini'),
-    hier(cafe(gus({ x: 170, face: 'joie' }), { who: 'lila', x: 320, face: 'joie', act: 'salut' })),
+    hier(cafe(gus({ x: 218, face: 'joie' }), { who: 'lila', x: 350, face: 'joie', act: 'salut' })),
     hier({ set: 'arret', cast: [] }, 'train'),
   ],
   tri: {
