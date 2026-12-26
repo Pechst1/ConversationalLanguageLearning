@@ -3,7 +3,7 @@
  * Used on the private page, and in the app when the server cannot be reached. It is small on
  * purpose: a word waits longer after every day it was right, and starts again when it was wrong.
  */
-import { dayOf } from './carnet';
+import { A1_ECRITS, dayOf } from './carnet';
 import { spoken } from './engine';
 import { hole } from './pratique';
 import type { Carte, Phrase, Regle, Ronde } from './pratique';
@@ -51,13 +51,16 @@ const iso = (when: Date) => dayOf(when).split('-').map((n) => n.padStart(2, '0')
 const tous = (): Day[] => {
   const story: Day[] = [];
   for (const version of ['A2', 'B1'] as const) for (let n = 1, d = episodeDe(n, version); d; n += 1, d = episodeDe(n, version)) story.push(d);
+  for (let n = 1; n <= A1_ECRITS; n += 1) story.push(episodeDe(n, 'A1') as Day);
   return [...story, ...Object.values(HISTOIRES).flat()];
 };
+/** A word that two versions of an episode teach is one word. */
+const unique = (words: Appris[]): Appris[] => words.filter((w, i) => words.findIndex((x) => x.fr === w.fr) === i);
 /** Every line of the days, with its meaning, and every word. */
 let known: { many: number; lines: Map<string, T>; words: Appris[] } | null = null;
 const histoire = () => {
   const days = tous();
-  if (known?.many !== days.length) known = { many: days.length, lines: new Map<string, T>(days.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l])), words: days.flatMap((d) => d.learn.words) };
+  if (known?.many !== days.length) known = { many: days.length, lines: new Map<string, T>(days.flatMap((d) => [...spoken(d.steps), d.hook]).map((l) => [l.fr, l])), words: unique(days.flatMap((d) => d.learn.words)) };
   return known;
 };
 const everyOf = (b: Livre): Appris[] => [...histoire().words, ...(b.mots ?? [])];

@@ -70,23 +70,26 @@ export type BulleProps = {
   from?: number;
   view: { w: number; h: number };
   veiled?: boolean;
+  /** with its meaning under it from the start */
+  aide?: boolean;
   onHold: () => void;
   onResume: () => void;
   onAgain: (rate?: number) => void;
 };
 
-export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, onResume, onAgain }: BulleProps) {
+export function Bulle({ line, lang, at, head, view, from = 0, veiled, aide, onHold, onResume, onAgain }: BulleProps) {
   const t = mots(lang);
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [height, setHeight] = useState(0);
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [line]);
+  // measured every time it is drawn: with the speaker its width changes, and with that its height
   useIsoLayoutEffect(() => {
     if (!ref.current) return;
     setWidth(ref.current.offsetWidth);
     setHeight(ref.current.offsetHeight);
-  }, [line, open, veiled, at, view.w]);
+  });
 
   const style: React.CSSProperties = {};
   let tail: React.CSSProperties = {};
@@ -121,7 +124,7 @@ export function Bulle({ line, lang, at, head, view, from = 0, veiled, onHold, on
         <>
           {at === 'side' ? <button type="button" className="jr-bulle__play" aria-label={t.replay} onClick={() => onAgain(1)}><Speaker size={17} /></button> : null}
           <Francais text={line.fr} lang={lang} all={line.live !== undefined} onOpen={hold} onShut={shut} />
-          {open && native ? <span className="jr-bulle__tr">{native}</span> : null}
+          {(open || aide) && native ? <span className="jr-bulle__tr">{native}</span> : null}
         </>
       )}
       {at !== 'me' && (head || at === 'head') ? <i className="jr-bulle__tail" style={tail} /> : null}

@@ -170,13 +170,13 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
       </header>
 
       {showLine && !mine ? (
-        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled}
+        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled} aide={view.traduit}
           onHold={regie.hold} onResume={regie.resume} onAgain={(rate) => void say(line, { rate })} />
       ) : null}
       {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * CROWN - 12) } : undefined}><i /><i /><i /></div> : null}
       {mine && !panel && line ? (
         <div className="jr-moi">
-          <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
+          <Bulle key={line.fr} line={line} lang={lang} aide={view.traduit} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
           <Acteur who="toi" face="joie" width={150} crop="bust" avatar={avatar} />
         </div>
       ) : null}
@@ -191,7 +191,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
           </div>
         ) : null}
         {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} /> : null}
-        {view.over ? <Fin tally={regie.tally} objects={objects} leaves={leaves} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
@@ -236,13 +236,13 @@ function Compte({ to }: { to: number }) {
   return <>{n}</>;
 }
 
-function Fin({ tally, objects, leaves, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves'>) {
+function Fin({ tally, objects, leaves, lang, doux, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
   return (
     <div className="jr-fin">
       <h2>{t.over}</h2>
-      {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : t.sentences(tally.said)}</p> : null}
-      {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{t.alsoWrote(tally.said)}</p> : null}
+      {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : (doux ? t.built : t.sentences)(tally.said)}</p> : null}
+      {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{(doux ? t.alsoBuilt : t.alsoWrote)(tally.said)}</p> : null}
       {tally.cartes.vu ? <p className="jr-tr jr-fin__first">{t.cards(tally.cartes.su, tally.cartes.vu)}</p> : null}
       {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
       {leaves ? (

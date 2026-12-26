@@ -174,7 +174,7 @@ const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, 
 export const minutesDe = (day: Day, news: boolean): number => {
   const steps = flat(day.steps, {});
   const said = [...spoken(steps), day.hook].reduce((n, l) => n + l.fr.length / 13 + 0.7, 0);
-  const asked = steps.reduce((n, s) => n + (DUREE[s.do] ?? 0), 0);
+  const asked = steps.reduce((n, s) => n + (DUREE[s.do] ?? 0) / (s.do === 'prep' && s.part ? 2 : 1), 0);
   // the lines of every answer that could be given are in `spoken`, and one of them is heard
   return Math.round((said * 0.62 + asked) / 60) + (news && steps.some((s) => s.do === 'nouvelle') ? 4 : 0);
 };

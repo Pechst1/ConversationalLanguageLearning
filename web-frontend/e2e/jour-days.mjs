@@ -8,11 +8,12 @@
 //   npm run walk:jour                      (from web-frontend/)
 //     --days 6       how many days (on the sixth and seventh the story rests: nothing starts by itself)
 //     --lang de      de or en
-//     --level A2     or B1: the story is told the other way
+//     --level A2     or A1, B1: the story is told another way
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
 //     --end bus      which ending: bus, lettre or cafes
 //     --out DIR      pictures and server logs (default e2e/out/jour)
+//     --film         a picture of every question
 //     --stack FILE   a running stack ({web, api, secret}) instead of a new one
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -28,10 +29,13 @@ const opt = (name, dflt) => { const i = argv.lastIndexOf(`--${name}`); return i 
 const DAYS = Number(opt('days', 6));
 const LANG = opt('lang', 'de');
 const LEVEL = opt('level', 'A2');
-const VERSION = LEVEL.startsWith('B') ? 'B1' : 'A2';
+const VERSION = LEVEL.startsWith('B') ? 'B1' : LEVEL.startsWith('A1') ? 'A1' : 'A2';
 const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = opt('out', 'e2e/out/jour');
+// the learner's own sentence in the news: put together from its words at A1, written from A2 on
+const MINE = VERSION === 'A1' ? 'news-build' : 'news-write';
+const FILM = argv.includes('--film');
 const END = opt('end', 'bus');
 const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre' } }[END];
 // sentences nobody has written an answer for; a walk reaches no model, so the written answer is played
@@ -160,7 +164,8 @@ try {
       day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
       // aloud on every other day; on the others the learner is somewhere they cannot speak
       dire: n % 2 ? dire : null,
-      onScreen: async () => {
+      onScreen: async (kind, i) => {
+        if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
         if (wide.length) {
@@ -182,7 +187,7 @@ try {
     console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${aloud} aloud, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · nailed ${standing?.words.nailed}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
     check(standing?.words.nailed + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
-    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === 'news-write');
+    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));
     if (no > ENTRE && offered) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);

@@ -5,7 +5,7 @@ every day one true story from Romy's paper for whoever wants more. The jointed c
 rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
 
 The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
-and 2 («Troisième étage») are written and recorded, each in A2 and B1. Week 1 is part of the app; from episode 6 on the phone
+and 2 («Troisième étage») are written and recorded, each in A2 and B1. Episode 1 is also told at A1, as a probe (below). Week 1 is part of the app; from episode 6 on the phone
 fetches text and voices from the server, so a new week needs no new version of the app.
 
 ## The rules it is built on
@@ -25,7 +25,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 
 | What | File |
 | --- | --- |
-| The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1); in order in `livre.ts` |
+| The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1), `day1a.ts` (A1); in order in `livre.ts` |
 | Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; journeys from 901 |
 | What is on, and where one stopped | `carnet.ts`: `programme()` and `at` for the story, `voyage()` and `la` for the journeys; two phones are joined place by place in `fondre()` |
 | Fetching an episode | `saison.ts`, kept on the phone by `reserve.ts`; plain JSON written by `scripts/jour-saison.mjs`, read back by `texte.ts` |
@@ -157,6 +157,19 @@ Neither says anything about the other.
 - A new journey needs: its entry in `PORTES` with every key it stores under `cles`, its place in `RAYONS`, five chapters in
   `script/`, its five talks in `talks.json` (from them the server knows what it may sell), voices. `portes.test.js` and
   `jour.test.js` name what is missing.
+
+## The first words (A1)
+
+Somebody at A1 gets the same story with a flow of its own (`doux` on the day). Choices, bets and clues are the ones of A2, so
+going up a level loses nothing. `A1_ECRITS` in `carnet.ts` says how many episodes exist; the later ones are told at A2,
+and the start page says so. A bookmark carries the version the episode was really told in.
+
+- **Words before the scene.** «Getting ready» comes in two parts: `part: 'mots'` right after the hello, with a small
+  picture on each card (`vignettes.tsx`), and `part: 'regle'` just before the learner talks to somebody.
+- **Little French.** Lines of nine words at most, sentences of six, less than two thirds of the different words of A2.
+- **The meaning is there, then goes.** It stands under a line as long as a word in it has not been met. A tap brings it back.
+- **Nothing is typed.** Sentences are put together from their words, the learner's own one too.
+- Its voices are pack 41, spoken at the slow pace of band `A1`.
 
 ## Romy's true story
 

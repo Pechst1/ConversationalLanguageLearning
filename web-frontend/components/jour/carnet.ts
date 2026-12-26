@@ -85,6 +85,10 @@ export const entre = (n: number): boolean => n > ENTRE && n <= DEHORS;
 /** The version that plays, where anything is known about the learner. */
 export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
 export const versionOf = (e: Etat): Version => versionOfLevel(e) ?? 'A2';
+/** So many episodes are written for the very first words (`script/index.ts`); from there on the story is told at A2. */
+export const A1_ECRITS = 1;
+/** The version an episode is really told in, for whoever would have it in this one. */
+export const dite = (n: number, version: Version): Version => (version === 'A1' && n > A1_ECRITS ? 'A2' : version);
 /** Whether the first week of the story is told, which has its own ending. */
 export const racontee = (e: Etat): boolean => Array.from({ length: JOURS_ECRITS }, (_, i) => e.done[i + 1]).every(Boolean);
 /** Where one is: in the story, or in the journey the day belongs to. */
@@ -92,7 +96,7 @@ const marque = (e: Etat, n: number): Marque | null => { const soir = soirDe(n); 
 /** The step a day was left at, 0 if it has not begun (or was rewritten since). A journey is told in one version only. */
 export const reprise = (e: Etat, n: number, texte?: string): number => {
   const at = marque(e, n);
-  return at?.day === n && at.texte === texte && (soirDe(n) || (at.version ?? 'A2') === versionOf(e)) ? at.step : 0;
+  return at?.day === n && at.texte === texte && (soirDe(n) || (at.version ?? 'A2') === dite(n, versionOf(e))) ? at.step : 0;
 };
 const sans = <V,>(all: Record<string, V> | undefined, gone: (key: string) => boolean): Record<string, V> => Object.fromEntries(Object.entries(all ?? {}).filter(([k]) => !gone(k)));
 const deLui = (porte: PorteId) => (d: string) => soirDe(Number(d))?.porte === porte;

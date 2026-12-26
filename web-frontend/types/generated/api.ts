@@ -7529,7 +7529,7 @@ export interface components {
              * Version
              * @enum {string}
              */
-            version: "A2" | "B1";
+            version: "A1" | "A2" | "B1";
         };
         /** EpreuveCanDo */
         EpreuveCanDo: {

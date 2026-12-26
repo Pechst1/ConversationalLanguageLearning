@@ -88,7 +88,7 @@ export function Exercice({ view, lang, answer, speak }: Pick<TacheProps, 'view' 
   const common = { lang, over: Boolean(view.verdict), mark: view.verdict, answer };
   switch (ex.kind) {
     case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} />;
-    case 'carte': return <Paquet ex={ex} lang={lang} answer={answer} speak={speak} />;
+    case 'carte': return <Paquet ex={ex} image={view.doux} lang={lang} answer={answer} speak={speak} />;
     default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
 }

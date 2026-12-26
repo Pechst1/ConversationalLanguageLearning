@@ -156,8 +156,9 @@ export class Pratique {
     return this.done / Math.max(1, this.done + this.queue.length + (this.current ? 1 : 0));
   }
 
-  next(): Question | null {
-    const tache = this.queue.shift();
+  /** The next one; with `mots` only as long as there are cards, which come first. */
+  next(part?: 'mots' | 'regle'): Question | null {
+    const tache = part === 'mots' && this.queue[0]?.is !== 'carte' ? undefined : this.queue.shift();
     this.current = tache ? { tache, q: this.pose(tache), since: this.now() } : null;
     return this.current?.q ?? null;
   }

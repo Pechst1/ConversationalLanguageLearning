@@ -70,7 +70,7 @@ class EpisodeResult(BaseModel):
     """How an episode went, for the comparison at the end of the season."""
 
     day: int = Field(..., ge=1, le=500)
-    version: Literal["A2", "B1"]
+    version: Literal["A1", "A2", "B1"]
     #: What was understood by ear alone, and what was asked in all, at the first try.
     heard: Share = Field(default_factory=Share)
     first: Share = Field(default_factory=Share)

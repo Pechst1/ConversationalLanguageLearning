@@ -142,7 +142,7 @@ export type Step = Base & (
   /** a cutting from her paper: the story, or the page with the learner's own sentence on it */
   | { do: 'papier'; titre: string; date: string; texte?: Say; source?: { name: string; url: string }; voix?: Array<{ who: Who; fr: string }>; mots?: Array<{ fr: string; tr: string | Native }>; /** another heading than her paper's, and what the words are for */ entete?: string; liste?: Native }
   /** getting ready: the day's own exercises, with somebody watching (pratique.ts) */
-  | { do: 'prep'; coach: Who }
+  | { do: 'prep'; coach: Who; /** only the cards, or only what comes after them: a first day has its words before the scene */ part?: 'mots' | 'regle' }
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
 );
 
@@ -159,8 +159,8 @@ export type Appris = T & {
   dit?: Native;
 };
 
-/** How the story is written: short sentences, or the way people really talk. */
-export type Version = 'A2' | 'B1';
+/** How the story is written: the very first words, short sentences, or the way people really talk. */
+export type Version = 'A1' | 'A2' | 'B1';
 
 export type Day = {
   n: number;
@@ -168,6 +168,8 @@ export type Day = {
   voix?: number;
   /** which text of it this is, where it came from the server (saison.ts) */
   texte?: string;
+  /** for whoever is saying their first words: new lines have their meaning under them, cards have a picture, nothing is typed */
+  doux?: boolean;
   /** what happened in it, for whoever comes back after a while */
   bref?: T;
   /** an evening behind a door: whose, and which one (portes.ts) */

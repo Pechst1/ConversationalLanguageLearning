@@ -14,6 +14,7 @@ import { Maison } from './Maison';
 import type { PieceId } from './Maison';
 import { Coche, Semaine } from './Marques';
 import type { Jours7 } from './Marques';
+import { dite } from './carnet';
 import { mots, nommer } from './mots';
 import type { Bilan } from './source';
 import { minutesDe } from './engine';
@@ -108,12 +109,13 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manq
               <p className="jr-label">{nommer(day, lang)} · {day.day[lang]}</p>
               {version && onVersion ? (
                 <div className="jr-niveau" role="group" aria-label={t.told}>
-                  {(['A2', 'B1'] as const).map((v) => <button key={v} type="button" aria-pressed={v === version} aria-label={t.toldAs[v]} onClick={() => onVersion(v)}>{v}</button>)}
+                  {(['A1', 'A2', 'B1'] as const).map((v) => <button key={v} type="button" aria-pressed={v === version} aria-label={t.toldAs[v]} onClick={() => onVersion(v)}>{v}</button>)}
                 </div>
               ) : null}
             </div>
             <h1 lang="fr">{day.title.fr}</h1>
             <p className="jr-accueil__sous">{day.title[lang]}</p>
+            {version && dite(day.n, version) !== version ? <p className="jr-tr jr-accueil__dite">{t.pasEncore(day.n)}</p> : null}
           </>
         )}
         {vieille ? <p className="jr-tr jr-accueil__note" role="status">{t.update}</p> : null}
