@@ -1,0 +1,240 @@
+{
+ "_about": "«Le jour»: which rules belong together (app/services/jour/familles.py). Every rule of A1 to B1 stands in exactly one form; `seeds` are a first taste of a form and none of its parts.",
+ "familles": [
+  {
+   "id": "passe",
+   "de": "Vergangenheit",
+   "en": "The past",
+   "tense": true,
+   "formes": [
+    {"fr": "Passé composé", "de": "j’ai mangé · ich habe gegessen", "en": "j’ai mangé · I ate", "units": ["FR2_A21_PC_AVOIR", "FR2_A21_PC_ETRE", "FR2_A21_PC_NEGATION", "FR2_A21_PC_PRONOMINAL"], "seeds": ["FR2_A12_PC_CHUNKS"]},
+    {"fr": "Passé récent", "de": "je viens de manger · gerade eben", "en": "je viens de manger · just now", "units": ["FR2_A21_PASSE_RECENT"]},
+    {"fr": "Imparfait", "de": "je mangeais · früher, immer", "en": "je mangeais · back then, always", "units": ["FR2_A22_IMPARFAIT", "FR2_A22_IMP_VS_PC"]},
+    {"fr": "Plus-que-parfait", "de": "j’avais mangé · davor schon", "en": "j’avais mangé · even before that", "units": ["FR2_B11_PLUS_QUE_PARFAIT", "FR2_B11_NARRATION"]},
+    {"fr": "Passé simple", "de": "il mangea · nur zum Lesen", "en": "il mangea · for reading only", "units": ["FR2_B12_PASSE_SIMPLE"]}
+   ]
+  },
+  {
+   "id": "futur",
+   "de": "Zukunft",
+   "en": "The future",
+   "tense": true,
+   "formes": [
+    {"fr": "Futur proche", "de": "je vais manger · gleich, bald", "en": "je vais manger · soon", "units": ["FR2_A12_FUTUR_PROCHE"]},
+    {"fr": "Futur simple", "de": "je mangerai · später einmal", "en": "je mangerai · later on", "units": ["FR2_A22_FUTUR_SIMPLE", "FR2_A22_FUTUR_IRREGULAR"]},
+    {"fr": "quand + futur", "de": "quand tu viendras · wenn du kommst", "en": "quand tu viendras · when you come", "units": ["FR2_B11_TEMPORAL_FUTURE"]}
+   ]
+  },
+  {
+   "id": "present",
+   "de": "Gegenwart",
+   "en": "The present",
+   "formes": [
+    {"fr": "être, avoir", "de": "sein und haben", "en": "to be and to have", "units": ["FR2_A11_ETRE", "FR2_A11_AVOIR"]},
+    {"fr": "parler, manger", "de": "Verben auf -er", "en": "verbs in -er", "units": ["FR2_A11_ER_VERBS", "FR2_A12_ER_SPELLING"]},
+    {"fr": "finir, attendre", "de": "Verben auf -ir und -re", "en": "verbs in -ir and -re", "units": ["FR2_A12_IR_RE_VERBS"]},
+    {"fr": "aller, venir, faire", "de": "die häufigsten unregelmäßigen", "en": "the most common irregular ones", "units": ["FR2_A11_ALLER_VENIR", "FR2_A11_FAIRE_PRENDRE"]},
+    {"fr": "se lever", "de": "Verben mit se", "en": "verbs with se", "units": ["FR2_A12_PRONOMINAL"]},
+    {"fr": "être en train de", "de": "gerade dabei sein", "en": "to be in the middle of it", "units": ["FR2_A21_EN_TRAIN_DE"]}
+   ]
+  },
+  {
+   "id": "articles",
+   "de": "Artikel und Plural",
+   "en": "Articles and plural",
+   "formes": [
+    {"fr": "un, une, des", "de": "ein, eine, einige", "en": "a, some", "units": ["FR2_A11_UN_UNE"]},
+    {"fr": "le, la, les", "de": "der, die, das", "en": "the", "units": ["FR2_A11_LE_LA"]},
+    {"fr": "du, de la", "de": "etwas Brot, etwas Wasser", "en": "some bread, some water", "units": ["FR2_A11_PARTITIVE"]},
+    {"fr": "au, aux, du", "de": "à und de mit Artikel", "en": "à and de with an article", "units": ["FR2_A11_CONTRACTIONS"]},
+    {"fr": "les gâteaux", "de": "mehrere davon", "en": "more than one", "units": ["FR2_A11_NOUN_PLURALS"]}
+   ]
+  },
+  {
+   "id": "accords",
+   "de": "Adjektive und Adverbien",
+   "en": "Adjectives and adverbs",
+   "formes": [
+    {"fr": "grand, grande", "de": "passend zum Nomen", "en": "matching the noun", "units": ["FR2_A11_ADJ_AGREEMENT"]},
+    {"fr": "beau, bel, belle", "de": "drei mit eigener Form", "en": "three with a form of their own", "units": ["FR2_A22_ADJ_SPECIAL"]},
+    {"fr": "un ancien ami", "de": "davor oder dahinter?", "en": "before or after?", "units": ["FR2_B12_ADJ_MEANING"]},
+    {"fr": "lentement", "de": "Wie macht man etwas?", "en": "how something is done", "units": ["FR2_A22_ADVERBS_MENT", "FR2_B12_ADVERB_POSITION"]}
+   ]
+  },
+  {
+   "id": "lequel",
+   "de": "Mein, dieser, jeder",
+   "en": "My, this, every",
+   "formes": [
+    {"fr": "mon, ma, mes", "de": "mein, dein, sein", "en": "my, your, his", "units": ["FR2_A11_POSSESSIVES", "FR2_B11_POSSESSIVE_PRONOUNS"]},
+    {"fr": "ce, cette, ces", "de": "dieser hier, der da", "en": "this one, that one", "units": ["FR2_A12_DEMONSTRATIVES", "FR2_A22_DEMONSTRATIVE_PRONOUNS"]},
+    {"fr": "tout, toute, tous", "de": "ganz und alle", "en": "whole and all", "units": ["FR2_A22_TOUT"]},
+    {"fr": "quelqu’un, rien", "de": "jemand, etwas, nichts", "en": "someone, something, nothing", "units": ["FR2_A22_INDEFINITES"]},
+    {"fr": "chaque, plusieurs", "de": "jeder, mehrere", "en": "each, several", "units": ["FR2_B12_CHAQUE_CHACUN"]}
+   ]
+  },
+  {
+   "id": "pronoms",
+   "de": "Pronomen",
+   "en": "Pronouns",
+   "formes": [
+    {"fr": "on", "de": "on y va · wir gehen", "en": "on y va · we’re going", "units": ["FR2_A11_ON_NOUS"]},
+    {"fr": "moi, toi, lui", "de": "chez moi · bei mir", "en": "chez moi · at my place", "units": ["FR2_A12_STRESSED_PRONOUNS"]},
+    {"fr": "le, la, les", "de": "je le vois · ich sehe ihn", "en": "je le vois · I see him", "units": ["FR2_A21_COD"]},
+    {"fr": "lui, leur", "de": "je lui parle · ich rede mit ihm", "en": "je lui parle · I talk to him", "units": ["FR2_A21_COI"]},
+    {"fr": "y", "de": "j’y vais · ich gehe hin", "en": "j’y vais · I’m going there", "units": ["FR2_A21_Y_PLACE"]},
+    {"fr": "en", "de": "j’en veux deux · ich will zwei", "en": "j’en veux deux · I want two", "units": ["FR2_A21_EN_QUANTITY", "FR2_B11_Y_EN_VERBS"]},
+    {"fr": "je le lui donne", "de": "Welches kommt zuerst?", "en": "which one comes first?", "units": ["FR2_A22_PRONOUN_POSITION", "FR2_A22_IMPERATIVE_PRONOUNS", "FR2_B11_DOUBLE_PRONOUNS"]}
+   ]
+  },
+  {
+   "id": "negation",
+   "de": "Verneinung",
+   "en": "Saying no",
+   "formes": [
+    {"fr": "ne … pas", "de": "nicht und kein", "en": "not and no", "units": ["FR2_A11_NEGATION"]},
+    {"fr": "ne … plus, jamais, rien", "de": "nicht mehr, nie, nichts", "en": "no longer, never, nothing", "units": ["FR2_A21_NEG_WORDS"]},
+    {"fr": "ne … que", "de": "nur", "en": "only", "units": ["FR2_B11_NE_QUE"]},
+    {"fr": "ni … ni, aucun", "de": "weder noch, kein einziger", "en": "neither nor, not a single one", "units": ["FR2_B11_NEG_NI_AUCUN"]},
+    {"fr": "ne pas venir", "de": "vor dem Infinitiv", "en": "before an infinitive", "units": ["FR2_B11_NEG_INFINITIVE"]}
+   ]
+  },
+  {
+   "id": "questions",
+   "de": "Fragen",
+   "en": "Questions",
+   "formes": [
+    {"fr": "est-ce que … ?", "de": "ja oder nein?", "en": "yes or no?", "units": ["FR2_A11_QUESTIONS"]},
+    {"fr": "où, quand, combien ?", "de": "wo, wann, wie viel?", "en": "where, when, how much?", "units": ["FR2_A11_QUESTION_WORDS"]},
+    {"fr": "voulez-vous … ?", "de": "Verb zuerst", "en": "verb first", "units": ["FR2_A21_INVERSION"]},
+    {"fr": "lequel, laquelle ?", "de": "welcher davon?", "en": "which one of them?", "units": ["FR2_B12_LEQUEL"]}
+   ]
+  },
+  {
+   "id": "comparer",
+   "de": "Vergleiche",
+   "en": "Comparing",
+   "formes": [
+    {"fr": "plus, moins, aussi … que", "de": "mehr, weniger, genauso", "en": "more, less, just as", "units": ["FR2_A21_COMPARATIVE"]},
+    {"fr": "le plus, le moins", "de": "am meisten, am wenigsten", "en": "the most, the least", "units": ["FR2_A21_SUPERLATIVE"]},
+    {"fr": "meilleur, mieux", "de": "zwei Wörter für „besser“", "en": "two words for “better”", "units": ["FR2_A22_MEILLEUR_MIEUX"]},
+    {"fr": "de plus en plus", "de": "immer mehr", "en": "more and more", "units": ["FR2_B11_DE_PLUS_EN_PLUS"]}
+   ]
+  },
+  {
+   "id": "demander",
+   "de": "Bitten, können, raten",
+   "en": "Asking, being able, advising",
+   "formes": [
+    {"fr": "je voudrais", "de": "höflich bitten", "en": "asking politely", "units": ["FR2_A11_JE_VOUDRAIS", "FR2_A21_POLITE_CONDITIONAL"]},
+    {"fr": "pouvoir, vouloir, devoir", "de": "können, wollen, müssen", "en": "can, want, must", "units": ["FR2_A12_MODALS"]},
+    {"fr": "viens ! il faut …", "de": "sagen, was zu tun ist", "en": "saying what to do", "units": ["FR2_A12_IMPERATIVE"]},
+    {"fr": "si on allait … ?", "de": "etwas vorschlagen", "en": "suggesting something", "units": ["FR2_A22_SI_ON_SUGGESTION"]},
+    {"fr": "tu devrais", "de": "einen Rat geben", "en": "giving advice", "units": ["FR2_A22_ADVICE_CONDITIONAL"]}
+   ]
+  },
+  {
+   "id": "si",
+   "de": "Was wäre, wenn",
+   "en": "What if",
+   "formes": [
+    {"fr": "si tu viens …", "de": "wenn du kommst, dann", "en": "if you come, then", "units": ["FR2_B11_SI_TYPE1"]},
+    {"fr": "je viendrais", "de": "ich würde kommen", "en": "I would come", "units": ["FR2_B11_CONDITIONAL"]},
+    {"fr": "si tu venais …", "de": "wenn du kämst, dann", "en": "if you came, then", "units": ["FR2_B11_SI_TYPE2"]}
+   ]
+  },
+  {
+   "id": "subjonctif",
+   "de": "Subjonctif",
+   "en": "The subjunctive",
+   "formes": [
+    {"fr": "que je vienne", "de": "die Formen", "en": "the forms", "units": ["FR2_B12_SUBJ_FORM", "FR2_B12_SUBJ_IRREGULAR"]},
+    {"fr": "il faut que", "de": "was nötig ist", "en": "what is necessary", "units": ["FR2_B12_SUBJ_NECESSITY"]},
+    {"fr": "je veux que", "de": "was man will", "en": "what one wants", "units": ["FR2_B12_SUBJ_WILL"]},
+    {"fr": "je ne pense pas que", "de": "Meinung und Zweifel", "en": "opinion and doubt", "units": ["FR2_B11_OPINION", "FR2_B12_OPINION_SUBJ"]},
+    {"fr": "pour que, avant que", "de": "damit, bevor", "en": "so that, before", "units": ["FR2_B12_SUBJ_CONJUNCTIONS"]}
+   ]
+  },
+  {
+   "id": "relatifs",
+   "de": "Relativsätze",
+   "en": "Relative clauses",
+   "formes": [
+    {"fr": "qui, que", "de": "der Mann, der …", "en": "the man who …", "units": ["FR2_A22_RELATIVE_QUI_QUE"]},
+    {"fr": "où", "de": "der Ort, wo …", "en": "the place where …", "units": ["FR2_A22_RELATIVE_OU"]},
+    {"fr": "dont", "de": "von dem, dessen", "en": "of which, whose", "units": ["FR2_B11_DONT"]},
+    {"fr": "ce qui, ce que", "de": "das, was …", "en": "what …", "units": ["FR2_B11_CE_QUI_CE_QUE"]},
+    {"fr": "avec qui, auquel", "de": "mit dem, an den", "en": "with whom, to which", "units": ["FR2_B12_RELATIVE_PREPOSITION"]}
+   ]
+  },
+  {
+   "id": "liens",
+   "de": "Sätze verbinden",
+   "en": "Joining sentences",
+   "formes": [
+    {"fr": "et, mais, parce que", "de": "und, aber, weil", "en": "and, but, because", "units": ["FR2_A12_CONNECTORS"]},
+    {"fr": "donc, comme, alors", "de": "Grund und Folge", "en": "reason and result", "units": ["FR2_A21_CAUSE_CONSEQUENCE", "FR2_B12_CONSEQUENCE"]},
+    {"fr": "grâce à, à cause de", "de": "dank, wegen", "en": "thanks to, because of", "units": ["FR2_B11_CAUSE_PREPOSITIONS"]},
+    {"fr": "pour, sans, avant de", "de": "um zu, ohne zu, bevor", "en": "in order to, without, before", "units": ["FR2_B11_PREP_INFINITIVE"]},
+    {"fr": "pourtant, par contre", "de": "Gegensätze", "en": "contrasts", "units": ["FR2_B12_OPPOSITION"]},
+    {"fr": "pendant que, jusqu’à", "de": "während, bis", "en": "while, until", "units": ["FR2_B12_TIME_CLAUSES"]}
+   ]
+  },
+  {
+   "id": "discours",
+   "de": "Was andere sagen",
+   "en": "What others say",
+   "formes": [
+    {"fr": "il dit que …", "de": "er sagt, dass", "en": "he says that", "units": ["FR2_A22_REPORTED_PRESENT"]},
+    {"fr": "je me demande si …", "de": "ich frage mich, ob", "en": "I wonder whether", "units": ["FR2_B11_INDIRECT_QUESTIONS"]},
+    {"fr": "il a dit que …", "de": "er sagte, er würde", "en": "he said he would", "units": ["FR2_B12_REPORTED_PAST"]}
+   ]
+  },
+  {
+   "id": "temps",
+   "de": "Ort und Zeit",
+   "en": "Place and time",
+   "formes": [
+    {"fr": "à Paris, en France", "de": "Städte und Länder", "en": "cities and countries", "units": ["FR2_A11_PLACES"]},
+    {"fr": "dans, sur, sous", "de": "in, auf, unter", "en": "in, on, under", "units": ["FR2_A12_PLACE_PREPOSITIONS"]},
+    {"fr": "il est trois heures", "de": "die Uhrzeit", "en": "telling the time", "units": ["FR2_A12_TIME"]},
+    {"fr": "lundi, le 3 mai", "de": "Tage und Datum", "en": "days and dates", "units": ["FR2_A12_DAYS_DATES"]},
+    {"fr": "toujours, parfois", "de": "wie oft?", "en": "how often?", "units": ["FR2_A12_FREQUENCY"]},
+    {"fr": "depuis, il y a", "de": "seit, vor", "en": "since, ago", "units": ["FR2_A21_TIME_PREPOSITIONS"]}
+   ]
+  },
+  {
+   "id": "nombres",
+   "de": "Zahlen und Mengen",
+   "en": "Numbers and amounts",
+   "formes": [
+    {"fr": "un, deux, trois", "de": "bis 69, und Preise", "en": "up to 69, and prices", "units": ["FR2_A11_NUMBERS"]},
+    {"fr": "quatre-vingts", "de": "ab 70", "en": "from 70 on", "units": ["FR2_A12_NUMBERS_BIG"]},
+    {"fr": "un peu de, un kilo de", "de": "wie viel davon?", "en": "how much of it?", "units": ["FR2_A12_QUANTITIES"]},
+    {"fr": "premier, un tiers", "de": "Reihenfolge und Brüche", "en": "order and fractions", "units": ["FR2_B12_ORDINALS_FRACTIONS"]}
+   ]
+  },
+  {
+   "id": "tournures",
+   "de": "Feste Wendungen",
+   "en": "Set patterns",
+   "formes": [
+    {"fr": "il y a", "de": "es gibt", "en": "there is, there are", "units": ["FR2_A11_IL_Y_A"]},
+    {"fr": "c’est, il est", "de": "das ist, er ist", "en": "this is, he is", "units": ["FR2_A12_CEST_IL_EST", "FR2_B12_MISE_EN_RELIEF"]},
+    {"fr": "quelle belle vue !", "de": "staunen", "en": "being amazed", "units": ["FR2_A12_QUEL_EXCLAMATIF"]},
+    {"fr": "savoir, connaître", "de": "wissen oder kennen", "en": "two words for “to know”", "units": ["FR2_A21_SAVOIR_CONNAITRE"]},
+    {"fr": "penser à, parler de", "de": "Verben mit à und de", "en": "verbs with à and de", "units": ["FR2_A21_VERB_PREPOSITIONS", "FR2_B11_VERB_A_DE_INFINITIVE"]}
+   ]
+  },
+  {
+   "id": "participes",
+   "de": "Passiv und Partizip",
+   "en": "Passive and participle",
+   "formes": [
+    {"fr": "est fait par", "de": "etwas wird gemacht", "en": "something is done", "units": ["FR2_B12_PASSIVE"]},
+    {"fr": "en mangeant", "de": "beim Essen", "en": "while eating", "units": ["FR2_B12_GERUND"]},
+    {"fr": "la pizza qu’il a mangée", "de": "das Partizip passt sich an", "en": "the participle agrees", "units": ["FR2_B11_PP_AGREEMENT_AVOIR"]}
+   ]
+  }
+ ]
+}

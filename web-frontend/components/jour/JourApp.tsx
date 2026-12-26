@@ -297,7 +297,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         <Jour
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
           leaves={leaves}
-          after={day.n ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} last /> : null}
+          after={day.n ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} sammlung={source.sammlung} last /> : null}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
           keep={(key, text) => note((e) => ({ ...e, dit: { ...e.dit, [key]: text } }))}
@@ -324,7 +324,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}
-      {stand && !playing ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setStand(false)} onExam={passer} /> : null}
+      {stand && !playing ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setStand(false)} onExam={passer} sammlung={source.sammlung} /> : null}
       {epreuve && !playing ? <Examen source={source} lang={lang} onNote={() => { void source.standing(lang).then((b) => { if (b) setBilan(b); }); }} onLeave={() => { setEpreuve(false); setStand(true); }} /> : null}
     </div>
   );

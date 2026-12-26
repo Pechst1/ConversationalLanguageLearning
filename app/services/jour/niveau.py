@@ -35,6 +35,16 @@ def band_of(db: Session, user: User) -> str:
     return str(CEFRProgressService(db).current(user, recompute_if_missing=False).get("estimate") or "A1.1")
 
 
+def below_level(db: Session, *, band: str) -> set[str]:
+    """The rules of the levels below this one: whoever started here is taken to know them."""
+
+    from app.services.level_coverage import band_index, unit_bands
+
+    ids = [unit_id for unit_id, own in unit_bands(db).items() if band_index(own) < band_index(band)]
+    rows = db.query(GrammarConcept.external_id).filter(GrammarConcept.id.in_(ids or [-1]))
+    return {external_id for (external_id,) in rows if external_id}
+
+
 def owes_sentence(progress: Any, *, now: datetime) -> bool:
     """Would a sentence of the learner's own move this rule today? The second one counts a week after the first."""
 

@@ -9,7 +9,17 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -352,6 +362,33 @@ def read_standing(
     from app.services.jour.standing import standing
 
     return standing(db, user=current_user)
+
+
+@router.get("/collection/grammar")
+def read_grammar(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The rules by topic, over every level, and how far this learner is with each."""
+
+    from app.services.jour.collection import grammar
+
+    return grammar(db, user=current_user)
+
+
+@router.get("/collection/words")
+def read_words(
+    group: Literal["nailed", "understood", "shaky"] = "understood",
+    q: str = Query(default="", max_length=60),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """A page of the learner's words, or what a search finds among all of them."""
+
+    from app.services.jour.collection import words
+
+    return words(db, user=current_user, group=group, q=q, offset=offset)
 
 
 @router.post("/exam", responses={409: {"description": "Words and rules are not there yet, or the last try is less than a week ago"}})

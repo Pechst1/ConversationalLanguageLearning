@@ -41,6 +41,8 @@ function line() {
     answerJourPractice: async (id, answers) => { guard(); got.push([id, answers.map((a) => a.id)]); return {}; },
     finishJour: async (id) => { guard(); state.finished = id; return bilan([{ fr: 'l\'ami', tr: 'Freund' }]); },
     getJourStanding: async () => { guard(); return bilan(); },
+    getJourGrammar: async () => { guard(); return { familles: [], others: [] }; },
+    getJourWords: async (ask) => { guard(); state.asked = ask; return { counts: { nailed: 0, understood: 1, shaky: 0 }, total: 1, words: [{ fr: 'école', gender: 'f', tr: 'Schule', days: 2, group: 'understood' }] }; },
   };
   return state;
 }
@@ -132,4 +134,35 @@ test('while «Where you stand» is still being asked for, nothing says the conne
   assert.match(page(true), /Einen Moment/);
   assert.doesNotMatch(page(true), /keine Verbindung/);
   assert.match(page(false), /Gerade keine Verbindung/);
+  // with a collection its tabs stand there; the phone alone shows its lists
+  const known = bilan([{ fr: 'la clé', tr: 'Schlüssel' }]);
+  const full = (over) => renderToStaticMarkup(React.createElement(Stand, { bilan: known, lang: 'de', onLeave: () => {}, ...over }));
+  assert.match(full({ sammlung: { grammatik: async () => null, woerter: async () => null } }), /Deine Sammlung.*Grammatik.*Wörter/);
+  assert.match(full({}), /Diese Wörter sitzen.*la clé/);
+  assert.doesNotMatch(full({}), /Deine Sammlung/);
+});
+
+test('the collection dresses its words, and says so when it cannot be had', async () => {
+  const s = line();
+  const { sammlung } = serveur({ api: s.api, phone: phone() });
+  const page = await sammlung.woerter({ group: 'understood', q: 'eco', offset: 0 });
+  assert.deepEqual([page.words[0].fr, page.words[0].days, s.asked.q], ['l’école (f.)', 2, 'eco']);
+  s.down = true;
+  assert.equal(await sammlung.woerter({ group: 'understood', q: '', offset: 0 }), null);
+  assert.equal(await sammlung.grammatik(), null);
+  assert.equal(phone().sammlung, undefined, 'the phone alone keeps its lists');
+});
+
+test('a topic says honestly how far it is, and what somebody is in stands first', () => {
+  const { ranger, resumeDe, resteDe } = require('./Recueil.tsx');
+  const f = (over = {}) => ({ fr: 'x', dit: 'y', parts: 2, met: 0, held: 0, level: 'A2', ...over });
+  const theme = (id, ...formes) => ({ id, title: id, formes });
+  const full = f({ met: 2, held: 2, level: null });
+  const known = f({ avant: 2, level: null });
+  const list = [theme('later', f(), f()), theme('known', known, known), theme('some', known, f()), theme('held', full, f()), theme('all', full, full), theme('begun', full, f({ met: 1 }))];
+  assert.deepEqual(list.map((x) => resumeDe(x, 'de')), ['noch nicht dran', 'kennst du schon', '1 von 2 bekannt', '1 von 2 sitzt', '2 von 2 sitzen', '2 von 2 angefangen']);
+  assert.deepEqual([full, f({ met: 1 }), f({ met: 1, parts: 1 }), f({ seed: true }), known, f()].map((x) => resteDe(x, 'de')), ['sitzt', 'Teil 1 von 2', 'angefangen', 'angefangen', 'kennst du', 'A2']);
+  assert.deepEqual([ranger(list).list.map((x) => x.id), ranger(list).begun], [['held', 'all', 'begun', 'known', 'some', 'later'], 5]);
+  // a form whose first part lies below the level still becomes full with the rest
+  assert.equal(resteDe(f({ avant: 1, met: 1, held: 1, level: null }), 'de'), 'sitzt');
 });

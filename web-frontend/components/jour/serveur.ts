@@ -10,7 +10,7 @@ import type { ExpressionId } from '@/components/cast/vivant/kit';
 import { cahier } from './cahier';
 import { spoken } from './engine';
 import type { Carte, Reponse, Ronde } from './pratique';
-import type { Bilan, Epreuve, MotDit, Note, Source } from './source';
+import type { Bilan, Epreuve, Groupe, MotDit, Note, Recueil, Source } from './source';
 import { fetched } from './voice';
 import type { Maison } from './portes';
 import type { Day, Lang, Native, T } from './types';
@@ -29,7 +29,7 @@ const listed = (list: Array<MotDit & Nom> | undefined): MotDit[] => (list ?? [])
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'getJourGrammar' | 'getJourWords' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -119,6 +119,17 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     rendre: async (id, answers) => { try { return (await api.handInJourExam(id, answers)) as Note; } catch { return null; } },
     gagne: (tell) => { purses.add(tell); const phoned = phone.gagne(tell); return () => { purses.delete(tell); phoned(); }; },
     entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
+    sammlung: {
+      grammatik: async () => { try { return (await api.getJourGrammar()) as Recueil; } catch { return null; } },
+      woerter: async (ask) => {
+        try {
+          const page = (await api.getJourWords(ask)) as { counts: Record<Groupe, number>; total: number; words: Array<MotDit & Nom & { group: Groupe }> };
+          return { ...page, words: page.words.map((w) => ({ ...w, fr: named(w) })) };
+        } catch {
+          return null;
+        }
+      },
+    },
     standing: async () => {
       try {
         return seen((await api.getJourStanding()) as Bilan);

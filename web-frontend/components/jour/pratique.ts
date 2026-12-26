@@ -61,7 +61,8 @@ export type Phrase = {
 
 export type Note = { fr: string; tr: string; rule: string; wrong: string; right: string };
 /** Where a rule belongs (app/services/jour/familles.py): the forms, `at` the one this rule is a part of, all as it was before today. */
-export type Famille = { id: string; title: string; formes: Array<{ fr: string; parts: number; met: number; held: number }>; at: number; part: number; new: boolean };
+export type Forme = { fr: string; parts: number; met: number; held: number; /** parts of a level below the learner's own, never met here */ avant?: number; /** a first taste of it was met */ seed?: boolean };
+export type Famille = { id: string; title: string; /** its forms are tenses */ tense?: boolean; formes: Forme[]; at: number; /** 0: a first taste, none of its parts */ part: number; new: boolean };
 export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** none: it stands alone, or the phone is on its own */ famille?: Famille | null; /** its name in the grammar plan; from the server it is on each sentence */ unit?: string; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; items: Phrase[] };
 export type Resultat = 'right' | 'wrong' | 'open';
 export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };

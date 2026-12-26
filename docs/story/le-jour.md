@@ -75,9 +75,11 @@ plays every sentence on the stage, each finished sentence is said aloud, and a s
 verbs go to «avoir» or «être». A wrong side gives a hint and a second try; an exception (courir, être) jumps across by itself.
 It ends on one card (`Resume`): the rule in a line, a sentence to hear, and what goes with avoir and with être.
 
-A rule of the past says **which form of the past it is** (`Famille.tsx`; owner, 26 December 2026): five fields, one for each
-form, above the rule and again at its end, where today's field fills. The server counts them (`app/services/jour/familles.py`):
-a form is half full once one of its rules was met, and full only when all of them are held.
+A rule says **where it belongs** (`Famille.tsx`; owner, 26 December 2026): «the first of five forms of the past». One field for
+each form stands above the rule and again at its end, where today's field fills. `app/data/jour/familles.json` puts every rule of
+A1 to B1 into one form of one of 20 topics; the server counts them (`app/services/jour/familles.py`): a form is half full once one
+of its rules was met, and full only when all of them are held. A rule from below the learner's level that was never met here is
+pale: known, not learned here. B2 and C1 have no topics, because there are no exercises yet that could fill them.
 
 Up to 14 words are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
@@ -229,6 +231,10 @@ Nothing is lost by playing: no level, no rule that was held. Gold and days playe
   are fixed when it is opened and carry no answer to the phone; the server marks it and `level_checkpoint` keeps the result.
 - `POST /jour/finish` stores the level (`measure_up`), upwards only.
 - «Where you stand» shows words, rules and exam, how much is missing, and for each rule what it lacks and from which day that is possible.
+- Under it lies **the collection** (`Recueil.tsx`, `app/services/jour/collection.py`; owner, 26 December 2026): grammar by topic over
+  every level, so nothing disappears when a level is reached, and every word in its three groups with one dot for each of the three
+  days, 40 at a time, with a search in both languages. `GET /jour/collection/grammar` and `/words` only read. Without a server
+  the phone shows its own short lists instead.
 - Rules about pronouns are asked in short exchanges («Tu cherches le carnet ? Oui, je le cherche.»): the learner
   answers, and what was said before stands beside the meaning.
 - Simulated with 85 % right answers and daily play from nothing: A1.1 takes about 140 days, A2.1 about 207.

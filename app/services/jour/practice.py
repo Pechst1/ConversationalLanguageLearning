@@ -37,7 +37,7 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
-from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
+from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
 from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
 from app.services.word_examples import Example, example_of
 
@@ -525,6 +525,7 @@ def _rule_sets(
     writers = [u for u in units if u.rung >= WRITES_FROM and u.concept_id in begun and owes_sentence(begun[u.concept_id], now=now)]
     writer = max(writers, key=lambda u: begun[u.concept_id].free_use_first_at is not None).concept_id if writers else None
     stages = _stages_beside(db, concepts.values(), begun=begun)
+    below = below_level(db, band=band_of(db, user)) if stages else set()
     sets: list[dict[str, Any]] = []
     fingerprints: list[tuple[str, str]] = []
     for unit in units:
@@ -547,7 +548,7 @@ def _rule_sets(
                 "title": concept_title(concept, native),
                 "card": rule_note(concept.external_id, native),
                 # which form of what it is, and how much of that is there already
-                "famille": famille_de(concept.external_id, stages=stages, native=native),
+                "famille": famille_de(concept.external_id, stages=stages, native=native, below=below),
                 # its last sentence is written whole, without a word to tap
                 "write": unit.concept_id == writer,
                 "items": items,
