@@ -173,6 +173,10 @@ services:
         value: medium
       - key: STORY_LIVE_MODEL
         value: gpt-6-luna
+      # The characters' answers to the learner's own sentence in «Le jour»: an estimated
+      # 0.6 to 0.9 US cents each, against about 0.03 with gpt-6-luna. Only the API answers.
+      - key: JOUR_TALK_MODEL
+        value: claude-sonnet-5-6
       - key: ATELIER_EXERCISE_LLM_MODEL
         value: gpt-6-luna
       - key: ATELIER_CRITIQUE_LLM_MODEL

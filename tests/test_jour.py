@@ -532,6 +532,24 @@ def test_an_answer_that_breaks_the_scene_is_never_seen(catalog, key, turn, answe
     assert not (session.quote_payload["jour"].get("talks") or {})
 
 
+@pytest.mark.parametrize(
+    ("own", "key", "used"),
+    [(None, "k", "gpt-6-luna"), ("claude-sonnet-5-6", "k", "claude-sonnet-5-6"), ("claude-sonnet-5-6", None, "gpt-6-luna")],
+)
+def test_the_answers_have_a_model_of_their_own(monkeypatch, own, key, used):
+    from app.config import settings
+    from app.services.llm_service import text_price_for
+
+    monkeypatch.setattr(settings, "STORY_LIVE_MODEL", "gpt-6-luna")
+    monkeypatch.setattr(settings, "JOUR_TALK_MODEL", own)
+    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", key)
+    asked = []
+    llm = SimpleNamespace(generate_chat_completion=lambda _messages, **how: asked.append(how["model"]))
+    talk._ask({}, rules="x", llm=llm)
+    assert asked == [used]
+    assert text_price_for(used)[1], "a model without a price is booked at the dearest rate"
+
+
 def test_missing_the_point_is_asked_once_more_and_then_let_be(catalog):
     db, user = catalog, _learner(catalog)
     _opened, session = _open(db, user)
