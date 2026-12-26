@@ -67,7 +67,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 
 `POST /jour/practice` opens the round of a day: words that are due in the learner's own review plan first, then the
 story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
-as nailed. Only the first try at an answer moves a word in the review plan.
+as nailed. Only the first try at an answer moves a word in the review plan. A word is due from the beginning of the learner's
+own day on which its time comes, whatever the hour (`day_end` in `preuve.py`; owner, 26 December 2026).
 
 Today's rule, on a fast day each of the two new ones, is explained before it is asked. For the rules in
 `lib/rule-montage.ts` it builds itself the first time, in four or five taps on one sentence; afterwards, and for every other

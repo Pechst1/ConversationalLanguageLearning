@@ -72,9 +72,10 @@ def grouped_words(db: Session, *, user: User, now: datetime | None = None, due: 
     are due now and tomorrow.
     """
 
-    from app.services.jour.preuve import DAYS, recall_of, zone_of
+    from app.services.jour.preuve import DAYS, day_end, recall_of, zone_of
     from app.services.level_coverage import is_word_known, word_retrievability
     from app.services.progress import vocabulary_progress_is_due
+    from app.services.streak import local_today
 
     now = now or datetime.now(UTC)
     rows = (
@@ -86,6 +87,8 @@ def grouped_words(db: Session, *, user: User, now: datetime | None = None, due: 
         .all()
     )
     zone = zone_of(user)
+    today = local_today(user, now)
+    tonight, tomorrow = day_end(today, zone), day_end(today + timedelta(days=1), zone)
     groups: dict[str, list[Row]] = {"nailed": [], "understood": [], "shaky": []}
     for progress, word in rows:
         chance = word_retrievability(progress, now=now)
@@ -94,9 +97,9 @@ def grouped_words(db: Session, *, user: User, now: datetime | None = None, due: 
         groups[group].append((DAYS - recall.missing, 1.0 if chance is None else chance, word))
         if due is None:
             continue
-        if vocabulary_progress_is_due(progress, now):
+        if vocabulary_progress_is_due(progress, tonight):
             due["due_now"] += 1
-        elif vocabulary_progress_is_due(progress, now, include_upcoming_days=1):
+        elif vocabulary_progress_is_due(progress, tomorrow):
             due["due_tomorrow"] += 1
     return {
         group: sorted(found, key=(lambda row: (-row[0], row[1], row[2].id)) if group == "understood" else (lambda row: (0, row[1], row[2].id)))

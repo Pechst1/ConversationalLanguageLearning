@@ -84,6 +84,14 @@ def test_when_a_word_is_asked_for(row, asked):
     assert preuve.may_ask(row, now=NOW, today=NOW.date(), zone=PARIS) is asked
 
 
+def test_a_word_seen_yesterday_is_asked_for_when_its_time_comes_later_today():
+    row = _row(seen=1)
+    row.due_at = NOW + timedelta(hours=8)
+    assert preuve.may_ask(row, now=NOW, today=NOW.date(), zone=PARIS)
+    row.due_at = NOW + timedelta(hours=12)
+    assert not preuve.may_ask(row, now=NOW, today=NOW.date(), zone=PARIS), "one o'clock in the morning in Paris"
+
+
 def test_five_words_are_answered_on_top_of_the_deck_and_the_nearest_come_first(catalog):  # noqa: F811
     db, user = catalog, _learner(catalog)
     user.daily_pace = "ruhig"

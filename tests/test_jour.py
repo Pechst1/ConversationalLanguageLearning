@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -421,7 +422,7 @@ def test_once_a_week_the_app_checks_its_own_claim(catalog):
 
 def test_standing_counts_nailed_shaky_and_tomorrow(catalog):
     db, user = catalog, _learner(catalog)
-    for index, (days, stability, due_in) in enumerate([(1, 60, 30), (9, 4, -3), (1, 2, 0.9)]):
+    for index, (days, stability, due_in) in enumerate([(1, 60, 30), (9, 4, -3), (1, 2, 1)]):
         _progress(db, user, _word(db, f"mot{index}", f"Wort {index}", rank=400 + index, gender="m"),
                   days_ago=days, stability=stability, due_in=due_in)
     db.commit()
@@ -431,6 +432,27 @@ def test_standing_counts_nailed_shaky_and_tomorrow(catalog):
     assert where["words"]["shaky_list"][0]["fr"] == "mot1" and where["words"]["shaky_list"][0]["tr"] == "Wort 1"
     assert where["check"] is None and where["level"]["band"] and where["rules"]["ahead"] > 0
     assert len(where["rules"]["ahead_list"]) == where["rules"]["ahead"]
+
+
+@pytest.mark.parametrize("zone", ["Europe/Paris", "America/Los_Angeles", "Asia/Tokyo"])
+def test_a_word_is_due_from_the_beginning_of_the_learners_day(catalog, zone):
+    """Learned at eight in the evening, played at six: the word used to wait for the next day's round."""
+
+    db, user = catalog, _learner(catalog)
+    user.timezone, here = zone, ZoneInfo(zone)
+    evening = datetime(2026, 12, 26, 18, tzinfo=here)
+    times = {"soir": evening.replace(hour=20), "minuit": evening.replace(hour=23, minute=59), "demain": evening.replace(day=27, hour=0, minute=1)}
+    ids = {}
+    for index, (name, due_at) in enumerate(times.items()):
+        row = _progress(db, user, _word(db, name, f"Wort {index}", rank=400 + index), days_ago=0, stability=4, reps=1)
+        row.last_review_date = evening - timedelta(days=5)
+        row.due_at = row.next_review_date = due_at.astimezone(UTC)
+        ids[name] = row.word_id
+    db.commit()
+    counted = standing(db, user=user, now=evening)["words"]
+    assert (counted["due_now"], counted["due_tomorrow"]) == (2, 1)
+    opened, _session = _open(db, user, now=evening)
+    assert {card["word_id"] for card in opened["words"] if card["kind"] == "due"} == {ids["soir"], ids["minuit"]}
 
 
 def test_the_api_opens_answers_and_finishes_a_day_once(client: TestClient, catalog):

@@ -43,7 +43,7 @@ from app.services.jour.cours import FRENCH, at_home, rounds_of, words_of
 from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
-from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
+from app.services.jour.preuve import day_end, is_word_nailed, may_ask, recall_of, zone_of
 from app.services.jour.tempo import tempo_of
 from app.services.word_examples import Example, example_of
 
@@ -258,6 +258,7 @@ def _word_cards(
     from app.services.kept_words import catalogue_row_for
     from app.services.level_coverage import WORD_KNOWN_RETRIEVABILITY, is_word_known
     from app.services.progress import ProgressService
+    from app.services.streak import local_today
     from app.services.vocabulary_pace import journey_new_word_room, journey_reservation
 
     service = ProgressService(db)
@@ -292,6 +293,7 @@ def _word_cards(
         linked_limit=0,
         now=now,
         exclude_new_word_ids=reserved,
+        due_by=day_end(local_today(user, now), zone_of(user)),
     )
     out = _asked_cards(db, service, user=user, language=language, without=story_ids, now=now)
     asked = {card["word_id"] for card in out}
@@ -494,7 +496,7 @@ def _check_cards(
         (word, gloss)
         for progress, word in rows
         if int(word.id) not in taken
-        and not vocabulary_progress_is_due(progress, now)
+        and not vocabulary_progress_is_due(progress, day_end(today, zone))
         and is_word_nailed(progress, now=now, zone=zone)
         and (gloss := resolve_gloss(word, native)[0])
     ]
