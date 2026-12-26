@@ -69,7 +69,7 @@ try {
   }
   browser = await chromium.launch({ args: EARS, ...(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {}) });
   const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: LEVEL, tag: 'jour' });
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(FILM ? { deviceScaleFactor: 2 } : {}), hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
   const page = await ctx.newPage();
   const dire = await mouth(page);
   let round = null;
@@ -165,6 +165,7 @@ try {
       // aloud on every other day; on the others the learner is somewhere they cannot speak
       dire: n % 2 ? dire : null,
       onScreen: async (kind, i) => {
+        if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
         if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));

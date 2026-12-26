@@ -200,7 +200,9 @@ for (const day of LIVRE.A1) {
   test(`${nom(day)}: a line has its meaning under it until its words have been met`, async () => {
     const { regie, done } = player(day);
     const help = [];
-    regie.watch(() => { const { line, traduit, ask } = regie.view; if (ask?.do === 'find') return; /* its question stands above the picture */ if (line && help.at(-1)?.[0] !== line) help.push([line, traduit]); });
+    // what is looked for stands above the picture in one's own language
+    const sought = kind(day, 'find').map((s) => s.ask);
+    regie.watch(() => { const { line, traduit } = regie.view; if (line && !sought.includes(line) && help.at(-1)?.[0] !== line) help.push([line, traduit]); });
     await inTime(done);
     assert.ok(help[0][1], 'the very first line always');
     const met = new Set();
