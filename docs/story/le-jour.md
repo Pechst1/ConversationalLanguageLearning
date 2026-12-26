@@ -234,6 +234,7 @@ and the start page says so. A bookmark carries the version the episode was reall
 - **Little French.** Lines of nine words at most, sentences of six, less than two thirds of the different words of A2.
 - **The meaning is there, then goes.** It stands under a line as long as a word in it has not been met. A tap brings it back.
 - **Nothing is typed.** Sentences are put together from their words, the learner's own one too.
+- **Only the episode's own words are new.** The new words the learner's speed would add wait for another day (`doucement()` in `pratique.ts`).
 - Its voices are pack 41, spoken at the slow pace of band `A1`.
 
 ## Romy's true story

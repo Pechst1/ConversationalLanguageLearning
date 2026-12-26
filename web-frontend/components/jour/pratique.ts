@@ -133,8 +133,7 @@ export class Pratique {
   /** the rule's questions, first tries only */
   first = { right: 0, asked: 0 };
   cartes = { su: 0, vu: 0 };
-  /** a day of first words (`Day.doux`): nothing is typed, a word is turned and a sentence put together */
-  doux = false;
+  private doux = false;
   private queue: Tache[] = [];
   private readonly filed: Set<string>;
   private current: { tache: Tache; q: Question; since: number } | null = null;
@@ -164,6 +163,12 @@ export class Pratique {
         this.queue.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, format: write ? 'write' : last ? 'tiles' : at < (today ? 2 : 1) ? 'judge' : 'choose' });
       }
     }
+  }
+
+  /** A day of first words (`Day.doux`): nothing is typed, and the only new words are the episode's own. The others stay new for another day. */
+  doucement(): void {
+    this.doux = true;
+    this.queue = this.queue.filter((t) => t.is !== 'carte' || t.carte.kind !== 'new');
   }
 
   get progress(): number {

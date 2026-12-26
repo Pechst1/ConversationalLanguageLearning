@@ -158,7 +158,13 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     if (kind === 'papier') { await press(go); return { kind: 'papier' }; }
     if (kind === 'choice') { await press(page.locator('.jr-tache .jr-opt')); return { kind: 'news-choice' }; }
     // at A1 her sentence lies there in pieces; which order is hers only she knows, so she shows it
-    if (kind === 'build') { await oneTile(); await press(go); return { kind: 'news-build' }; }
+    if (kind === 'build') {
+      // a high stair asks for it typed: then the words are fetched first
+      if (!await page.locator('.jr-table').count()) await press(page.locator('.jr-tache .jr-link').last());
+      await oneTile();
+      await press(go);
+      return { kind: 'news-build' };
+    }
     if (kind !== 'free') return null;
     const field = page.locator('.jr-tache .jr-champ');
     if (await page.locator('.jr-tache .jr-souligne').count()) {
