@@ -99,6 +99,11 @@ class PilotEventService:
                     cast(PilotEvent.payload, Text).contains(identifier),
                 ),
             )
+            # A report names several learners: two deletions at once must not write
+            # each other's id back from an old copy.
+            .order_by(PilotEvent.id)
+            .populate_existing()
+            .with_for_update()
             .all()
         )
         for event in events:
