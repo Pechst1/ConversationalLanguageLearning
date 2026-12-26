@@ -10,19 +10,19 @@
    "stance": "pour",
    "take": {
     "a1": {
-     "fr": "Je suis pour ! En 2026, c'est la fête le jeudi 19 novembre.",
-     "en": "I'm for it! In 2026, the party is on Thursday 19 November.",
-     "de": "Ich bin dafür! 2026 wird am Donnerstag, dem 19. November, gefeiert."
+     "fr": "Je suis pour ! Entre le 15 et le 21 novembre, c'est la fête.",
+     "en": "I'm for it! Between 15 and 21 November, it's party time.",
+     "de": "Ich bin dafür! Zwischen dem 15. und dem 21. November wird gefeiert."
     },
     "a2": {
-     "fr": "C'est pas pire, ce vin jeune ! En 2026, il arrive le jeudi 19 novembre. Une fête, c'est bon pour le moral.",
-     "en": "It's not bad, this young wine! In 2026, it arrives on Thursday 19 November. A party is good for morale.",
-     "de": "Gar nicht schlecht, dieser junge Wein! 2026 kommt er am Donnerstag, dem 19. November. Eine Feier tut der Stimmung gut."
+     "fr": "C'est pas pire, ce vin jeune ! Il arrive entre le 15 et le 21 novembre. Une fête, c'est bon pour le moral.",
+     "en": "It's not bad, this young wine! It arrives between 15 and 21 November. A party is good for morale.",
+     "de": "Gar nicht schlecht, dieser junge Wein! Er kommt zwischen dem 15. und dem 21. November. Eine Feier tut der Stimmung gut."
     },
     "b1": {
-     "fr": "Je suis pour, parce que le vin est jeune et joyeux, même si Gus fait la tête. En 2026, il arrive partout le jeudi 19 novembre : un vrai rendez-vous. Au Québec, on n'a pas ça !",
-     "en": "I'm for it, because the wine is young and cheerful, even if Gus is sulking. In 2026, it arrives everywhere on Thursday 19 November: a real date. In Québec, we don't have that!",
-     "de": "Ich bin dafür, weil der Wein jung und fröhlich ist, auch wenn Gus schmollt. 2026 kommt er überall am Donnerstag, dem 19. November: ein echtes Rendezvous. In Québec gibt es so was nicht!"
+     "fr": "Je suis pour, parce que le vin est jeune et joyeux, même si Gus fait la tête. Il arrive partout le même jour, entre le 15 et le 21 novembre : un vrai rendez-vous. Au Québec, on n'a pas ça !",
+     "en": "I'm for it, because the wine is young and cheerful, even if Gus is sulking. It arrives everywhere on the same day, between 15 and 21 November: a real date. In Québec, we don't have that!",
+     "de": "Ich bin dafür, weil der Wein jung und fröhlich ist, auch wenn Gus schmollt. Er kommt überall am selben Tag, zwischen dem 15. und dem 21. November: ein echtes Rendezvous. In Québec gibt es so was nicht!"
     }
    },
    "quote": {
@@ -89,7 +89,7 @@
   "wrong_fr": "jusqu'en 1995",
   "right_fr": "jusqu'en 1985",
   "claim_id": "c3",
-  "distractor_fr": "le jeudi 19 novembre",
+  "distractor_fr": "le 11 novembre",
   "ask": {
    "fr": "En quelle année la date a-t-elle changé ?",
    "en": "In what year did the date change?",

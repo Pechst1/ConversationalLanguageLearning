@@ -9,11 +9,11 @@
     {
       "id": "c1",
       "kind": "fact",
-      "fr": "En 2026, la rentrée des élèves a lieu le 1er septembre en métropole, et le 3 septembre en Corse.",
-      "quote": "Rentrée des élèves Mardi 1er septembre 2026 Jeudi 3 septembre 2026",
+      "fr": "La date de la rentrée des élèves change chaque année : en métropole, c'est le 1er septembre en 2026 et le 2 septembre en 2027.",
+      "quote": "Rentrée des élèves Jeudi 2 septembre 2027",
       "source_id": "rentree_sp_calendrier",
-      "url": "https://www.service-public.gouv.fr/particuliers/actualites/A18563",
-      "published_at": "2025-10-24",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31952",
+      "published_at": "2026-09-02",
       "confidence": "confirmed"
     },
     {
@@ -29,7 +29,7 @@
     {
       "id": "c3",
       "kind": "fact",
-      "fr": "Pour la rentrée 2026, l'allocation est de 426,87 euros pour un enfant de 6 à 10 ans, contre 423,48 euros avant.",
+      "fr": "En 2026, l'allocation est passée de 423,48 à 426,87 euros pour un enfant de 6 à 10 ans.",
       "quote": "426,87 € par enfant âgé de 6 à 10 ans, contre 423,48 € précédemment",
       "source_id": "rentree_sp_ars",
       "url": "https://www.service-public.gouv.fr/particuliers/actualites/A16342",
@@ -59,8 +59,8 @@
     }
   ],
   "uncertainties": [
-    "Les sources ne disent pas combien coûte une rentrée en 2026 pour une famille : le chiffre cité date de 2016.",
-    "Le montant de l'allocation pour la rentrée 2027 n'est pas encore connu."
+    "Les sources ne disent pas combien une famille dépense aujourd'hui pour la rentrée : le constat cité date de 2016.",
+    "Les sources ne donnent pas le montant de l'allocation après 2026."
   ],
   "angles": [
     {
@@ -96,8 +96,8 @@
     {
       "id": "rentree_sp_calendrier",
       "name": "Service Public (service-public.gouv.fr)",
-      "url": "https://www.service-public.gouv.fr/particuliers/actualites/A18563",
-      "published_at": "2025-10-24"
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31952",
+      "published_at": "2026-09-02"
     },
     {
       "id": "rentree_sp_ars",

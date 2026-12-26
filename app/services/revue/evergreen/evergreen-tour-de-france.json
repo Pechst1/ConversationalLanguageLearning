@@ -1,29 +1,29 @@
 {
   "id": "evergreen-tour-de-france",
   "dossier_version": "revue-v1",
-  "week": "2026-W27",
+  "week": "2027-W26",
   "topic": "sport",
   "title_fr": "Le Tour de France",
-  "summary_fr": "En juillet, le Tour de France traverse le pays pendant trois semaines. En 2026, il part de Barcelone, en Espagne. Des millions de spectateurs le regardent au bord des routes, gratuitement.",
+  "summary_fr": "En juillet, le Tour de France traverse le pays pendant trois semaines. En 2027, il part d'Édimbourg, en Écosse. Des millions de spectateurs le regardent au bord des routes, gratuitement.",
   "claims": [
     {
       "id": "c1",
       "kind": "fact",
-      "fr": "Le Tour de France 2026 a lieu du 4 au 26 juillet.",
-      "quote": "se déroule du 4 au 26 juillet 2026",
-      "source_id": "tour_wikipedia_2026",
-      "url": "https://fr.wikipedia.org/w/index.php?title=Tour_de_France_2026&oldid=238571015",
-      "published_at": "2026-08-12",
+      "fr": "Le Tour de France 2027 a lieu du 2 au 25 juillet.",
+      "quote": "se déroulera du 2 au 25 juillet 2027",
+      "source_id": "tour_wikipedia_2027",
+      "url": "https://fr.wikipedia.org/w/index.php?title=Tour_de_France_2027&oldid=242671114",
+      "published_at": "2026-12-25",
       "confidence": "confirmed"
     },
     {
       "id": "c2",
       "kind": "fact",
-      "fr": "En 2026, le Tour part de Barcelone, en Espagne.",
-      "quote": "le grand départ de l'édition 2026 sera donné à Barcelone",
-      "source_id": "tour_wikipedia_2026",
-      "url": "https://fr.wikipedia.org/w/index.php?title=Tour_de_France_2026&oldid=238571015",
-      "published_at": "2026-08-12",
+      "fr": "En 2027, le Tour part d'Édimbourg, en Écosse.",
+      "quote": "le grand départ de l'édition 2027 s'élancera, un vendredi, d'Édimbourg, capitale de l’Écosse",
+      "source_id": "tour_wikipedia_2027",
+      "url": "https://fr.wikipedia.org/w/index.php?title=Tour_de_France_2027&oldid=242671114",
+      "published_at": "2026-12-25",
       "confidence": "confirmed"
     },
     {
@@ -50,7 +50,7 @@
   ],
   "entities": [
     {
-      "name": "Barcelone",
+      "name": "Édimbourg",
       "kind": "place"
     },
     {
@@ -59,7 +59,7 @@
     }
   ],
   "uncertainties": [
-    "Le parcours du Tour 2027 n'est pas encore connu.",
+    "Les sources ne disent pas combien de spectateurs viendront en 2027.",
     "Les sources ne disent pas combien une ville paie pour accueillir une étape."
   ],
   "angles": [
@@ -89,15 +89,15 @@
     }
   ],
   "time_scope": {
-    "happening": "2026-07-04/2026-07-26",
-    "relevant_until": "2026-08-09"
+    "happening": "2027-07-02/2027-07-25",
+    "relevant_until": "2027-08-08"
   },
   "sources": [
     {
-      "id": "tour_wikipedia_2026",
-      "name": "Wikipédia, « Tour de France 2026 »",
-      "url": "https://fr.wikipedia.org/w/index.php?title=Tour_de_France_2026&oldid=238571015",
-      "published_at": "2026-08-12"
+      "id": "tour_wikipedia_2027",
+      "name": "Wikipédia, « Tour de France 2027 »",
+      "url": "https://fr.wikipedia.org/w/index.php?title=Tour_de_France_2027&oldid=242671114",
+      "published_at": "2026-12-25"
     },
     {
       "id": "tour_wikipedia",
