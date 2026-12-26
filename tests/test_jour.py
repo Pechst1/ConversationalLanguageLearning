@@ -114,6 +114,36 @@ def test_the_round_is_the_learners_due_words_the_story_and_the_days_rule(catalog
         assert all(grade(item, "choose", trap) == WRONG for trap in item["traps"])
 
 
+def test_the_days_rule_says_which_form_of_the_past_it_is_and_how_much_is_there(catalog):
+    db = catalog
+    user = _learner(db)
+
+    round_, _session = _open(db, user)
+    first = next(rule["famille"] for rule in round_["rules"] if rule["items"][0]["unit"] == RULE)
+    assert (first["title"], first["at"], first["part"], first["new"]) == ("Vergangenheit", 0, 1, True)
+    assert [(f["fr"], f["parts"], f["met"], f["held"]) for f in first["formes"]] == [
+        ("Passé composé", 4, 0, 0),
+        ("Passé récent", 1, 0, 0),
+        ("Imparfait", 2, 0, 0),
+        ("Plus-que-parfait", 1, 0, 0),
+        ("Passé simple", 2, 0, 0),
+    ]
+
+
+def test_a_family_counts_a_form_by_its_rules_and_every_rule_in_it_exists(catalog):
+    from app.services.jour.familles import FAMILLES, famille_de, units_beside
+
+    assert units_beside(["FR2_A21_COD"]) == set() and famille_de("FR2_A21_COD", stages={}, native="de") is None
+    units = [unit for famille in FAMILLES for _fr, parts in famille["formes"] for unit in parts]
+    assert len(units) == len(set(units)) and units_beside([RULE]) == set(units)
+    known = {row for (row,) in catalog.query(GrammarConcept.external_id).filter(GrammarConcept.active.is_(True))}
+    assert set(units) <= known
+    stages = {RULE: "held", "FR2_A21_PC_ETRE": "practising", "FR2_A21_PASSE_RECENT": "held"}
+    seen = famille_de("FR2_A21_PC_ETRE", stages=stages, native="fr")
+    assert (seen["title"], seen["part"], seen["new"]) == ("The past", 2, False)
+    assert [(f["met"], f["held"]) for f in seen["formes"]] == [(2, 1), (1, 1), (0, 0), (0, 0), (0, 0)]
+
+
 def test_opening_again_returns_the_same_round_and_tomorrow_a_new_one(catalog):
     db, user = catalog, _learner(catalog)
     opened, session = _open(db, user)

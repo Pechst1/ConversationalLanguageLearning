@@ -1,8 +1,9 @@
 import type { Day } from '../types';
 import { day8 } from './day8';
-import { G, L, M, O, U, V, X, entend, n, pareil, t, tip } from './dire';
+import { G, L, M, N, O, U, V, X, entend, n, pareil, t, tip } from './dire';
 
 const DEUX = { set: 'mistral' as const, cast: [{ who: 'marchand' as const, x: 170 }, { who: 'lucien' as const, x: 330 }, { who: 'margaux' as const, x: 500, behind: true }] };
+const TROIS = { ...DEUX, cast: [...DEUX.cast, { who: 'marin' as const, x: 596 }] };
 const COMPTOIR = { set: 'mistral' as const, cast: [{ who: 'lucien' as const, x: 300 }, { who: 'margaux' as const, x: 450, behind: true }] };
 
 /** Monday at B1: a duel of good manners, and what a picture has kept to itself for fifty years. */
@@ -88,11 +89,12 @@ export const day8b: Day = {
       after: [X('Pas mal. Maintenant, va empêcher un drame.', 'Nicht übel. Und jetzt verhindere ein Drama.', 'Not bad. Now go and prevent a tragedy.', 'joie')],
     },
     {
-      do: 'choice', key: 'croissant', shot: DEUX,
+      do: 'choice', key: 'croissant', shot: TROIS,
       lines: [
         X('Il ne reste qu’un croissant. Je préfère ne pas m’en mêler.', 'Es ist nur noch ein Croissant da. Ich halte mich da lieber raus.', 'There’s only one croissant left. I’d rather stay out of it.', 'malice'),
         M('Il revient à monsieur.', 'Es steht Monsieur zu.', 'It is monsieur’s by right.', 'neutre'),
         U('Jamais de la vie !', 'Nie im Leben!', 'Not on your life!', 'joie'),
+        N('…C’est gentil. Ça me touche.', '… Das ist nett. Das rührt mich.', '…That’s kind. I’m touched.', 'emu', 'signature'),
       ],
       ask: n('Zwei Herren, ein Croissant. Was machst du?', 'Two gentlemen, one croissant. What do you do?'),
       options: [
@@ -109,6 +111,7 @@ export const day8b: Day = {
         else: [{ do: 'lines', lines: [U('Vous aussi, vous sortez deux tasses ?', 'Sie stellen auch zwei Tassen raus?', 'You put out two cups as well?', 'surprise'), M('Tous les matins. Je croyais être le seul.', 'Jeden Morgen. Ich dachte, ich wäre der Einzige.', 'Every morning. I thought I was the only one.', 'emu')] }],
       }],
     },
+    { do: 'lines', lines: [N('Et là, je peux pleurer ? Pour de vrai ?', 'Und jetzt, darf ich weinen? Richtig?', 'And now, may I cry? For real?', 'emu')] },
     {
       do: 'free', talk: ['marchand-8b', 0],
       shot: { set: 'mistral', cast: [{ who: 'marchand', x: 250 }] },

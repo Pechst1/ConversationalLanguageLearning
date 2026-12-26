@@ -20,12 +20,16 @@ fetches text and voices from the server, so a new week needs no new version of t
 6. **The plot is hand-written; the answers are live.** What happens, every decision and every ending is
    written. What a character says to the learner's own sentence is made up on the spot, inside a written scene.
 7. **One real decision a day.** Somebody comes back to it on a later day, and the last two lead to one of three endings.
+8. **One question a day, and the French answers it.** The learner bets on what happens (`bet`), never on what a word means. Getting
+   ready comes before the bet, only the scene lies between bet and answer, and the answer is a line the learner has to understand
+   (`hear`) or complete (`write`). Nobody says «right»: the scene goes on. No card and no earlier line may give it away.
 
 ## Where things are
 
 | What | File |
 | --- | --- |
 | The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1); in order in `livre.ts` |
+| Who the people are, and what is true about them | `app/data/jour/figures.json`; tables and the writer's checklist in `docs/story/figuren.md`; checked by `script/figures.test.js` |
 | Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; journeys from 901 |
 | What is on, and where one stopped | `carnet.ts`: `programme()` and `at` for the story, `voyage()` and `la` for the journeys; two phones are joined place by place in `fondre()` |
 | Fetching an episode | `saison.ts`, kept on the phone by `reserve.ts`; plain JSON written by `scripts/jour-saison.mjs`, read back by `texte.ts` |
@@ -70,6 +74,16 @@ Today's rule, on a fast day each of the two new ones, is explained before it is 
 rule, it is a card (`Regle` in `Exercices.tsx`), and the card has the way back to the moving one. What has been seen is kept
 on the phone. `grammarPilot` in `launch-flags.json` switches it off.
 
+One rule, the passé composé with avoir, is **acted out** as a sample (`numeros.ts`, `Numero.tsx`; owner, 26 December 2026): Gus
+plays every sentence on the stage, each finished sentence is said aloud, and a second part answers «which one when»: five
+verbs go to «avoir» or «être». A wrong side gives a hint and a second try; an exception (courir, être) jumps across by itself.
+It ends on one card (`Resume`): the rule in a line, a sentence to hear, and what goes with avoir and with être.
+
+A rule of the past says **which form of the past it is** (`Famille.tsx`; owner, 26 December 2026): five fields, one for each
+form, above the rule and again at its end, where today's field fills. The server counts them (`app/services/jour/familles.py`):
+a form is half full once one of its rules was met, and full only when all of them are held. On a fast day the
+second new rule counts the first one as met.
+
 Up to 14, 35 or 60 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
@@ -104,6 +118,21 @@ is no connection.
 | 3 | `page`: give the page back unread, or read it | days 4 and 5 |
 | 4 | `verite`: tell him everything, or only Odile's yes | decides the choices of day 5 |
 | 5 | `fin`: what he does now | the endings «Le 46», «La lettre», «Deux cafés» |
+
+The bets (`jour.test.js` checks the order, on every way through the day):
+
+| Day | The question | The line that answers it (A2) |
+| --- | --- | --- |
+| 1 | `m`: who is M.? | day 2 |
+| 2 | `reponse`: did Odile say yes? | day 4, the crossed-out word |
+| 3 | `voleur`: who ends up with the page tonight? | «Règle numéro deux : on prend toujours deux choses, et on en rend une.» |
+| 4 | `canape`: why does M. Marchand sleep at Camille's? | «Il ne veut plus passer devant sa porte.» |
+| 5 | `signature`: will he sign? | «Aujourd’hui, je ne signe rien.» |
+| 6 | `aubry`: who was Lucien to Odile? | day 7 |
+| 7 | `revue`: did Lucien ever see her again? | «Elle passait sur ce pont tous les matins.» |
+| 8 | `elle`: who has his hands? | day 9 |
+| 9 | `nuit`: what do Lila and Lucien say to each other tonight? | «Mais je ne peux pas sonner.» or «Et personne ne parle.» |
+| 10 | `papi`: when does Lila first call him Grandpa? | «Grand-père, tu as du bleu sur le nez !» |
 
 `free` steps with `keep` store the learner's sentence (`Etat.dit`); an `echo` step has somebody quote it
 days later. The endings found are kept through a new start; the finished page offers the day from which

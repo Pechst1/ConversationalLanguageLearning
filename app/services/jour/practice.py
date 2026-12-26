@@ -35,6 +35,7 @@ from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
 from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
@@ -499,6 +500,7 @@ def _rule_sets(
     db: Session, *, user: User, rules: list[str], native: str, seed: str, now: datetime
 ) -> tuple[list[dict[str, Any]], ForgeState, list[tuple[str, str]]]:
     from app.services.atelier import served_fingerprints
+    from app.services.concept_life import STAGE_INTRODUCED
     from app.services.concept_titles import concept_title
     from app.services.forge import PickedUnit, forge_units
     from app.services.forge_picker import ROLE_TODAY, forge_plan
@@ -526,6 +528,7 @@ def _rule_sets(
     writers = [u for u in units if u.rung >= WRITES_FROM and u.concept_id in begun and owes_sentence(begun[u.concept_id], now=now)]
     writers.sort(key=lambda u: begun[u.concept_id].free_use_first_at is None)
     written = {unit.concept_id for unit in writers[: tempo_of(user).written]}
+    stages = _stages_beside(db, concepts.values(), begun=begun)
     sets: list[dict[str, Any]] = []
     fingerprints: list[tuple[str, str]] = []
     for unit in units:
@@ -539,6 +542,10 @@ def _rule_sets(
         if not items:
             continue
         fingerprints.extend((item["id"][2:], item["unit"]) for item in items)
+        famille = famille_de(concept.external_id, stages=stages, native=native)
+        if unit.is_new:
+            # a second new rule of the same round finds this one read
+            stages[str(concept.external_id)] = STAGE_INTRODUCED
         sets.append(
             {
                 "concept_id": int(concept.id),
@@ -547,6 +554,8 @@ def _rule_sets(
                 "rung": int(unit.rung if unit.warmup is None else min(unit.rung, unit.warmup)),
                 "title": concept_title(concept, native),
                 "card": rule_note(concept.external_id, native),
+                # which form of what it is, and how much of that is there already
+                "famille": famille,
                 # its last sentence is written whole, without a word to tap
                 "write": unit.concept_id in written,
                 "items": items,
@@ -608,6 +617,20 @@ def _room_for_new(db: Session, user: User, *, taken: int, now: datetime) -> bool
     week = concept_life.introductions_in_window(db, user, now=now)
     today = sum(1 for stamp in week if stamp.date() == now.date())
     return today + taken < -(-quota // concept_life.INTAKE_WINDOW_DAYS) and len(week) + taken < quota
+
+
+def _stages_beside(
+    db: Session, concepts: Iterable[GrammarConcept], *, begun: dict[int, UserGrammarProgress]
+) -> dict[str, str]:
+    """How far this learner is with every rule that stands in a family with one of these."""
+
+    from app.services.concept_life import concept_stage
+
+    beside = units_beside(concept.external_id for concept in concepts)
+    if not beside:
+        return {}
+    rows = db.query(GrammarConcept.external_id, GrammarConcept.id).filter(GrammarConcept.external_id.in_(beside))
+    return {external_id: concept_stage(begun.get(concept_id)) for external_id, concept_id in rows}
 
 
 def _towards_the_level(

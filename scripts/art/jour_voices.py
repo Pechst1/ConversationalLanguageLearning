@@ -46,7 +46,7 @@ WHO = {"margaux": "margaux_barman", "marchand": "landlord_marchand", "lila": "li
 OWN = {
     "toi": (cv.LEARNER_VOICE, "Une personne qui parle bien français, avec naturel. Voix chaleureuse, simple, nette, ni très "
                      "grave ni très aiguë. Une seule phrase, dite à quelqu'un, comme dans une vraie conversation."),
-    "odile": ("marin", "Personnage : Odile, soixante-quinze ans, qui lit à voix basse ce qu'elle vient d'écrire. Voix "
+    "odile": ("marin", "Personnage : Odile, soixante-dix-huit ans, qui lit à voix basse ce qu'elle vient d'écrire. Voix "
                        "âgée, fine, un peu tremblante, tendre et malicieuse. Elle parle lentement, elle hésite "
                        "parfois avant un mot, avec de vraies pauses entre les phrases."),
 }
@@ -54,6 +54,7 @@ FACES = {
     "joie": "Ton joyeux, on entend le sourire.", "malice": "Ton malicieux, amusé.", "fier": "Ton très fier.",
     "surprise": "Ton surpris.", "panique": "Ton paniqué, rapide, presque un cri.", "emu": "Ton ému, plus doux.",
     "amour": "Ton tendre, timide.", "fatigue": "Ton las, avec un petit soupir.",
+    "fache": "Ton fâché : plus sec, plus bas, sans crier.",
 }
 TRIM = "silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.04"
 CUT = f"{TRIM},areverse,{TRIM.replace('0.04', '0.14')},areverse"

@@ -23,6 +23,8 @@ export type Scene = {
   wait: (ms: number) => Promise<void>;
   /** The skip: everything running jumps to its end, and later steps run instantly until `resume`. */
   finish: () => void;
+  /** Stretches every animation from here on: 1.7 takes that much longer. Holds are the caller's. */
+  slow: (factor: number) => void;
   /** The next stretch plays normally again. */
   resume: () => void;
   /** Cancels everything; nothing starts afterwards, until a `revive`. */
@@ -35,6 +37,7 @@ export function createScene(isStill: () => boolean = motionIsStill): Scene {
   const running = new Set<Animation>();
   const holds = new Set<() => void>();
   let fast = false;
+  let pace = 1;
   let disposed = false;
   const endHolds = () => {
     Array.from(holds).forEach((end) => end());
@@ -42,7 +45,8 @@ export function createScene(isStill: () => boolean = motionIsStill): Scene {
   return {
     animate(element, keyframes, options = {}) {
       if (fast || disposed || isStill() || !element || typeof (element as any).animate !== 'function') return Promise.resolve();
-      const animation = element.animate(keyframes, { duration: 240, easing: EASE_SOFT, fill: 'backwards', ...options });
+      const timing = { duration: 240, easing: EASE_SOFT, fill: 'backwards' as const, ...options };
+      const animation = element.animate(keyframes, { ...timing, duration: Number(timing.duration) * pace, delay: (timing.delay ?? 0) * pace });
       running.add(animation);
       const done = () => {
         running.delete(animation);
@@ -71,6 +75,9 @@ export function createScene(isStill: () => boolean = motionIsStill): Scene {
         }
       });
       endHolds();
+    },
+    slow(factor) {
+      pace = factor;
     },
     resume() {
       fast = false;

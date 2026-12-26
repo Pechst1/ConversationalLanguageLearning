@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 
-from app.db.models.grammar import UserGrammarProgress
+from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.services.daily_session import PACES
 from app.services.jour import practice
 from app.services.jour.items import RIGHT
@@ -119,3 +119,13 @@ def test_the_phone_learns_how_long_getting_ready_takes(catalog):  # noqa: F811
         assert tempo_of(user) == TEMPI[pace]
         seconds.append(standing(db, user=user)["ready_seconds"])
     assert seconds == sorted(seconds) and 200 <= seconds[0] <= 230 and seconds[2] <= 650
+
+
+def test_the_second_new_rule_of_a_day_finds_the_first_one_met(catalog, monkeypatch):  # noqa: F811
+    db, user = catalog, _at(catalog, "schnell")
+    second = db.query(GrammarConcept).filter(GrammarConcept.external_id == "FR2_A21_PC_ETRE").one()
+    monkeypatch.setattr(practice, "_next_new_rule", lambda *_a, without, **_k: None if second.id in without else second.id)
+    first, then = _new(_open(db, user)[0])
+    assert (first["items"][0]["unit"], then["concept_id"]) == (RULE, second.id)
+    seen = [(rule["famille"]["part"], rule["famille"]["new"], rule["famille"]["formes"][0]["met"]) for rule in (first, then)]
+    assert seen == [(1, True, 0), (2, True, 1)]
