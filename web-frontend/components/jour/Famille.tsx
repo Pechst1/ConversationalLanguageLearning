@@ -19,7 +19,8 @@ export function dite(famille: Famille, vue: boolean, lang: Lang): { fields: Arra
   const begun = met.filter(Boolean).length;
   return {
     fields: formes.map((f, i) => (f.held >= f.parts ? 'full' : met[i] ? 'half' : '')),
-    right: met[at] ? t.formsBegun(begun, formes.length) : t.formNext(begun + 1, formes.length),
+    // whoever comes in at B1 begins with the fourth: the number is always that of the field that is marked
+    right: met[at] ? t.formsBegun(begun, formes.length) : (at === begun ? t.formNext : t.formAt)(at + 1, formes.length),
     form: formes[at].fr,
     under: formes[at].parts > 1 ? (vue ? t.partDone : t.part)(part, formes[at].parts) : '',
   };
