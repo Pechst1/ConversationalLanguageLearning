@@ -183,6 +183,30 @@ def test_a_paid_endpoint_loop_hits_429(abuser_client: TestClient, db_session: Se
     assert abuser_client.post("/api/v1/audio/speak", json={"text": "Salut"}, headers=other_headers).status_code == 200
 
 
+def test_le_jour_is_counted_per_minute_and_keeps_its_own_budget(
+    abuser_client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "RATE_LIMIT_PAID_MAX_REQUESTS", 3)
+    user, headers = _learner(db_session)
+    # The day's money is gone: these routes answer with what is written, not with a refusal.
+    _spend(db_session, user, 1000.0)
+    practice = f"/api/v1/jour/practice/{uuid.uuid4()}"
+
+    def talk():  # type: ignore[no-untyped-def]
+        return abuser_client.post(f"{practice}/talk", json={"talk": "x", "turn": 0, "text": "Oui."}, headers=headers)
+
+    assert talk().status_code != 429
+    sound = {"file": ("a.webm", b"x", "audio/webm")}
+    assert abuser_client.post(f"{practice}/listen", files=sound, headers=headers).status_code == 404
+    assert abuser_client.get(f"{practice}/voice/x", headers=headers).status_code == 404
+    _assert_429(talk(), "rate_limited")
+    _assert_429(abuser_client.post(f"{practice}/listen", files=sound, headers=headers), "rate_limited")
+    _assert_429(abuser_client.get(f"{practice}/voice/x", headers=headers), "rate_limited")
+    # The day itself is never counted.
+    for _ in range(5):
+        assert abuser_client.get("/api/v1/jour/state", headers=headers).status_code == 200
+
+
 def test_free_routes_on_a_paid_router_are_not_counted(abuser_client: TestClient, db_session: Session, monkeypatch) -> None:
     monkeypatch.setattr(settings, "RATE_LIMIT_PAID_MAX_REQUESTS", 1)
     _user, headers = _learner(db_session)
