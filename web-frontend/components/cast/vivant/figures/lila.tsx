@@ -52,7 +52,7 @@ const B = {
 };
 
 const EXPRESSIONS: Record<ExpressionId, ExpressionDef> = {
-  neutre: { label: 'Neutre', note: 'le visage du rig : le coup d’œil de côté', eyes: ['wry', 'wry'], brows: B.neutre, mouth: 'smirk', tilt: 6 },
+  neutre: { label: 'Neutre', note: 'le visage du rig : bien réveillée, le coup d’œil de côté', eyes: ['open', 'open'], brows: B.neutre, mouth: 'smirk', tilt: 6 },
   joie: {
     label: 'Rieuse',
     note: 'un clin d’œil et le grand rire (portrait)',
