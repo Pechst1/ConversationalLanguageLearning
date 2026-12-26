@@ -16,7 +16,8 @@ import type { Question, Regle as RegleDuJour } from './pratique';
 import { Micro } from './Parler';
 import type { Oral } from './Parler';
 import type { Verdict, View } from './regie';
-import { Tri } from './Numero';
+import { Balken } from './Famille';
+import { Resume, Tri } from './Numero';
 import { numeroDe } from './numeros';
 import { sound } from './sounds';
 import { Atelier, Consigne, Parmi, Suite, Trou } from './Taches';
@@ -133,12 +134,12 @@ export const montageDe = (regle: RegleDuJour) => (grammarPilotOn() ? montageFor(
 /** Shown moving the first time, and on the card from then on; the card has the way back to it. */
 function Regle({ ex, lang, answer, speak, onMise }: { ex: Of<'note'> } & Pick<TacheProps, 'lang' | 'answer' | 'speak' | 'onMise'>) {
   const t = mots(lang);
-  const { card, title } = ex.regle;
+  const { card, title, famille } = ex.regle;
   const montage = useMemo(() => montageDe(ex.regle), [ex.regle]);
   const [moving, setMoving] = useState(() => Boolean(montage && !montageSeen(montage.unit)));
   // a rule that is acted out: the stage plays what the sentence says, then the verbs choose their side
   const numero = onMise && montage && moving ? numeroDe(montage.unit) : null;
-  const [tri, setTri] = useState(false);
+  const [acte, setActe] = useState<'regle' | 'tri' | 'resume'>('regle');
   const mise = useCallback((state: number) => { if (numero) onMise?.(numero.mises[state] ?? null); }, [numero, onMise]);
   useEffect(() => {
     if (!numero || !montage) return undefined;
@@ -150,15 +151,18 @@ function Regle({ ex, lang, answer, speak, onMise }: { ex: Of<'note'> } & Pick<Ta
     const seen = () => markMontageSeen(montage.unit);
     return (
       <div className="jr-montage" data-joue={numero ? '' : undefined} onClickCapture={(e) => { if ((e.target as Element).closest('.rm-tap')) sound.tap(); }}>
-        <p className="jr-label">{numero && tri ? numero.tri.label[lang] : t.rule}</p>
+        {acte === 'resume' ? null : <p className="jr-label">{numero && acte === 'tri' ? numero.tri.label[lang] : t.rule}</p>}
         <RuleMontage
           script={montage} card={{ rule: { de: card.rule, en: card.rule } }} language={lang} face="md"
           onDone={() => { seen(); answer('ok'); }} onSkip={() => { seen(); setMoving(false); }}
           voice={(fr) => <button type="button" className="jr-son" aria-label={t.listenTo} onClick={() => speak({ who: 'toi', fr: fr.replace(/[[\]]/g, '') })}><Speaker /></button>}
+          head={famille ? (ended) => <Balken famille={famille} lang={lang} gagne={ended} /> : undefined}
           live={numero ? {
-            stage: (state) => { setTri(false); mise(state); },
+            stage: (state) => { setActe('regle'); mise(state); },
             said: (fr) => dire(fr, { good: true }),
-            then: (again) => <Tri numero={numero} lang={lang} onMise={onMise!} onShow={() => setTri(true)} onDone={() => { seen(); answer('ok'); }} onSkip={() => { seen(); setMoving(false); }} onAgain={again} />,
+            then: (again) => (acte === 'resume'
+              ? <Resume numero={numero} famille={famille} lang={lang} onMise={onMise!} onDone={() => { seen(); answer('ok'); }} onAgain={again} />
+              : <Tri numero={numero} lang={lang} onMise={onMise!} onShow={() => setActe('tri')} onDone={() => { seen(); setActe('resume'); }} onSkip={() => { seen(); setMoving(false); }} />),
           } : undefined}
         />
       </div>
@@ -166,7 +170,8 @@ function Regle({ ex, lang, answer, speak, onMise }: { ex: Of<'note'> } & Pick<Ta
   }
   return (
     <div className="jr-regle">
-      <Consigne label={t.rule}>{curly(title)}</Consigne>
+      {famille ? <><p className="jr-label">{t.rule}</p><Balken famille={famille} lang={lang} /></> : null}
+      <Consigne label={famille ? '' : t.rule}>{curly(title)}</Consigne>
       <div className="jr-regle__carte">
         <p className="jr-regle__fr"><button type="button" className="jr-son" aria-label={t.replay} onClick={() => speak({ who: 'toi', fr: plain(card.fr) })}><Speaker /></button><Marks text={card.fr} /></p>
         <p className="jr-tr">{card.tr}</p>

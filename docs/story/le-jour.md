@@ -73,6 +73,11 @@ the card has the way back to the moving one. What has been seen is kept on the p
 One rule, the passé composé with avoir, is **acted out** as a sample (`numeros.ts`, `Numero.tsx`; owner, 26 December 2026): Gus
 plays every sentence on the stage, each finished sentence is said aloud, and a second part answers «which one when»: five
 verbs go to «avoir» or «être». A wrong side gives a hint and a second try; an exception (courir, être) jumps across by itself.
+It ends on one card (`Resume`): the rule in a line, a sentence to hear, and what goes with avoir and with être.
+
+A rule of the past says **which form of the past it is** (`Famille.tsx`; owner, 26 December 2026): five fields, one for each
+form, above the rule and again at its end, where today's field fills. The server counts them (`app/services/jour/familles.py`):
+a form is half full once one of its rules was met, and full only when all of them are held.
 
 Up to 14 words are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of

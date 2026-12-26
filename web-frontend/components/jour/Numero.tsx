@@ -8,8 +8,12 @@ import { EASE_OVER, motionIsStill } from '@/lib/motion';
 import { RULE_CARD_COPY } from '@/lib/rule-card';
 import { MONTAGE_COPY } from '@/lib/rule-montage';
 
+import { Speaker } from './Bulle';
 import { marked, plain } from './engine';
+import { Balken } from './Famille';
+import { mots } from './mots';
 import type { Accessoire, Carte, Cote, Mise, Numero } from './numeros';
+import type { Famille } from './pratique';
 import { C, L, R } from './decors/kit';
 import { sound } from './sounds';
 import { SERIF, Text } from './traits';
@@ -99,11 +103,11 @@ export function Accessoires({ mise }: { mise: Mise }) {
 
 const Marks = ({ text }: { text: string }) => <>{marked(text).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</>;
 
-type Etat = 'demande' | 'non' | 'saute' | 'dit' | 'fini';
+type Etat = 'demande' | 'non' | 'saute' | 'dit';
 
 /** «avoir oder être?»: five verbs, two sides. */
-export function Tri({ numero, lang, onMise, onShow, onDone, onSkip, onAgain }: { numero: Numero; lang: Lang; onMise: (m: Mise) => void; onShow: () => void; onDone: () => void; onSkip: () => void; onAgain: () => void }) {
-  const { cartes, bilan } = numero.tri;
+export function Tri({ numero, lang, onMise, onShow, onDone, onSkip }: { numero: Numero; lang: Lang; onMise: (m: Mise) => void; onShow: () => void; /** every verb has its side */ onDone: () => void; onSkip: () => void }) {
+  const { cartes } = numero.tri;
   const [i, setI] = useState(0);
   const [etat, setEtat] = useState<Etat>('demande');
   const [pris, setPris] = useState<Record<Cote, string[]>>({ avoir: [], être: [] });
@@ -162,11 +166,13 @@ export function Tri({ numero, lang, onMise, onShow, onDone, onSkip, onAgain }: {
     if (!cut) await Promise.race([voix, pause(4000)]);
     if (!cut) await pause(500);
     if (!alive.current) return;
+    if (i + 1 >= cartes.length) { onDone(); return; }
     setChoix(null);
-    if (i + 1 < cartes.length) { onMise(cartes[i + 1].avant); setI(i + 1); setEtat('demande'); } else { sound.right(5); setEtat('fini'); }
+    onMise(cartes[i + 1].avant);
+    setI(i + 1);
+    setEtat('demande');
   };
 
-  const fini = etat === 'fini';
   const place = etat === 'dit' || etat === 'saute';
   const line = etat === 'non' ? carte.indice ?? carte.ask : etat === 'dit' ? (choix === carte.cote ? carte.dit : carte.saute ?? carte.dit) : carte.ask;
   const cote = (c: Cote) => {
@@ -174,30 +180,44 @@ export function Tri({ numero, lang, onMise, onShow, onDone, onSkip, onAgain }: {
     const inner = (
       <>
         <strong lang="fr">{c}</strong>
-        {fini ? <small>{bilan[c][lang]}</small> : null}
         <span className="jr-cote__verbes" lang="fr">{verbes.map((v) => <i key={v} data-arrive={(place && v === carte.verbe) || undefined}>{v}</i>)}</span>
       </>
     );
-    return fini || place ? <div key={c} className="jr-cote" data-cote={c} data-ok={(etat === 'dit' && carte.cote === c) || undefined}>{inner}</div>
+    return place ? <div key={c} className="jr-cote" data-cote={c} data-ok={(etat === 'dit' && carte.cote === c) || undefined}>{inner}</div>
       : <button key={c} type="button" className="jr-cote" data-cote={c} onClick={() => void poser(c)}>{inner}</button>;
   };
   return (
     <div className="jr-tri" ref={root} data-etat={etat} onPointerDown={() => { if (place) wake.current(); }}>
-      <button type="button" className="rm-skip" hidden={fini} onClick={onSkip}>{MONTAGE_COPY[lang].skip}</button>
-      {fini ? null : (
-        <div className="jr-tri__carte" aria-live="polite">
-          {etat === 'dit' ? <p className="jr-tri__fr" lang="fr"><Marks text={carte.fr} /></p> : <span className="jr-tri__verbe" data-verbe data-loin={etat === 'saute' || undefined} key={carte.verbe} lang="fr">{carte.verbe}</span>}
-          <p className="jr-tri__dit">{line[lang]}</p>
-        </div>
-      )}
+      <button type="button" className="rm-skip" onClick={onSkip}>{MONTAGE_COPY[lang].skip}</button>
+      <div className="jr-tri__carte" aria-live="polite">
+        {etat === 'dit' ? <p className="jr-tri__fr" lang="fr"><Marks text={carte.fr} /></p> : <span className="jr-tri__verbe" data-verbe data-loin={etat === 'saute' || undefined} key={carte.verbe} lang="fr">{carte.verbe}</span>}
+        <p className="jr-tri__dit">{line[lang]}</p>
+      </div>
       <div className="jr-tri__cotes">{cote('avoir')}{cote('être')}</div>
-      {fini ? (
-        <div className="jr-foot jr-tri__fin">
-          <button type="button" className="jr-go" onClick={onDone}>{RULE_CARD_COPY[lang].tryIt}</button>
-          <button type="button" className="rm-again" onClick={onAgain}>{MONTAGE_COPY[lang].replay}</button>
-        </div>
-      ) : null}
     </div>
   );
 }
 
+/** The end: all of it on one card, and the bar fills. */
+export function Resume({ numero, famille, lang, onMise, onDone, onAgain }: { numero: Numero; famille?: Famille | null; lang: Lang; onMise: (m: Mise) => void; onDone: () => void; onAgain: () => void }) {
+  const { resume, tri } = numero;
+  const say = useCallback(() => void dire(plain(resume.fr), { good: true }), [resume]);
+  useEffect(() => { onMise(resume.mise); return () => hush(); }, [resume, onMise]);
+  return (
+    <div className="jr-resume">
+      {famille ? <Balken famille={famille} lang={lang} gagne /> : null}
+      <div className="jr-regle__carte">
+        <p className="jr-resume__regle">{resume.regle[lang]}</p>
+        <p className="jr-regle__fr"><button type="button" className="jr-son" aria-label={mots(lang).listenTo} onClick={say}><Speaker /></button><span lang="fr"><Marks text={resume.fr} /></span></p>
+        <p className="jr-tr">{resume.formes[lang]}</p>
+      </div>
+      <dl className="jr-resume__cotes">
+        {(['avoir', 'être'] as const).map((c) => <div key={c}><dt lang="fr">{c}</dt><dd>{tri.bilan[c][lang]}</dd></div>)}
+      </dl>
+      <div className="jr-foot">
+        <button type="button" className="jr-go" onClick={onDone}>{RULE_CARD_COPY[lang].tryIt}</button>
+        <button type="button" className="rm-again" onClick={onAgain}>{MONTAGE_COPY[lang].replay}</button>
+      </div>
+    </div>
+  );
+}

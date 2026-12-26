@@ -59,6 +59,7 @@ export function RuleMontage({
   onSkip,
   face = 'lg',
   voice,
+  head,
   live,
 }: {
   script: RuleMontageScript;
@@ -72,6 +73,8 @@ export function RuleMontage({
   face?: 'md' | 'lg';
   /** What lets an example be heard, where the surface has a voice for it. */
   voice?: (fr: string) => React.ReactNode;
+  /** What stands above the sentence, and above the examples once it is built. */
+  head?: (ended: boolean) => React.ReactNode;
   live?: MontageLive;
 }) {
   const copy = MONTAGE_COPY[language] ?? MONTAGE_COPY.en;
@@ -314,6 +317,7 @@ export function RuleMontage({
       {!ended && (
         <button type="button" className="rm-skip" onClick={() => { runRef.current += 1; onSkip(); }}>{copy.skip}</button>
       )}
+      {ended && live ? null : head?.(ended)}
       {ended && live ? live.then(replay) : ended ? (
         <div className="rm-end">
           <ul className="rm-examples" lang="fr">

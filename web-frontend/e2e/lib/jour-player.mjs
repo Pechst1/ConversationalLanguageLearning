@@ -81,7 +81,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     const round = ronde();
     // a rule that builds itself: every tap it asks for, then «Try it»
     if (await page.locator('.jr-montage').count()) {
-      const end = page.locator('.jr-montage .av2-btn--primary, .jr-tri .jr-go');
+      const end = page.locator('.jr-montage .av2-btn--primary, .jr-resume .jr-go');
       for (let i = 0; i < 60 && !(await end.count()); i += 1) {
         // the verbs that choose a side: the other one where the first was wrong
         const tri = page.locator('.jr-tri');

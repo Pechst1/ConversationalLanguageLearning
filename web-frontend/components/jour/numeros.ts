@@ -37,6 +37,8 @@ export type Numero = {
   /** before the first tap, then after each */
   mises: Mise[];
   tri: { label: Native; cartes: Carte[]; bilan: Record<Cote, Native> };
+  /** all of it on one card, at the end; the stage goes back to `mise` */
+  resume: { regle: Native; fr: string; formes: Native; mise: Mise };
 };
 
 const n = (de: string, en: string): Native => ({ de, en });
@@ -100,6 +102,12 @@ const AVOIR: Numero = {
       avoir: n('fast alle, auch courir und être', 'nearly all, even courir and être'),
       être: n('weg, hin, bleiben, werden, alles mit se', 'leaving, arriving, staying, becoming, all with se'),
     },
+  },
+  resume: {
+    regle: n('Fertig und vorbei? avoir + Partizip.', 'Done and over? avoir + participle.'),
+    fr: 'Hier, Gus *a* mang*é* une pizza.',
+    formes: n('-er wird -é · -ir wird -i · -re wird -u', '-er to -é · -ir to -i · -re to -u'),
+    mise: hier(cafe(gus({ face: 'joie', act: 'salut' })), 'miettes'),
   },
 };
 
