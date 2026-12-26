@@ -41,8 +41,10 @@ Be a curious adult whose first language is German, at the account's level. Do no
   that sounds alike), so that the help and the second try are seen. Once a night give a right answer in another
   form (no accent, a straight apostrophe, another correct word order): it must count.
 - **Your own sentences** are the heart of the walk. Write real French with typical slips, never the sentence that is
-  offered. A day, also one without an episode, has only two or three free steps, so do not wait for one that asks for a
-  refusal or a question: put them into the steps there are, whatever is asked, while still saying something to the point.
+  offered. There are few free steps: two in the episodes 1, 5 and 7, three in every other one, on a day without an
+  episode and in a chapter of a journey (for a newer episode count `do: 'free'` in its script, without reading on). So do
+  not wait for a step that asks for a refusal or a question: put them into the steps there are, whatever is asked, while
+  still saying something to the point.
   - the first: a clear refusal with a reason nobody can expect («Non, ça, je ne le dis pas : mon perroquet répète tout.»);
   - the last: an answer with something concrete and unexpected, and a question back at its end («… Et toi, tu as peur de
     quoi ?», «Et vous, … ?» to somebody who says vous). Ask about their taste or their everyday life, not about the plot:
