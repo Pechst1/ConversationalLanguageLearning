@@ -121,13 +121,17 @@ def create_app() -> FastAPI:
     # and only when a session is handed to it.
     story_correspondence.install_letter_provider()
 
+    # The pages that describe the API are for whoever builds it: not served in production.
+    # The schema itself comes from `scripts/export_openapi.py`.
+    described = settings.APP_ENV.strip().lower() != "production"
     app = FastAPI(
         title=settings.PROJECT_NAME,
         description="Conversational practice platform for language learners.",
         version="0.1.0",
         openapi_tags=tags_metadata,
-        docs_url=f"{settings.API_V1_STR}/docs",
-        redoc_url=f"{settings.API_V1_STR}/redoc",
+        openapi_url="/openapi.json" if described else None,
+        docs_url=f"{settings.API_V1_STR}/docs" if described else None,
+        redoc_url=f"{settings.API_V1_STR}/redoc" if described else None,
         lifespan=lifespan,
     )
 
