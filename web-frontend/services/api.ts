@@ -2373,7 +2373,8 @@ class ApiService {
   }
 
   async exportUserData() {
-    return this.get('/users/me/export');
+    // Every row is in it, so it takes as long as it takes.
+    return this.get('/users/me/export', { timeout: 0 });
   }
 
   async signOutAllDevices() {
