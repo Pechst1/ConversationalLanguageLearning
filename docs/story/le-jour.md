@@ -195,7 +195,8 @@ Nothing is lost by playing: no level, no rule that was held. Gold and days playe
 
 - `niveau.py` finds the rules of the level that lack something today; the round brings those back before a rule that is only looked at again.
   One sentence a day is written by hand, for the rule that needs it most (`write` on the rule).
-- `examen.py` makes the exam: five words in a sentence, five sentences of the level's held rules. No model is asked. The questions
+- `examen.py` makes the exam: five words in a sentence, five sentences of the level's held rules (words known from reading are asked
+  too, and where words run out, more of the held rules). No model is asked. The questions
   are fixed when it is opened and carry no answer to the phone; the server marks it and `level_checkpoint` keeps the result.
 - `POST /jour/finish` stores the level (`measure_up`), upwards only.
 - «Where you stand» shows words, rules and exam, how much is missing, and for each rule what it lacks and from which day that is possible.

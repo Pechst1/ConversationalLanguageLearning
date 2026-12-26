@@ -16,14 +16,16 @@ from fastapi.testclient import TestClient
 from app.core.srs.memory import Evidence, EvidenceFormat
 from app.db.models.atelier import AtelierSession
 from app.db.models.grammar import GrammarConcept, UserGrammarProgress
+from app.db.models.session import LearningSession, WordInteraction
 from app.db.models.user import User
 from app.services import item_bank
 from app.services.concept_life import held_conditions, note_concept_evidence
 from app.services.jour import examen, niveau, practice, talk
 from app.services.jour.items import RIGHT, grade, rule_item
 from app.services.jour.standing import standing
+from app.services.kept_words import SCENE_LEXICON_INTERACTION_TYPE
 from app.services.level_checkpoint import mark_ready
-from app.services.level_coverage import band_unit_ids, band_words
+from app.services.level_coverage import READ_MIN_SENTENCES, band_unit_ids, band_words
 from tests.test_atelier import _token
 from tests.test_jour import (  # noqa: F401 - the fixture
     RULE,
@@ -176,16 +178,26 @@ def test_standing_says_what_each_rule_still_needs(catalog):  # noqa: F811
 # -- the exam ----------------------------------------------------------------------
 
 
-def _ready(db, user) -> None:
+def _ready(db, user, *, practised: int = 14, read: int = 0) -> None:
     """The level's words and rules are there: some of each to ask about, and the exam open."""
 
     now = datetime.now(UTC)
-    for i, lemma in enumerate(sorted(band_words(BAND))[:14]):
+    book = LearningSession(user_id=user.id, planned_duration_minutes=10)
+    db.add(book)
+    db.flush()
+    for i, lemma in enumerate(sorted(band_words(BAND))[: practised + read]):
         word = _word(db, lemma, f"Wort {i}", rank=900 + i, example=f"Voici {lemma} ici.")
         word.example_translation = f"Hier ist Wort {i}."
-        _progress(db, user, word, days_ago=1, stability=90, due_in=40)
+        if i < practised:
+            _progress(db, user, word, days_ago=1, stability=90, due_in=40)
+            continue
+        for day in range(READ_MIN_SENTENCES):
+            db.add(WordInteraction(
+                session_id=book.id, user_id=user.id, word_id=word.id, interaction_type=SCENE_LEXICON_INTERACTION_TYPE,
+                context_sentence=f"{lemma} {day}", created_at=now - timedelta(days=day + 1),
+            ))
     concepts = [c for c in db.query(GrammarConcept).filter(GrammarConcept.id.in_(band_unit_ids(db, BAND))).order_by(GrammarConcept.id) if practice._practised(c)]
-    for concept in concepts[:7]:
+    for concept in concepts[:12]:
         _met(db, user, concept, days_ago=40, held_at=now)
     mark_ready(db, user.id, BAND, now=now)
     db.commit()
@@ -212,6 +224,20 @@ def test_the_exam_opens_with_the_level_and_shows_no_answer(catalog):  # noqa: F8
         assert task["ask"] != "gap" or task["verb"], f"{gap} can be filled in more than one way"
         assert task["wrong"] if task["ask"] == "fix" else task["wrong"] is None
     assert examen.open_exam(db, user=user) == exam, "left and opened again it is the same one"
+
+
+@pytest.mark.parametrize(("practised", "read", "words"), [(2, 6, 5), (0, 8, 5), (3, 0, 3), (0, 0, 0)])
+def test_the_exam_opens_for_whoever_knows_the_words_from_reading(catalog, practised, read, words):  # noqa: F811
+    """Read words count for the level, so the exam asks them; where words run out, it asks more rules."""
+
+    db, user = catalog, _learner(catalog)
+    _ready(db, user, practised=practised, read=read)
+    exam = examen.open_exam(db, user=user)
+    db.commit()
+    assert (len(exam["tasks"]), sum(t["ask"] == "word" for t in exam["tasks"])) == (10, words)
+    assert len({t["id"] for t in exam["tasks"]}) == 10
+    session = examen.exam_of(db, user=user, exam_id=UUID(exam["id"]))
+    assert examen.hand_in(db, user=user, session=session, answers=_answers(db, exam, wrong=0))["right"] == 10
 
 
 @pytest.mark.parametrize(("gap", "verb", "one"), [
