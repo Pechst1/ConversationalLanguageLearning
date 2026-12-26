@@ -145,7 +145,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
-  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
+  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
   const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
   const showLine = line && !(panel && mine) && !(bare && !view.over);

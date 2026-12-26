@@ -105,7 +105,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
     const fresh = [...all.filter((i) => !mine?.used.includes(i.id)), ...all.filter((i) => mine?.used.includes(i.id))].slice(0, PHRASES[role]);
     const concept_id = RULES.indexOf(unit) + 1;
     return {
-      concept_id, role, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], card: DRILLS[unit].card[lang],
+      concept_id, unit, role, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], card: DRILLS[unit].card[lang],
       // one of the first two is shown with its mistake, and which one is not the same every day
       items: fresh.map(({ de, en, ...i }, at) => ({ ...i, concept_id, lie: Boolean(i.wrong) && (at + (mine?.used.length ?? 0)) % 2 === 1, tr: lang === 'de' ? de : en })),
     };

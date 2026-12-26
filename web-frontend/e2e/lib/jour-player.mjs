@@ -79,6 +79,17 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   /** One exercise between the scenes: a card, the rule, or a question about it. */
   const exercise = async (text, n) => {
     const round = ronde();
+    // a rule that builds itself: every tap it asks for, then «Try it»
+    if (await page.locator('.jr-montage').count()) {
+      const end = page.locator('.jr-montage .av2-btn--primary');
+      for (let i = 0; i < 40 && !(await end.count()); i += 1) {
+        await page.locator('.jr-montage .rm-tap').first().click({ timeout: 2600 }).catch(() => {});
+        await onScreen('montage', n);
+      }
+      await onScreen('montage-end', n);
+      await press(end);
+      return { kind: 'note', moving: true };
+    }
     if (await page.locator('.jr-regle').count()) { await press(go); return { kind: 'note' }; }
     const card = page.locator('.jr-carte[data-carte]');
     if (await card.count()) {

@@ -64,6 +64,11 @@ fetches text and voices from the server, so a new week needs no new version of t
 story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
 as nailed. Only the first try at an answer moves a word in the review plan.
 
+Today's rule is explained before it is asked. For the rules in `lib/rule-montage.ts` it builds itself the first time, in
+four or five taps on one sentence; afterwards, and for every other rule, it is a card (`Regle` in `Exercices.tsx`), and
+the card has the way back to the moving one. What has been seen is kept on the phone. `grammarPilot` in
+`launch-flags.json` switches it off.
+
 `Cran` in `pratique.ts` is the difficulty, a stair from 0 to 4. Four right first tries in a row go one step up, a
 miss goes one down, and the stair is kept from day to day. It also decides whether the story's own gaps, dictations
 and sentences are typed.

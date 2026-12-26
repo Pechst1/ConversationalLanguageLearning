@@ -126,6 +126,8 @@
 
 .jr-app .jr-phrase { margin: 6px 0 8px; font-family: var(--av2-serif); font-style: italic; font-size: 1.62rem; line-height: 1.34; text-wrap: balance; }
 .jr-trou { display: inline-block; min-width: 3.4em; padding: 0 0.2em; text-align: center; border-bottom: 3px dashed var(--av2-line-2); color: var(--av2-blue); }
+.jr-colle { white-space: nowrap; }
+.jr-colle > .jr-trou { max-width: 100%; white-space: normal; }
 .jr-trou[data-now] { border-color: var(--av2-red); }
 .jr-trou[data-full] { min-width: 0; border-bottom: 3px solid var(--av2-green); color: var(--av2-green); animation: jr-bond 0.3s; }
 .jr-app .jr-tr { white-space: pre-line; margin-bottom: 16px; font-size: 0.96rem; line-height: 1.4; color: var(--av2-muted); }
@@ -163,6 +165,29 @@
 .jr-regle__paire [data-mark='no']::before { content: '✕'; color: var(--av2-red); }
 .jr-regle__paire [data-mark='ok']::before { content: '✓'; color: var(--av2-green); }
 .jr-regle__paire [data-mark='ok'] b { color: var(--av2-green); }
+/* a long sentence in tiles, with its button, on a small phone */
+@media (max-height: 700px) {
+  .jr-app .jr-mot { min-height: 42px; padding: 4px 11px 6px; font-size: 1.2rem; }
+  .jr-table { gap: 6px 7px; }
+  .jr-ligne { min-height: 96px; background: repeating-linear-gradient(transparent 0 46px, var(--av2-line-2) 46px 48px); }
+  .jr-atelier { gap: 12px; }
+}
+
+/* the rule that builds itself (RuleMontage): one height from the first tap to the last, so the stage behind it stands still */
+.jr-montage { position: relative; display: flex; flex-direction: column; }
+.jr-app .jr-montage .rm { min-height: 388px; }
+@media (max-height: 600px) { .jr-app .jr-montage .rm { min-height: 370px; } }
+.jr-app .jr-montage .rm-skip { top: -31px; padding: 0 4px; color: var(--av2-blue); text-decoration: none; }
+.jr-app .jr-montage .rm-again { padding: 0 4px; color: var(--av2-blue); text-decoration: none; }
+.jr-app .jr-montage .rm-stage { gap: 10px; padding-block: 10px 4px; }
+.jr-app .jr-montage .rm-line { margin-inline: auto; }
+.jr-app .jr-montage .rm-tile { min-height: 56px; padding: 0.5rem 1.6rem; border: 2px solid var(--av2-line-2); background: var(--av2-card); font-size: 1.4rem; }
+.jr-app .jr-montage .rm-tile:not(.rm-cast) { font-family: var(--av2-serif); font-style: italic; }
+.jr-app .jr-montage button.rm-off { padding: 0 0.3em; background: var(--av2-card); font: inherit; color: var(--av2-muted); }
+.jr-app .jr-montage .rm-examples { gap: 9px; }
+.jr-app .jr-montage .rm-example { flex: 1; }
+.jr-app .jr-montage .rm-examples .jr-son { margin: 0; }
+
 .jr-app .jr-mot-seul { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; font-family: var(--av2-serif); font-style: italic; font-size: 1.9rem; line-height: 1.15; }
 .jr-mot-seul .jr-son { margin: 0; }
 .jr-app .jr-sens { margin: -6px 0 16px; font-size: 1.16rem; font-weight: 600; }
