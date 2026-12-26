@@ -673,6 +673,7 @@ def build_session(
     # P7 (pilot, 17 Nov): no «Noch 5 neue Wörter» after the day (Home, Fertig); the
     # extras are offered in Settings, where the pace is chosen.
     view = session_view(inputs)
+    view["week"] = week_done(db, user) if view["done"] else None
     # S2.1 shadow: the stored plan read beside the view; a mismatch is logged, the
     # view is what the API serves.
     from app.services import day_plan
@@ -680,6 +681,28 @@ def build_session(
     if day_plan.enabled():
         day_plan.shadow_compare(journey, view)
     return view
+
+
+#: A week is seven finished days, whenever they were played.
+WEEK_DAYS = 7
+
+
+def week_done(db: Session, user: Any) -> dict[str, int] | None:
+    """What the Done screen says on every seventh finished day, else ``None``.
+
+    Issue 1102 (day-7 walk, 26 Nov 2026): day 7 ended like any other day, and the pilot's
+    bar is finishing day 7. The numbers are the learner's own rows: days finished and words
+    met. Never a reason for the day to fail: any error reads as an ordinary day."""
+
+    try:
+        from app.services.achievement import _scenes, _words
+
+        days = _scenes(db, user)
+        if days <= 0 or days % WEEK_DAYS:
+            return None
+        return {"number": days // WEEK_DAYS, "days": days, "words": _words(db, user)}
+    except Exception:  # pragma: no cover - the week line is never worth a failed day
+        return None
 
 
 def goal_gap(db: Session, user: Any, *, now: datetime | None = None) -> tuple[str, int, int]:
