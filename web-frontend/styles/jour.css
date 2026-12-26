@@ -128,7 +128,8 @@
 .jr-trou { display: inline-block; min-width: 3.4em; padding: 0 0.2em; text-align: center; border-bottom: 3px dashed var(--av2-line-2); color: var(--av2-blue); }
 .jr-trou[data-now] { border-color: var(--av2-red); }
 .jr-trou[data-full] { min-width: 0; border-bottom: 3px solid var(--av2-green); color: var(--av2-green); animation: jr-bond 0.3s; }
-.jr-app .jr-tr { margin-bottom: 16px; font-size: 0.96rem; line-height: 1.4; color: var(--av2-muted); }
+.jr-app .jr-tr { white-space: pre-line; margin-bottom: 16px; font-size: 0.96rem; line-height: 1.4; color: var(--av2-muted); }
+.jr-app .jr-avant { margin: 4px 0 0; }
 
 /* typed: the hole in the sentence is the field */
 .jr-saisie { display: flex; flex-direction: column; }
