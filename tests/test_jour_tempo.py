@@ -1,0 +1,118 @@
+"""«Le jour» follows the speed from Réglages: the deck, the new words and the rules of one round."""
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+import pytest
+
+from app.db.models.grammar import UserGrammarProgress
+from app.services.daily_session import PACES
+from app.services.jour import practice
+from app.services.jour.items import RIGHT
+from app.services.jour.standing import standing
+from app.services.jour.tempo import TEMPI, tempo_of
+from tests.test_jour import RULE, _learner, _open, _progress, _word, catalog  # noqa: F401
+
+
+def _at(db, pace):
+    user = _learner(db)
+    user.daily_pace = pace
+    db.commit()
+    return user
+
+
+def _new(opened):
+    return [rule for rule in opened["rules"] if rule["is_new"]]
+
+
+def _kinds(opened):
+    return [card["kind"] for card in opened["words"]]
+
+
+def test_every_speed_has_its_round_and_a_faster_one_is_never_smaller():
+    assert set(TEMPI) == set(PACES)
+    slow, middle, fast = (TEMPI[pace] for pace in ("ruhig", "normal", "schnell"))
+    for key in ("deck", "due", "shaky", "new", "more_rules"):
+        assert getattr(slow, key) <= getattr(middle, key) <= getattr(fast, key), key
+
+
+@pytest.mark.parametrize("pace", list(PACES))
+def test_new_words_follow_the_speed(catalog, pace):  # noqa: F811
+    db, user = catalog, _at(catalog, pace)
+    for i in range(60):
+        _word(db, f"neuf{i}", f"neu {i}", rank=100 + i)
+    db.commit()
+    opened, _session = _open(db, user)
+    assert _kinds(opened).count("new") == TEMPI[pace].new
+    assert sum(card["is_new"] and card["word_id"] is not None for card in opened["words"]) <= PACES[pace].words
+
+
+@pytest.mark.parametrize("pace", ["normal", "schnell"])
+def test_what_is_due_comes_before_what_is_new(catalog, pace):  # noqa: F811
+    db, user = catalog, _at(catalog, pace)
+    for i in range(80):
+        _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
+    for i in range(40):
+        _word(db, f"neuf{i}", f"neu {i}", rank=400 + i)
+    db.commit()
+    opened, _session = _open(db, user)
+    assert len(opened["words"]) == TEMPI[pace].deck
+    assert set(_kinds(opened)) == {"story", "due"}
+
+
+def test_the_speed_is_read_anew_every_day(catalog):  # noqa: F811
+    db, user = catalog, _at(catalog, "ruhig")
+    for i in range(80):
+        _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
+    db.commit()
+    now = datetime.now(UTC)
+    slow = _kinds(_open(db, user, now=now)[0])
+    assert slow.count("due") == TEMPI["ruhig"].due
+    user.daily_pace = "schnell"
+    db.commit()
+    assert _kinds(_open(db, user, now=now)[0]) == slow, "today's round is already dealt"
+    later = practice.open_round(db, user=user, day=2, now=now + timedelta(days=1))
+    assert len(later["words"]) == TEMPI["schnell"].deck
+
+
+@pytest.mark.parametrize(("pace", "new"), [("ruhig", 1), ("normal", 1), ("schnell", 2)])
+def test_only_the_fast_speed_starts_two_rules_on_a_day(catalog, pace, new):  # noqa: F811
+    db, user = catalog, _at(catalog, pace)
+    opened, session = _open(db, user)
+    assert len(_new(opened)) == new and opened["rules"][0]["role"] == "today"
+    assert len({rule["concept_id"] for rule in opened["rules"]}) == len(opened["rules"])
+    # Both begin at the bottom, and the answers to both are filed as theirs.
+    assert {rule["rung"] for rule in _new(opened)} == {0}
+    answers = [{"id": item["id"], "format": "choose", "answer": item["w"]} for rule in _new(opened) for item in rule["items"]]
+    assert set(practice.record_answers(db, user=user, session=session, answers=answers).values()) == {RIGHT}
+    db.commit()
+    begun = db.query(UserGrammarProgress).filter(UserGrammarProgress.user_id == user.id, UserGrammarProgress.introduced_at.isnot(None)).all()
+    assert {row.concept_id for row in begun} == {rule["concept_id"] for rule in _new(opened)}
+
+
+@pytest.mark.parametrize("pace", list(PACES))
+def test_a_week_never_starts_more_rules_than_the_speed_says(catalog, pace):  # noqa: F811
+    db, user = catalog, _at(catalog, pace)
+    now, started = datetime.now(UTC), set()
+    for day in range(7):
+        at = now + timedelta(days=day)
+        opened = practice.open_round(db, user=user, day=day + 1, rules=[RULE] if day == 0 else [], now=at)
+        session = practice.round_of(db, user=user, round_id=UUID(opened["id"]))
+        practice.record_answers(db, user=user, session=session, now=at, answers=[
+            {"id": item["id"], "format": "choose", "answer": item["w"]} for rule in opened["rules"] for item in rule["items"]])
+        practice.finish_round(db, user=user, session=session, now=at)
+        db.commit()
+        started |= {rule["concept_id"] for rule in _new(opened)}
+    assert len(started) == PACES[pace].rules_per_week
+
+
+def test_the_phone_learns_how_long_getting_ready_takes(catalog):  # noqa: F811
+    db, user = catalog, _at(catalog, "ruhig")
+    seconds = []
+    for pace in ("ruhig", "normal", "schnell"):
+        user.daily_pace = pace
+        db.commit()
+        assert tempo_of(user) == TEMPI[pace]
+        seconds.append(standing(db, user=user)["ready_seconds"])
+    assert seconds == sorted(seconds) and 150 <= seconds[0] <= 180 and seconds[2] <= 600

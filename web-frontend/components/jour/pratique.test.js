@@ -126,6 +126,7 @@ test('the server says which rule wants a sentence of one’s own, however the da
   const formats = (rules, level) => run(round([], rules), { level }).log.filter((q) => q.kind === 'regle').map((q) => q.format);
   assert.deepEqual(formats([{ ...today, write: false }, { ...older, write: true }], 0), ['judge', 'judge', 'choose', 'tiles', 'judge', 'write']);
   assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: false }], 3), ['judge', 'judge', 'choose', 'write', 'judge', 'tiles'], 'one a day');
+  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: true }], 0), ['judge', 'judge', 'choose', 'write', 'judge', 'write'], 'as many as the server asks for: a faster speed writes more');
 });
 
 test('a sentence to judge is graded by what stands there', () => {

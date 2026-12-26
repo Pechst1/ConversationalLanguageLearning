@@ -22,6 +22,7 @@ from app.services.atelier import AtelierScheduler
 from app.services.jour import practice, talk
 from app.services.jour.items import OPEN, RIGHT, WRONG, grade, meaning
 from app.services.jour.standing import standing
+from app.services.jour.tempo import TEMPI
 from tests.test_atelier import _token, _user
 
 RULE = "FR2_A21_PC_AVOIR"
@@ -207,15 +208,17 @@ def test_a_card_is_rated_by_the_learner_and_moves_its_schedule_like_the_decks(ca
     assert db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == user.id).count() == 0, "one's own word for it is no evidence"
 
 
-def test_the_day_is_one_deck_and_the_check_takes_its_place_in_it(catalog):
+@pytest.mark.parametrize("pace", ["ruhig", "normal", "schnell"])
+def test_the_day_is_one_deck_and_the_check_takes_its_place_in_it(catalog, pace):
     db, user = catalog, _learner(catalog)
-    for i in range(20):
+    user.daily_pace = pace
+    for i in range(70):
         _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
     for i in range(12):
         _progress(db, user, _word(db, f"su{i}", f"gekonnt {i}", rank=300 + i), days_ago=2, stability=60, due_in=30)
     db.commit()
     opened, _session = _open(db, user)
-    assert len(opened["words"]) + len(opened["check"]) == practice.DECK and len(opened["check"]) == practice.CHECK_WORDS
+    assert len(opened["words"]) + len(opened["check"]) == TEMPI[pace].deck and len(opened["check"]) == practice.CHECK_WORDS
     assert [card["kind"] for card in opened["words"][:3]] == ["story"] * 3
 
 

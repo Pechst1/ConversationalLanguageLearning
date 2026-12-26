@@ -25,6 +25,7 @@ LISTED = 60
 
 def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[str, Any]:
     from app.services.jour.practice import check_results, native_of, recent_rounds
+    from app.services.jour.tempo import ready_seconds
     from app.services.level_plan import build_level_plan
     from app.services.streak import local_today, read_streak
 
@@ -52,6 +53,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
         "rules": _rules(plan["rules"]["items"], native=native, today=today),
         "check": {"asked": len(checks), "known": sum(right for _day, right in checks)} if checks else None,
         "streak": {"days": streak.days, "today": streak.today_done},
+        "ready_seconds": ready_seconds(user),
     }
 
 

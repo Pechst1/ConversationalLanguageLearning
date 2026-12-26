@@ -2,7 +2,7 @@
 
 `/jour` is the one daily session: a story in episodes, one a day, five a week, with two free days after each week, and
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
-rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
+rules, 20 to 75 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
 
 The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
 and 2 («Troisième étage») are written and recorded, each in A2 and B1. Week 1 is part of the app; from episode 6 on the phone
@@ -147,6 +147,23 @@ Neither says anything about the other.
 - **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
   other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
 - **Getting ready** comes in full once a day: the second round of a day has the words of its own story only (`open_round`).
+
+## How fast somebody goes
+
+The speed chosen in the settings (`users.daily_pace`) sets the size of «Getting ready» (`app/services/jour/tempo.py`). The
+story, the conversation and the exam are the same at every speed.
+
+| Speed | Cards at most | New words beside the story's, at most | Rules | Sentences written by hand | New rules a week |
+| --- | --- | --- | --- | --- | --- |
+| Quiet (`ruhig`) | 14 | 2 | up to 2 | 1 | 3 |
+| Normal (`normal`) | 35 | 10 | up to 3 | up to 2 | 5 |
+| Fast (`schnell`) | 60 | 20 | up to 4, two of them new | up to 3 | 8 |
+
+- In the two larger decks everything that is due comes first. After a pause there are reviews and the story's words, nothing else new.
+- The written sentences follow the speed because a rule is held only after two of them, a week apart: with one a day, three
+  or four rules a week would be held at any speed.
+- A round that is already dealt stays as it is; a new speed counts from the next day on.
+- The minutes on the start button count a full deck at the learner's speed (`ready_seconds` in `GET /jour/standing`).
 
 - A rule used rightly pays 1 to 3 leaves, each rule once a day at its best. A sentence of one's own in a talk pays 5,
   half with the words on the table or under four words. An offered sentence, a card or an evening as such pay nothing.

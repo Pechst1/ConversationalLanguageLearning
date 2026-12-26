@@ -635,3 +635,10 @@ test('the microphone stops by itself: after the sentence, not in the middle of i
   assert.deepEqual(run(of(0.004, 9000))[0], 'rien');
   assert.equal(run([...of(0.004, 400), 0.3, ...of(0.004, 9000)])[0], 'rien', 'a knock on the table is not a word');
 });
+
+test('the minutes on the button follow the speed the learner chose', () => {
+  const day = JOURS[0];
+  const [none, quiet, normal, fast] = [undefined, 168, 350, 556].map((s) => engine.minutesDe(day, false, s));
+  assert.ok(Math.abs(none - quiet) <= 1, 'until the server has said it, about the quiet round');
+  assert.ok(quiet < normal && normal < fast && fast - quiet <= 8, `${quiet}, ${normal}, ${fast}`);
+});
