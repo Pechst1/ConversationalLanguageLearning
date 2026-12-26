@@ -5,20 +5,20 @@ loaded by `app/services/revue/evergreen.py`. They fill a thin week, and they are
 content of the test and walk harnesses. `tests/test_revue_evergreen.py` checks that they
 pass the Anchor, Attribution and Temporal checks offline.
 
-| id | topic | `happening` | sources |
-|---|---|---|---|
-| `evergreen-rentree` | culture | 2026-08-24 → 2026-09-13 | service-public.gouv.fr (2), fr.wikipedia.org |
-| `evergreen-beaujolais-nouveau` | food | 2026-11-19 → 2026-11-29 | beaujolais.com (Inter Beaujolais), fr.wikipedia.org |
-| `evergreen-galette-des-rois` | culture | 2026-01-01 → 2026-01-31 | fr.wikipedia.org |
-| `evergreen-soldes-d-hiver` | city | 2026-01-07 → 2026-02-03 | service-public.gouv.fr (2) |
-| `evergreen-fete-de-la-musique` | culture | 2026-06-15 → 2026-06-28 | fetedelamusique.culture.gouv.fr, fr.wikipedia.org |
-| `evergreen-tour-de-france` | sport | 2026-07-04 → 2026-07-26 | fr.wikipedia.org (2) |
-| `evergreen-toussaint` | culture | 2026-10-26 → 2026-11-08 | fr.wikipedia.org (2) |
-| `evergreen-marche-du-dimanche` | food | all of 2026 | paris.fr, fr.wikipedia.org |
-| `evergreen-greve-transports` | work | all of 2026 | ecologie.gouv.fr, fr.wikipedia.org |
-| `evergreen-bac` | culture | 2026-06-08 → 2026-07-12 | fr.wikipedia.org |
-| `evergreen-quatorze-juillet` | culture | 2026-07-06 → 2026-07-19 | fr.wikipedia.org (2) |
-| `evergreen-noel-au-marche` | culture | 2026-11-27 → 2026-12-24 | noel.strasbourg.eu, fr.wikipedia.org |
+| id | topic | when it plays | comes back | sources |
+|---|---|---|---|---|
+| `evergreen-galette-des-rois` | culture | 1 → 31 January | every year | fr.wikipedia.org |
+| `evergreen-soldes-d-hiver` | city | 7 January → 3 February **2026** | **renewed by hand** | service-public.gouv.fr (2) |
+| `evergreen-bac` | culture | 8 June → 12 July | every year | fr.wikipedia.org |
+| `evergreen-fete-de-la-musique` | culture | 15 → 28 June | every year | fetedelamusique.culture.gouv.fr, fr.wikipedia.org |
+| `evergreen-tour-de-france` | sport | 2 → 25 July **2027** | **renewed by hand** | fr.wikipedia.org (2) |
+| `evergreen-quatorze-juillet` | culture | 6 → 19 July | every year | fr.wikipedia.org (2) |
+| `evergreen-rentree` | culture | 24 August → 13 September | every year | service-public.gouv.fr (2), fr.wikipedia.org |
+| `evergreen-toussaint` | culture | 26 October → 8 November | every year | fr.wikipedia.org (2) |
+| `evergreen-beaujolais-nouveau` | food | third Thursday of November, and 10 days | every year, by rule | beaujolais.com (Inter Beaujolais), fr.wikipedia.org |
+| `evergreen-noel-au-marche` | culture | 27 November → 24 December | every year | noel.strasbourg.eu, fr.wikipedia.org |
+| `evergreen-marche-du-dimanche` | food | all year | always | paris.fr, fr.wikipedia.org |
+| `evergreen-greve-transports` | work | all year | always | ecologie.gouv.fr, fr.wikipedia.org |
 
 ## Layout
 
@@ -43,15 +43,15 @@ excerpt file, and the claim's `url` and `published_at` must be the source's.
   when that is the only date the page shows. `noel.strasbourg.eu/notre-histoire` shows
   no date, so its `published_at` is the day it was read (2026-10-02).
 - One quote comes from a table: in `rentree_sp_calendrier`, the row "Rentrée des élèves …"
-  of the service-public.gouv.fr calendar. In the excerpt, its cells are joined with
-  single spaces.
+  of the service-public.gouv.fr calendar. In the excerpt, each heading and its cell are
+  joined with a single space.
 
 ## What the checks expect (and how the text is written for them)
 
 - **Temporal.** A claim's `fr` or the `summary_fr` must not contain a weekday or a
   relative date ("jeudi", "dimanche", "demain", "aujourd'hui"). The only exception is a
   weekday followed by a day number ("le jeudi 19 novembre"). So the Beaujolais claim says
-  "le jeudi 19 novembre" instead of "le troisième jeudi de novembre". The marché claim
+  "entre le 15 et le 21 novembre" instead of "le troisième jeudi de novembre". The marché claim
   says "six jours sur sept" instead of "sauf le lundi". Titles, quotes and uncertainties
   are not scanned.
 - **Attribution.** A `fact` must not contain a word of judgement (`checks.OPINION_LEXICON`).
@@ -69,12 +69,30 @@ only there to satisfy the schema. `evergreens_for_week(week)` ignores it and use
 `time_scope` alone: a dossier matches when its window overlaps that week's Monday to
 Sunday. Matches are sorted most specific first (shortest window, then id). This way
 `evergreen_for(week)` returns a seasonal dossier before the two year-round ones (the
-market and the strike). The year-round dossiers mean that every week of 2026
-(W01 to W53) has at least one match. `relevant_until` is at least two weeks after each
-window ends.
+market and the strike). `relevant_until` is at least two weeks after each window ends.
 
-The windows are 2026 dates. For 2027, every yearly dossier needs a new window and new
-date claims (for example, the rentrée date, the soldes dates and the Tour dates).
+The year in a stored window does not matter, except for the stories in `ONE_EDITION`:
+`edition(dossier, year)` gives each story its window of that year, on the same days or by the
+rule in `MOVABLE`. The market has the regulars' takes and plays all year, so no week is empty,
+and `tests/test_revue_evergreen.py` checks this for the current year and the next.
+
+So a story that comes back every year must not say anything that is only true in one year. A
+number or a date from one year names its year («En 2026, l'allocation est passée de…»).
+
+## Every year
+
+- **Winter sales** (`ONE_EDITION`). The story still tells 2026 and does not play in 2027. For
+  2027 the dates are 6 January → 9 February, and the sales last **five** weeks instead of four
+  (decree of 22 December 2026; service-public.gouv.fr/particuliers/actualites/A17952, read
+  2026-12-25). So the window, c1, c2 («quatre semaines»), the summary and the takes must change
+  together. Le jour's private page (`components/jour/poche.ts`) speaks this story's A2 takes,
+  its intox and c2 from recordings: a changed line needs a new recording, or `jour.test.js` fails.
+- **Tour de France** (`ONE_EDITION`). It tells the 2027 edition. For 2028: new dates, new start.
+- **Rentrée.** c1 names the dates of 2026 and 2027, c3 the allowance of 2026. Both stay true, but
+  newer ones are better (the calendar: vosdroits/F31952; the allowance changes on 1 April).
+- **Year-round numbers.** Read again: Paris's 91 markets (paris.fr, still 91 on 2026-12-25) and
+  the strike's 48-hour notice. A bill that makes it 72 hours passed an Assembly committee on
+  14 January 2026; no later step was found on 2026-12-25.
 
 ## Adding a dossier
 
@@ -95,7 +113,8 @@ date claims (for example, the rentrée date, the soldes dates and the Tour dates
 
 ## À vérifier
 
-Every quote was checked against the live page on 2026-10-02, and nothing is unverified.
+Every quote was checked against the live page on 2026-10-02 (the Tour's dates and start, and the
+rentrée's calendar, on 2026-12-25), and nothing is unverified.
 Some page dates are worth a second look:
 
 - `noel_strasbourg`: the page shows no date (see above).

@@ -151,6 +151,7 @@ test('the server says which rule wants a sentence of one’s own, however the da
   const formats = (rules, level) => run(round([], rules), { level }).log.filter((q) => q.kind === 'regle').map((q) => q.format);
   assert.deepEqual(formats([{ ...today, write: false }, { ...older, write: true }], 0), ['judge', 'judge', 'choose', 'tiles', 'judge', 'write']);
   assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: false }], 3), ['judge', 'judge', 'choose', 'write', 'judge', 'tiles'], 'one a day');
+  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: true }], 0), ['judge', 'judge', 'choose', 'write', 'judge', 'write'], 'as many as the server asks for: a faster speed writes more');
 });
 
 test('a sentence to judge is graded by what stands there', () => {
@@ -336,7 +337,7 @@ test('the bar counts what is there: begun is half, only what holds is full, and 
   // a level below the learner's own is known, not learned here; only tenses are «Formen»
   const b1 = passe({ at: 3, tense: false, formes: [...passe().formes.slice(0, 3).map((f) => ({ ...f, avant: f.parts })), ...passe().formes.slice(3)] });
   assert.deepEqual(dite(b1, false, 'de'), { fields: ['avant', 'avant', 'avant', '', ''], right: 'Nummer 4 von 5', form: 'Plus-que-parfait', under: '' });
-  assert.equal(dite(b1, true, 'de').right, '4 von 5 bekannt');
+  assert.equal(dite(b1, true, 'de').right, '1 von 5 angefangen');
   // a first taste begins a form and is none of its parts
   assert.deepEqual([dite(passe({ part: 0 }), true, 'de').fields[0], dite(passe({ part: 0 }), true, 'de').under], ['half', '']);
 });

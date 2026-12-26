@@ -11,7 +11,10 @@ Files live next to this module in ``evergreen/``: one ``<id>.json`` per dossier 
 check runs offline in CI. See ``evergreen/README.md``.
 
 Which evergreen fits a week is decided by ``time_scope`` alone: a dossier's stored
-``week`` (the ISO week its ``happening`` window starts in) only satisfies the schema.
+``week`` (the ISO week its ``happening`` window starts in) only satisfies the schema. The
+window comes back every year (:func:`edition`): the same days, or the days a rule gives
+(:data:`MOVABLE`). A story in :data:`ONE_EDITION` tells one year's dates and plays in the
+window stored on it, never in another year.
 
 «Au comptoir» (WP-119, 2026-10-19): ``evergreen/comptoir/<id>.json`` holds the takes the desk
 wrote for that evergreen (checked, read by eye, committed), loaded onto its dossier here, so
@@ -31,7 +34,8 @@ while the story's gallery holds exactly those (``photo.bind``).
 
 from __future__ import annotations
 
-from datetime import date
+from collections.abc import Callable
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,6 +46,7 @@ from app.services.revue.dossier import (
     IntoxExpress,
     MicroDesk,
     PhotoDesk,
+    TimeScope,
     TitreDesk,
     week_bounds,
 )
@@ -174,20 +179,66 @@ def evergreen_source_texts() -> dict[str, str]:
     return dict(_source_texts())
 
 
-def _overlaps(dossier: EditorialDossier, monday: date, sunday: date) -> bool:
+def _beaujolais_nouveau(year: int) -> tuple[date, date]:
+    """From the third Thursday of November to the Sunday of the week after."""
+
+    first = date(year, 11, 1)
+    third_thursday = first + timedelta(days=(3 - first.weekday()) % 7 + 14)
+    return third_thursday, third_thursday + timedelta(days=10)
+
+
+#: Stories whose days move by a rule that has no exceptions: id → the window of a year.
+MOVABLE: dict[str, Callable[[int], tuple[date, date]]] = {"evergreen-beaujolais-nouveau": _beaujolais_nouveau}
+
+#: Stories that tell one year's dates, which somebody decides anew every year: the Tour's
+#: organisers, and for the sales the state (the 2027 winter sales were made a week longer by a
+#: decree of 22 December 2026, so no rule gives them). They play only in the window stored on them
+#: and come back when somebody has renewed the window **and** the words (README, «Every year»).
+ONE_EDITION: frozenset[str] = frozenset({"evergreen-soldes-d-hiver", "evergreen-tour-de-france"})
+
+
+def _in_year(day: date, year: int) -> date:
+    """The same day of ``year`` (the 28th for a 29 February)."""
+
+    return day.replace(year=year, day=28) if (day.month, day.day) == (2, 29) else day.replace(year=year)
+
+
+def edition(dossier: EditorialDossier, year: int) -> EditorialDossier | None:
+    """``dossier`` with the window that starts in ``year``, or ``None`` when it has none then."""
+
     scope = dossier.time_scope
-    return scope.start <= sunday and scope.end >= monday
+    if dossier.id in ONE_EDITION:
+        return dossier if scope.start.year == year else None
+    if dossier.id in MOVABLE:
+        start, end = MOVABLE[dossier.id](year)
+    else:
+        start = _in_year(scope.start, year)
+        end = _in_year(scope.end, year + scope.end.year - scope.start.year)
+    iso_year, iso_week, _ = start.isocalendar()
+    return dossier.model_copy(update={
+        "week": f"{iso_year}-W{iso_week:02d}",
+        "time_scope": TimeScope(happening=f"{start.isoformat()}/{end.isoformat()}",
+                                relevant_until=end + (scope.relevant_until - scope.end)),
+    })
 
 
 def evergreens_for_week(week: str) -> list[EditorialDossier]:
-    """The evergreens whose ``time_scope.happening`` overlaps the ISO ``week``.
+    """The evergreens whose window overlaps the ISO ``week``, dated for that year.
 
     The stored ``week`` is ignored. Seasonal dossiers come before the year-round ones
     (shorter windows first, then by id), so the first match is the most specific one.
     """
 
     monday, sunday = week_bounds(week)
-    matches = [dossier for dossier in load_evergreens() if _overlaps(dossier, monday, sunday)]
+    # The week around New Year touches two years: a story is offered once, with its earlier window.
+    years = sorted({monday.year, sunday.year})
+    matches = []
+    for dossier in load_evergreens():
+        editions = (edition(dossier, year) for year in years)
+        match = next((e for e in editions if e is not None and e.time_scope.start <= sunday
+                      and e.time_scope.end >= monday), None)
+        if match is not None:
+            matches.append(match)
     return sorted(
         matches, key=lambda dossier: (dossier.time_scope.end - dossier.time_scope.start, dossier.id)
     )

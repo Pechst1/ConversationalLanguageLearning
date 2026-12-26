@@ -96,7 +96,7 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
             <span><small>{kicker}</small><b lang="fr">{title}</b></span>
             <span className="jr-porte__jours" aria-hidden="true">{dots.map((d, i) => <i key={i} data-state={d.done ? 'done' : d.now ? 'now' : 'later'}>{d.done ? <Coche /> : null}</i>)}</span>
           </span>
-          <span className="jr-porte__go" data-tone={calme && !journal ? 'wait' : undefined}>{words}{calme && !journal ? null : <small>{t.minutes(journal ? 4 : minutesDe(day, true))}</small>}</span>
+          <span className="jr-porte__go" data-tone={calme && !journal ? 'wait' : undefined}>{words}{calme && !journal ? null : <small>{t.minutes(journal ? 4 : minutesDe(day, true, bilan?.ready_seconds))}</small>}</span>
         </span>
       </Link>
       {bilan && connus(bilan) > 0 ? <Link className="jr-ou jr-porte__ou" href="/jour?stand=1"><OuTuEnEs bilan={bilan} lang={lang} /></Link> : null}

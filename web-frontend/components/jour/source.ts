@@ -37,6 +37,8 @@ export type Bilan = {
   /** the surprise check: so many «nailed» words asked cold, so many still known */
   check: { asked: number; known: number } | null;
   streak: { days: number; today: boolean };
+  /** how long «Getting ready» takes at the learner's speed */
+  ready_seconds?: number;
   /** the house after today (`finish`) */
   house?: Maison;
 };

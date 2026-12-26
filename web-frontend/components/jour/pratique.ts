@@ -1,12 +1,13 @@
 /**
- * Le jour · «Getting ready»: what is asked next, and how hard. Two to three minutes:
+ * Le jour · «Getting ready»: what is asked next, and how hard. How much it is, the learner's speed
+ *  says (`app/services/jour/tempo.py`):
  *
  *  1. one deck of cards. Most are turned and swiped, known or not, which takes four seconds; what was
  *     not known comes back four cards later until it is. A few (`ask`, chosen by the server) are answered
  *     in French, typed or spoken: only that, on three days, makes a word «nailed». One that went wrong
  *     comes back as a card to turn.
- *  2. one rule in four moves: two sentences to judge, one gap, one sentence to put together. Once a
- *     day that last sentence is written by hand, for the rule that needs it for the level.
+ *  2. one rule in four moves: two sentences to judge, one gap, one sentence to put together. For the
+ *     rules that need it for the level that last sentence is written by hand: one a day, more at a faster speed.
  *
  * Pure: no screen, no clock, no network. What counts as evidence goes to `file` once per item.
  */
@@ -147,7 +148,7 @@ export class Pratique {
     // the check is not announced: its cards lie among the others
     for (const carte of donne(open([...ronde.words, ...ronde.check]))) this.queue.push({ is: 'carte', id: carte.id, misses: 0, carte });
     const strong = options.cran.value >= 3;
-    // the server says for which rule; without it, whoever holds the rule
+    // the server says for which rules; without it, one sentence a day, for whoever holds the rule
     const chosen = ronde.rules.some((r) => r.write);
     let written = false;
     for (const regle of [...ronde.rules].sort((a, b) => Number(b.role === 'today') - Number(a.role === 'today'))) {
@@ -157,8 +158,7 @@ export class Pratique {
       for (const phrase of items) {
         const at = regle.items.indexOf(phrase);
         const last = at === regle.items.length - 1;
-        // one sentence a day is written by hand
-        const write: boolean = last && !written && (chosen ? Boolean(regle.write) : strong && regle.rung >= HELD);
+        const write: boolean = last && (chosen ? Boolean(regle.write) : !written && strong && regle.rung >= HELD);
         if (write) written = true;
         this.queue.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, format: write ? 'write' : last ? 'tiles' : at < (today ? 2 : 1) ? 'judge' : 'choose' });
       }
