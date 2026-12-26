@@ -6060,6 +6060,16 @@ export interface components {
             session_id: string;
         };
         /**
+         * AvatarQuoteRead
+         * @description What the learner said to a character, as a piece remembers it.
+         */
+        AvatarQuoteRead: {
+            /** Fr */
+            fr: string;
+            /** Who */
+            who: string;
+        };
+        /**
          * AvatarRewardRead
          * @description One avatar item an achievement unlocks, and how close the learner is.
          */
@@ -6074,6 +6084,7 @@ export interface components {
             item: string;
             /** Name */
             name: string;
+            quote?: components["schemas"]["AvatarQuoteRead"] | null;
             /** Slot */
             slot: string;
             /** Target */
