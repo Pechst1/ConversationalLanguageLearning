@@ -8,7 +8,7 @@ pass the Anchor, Attribution and Temporal checks offline.
 | id | topic | when it plays | comes back | sources |
 |---|---|---|---|---|
 | `evergreen-galette-des-rois` | culture | 1 → 31 January | every year | fr.wikipedia.org |
-| `evergreen-soldes-d-hiver` | city | 7 January → 3 February **2026** | **renewed by hand** | service-public.gouv.fr (2) |
+| `evergreen-soldes-d-hiver` | city | 6 January → 9 February **2027** | **renewed by hand** | service-public.gouv.fr (2) |
 | `evergreen-bac` | culture | 8 June → 12 July | every year | fr.wikipedia.org |
 | `evergreen-fete-de-la-musique` | culture | 15 → 28 June | every year | fetedelamusique.culture.gouv.fr, fr.wikipedia.org |
 | `evergreen-tour-de-france` | sport | 2 → 25 July **2027** | **renewed by hand** | fr.wikipedia.org (2) |
@@ -81,12 +81,12 @@ number or a date from one year names its year («En 2026, l'allocation est pass�
 
 ## Every year
 
-- **Winter sales** (`ONE_EDITION`). The story still tells 2026 and does not play in 2027. For
-  2027 the dates are 6 January → 9 February, and the sales last **five** weeks instead of four
-  (decree of 22 December 2026; service-public.gouv.fr/particuliers/actualites/A17952, read
-  2026-12-25). So the window, c1, c2 («quatre semaines»), the summary and the takes must change
-  together. Le jour's private page (`components/jour/poche.ts`) speaks this story's A2 takes,
-  its intox and c2 from recordings: a changed line needs a new recording, or `jour.test.js` fails.
+- **Winter sales** (`ONE_EDITION`). It tells 2027: 6 January → 9 February, exceptionally **five**
+  weeks instead of four (decree of 22 December 2026). For 2028 read the official page
+  (service-public.gouv.fr/particuliers/actualites/A17952), then change the window, the summary,
+  c1, c2 and the takes together. Le jour's private page (`components/jour/poche.ts`) has its own
+  opening for it and speaks the A2 takes, the intox and c2 from recordings: record a changed line
+  with `scripts/art/jour_voices.py`, or `jour.test.js` fails.
 - **Tour de France** (`ONE_EDITION`). It tells the 2027 edition. For 2028: new dates, new start.
 - **Rentrée.** c1 names the dates of 2026 and 2027, c3 the allowance of 2026. Both stay true, but
   newer ones are better (the calendar: vosdroits/F31952; the allowance changes on 1 April).
@@ -113,8 +113,8 @@ number or a date from one year names its year («En 2026, l'allocation est pass�
 
 ## À vérifier
 
-Every quote was checked against the live page on 2026-10-02 (the Tour's dates and start, and the
-rentrée's calendar, on 2026-12-25), and nothing is unverified.
+Every quote was checked against the live page on 2026-10-02 (the Tour's and the winter sales'
+dates, and the rentrée's calendar, on 2026-12-25), and nothing is unverified.
 Some page dates are worth a second look:
 
 - `noel_strasbourg`: the page shows no date (see above).
