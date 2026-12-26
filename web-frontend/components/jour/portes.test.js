@@ -15,7 +15,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   return originalResolve.call(this, request, ...rest);
 };
 const { HISTOIRES, JOURS, JOURS_B1, jourDe } = require('./script/index.ts');
-const { PORTES, PORTE_IDS, SOIRS, soirDe, suite } = require('./portes.ts');
+const { PORTES, PORTE_IDS, SOIRS, soirDe, suite, tropHaut } = require('./portes.ts');
 const { VIDE, encore, finir, marquer, programme, rejouer, reprise, veille, voyage } = require('./carnet.ts');
 const { cahier } = require('./cahier.ts');
 const { serveur } = require('./serveur.ts');
@@ -101,6 +101,46 @@ test('somebody without a single episode plays a journey from beginning to end', 
   }
   assert.equal(voyage(e, at(20)), null);
   assert.deepEqual([e.at, e.la], [null, {}]);
+});
+
+test('a journey told above the learner’s level is marked, and never offered by itself', () => {
+  const hauts = (e) => PORTE_IDS.filter((p) => tropHaut(p, e));
+  assert.deepEqual(hauts({ ...VIDE, version: 'A2' }), PORTE_IDS);
+  assert.deepEqual(hauts(VIDE), PORTE_IDS, 'nothing is known about the learner yet');
+  assert.deepEqual(hauts({ ...VIDE, version: 'B1' }), []);
+  assert.deepEqual(hauts({ ...VIDE, version: 'B1', voulu: 'A2' }), [], 'at B1, and the story told simpler by choice');
+  assert.deepEqual(hauts({ ...VIDE, version: 'A2', voulu: 'B1' }), [], 'they asked for B1 themselves');
+
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Themes } = require('./Themes.tsx');
+  const { Voyage } = require('./Voyage.tsx');
+  const { RAYONS } = require('./portes.ts');
+  const none = () => {};
+  const base = { porte: null, today: null, waiting: false, started: false, open: [], soirs: { gus: 0, marin: 0 }, price: 100, or: 120, neuve: null, joues: [], affiche: null, lang: 'de', avatar: null, onPlay: none, onOpen: async () => true, onSuit: none, onAgain: none, onLieu: none };
+  const themes = (p) => renderToStaticMarkup(React.createElement(Themes, { ...base, ...p }));
+  const sheet = (p) => renderToStaticMarkup(React.createElement(Voyage, { ...base, rayon: RAYONS[0], now: false, onNews: none, onLeave: none, ...p }));
+  const red = (html) => [...html.matchAll(/<button[^>]*class="jr-go"[^>]*>/g)].filter(([b]) => !b.includes('calme')).length;
+
+  const fits = themes({ hauts: [] });
+  assert.equal(red(fits), 1);
+  assert.ok(fits.includes('Reise ansehen') && !fits.includes('ab B1'));
+  const above = themes({ hauts: PORTE_IDS });
+  assert.equal(red(above), 0, 'nothing red leads to it');
+  assert.ok(!above.includes('Reise ansehen') && above.includes('>ab B1<') && above.includes('Reisen ab B1'));
+  assert.ok(!above.includes('data-assez'), 'and the leaves do not call for it');
+  const paper = themes({ hauts: PORTE_IDS, affiche: { titre: 'Le marché est ouvert.' } });
+  assert.equal(red(paper), 1, 'today’s paper is there for everybody');
+  assert.ok(paper.includes('Romys Nachricht'));
+  assert.ok(themes({ hauts: PORTE_IDS, open: PORTE_IDS }).includes('Alles gespielt'));
+
+  assert.ok(sheet({ hauts: [] }).includes('Reise auspacken') && red(sheet({ hauts: [] })) === 1);
+  const told = sheet({ hauts: PORTE_IDS });
+  assert.ok(told.includes('Diese Reise ist auf B1 erzählt') && told.includes('Trotzdem auspacken'));
+  assert.equal(red(told), 0);
+  assert.ok(sheet({ hauts: PORTE_IDS, or: 3 }).includes('Diese Reise ist auf B1 erzählt'), 'said before they save up for it, too');
+  const mine = sheet({ hauts: PORTE_IDS, open: ['marin'] });
+  assert.ok(!mine.includes('Diese Reise ist auf') && red(mine) === 1, 'what is unwrapped stays as it is');
 });
 
 test('each place has its own bookmark', () => {

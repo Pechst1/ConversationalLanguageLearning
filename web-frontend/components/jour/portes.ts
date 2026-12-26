@@ -4,7 +4,7 @@
  * only wants to know what is on tonight (carnet.ts, Home) can ask. The server sells them
  * (`app/services/jour/maison.py`).
  */
-import type { Native, PorteId, SetId, T, Who } from './types';
+import type { Native, PorteId, SetId, T, Version, Who } from './types';
 
 /** How many evenings a door has. */
 export const SOIRS = 5;
@@ -48,6 +48,13 @@ export const PORTES: Record<PorteId, Porte> = {
   },
 };
 export const PORTE_IDS = Object.keys(PORTES) as PorteId[];
+
+/**
+ * Whether a journey is told above this learner's level: then its parcel says so, and nothing offers it by
+ * itself. Somebody who has the story told at B1 by their own choice can follow it; somebody at B1 who
+ * likes the story simpler still can.
+ */
+export const tropHaut = (porte: PorteId, { version, voulu }: { version?: Version; voulu?: Version }): boolean => PORTES[porte].niveau === 'B1' && version !== 'B1' && voulu !== 'B1';
 
 /** How many places a compartment of the cabinet has; only a journey that is written stands in one. */
 export const PLACES = 12;

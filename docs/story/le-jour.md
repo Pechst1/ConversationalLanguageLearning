@@ -142,6 +142,10 @@ Neither says anything about the other.
   itself and «go on anyway» is a quiet link; when everything written is told, the days without an episode. No gold, no price.
 - **The themes** (`voyage()`): the journey chosen last, else the next one that is unwrapped and not told; one chapter a day,
   whichever journey it is, on any day and without a single episode played.
+- **Above the learner's level** (`tropHaut()` in `portes.ts`): the two journeys exist at B1 only. Below B1 their parcel says «ab B1»
+  in place of the price, the red button never offers them (it offers Romy's story of today, else there is none), and the sheet says
+  that there is no easier version before it offers «Trotzdem auspacken» on a quiet button. Whoever has the story told at B1 by choice sees
+  them as usual, and what is unwrapped stays as it is. A journey that gets an easier version says so in `niveau`.
 - **Bookmarks**: `at` is the story's, `la` has one for each journey, each with the time it was put there. Of two phones the
   one that was in a place last knows the page.
 - **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
