@@ -1,9 +1,10 @@
 /**
  * Le jour · «Getting ready»: what is asked next, and how hard. Two to three minutes:
  *
- *  1. one deck of cards. A card is turned and swiped, known or not; what was not known comes back four
- *     cards later until it is. Nobody types a word on its own: saying honestly «I had it» after having
- *     tried to remember is what makes a card work, and it takes four seconds instead of fifteen.
+ *  1. one deck of cards. Most are turned and swiped, known or not, which takes four seconds; what was
+ *     not known comes back four cards later until it is. A few (`ask`, chosen by the server) are answered
+ *     in French, typed or spoken: only that, on three days, makes a word «nailed». One that went wrong
+ *     comes back as a card to turn.
  *  2. one rule in four moves: two sentences to judge, one gap, one sentence to put together. Once a
  *     day that last sentence is written by hand, for the rule that needs it for the level.
  *
@@ -29,6 +30,8 @@ export type Carte = {
   example?: { fr: string; tr: string } | null;
   /** the side that is shown first */
   front?: 'fr' | 'tr';
+  /** answered in French instead of turned: into its line, or alone */
+  ask?: FormatMot;
   /** with its article, as it is written in the notebook */
   show?: string;
 };
@@ -61,8 +64,9 @@ export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean
 export type Resultat = 'right' | 'wrong' | 'open';
 export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
 
+export type FormatMot = 'type' | 'line';
 export type FormatRegle = 'judge' | 'choose' | 'tiles' | 'type' | 'fix' | 'write';
-export type Reponse = { id: string; format: 'card' | FormatRegle; answer: string; ms?: number };
+export type Reponse = { id: string; format: 'card' | FormatMot | FormatRegle; answer: string; ms?: number };
 /** What a card is answered with, and a sentence to judge. */
 export const SU = 'knew';
 export const ENCORE = 'again';
@@ -73,6 +77,8 @@ export type Question = { again: boolean } & (
   /** the rule, before it is asked for the first time */
   | { kind: 'note'; regle: Regle }
   | { kind: 'carte'; carte: Carte; front: 'fr' | 'tr'; /** how many are on the table, with this one */ left: number; /** the place in the deck, from 0 */ n: number }
+  /** a word of the deck, to be written or said */
+  | { kind: 'mot'; format: FormatMot; carte: Carte; left: number }
   | { kind: 'regle'; format: FormatRegle; phrase: Phrase; regle: Regle; options: string[] }
 );
 
@@ -136,7 +142,7 @@ export class Pratique {
     this.filed = new Set(Object.keys(ronde.answers));
     const open = <X extends { id: string }>(list: X[]) => list.filter((x) => !this.filed.has(x.id));
     // the check is not announced: its cards lie among the others
-    for (const carte of melange(open([...ronde.words, ...ronde.check]))) this.queue.push({ is: 'carte', id: carte.id, misses: 0, carte });
+    for (const carte of donne(open([...ronde.words, ...ronde.check]))) this.queue.push({ is: 'carte', id: carte.id, misses: 0, carte });
     const strong = options.cran.value >= 3;
     // the server says for which rule; without it, whoever holds the rule
     const chosen = ronde.rules.some((r) => r.write);
@@ -186,6 +192,15 @@ export class Pratique {
       if (!ok) this.again(tache);
       return null;
     }
+    if (q.kind === 'mot') {
+      const verite = readWord(q, given);
+      this.turned += 1;
+      this.cartes.vu += 1;
+      if (verite.ok) this.cartes.su += 1;
+      this.report({ id: tache.id, format: q.format, answer: given, ms }, verite);
+      if (!verite.ok) this.again(tache);
+      return verite;
+    }
     const verite = readRule(q, given);
     if (tache.misses === 0 && !verite.open) {
       this.options.cran.note(verite.ok);
@@ -216,11 +231,26 @@ export class Pratique {
     const again = tache.misses > 0;
     if (tache.is === 'note') return { kind: 'note', regle: tache.regle, again };
     if (tache.is === 'carte') {
-      return { kind: 'carte', carte: tache.carte, front: tache.carte.front ?? 'fr', again, left: 1 + this.queue.filter((t) => t.is === 'carte').length, n: this.turned };
+      const { carte } = tache;
+      const left = 1 + this.queue.filter((t) => t.is === 'carte').length;
+      if (carte.ask && !again) return { kind: 'mot', format: carte.line ? carte.ask : 'type', carte, left, again };
+      return { kind: 'carte', carte, front: carte.front ?? 'fr', again, left, n: this.turned };
     }
     const { phrase, regle, format } = tache;
     return { kind: 'regle', format, phrase, regle, again, options: format === 'choose' ? shuffled([phrase.w, ...phrase.traps], phrase.id) : [] };
   }
+}
+
+/** So many words are written one after another, at most. */
+const DE_SUITE = 3;
+/** The words to write lie in small groups between the cards to turn: no long row of them, and the keyboard does not come and go with every card. */
+function donne(cartes: Carte[]): Carte[] {
+  const out = melange(cartes.filter((c) => !c.ask));
+  const asked = shuffled(cartes.filter((c) => c.ask), cartes.map((c) => c.id).join());
+  const groups = Math.ceil(asked.length / DE_SUITE);
+  const turned = out.length;
+  for (let g = groups; g > 0; g -= 1) out.splice(Math.round((turned * g) / (groups + 1)), 0, ...asked.slice((g - 1) * DE_SUITE, g * DE_SUITE));
+  return out;
 }
 
 /** Words of the story and words from the box take turns, and the first one is an old acquaintance. */
@@ -238,6 +268,11 @@ function melange(cartes: Carte[]): Carte[] {
 }
 
 const EASIER: Record<FormatRegle, FormatRegle> = { judge: 'choose', choose: 'choose', tiles: 'tiles', type: 'choose', fix: 'tiles', write: 'tiles' };
+
+/** One word: a missing article is fine, the wrong one is not, and one slip of the finger is forgiven. */
+function readWord({ carte }: Extract<Question, { kind: 'mot' }>, given: string): Verite {
+  return { ...juger(given, carte.accept, { gender: carte.gender, article: true }), fr: carte.show ?? carte.fr, tr: carte.tr };
+}
 
 function readRule(q: Extract<Question, { kind: 'regle' }>, given: string): Verite {
   const { phrase, format } = q;

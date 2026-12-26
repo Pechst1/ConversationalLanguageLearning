@@ -13,6 +13,8 @@ import { Juger, Paquet } from './Cartes';
 import { marked, plain } from './engine';
 import { mots } from './mots';
 import type { Question, Regle as RegleDuJour } from './pratique';
+import { Micro } from './Parler';
+import type { Oral } from './Parler';
 import type { Verdict, View } from './regie';
 import { sound } from './sounds';
 import { Atelier, Consigne, Parmi, Suite, Trou } from './Taches';
@@ -38,11 +40,15 @@ export type SaisieProps = {
   help?: () => void;
   /** what the button says, where nothing is checked on the spot */
   button?: string;
+  /** one word may be said as well: what was heard stands in the field and can be put right */
+  oral?: Oral;
   children?: React.ReactNode;
 };
+/** A word as it was heard: no capital, no full stop. */
+const motDit = (heard: string): string => heard.replace(/[\s.!?…,]+$/, '').replace(/^./, (c) => c.toLowerCase());
 
 /** An answer from the keyboard, in the sentence itself where there is one. */
-export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, button, children }: SaisieProps) {
+export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, button, oral, children }: SaisieProps) {
   const t = mots(lang);
   const [text, setText] = useState(start);
   const [sent, setSent] = useState(false);
@@ -78,6 +84,7 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
       ) : rows > 1 ? <textarea {...common} className="jr-champ" rows={rows} autoCapitalize="sentences" maxLength={240} placeholder={t.placeholder} />
         : <input {...common} type="text" className="jr-champ" autoCapitalize="none" maxLength={80} placeholder={t.placeholder} />}
       {children}
+      {oral && !off ? <Micro row oral={oral} lang={lang} max={8000} idle={t.sayWord} onTexte={(heard) => { setText(motDit(heard)); setEmpty(false); }} /> : null}
       {empty ? <p className="jr-tr" role="status">{t.empty}</p> : null}
       <div className="jr-foot" hidden={off}>
         <button type="submit" className="jr-go" disabled={!text.trim()}>{button ?? t.check}</button>
@@ -87,13 +94,14 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
   );
 }
 
-export function Exercice({ view, lang, answer, speak }: Pick<TacheProps, 'view' | 'lang' | 'answer' | 'speak'>) {
+export function Exercice({ view, lang, answer, speak, oral }: Pick<TacheProps, 'view' | 'lang' | 'answer' | 'speak' | 'oral'>) {
   const t = mots(lang);
   const { ex } = view;
   if (!ex) return <div className="jr-pense" role="status" aria-label={t.prep}><i /><i /><i /></div>;
   const common = { lang, over: Boolean(view.verdict), mark: view.verdict, answer };
   switch (ex.kind) {
     case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} />;
+    case 'mot': return <Mot ex={ex} common={common} oral={oral} />;
     case 'carte': return <Paquet ex={ex} lang={lang} answer={answer} speak={speak} />;
     default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
@@ -101,6 +109,20 @@ export function Exercice({ view, lang, answer, speak }: Pick<TacheProps, 'view' 
 
 type Of<K extends Question['kind']> = Extract<Question, { kind: K }>;
 type Common = Pick<SaisieProps, 'lang' | 'over' | 'mark' | 'answer'>;
+
+/** A word of the deck asked for in French: written into its sentence, or alone. */
+function Mot({ ex, common, oral }: { ex: Of<'mot'>; common: Common; oral?: Oral }) {
+  const t = mots(common.lang);
+  const { carte, format, left } = ex;
+  const line = format === 'line' ? carte.line : null;
+  return (
+    <>
+      <p className="jr-paquet__n"><span className="jr-label">{t.inFrench}</span><span aria-label={t.left(left)}>{left}</span></p>
+      <Consigne label="">{carte.tr}</Consigne>
+      <Saisie {...common} oral={oral} hole={line ?? undefined}>{line?.tr ? <p className="jr-tr">{line.tr}</p> : null}</Saisie>
+    </>
+  );
+}
 
 /** The rule built in a few taps on one sentence (lib/rule-montage.ts), for the rules that have it. */
 export const montageDe = (regle: RegleDuJour) => (grammarPilotOn() ? montageFor(regle.unit ?? regle.items[0]?.unit) : null);

@@ -24,7 +24,7 @@ globalThis.window = { localStorage: { getItem: (k) => kept.get(k) ?? null, setIt
 const QUEUE = 'atelier.jour.attente.v1';
 const waiting = () => JSON.parse(kept.get(QUEUE) ?? '[]');
 const settle = () => new Promise((done) => { setTimeout(done, 5); });
-const bilan = (words = []) => ({ level: null, words: { nailed: words.length, shaky: 0, due_now: 0, due_tomorrow: 0, nailed_list: words, shaky_list: [] }, rules: { nailed: 0, shaky: 0, nailed_list: [], shaky_list: [] }, check: null, streak: { days: 1, today: true } });
+const bilan = (words = []) => ({ level: null, words: { nailed: words.length, understood: 0, shaky: 0, due_now: 0, due_tomorrow: 0, nailed_list: words, understood_list: [], shaky_list: [] }, rules: { nailed: 0, shaky: 0, nailed_list: [], shaky_list: [] }, check: null, streak: { days: 1, today: true } });
 const reponse = (id) => ({ id, format: 'type', answer: 'x', ms: 900 });
 const verite = { ok: true, open: false };
 
