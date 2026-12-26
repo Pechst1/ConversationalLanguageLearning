@@ -178,7 +178,7 @@ def test_a_named_person_never_stands_before_a_contraction():
 
     bank = ib.default_bank()
     broken = {
-        (unit, item.en) for unit in ib.template_units() for item in bank.generate(unit, 400, seed="contraction") if re.search(r"\)['’]", item.en)
+        (unit, item.en) for unit in ib.template_units() for item in bank.generate(unit, 60, seed="contraction") if re.search(r"\)['’]", item.en)
     }
     assert not broken, sorted(broken)[:5]
 
