@@ -19,6 +19,8 @@ import type { Crew, Tally } from './regie';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
 import { CROWN, Scene } from './Scene';
+import { montre } from './signal';
+import type { Signal } from './signal';
 import { paquets } from './script';
 import type { Head } from './Scene';
 import { sound, wakeSounds } from './sounds';
@@ -52,6 +54,10 @@ export type JourProps = {
   leaves?: number;
   muted: boolean;
   onMute: () => void;
+  /** something looks wrong to the learner; without it nobody is asked */
+  signaler?: (shown: Signal) => Promise<boolean>;
+  /** a sign of life, for the clock (chrono.ts) */
+  onVie?: () => void;
   onAt: (step: number, fait?: string) => void;
   onDone: (tally: Tally) => void;
   onLeave: () => void;
@@ -67,7 +73,7 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
@@ -89,6 +95,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
     }),
     [day, cran],
   );
+  useEffect(() => (onVie ? regie.watch(onVie) : undefined), [regie, onVie]);
   const view = useSyncExternalStore(regie.watch, regie.snapshot, regie.snapshot);
   const started = useRef<Regie | null>(null);
   useEffect(() => {
@@ -187,10 +194,11 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
               {view.again ? <span className="jr-encore">{t.again1}</span> : null}
               <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onHelp={regie.help} fins={fins} />
+              {view.incompris && !verdict && signaler ? <Signaler regie={regie} lang={lang} signaler={signaler} /> : null}
             </div>
           </div>
         ) : null}
-        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} /> : null}
+        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} signaler={signaler} /> : null}
         {view.over ? <Fin tally={regie.tally} objects={objects} leaves={leaves} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
@@ -198,7 +206,24 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   );
 }
 
-function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
+/** «Something here looks wrong»: one quiet tap, and what the screen shows goes to whoever can put it right. */
+function Signaler({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler: NonNullable<JourProps['signaler']> }) {
+  const t = mots(lang);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  if (state === 'sent') return <p className="jr-signal" role="status">{t.signalMerci}</p>;
+  const send = () => {
+    setState('sending');
+    void signaler(montre(regie.view, regie.view.incompris ?? regie.reponse, lang)).then((ok) => setState(ok ? 'sent' : 'failed'));
+  };
+  return (
+    <div className="jr-signal">
+      <button type="button" disabled={state === 'sending'} onClick={send}>{t.signal}</button>
+      {state === 'failed' ? <span role="status">{t.signalRate}</span> : null}
+    </div>
+  );
+}
+
+function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler?: JourProps['signaler'] }) {
   const t = mots(lang);
   const { verdict: v, streak, turn } = regie.view;
   const button = useRef<HTMLButtonElement>(null);
@@ -221,6 +246,7 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
       {note ? <p className="jr-verdict__tip">{note}</p> : null}
       {v.tip ? <p className="jr-verdict__tip"><span lang="fr">{marked(v.tip.fr).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</span> {v.tip[lang]}</p> : null}
       {stop ? <button type="button" className="jr-go" data-tone={v.ok || v.open ? 'ok' : undefined} ref={button} onClick={regie.next}>{t.next}</button> : null}
+      {stop && signaler ? <Signaler regie={regie} lang={lang} signaler={signaler} /> : null}
     </div>
   );
 }

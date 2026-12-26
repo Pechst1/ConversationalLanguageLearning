@@ -6,6 +6,7 @@
 import type { Reponse, Ronde, Verite } from './pratique';
 import type { StepOf } from './engine';
 import type { Heard } from './regie';
+import type { Lieu, Signal } from './signal';
 import type { Maison } from './portes';
 import type { Day, Lang, PorteId, Version } from './types';
 
@@ -62,6 +63,8 @@ export type Source = {
   rendre?: (id: string, answers: Array<{ id: string; answer: string }>) => Promise<Note | null>;
   /** tells how many leaves an answer brought, whenever one did; the return value ends it */
   gagne: (tell: (leaves: number) => void) => () => void;
+  /** «something here looks wrong»: true once it has arrived; without it nobody is asked */
+  signaler?: (shown: Signal & Lieu) => Promise<boolean>;
   /** a sentence of the learner's own was understood, where this source does not hear it itself */
   payer?: (step: StepOf<'free'>, text: string, helped: boolean) => void;
   /** what was said in a recording; only where the round allows it (`Ronde.aloud`) */

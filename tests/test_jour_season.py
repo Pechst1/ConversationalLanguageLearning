@@ -254,3 +254,34 @@ def test_every_rule_an_episode_names_can_be_practised():
     named = {rule for entry in saison.season()["episodes"] for version in saison.VERSIONS if entry.get(version)
              for rule in json.loads(saison.script(entry["n"], version).read_text(encoding="utf-8"))["day"]["learn"]["rules"]}
     assert all(item_bank.units_for_external_id(rule) == [rule] for rule in named), named
+
+
+def test_a_day_begun_is_told_once_with_the_time_it_took(db_session):
+    user = _user(db_session)
+
+    def write(rev: int, state: dict, minutes: int) -> None:
+        etat.write(db_session, user=user, owner=str(user.id), rev=rev, etat=state, now=T0 + timedelta(minutes=minutes))
+
+    def mark(day: int, minutes: int, seconds) -> dict:
+        return {"day": day, "step": 2, "fait": "prep", "version": "A2", "le": (T0 + timedelta(minutes=minutes)).isoformat(), "s": seconds}
+
+    # the first thing an account hears of a new learner is the day they are at
+    write(0, _state(0, at=mark(1, 0, 20)), 0)
+    write(1, _state(0, at=mark(1, 3, 180)), 3)
+    assert _told(db_session, "jour_begun") == [{"day": 1, "version": "A2"}]
+    write(2, _state(0, at=mark(1, 90, 200)), 90)
+    assert _told(db_session, "jour_left") == [{"day": 1, "step": 2, "fait": "prep", "version": "A2", "minutes": 87, "seconds": 180}]
+    write(3, _state(1, duree={"1": 640}), 99)
+    assert _told(db_session, "jour_day_done") == [{"day": 1, "version": "A2", "seconds": 640}]
+    # what a phone says is not always a time
+    write(4, _state(2, duree={"2": "long"}), 100)
+    write(5, _state(3, duree={"3": 10**9}), 101)
+    done = sorted(_told(db_session, "jour_day_done"), key=lambda told: told["day"])  # written in the same second
+    assert done[1:] == [{"day": 2, "version": "A2"}, {"day": 3, "version": "A2"}]
+
+
+def test_an_old_bookmark_brought_along_is_no_day_begun(db_session):
+    user = _user(db_session)
+    old = {"day": 3, "step": 2, "version": "A2", "le": (T0 - timedelta(days=4)).isoformat()}
+    etat.write(db_session, user=user, owner=str(user.id), rev=0, etat=_state(2, at=old), now=T0)
+    assert _told(db_session, "jour_begun") == []

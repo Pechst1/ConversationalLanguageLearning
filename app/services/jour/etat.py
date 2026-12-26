@@ -21,12 +21,15 @@ from app.db.models.user import User
 
 #: Days are numbered as in ``carnet.ts``: episodes up to here, then the days without one, then the doors.
 ENTRE = 500
+DEHORS = 900
 #: A story of a whole season with every sentence of one's own stays far below this.
 MAX_BYTES = 60_000
 #: A day left this long ago was left, not interrupted.
 LEFT_AFTER = timedelta(minutes=30)
 #: How many of the learner's own sentences an episode's record keeps.
 SENTENCES = 6
+#: More than this is no day somebody played; the phone counts only while something happens (``chrono.ts``).
+MOST_SECONDS = 6 * 3600
 
 
 class TooMuch(ValueError):
@@ -84,8 +87,16 @@ def _days(etat: dict[str, Any]) -> dict[int, str]:
     return {int(day): str(when) for day, when in done.items() if str(day).isdigit()} if isinstance(done, dict) else {}
 
 
+def played(seconds: Any) -> dict[str, int]:
+    """How long a day was really played, as the phone counted it; nothing where it did not."""
+
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 0 < seconds <= MOST_SECONDS:
+        return {}
+    return {"seconds": int(seconds)}
+
+
 def _tell(db: Session, *, user: User, before: JourState, after: dict[str, Any], now: datetime) -> None:
-    """What this write says that is worth counting: a day played, a decision, a place where somebody had stopped."""
+    """What this write says that is worth counting: a day begun or played, a decision, a place where somebody had stopped."""
 
     from app.services.pilot_events import PilotEventService
 
@@ -96,10 +107,19 @@ def _tell(db: Session, *, user: User, before: JourState, after: dict[str, Any], 
 
     old = before.etat or {}
     version = after.get("voulu") or after.get("version") or "A2"
+    known_marks = {at["day"] for at in bookmarks(old) if isinstance(at.get("day"), int)}
+    for at in bookmarks(after):
+        day, when = at.get("day"), _when(at.get("le"))
+        if not isinstance(day, int) or day in known_marks or day in _days(after):
+            continue
+        # the very first write brings a bookmark along: news only if somebody is at it right now
+        if before.rev or (when is not None and abs(now - when) < LEFT_AFTER):
+            record("jour_begun", {"day": day, "version": at.get("version") or version})
     # what a phone brings along from the time before accounts knew the story is no news
     if before.rev:
+        lasted = after.get("duree") if isinstance(after.get("duree"), dict) else {}
         for day in sorted(_days(after).keys() - _days(old).keys()):
-            record("jour_day_done", {"day": day, "version": version})
+            record("jour_day_done", {"day": day, "version": version, **played(lasted.get(str(day)))})
         known = old.get("chosen") or {}
         for key, value in (after.get("chosen") or {}).items():
             if known.get(key) != value:
@@ -107,12 +127,17 @@ def _tell(db: Session, *, user: User, before: JourState, after: dict[str, Any], 
     left = before.updated_at if before.updated_at is None or before.updated_at.tzinfo else before.updated_at.replace(tzinfo=UTC)
     if left is not None and now - left > LEFT_AFTER:
         # the story and each journey have a bookmark of their own; one that only lies there was told of when it was left
-        for at in _bookmarks(old):
+        for at in bookmarks(old):
             if _when(at.get("le")) is None or left - _when(at["le"]) < LEFT_AFTER:
-                record("jour_left", {**{key: at.get(key) for key in ("day", "step", "fait", "version")}, "minutes": int((now - left).total_seconds() // 60)})
+                record("jour_left", {
+                    **{key: at.get(key) for key in ("day", "step", "fait", "version")},
+                    "minutes": int((now - left).total_seconds() // 60), **played(at.get("s")),
+                })
 
 
-def _bookmarks(etat: dict[str, Any]) -> list[dict[str, Any]]:
+def bookmarks(etat: dict[str, Any]) -> list[dict[str, Any]]:
+    """Where days are left open: one place in the story, one in each journey."""
+
     la = etat.get("la")
     return [at for at in (etat.get("at"), *(la.values() if isinstance(la, dict) else ())) if isinstance(at, dict)]
 
@@ -166,4 +191,4 @@ def garder_bilan(
     db.flush()
 
 
-__all__ = ["ENTRE", "Overtaken", "TooMuch", "garder_bilan", "last_played", "read", "suite", "view", "write"]
+__all__ = ["DEHORS", "ENTRE", "LEFT_AFTER", "Overtaken", "TooMuch", "bookmarks", "garder_bilan", "last_played", "played", "read", "suite", "view", "write"]

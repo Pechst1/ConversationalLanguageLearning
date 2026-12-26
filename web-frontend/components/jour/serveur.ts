@@ -29,7 +29,7 @@ const listed = (list: Array<MotDit & Nom> | undefined): MotDit[] => (list ?? [])
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -118,6 +118,12 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     examen: async () => { await flush(); try { return (await api.openJourExam()) as Epreuve; } catch { return null; } },
     rendre: async (id, answers) => { try { return (await api.handInJourExam(id, answers)) as Note; } catch { return null; } },
     gagne: (tell) => { purses.add(tell); const phoned = phone.gagne(tell); return () => { purses.delete(tell); phoned(); }; },
+    signaler: async (shown) => {
+      try {
+        await api.submitFeedbackReport({ category: 'looks_wrong', route: '/jour', screen: 'jour', context_payload: shown });
+        return true;
+      } catch { return false; }
+    },
     entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
     standing: async () => {
       try {

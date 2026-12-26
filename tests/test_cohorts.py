@@ -324,3 +324,58 @@ def test_only_the_owner_reads_the_cohorts(client: TestClient, db_session):
     body = response.json()
     assert body["min_learners_for_rate"] == 5
     assert isinstance(body["cohorts"], list)
+
+
+def _jour(db, user: User, kind: str, at: datetime, **payload) -> None:
+    db.add(PilotEvent(user_id=user.id, event_type=kind, entity_type="jour", payload=payload, occurred_at=at))
+
+
+def test_le_jour_counts_as_a_day_with_its_minutes_and_where_it_was_left(db_session, frozen):
+    from app.db.models.jour import JourState
+
+    signup = date(2026, 6, 15)
+    user = _learner(db_session, _signup_day(signup))
+    first = _local(signup, PARIS)
+    _jour(db_session, user, "jour_begun", first, day=1, version="A2")
+    _jour(db_session, user, "jour_day_done", first + timedelta(minutes=30), day=1, version="A2", seconds=720)
+    # episode 2 is left on day 1 and gone on with on day 3: one day, finished
+    second = _local(signup + timedelta(days=1), PARIS)
+    _jour(db_session, user, "jour_begun", second, day=2, version="A2")
+    back = _local(signup + timedelta(days=3), PARIS)
+    _jour(db_session, user, "jour_left", back, day=2, step=3, fait="prep", version="A2", minutes=int((back - second).total_seconds() // 60), seconds=100)
+    _jour(db_session, user, "jour_day_done", back + timedelta(minutes=10), day=2, version="A2", seconds=600)
+    # episode 3 is left, and nobody ever came back: only the bookmark knows where
+    third = _local(signup + timedelta(days=4), PARIS)
+    _jour(db_session, user, "jour_begun", third, day=3, version="A2")
+    state = JourState(user_id=user.id, etat={"at": {"day": 3, "step": 5, "fait": "write", "s": 240}}, bilans={}, rev=4, updated_at=third + timedelta(minutes=4))
+    db_session.add(state)
+    db_session.flush()
+
+    def read() -> dict:
+        [row] = [r for week in cohorts.build_cohorts(db_session, weeks=8)["cohorts"] for r in week["learner_rows"]]
+        return row
+
+    row = read()
+    assert (row["days_started"], row["days_completed"], row["days_abandoned"]) == (3, 2, 1)
+    assert row["finished_first_day"] is True
+    assert row["median_active_minutes"] == 10.0  # 12, 10 and 4
+    assert row["stops"] == [{"date": "2026-06-19", "after_step": "episode 3 · at write"}]
+    assert row["returns"]["d1"] is True and row["returns"]["d3"] is True
+    assert row["median_story_words"] is None and row["median_own_words"] is None, "not measured is not 0"
+
+    state.updated_at = NOW - timedelta(minutes=5)
+    db_session.flush()
+    assert read()["stops"] == [], "whoever is at it has not stopped"
+
+
+def test_a_story_begun_again_is_a_day_of_its_own(db_session, frozen):
+    signup = date(2026, 6, 15)
+    user = _learner(db_session, _signup_day(signup))
+    for offset in (0, 2):
+        at = _local(signup + timedelta(days=offset), PARIS)
+        _jour(db_session, user, "jour_begun", at, day=1, version="A2")
+        _jour(db_session, user, "jour_day_done", at + timedelta(minutes=9), day=1, version="A2")
+    db_session.flush()
+    [row] = [r for week in cohorts.build_cohorts(db_session, weeks=8)["cohorts"] for r in week["learner_rows"]]
+    assert (row["days_started"], row["days_completed"]) == (2, 2)
+    assert row["median_active_minutes"] is None, "an older app does not say how long it took"

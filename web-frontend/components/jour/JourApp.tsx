@@ -10,8 +10,9 @@ import { Examen } from './Examen';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, depuis, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
+import { ENTRE, SEMAINE, VIDE, compter, dejaJoue, depuis, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
+import { Chrono } from './chrono';
 import { Jour } from './Jour';
 import { Cran, Pratique } from './pratique';
 import type { Ronde } from './pratique';
@@ -92,6 +93,26 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     setEtat(latest.current);
     store.save(latest.current);
   }, [store]);
+
+  // how long the day that is on is really played
+  const chrono = useRef(new Chrono());
+  const pas = useRef<number | null>(null);
+  const vie = useCallback(() => chrono.current.vie(), []);
+  useEffect(() => {
+    if (!playing) return undefined;
+    const { n, revoir } = playing;
+    const see = () => {
+      if (document.visibilityState === 'visible') { vie(); return; }
+      chrono.current.pause();
+      const counted = revoir || !n ? latest.current : compter(latest.current, n, chrono.current.lire());
+      if (counted !== latest.current) keep(() => counted);
+    };
+    window.addEventListener('pointerdown', vie);
+    window.addEventListener('keydown', vie);
+    // before the account hears of it (compte.ts), so that it goes out with the rest
+    document.addEventListener('visibilitychange', see, true);
+    return () => { window.removeEventListener('pointerdown', vie); window.removeEventListener('keydown', vie); document.removeEventListener('visibilitychange', see, true); };
+  }, [playing, vie, keep]);
 
   const visible = useVisible();
   const own = useMemo(() => cahier(), []);
@@ -248,7 +269,10 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     setNeuve(null);
     if (back) keep((e) => encore(e, n));
     runs.current += 1;
-    setPlaying({ n, from: back || how === 'revoir' ? 0 : reprise(here, n, episodeDe(n, versionOf(here))?.texte), run: runs.current, version: versionOf(here), revoir: how === 'revoir' });
+    const from = back || how === 'revoir' ? 0 : reprise(here, n, episodeDe(n, versionOf(here))?.texte);
+    chrono.current = new Chrono(from ? dejaJoue(here, n) : 0);
+    pas.current = null;
+    setPlaying({ n, from, run: runs.current, version: versionOf(here), revoir: how === 'revoir' });
   };
   const practice = async () => {
     const ronde = await round.current?.ronde;
@@ -256,7 +280,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     [...ronde.words, ...ronde.check].forEach((w) => prepare(w.fr));
     return new Pratique(ronde, {
       cran,
-      file: (reponse, verite) => { source.file(ronde, reponse, verite); keep((e) => ({ ...e, cran: cran.value })); },
+      file: (reponse, verite) => { source.file(ronde, reponse, verite); keep((e) => ({ ...(playing?.revoir || !playing?.n ? e : compter(e, playing.n, chrono.current.lire())), cran: cran.value })); },
     });
   };
   const finish = async (resultat?: Resultat) => {
@@ -298,17 +322,20 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
           leaves={leaves}
           after={day.n ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} last /> : null}
+          onVie={vie} signaler={source.signaler ? (shown) => source.signaler!({ ...shown, day: day.n, version: playing.version, step: pas.current }) : undefined}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
           keep={(key, text) => note((e) => ({ ...e, dit: { ...e.dit, [key]: text } }))}
           onFin={(id) => note((e) => ({ ...e, fins: (e.fins ?? []).includes(id) ? e.fins : [...(e.fins ?? []), id] }))}
-          onAt={(step, fait) => { if (day.n) note((e) => marquer(e, { day: day.n, step, version: playing.version, texte: day.texte, fait, le: now().toISOString() })); }}
+          onAt={(step, fait) => { pas.current = step; if (day.n) note((e) => marquer(e, { day: day.n, step, version: playing.version, texte: day.texte, fait, le: now().toISOString(), s: chrono.current.lire() })); }}
           onDone={(tally: Tally) => {
+            chrono.current.pause();
+            const joue = chrono.current.lire();
             // her story alone is an extra: it does not stand for a day
-            note((e) => ({ ...(day.n ? { ...finir(e, day.n, now().toISOString()), cran: cran.value } : e), said: e.said + tally.said + tally.oral }));
+            note((e) => ({ ...(day.n ? { ...finir(e, day.n, now().toISOString(), joue), cran: cran.value } : e), said: e.said + tally.said + tally.oral }));
             void finish(episode(day.n) && !playing.revoir ? { day: day.n, version: playing.version, heard: tally.ouie, first: { right: tally.right, asked: tally.asked }, said: tally.said, aloud: tally.oral, sentences: tally.phrases.slice(0, 20).map((s) => s.slice(0, 300)) } : undefined);
           }}
-          onLeave={() => setPlaying(null)}
+          onLeave={() => { if (day.n && !etat.done[day.n]) note((e) => compter(e, day.n, chrono.current.lire())); setPlaying(null); }}
         />
       ) : lieu === 'themes' ? (
         <Themes

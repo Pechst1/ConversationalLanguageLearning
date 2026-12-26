@@ -194,6 +194,18 @@ see it printed. A story left in the middle goes on where it was.
   the last two weeks the learner has not played, else a story of the season (`_spares` in `encounter.py`).
 - No story at all, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
 
+## What is measured
+
+`/pilot-ops` counts a day of «Le jour» like any other day: begun, finished, minutes, and where it was left.
+
+- **Minutes:** `chrono.ts` counts on the phone from one sign of life to the next (a line, a tap, a key), a minute at most for each,
+  and nothing while the app is out of sight. The seconds stay with the bookmark (`s`), then with the day (`duree`).
+- **Events:** the server makes them from the story the phone keeps with the account (`_tell` in `etat.py`): `jour_begun`, `jour_day_done`
+  with its seconds, `jour_left` with the step. Whoever never comes back is read from the bookmark (`cohorts.py`).
+- **Not measured yet:** French read and written.
+- **«Something here looks wrong»** stands under every correction that waits for a tap, and under a sentence nobody understood. What the
+  screen showed goes to «What looked wrong?» on `/pilot-ops` (`signal.ts`).
+
 ## The way to the next level
 
 Whoever plays only this session can move up (owner, 25 December 2026). A level needs three things:
