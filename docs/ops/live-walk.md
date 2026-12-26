@@ -41,15 +41,18 @@ Be a curious adult whose first language is German, at the account's level. Do no
   that sounds alike), so that the help and the second try are seen. Once a night give a right answer in another
   form (no accent, a straight apostrophe, another correct word order): it must count.
 - **Your own sentences** are the heart of the walk. Write real French with typical slips, never the sentence that is
-  offered. An episode has only two or three free steps, so do not wait for one that asks for a refusal or a question:
-  put them into the steps there are, whatever is asked, while still saying something to the point.
+  offered. A day, also one without an episode, has only two or three free steps, so do not wait for one that asks for a
+  refusal or a question: put them into the steps there are, whatever is asked, while still saying something to the point.
   - the first: a clear refusal with a reason nobody can expect («Non, ça, je ne le dis pas : mon perroquet répète tout.»);
-  - the second: an answer with something concrete and unexpected, and a question back at its end («… Et toi, tu as peur de quoi ?»);
-  - a third: free, but it takes up something the character has just said.
+  - the last: an answer with something concrete and unexpected, and a question back at its end («… Et toi, tu as peur de
+    quoi ?», «Et vous, … ?» to somebody who says vous). Ask about their taste or their everyday life, not about the plot:
+    they keep their secrets. Not earlier than the last step: before it the character has to ask a question of their own;
+  - one in between: free, but it takes up something the character has just said.
 
   Make up new ones every night. If a character asks again because the sentence missed the task, answer that properly:
-  that is a normal evening, not a finding. A finding is when the refusal is passed over or taken for a yes, when the
-  question gets no answer, or when the unexpected thing is ignored.
+  that is a normal evening, not a finding. With a live answer (`live: true`) it is a finding when the refusal is passed
+  over or taken for a yes, when the question back is ignored, or when the unexpected thing is. A written line cannot take
+  up any of them: it only counts for the rule about half or more below.
 - **Live or written:** `talks` in the answer of the control API says for each sentence whether the model answered
   (`live: true`) or the written line had to do (`live: false`). The entry
   often comes only with the next answer, so count when the conversation is over; a sentence that has none by then was
