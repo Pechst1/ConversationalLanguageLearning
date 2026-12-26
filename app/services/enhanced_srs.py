@@ -439,7 +439,9 @@ class EnhancedSRSService:
             rating=anki_rating,
             response_time_ms=response_time_ms,
             state_transition=f"{state.phase} -> {outcome.phase}",
-            scheduler_type="anki"
+            scheduler_type="anki",
+            # how it was answered: only a typed or spoken answer proves an imported word too
+            **{k: v for k, v in getattr(self, "_log_fields", {}).items() if v},
         )
         review_log.set_anki_transition(old_ease, outcome.ease_factor, old_interval, outcome.interval_days)
         
