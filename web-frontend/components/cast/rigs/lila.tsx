@@ -85,7 +85,7 @@ export const lila: RigDef = {
   crops: { full: [0, 0, 200, 420], bust: [10, 72, 180, 220], head: [17, 84, 166, 166] },
   idle: { kind: 'bounce', seconds: 2.8, amount: 2.6 },
   tilt: { neutre: 6, ravie: -3, surprise: 0, fachee: -2, emue: 4 },
-  eyes: { neutre: ['wry', 'wry'] },
+  eyes: { neutre: ['open', 'open'] },
   brows: {
     neutre: [[-26, -21, -16, -25, -7, -22], [7, -24, 16, -30, 26, -26]],
     ravie: [[-26, -25, -16, -31, -7, -27], [7, -27, 16, -32, 26, -26]],

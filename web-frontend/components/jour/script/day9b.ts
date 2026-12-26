@@ -131,6 +131,7 @@ export const day9b: Day = {
       ],
     },
     pareil(day9, 'clue'),
+    pareil(day9, 'bet'),
     {
       do: 'when', key: 'mains', is: 'dire',
       then: [
