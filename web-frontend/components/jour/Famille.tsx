@@ -23,10 +23,11 @@ export function dite(famille: Famille, vue: boolean, lang: Lang): { fields: Arra
   const fields = formes.map((f, i) => (vue && famille.new && i === at ? champ({ ...f, met: f.met + 1 }) : champ(f)));
   const known = fields.filter(Boolean).length;
   const next = fields[at] === '' || fields[at] === 'avant';
-  const nth = known + (fields[at] ? 0 : 1);
+  const before = formes.slice(0, at).filter(champ).length;
   return {
     fields,
-    right: next ? (famille.tense ? t.formNext : t.themeNext)(nth, formes.length) : (fields.includes('avant') ? t.formsKnown : t.formsBegun)(known, formes.length),
+    // whoever comes in at B1 begins with the fourth: the number is always that of the field that is marked
+    right: next ? (!famille.tense ? t.themeNext : at === before ? t.formNext : t.formAt)(at + 1, formes.length) : (fields.includes('avant') ? t.formsKnown : t.formsBegun)(known, formes.length),
     form: formes[at].fr,
     under: part && formes[at].parts > 1 ? (vue ? t.partDone : t.part)(part, formes[at].parts) : '',
   };

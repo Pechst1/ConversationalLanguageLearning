@@ -331,6 +331,8 @@ test('the bar counts what is there: begun is half, only what holds is full, and 
   // three of four rules hold: still half. And a rule met before today is not counted twice
   const nearly = passe({ new: false, part: 4, formes: [forme('Passé composé', 4, 4, 3), ...passe().formes.slice(1)] });
   assert.deepEqual([dite(nearly, false, 'de').fields[0], dite(nearly, true, 'de').right], ['half', '1 von 5 angefangen']);
+  // the number is that of the marked field, also for somebody who starts at B1
+  assert.equal(dite(passe({ at: 3 }), false, 'de').right, 'Form 4 von 5');
   // a level below the learner's own is known, not learned here; only tenses are «Formen»
   const b1 = passe({ at: 3, tense: false, formes: [...passe().formes.slice(0, 3).map((f) => ({ ...f, avant: f.parts })), ...passe().formes.slice(3)] });
   assert.deepEqual(dite(b1, false, 'de'), { fields: ['avant', 'avant', 'avant', '', ''], right: 'Nummer 4 von 5', form: 'Plus-que-parfait', under: '' });
