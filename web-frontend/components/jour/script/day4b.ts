@@ -97,6 +97,7 @@ export const day4b: Day = {
         { ...t('Et vous, vous ne vous reposez jamais ?', 'Und Sie, ruhen Sie sich nie aus?', 'And you, do you never rest?'), re: [C('Si. Quand personne ne sonne.', 'Doch. Wenn niemand klingelt.', 'I do. When nobody rings the bell.', 'fatigue')] },
       ],
     },
+    pareil(day4, 'bet'),
     {
       do: 'hear',
       line: C('Le toit, l’eau, les impôts : quatre-vingt-dix-sept mille euros par an.', 'Das Dach, das Wasser, die Steuern: siebenundneunzigtausend Euro im Jahr.', 'The roof, the water, the taxes: ninety-seven thousand euros a year.', 'neutre', 'signature'),
@@ -141,12 +142,12 @@ export const day4b: Day = {
       ...entend(day4, 'camille-4', 2),
       after: [C('Bon. Cinq minutes, avant la signature. Et je regarde ma montre.', 'Gut. Fünf Minuten, vor der Unterschrift. Und ich sehe auf die Uhr.', 'Fine. Five minutes, before he signs. And I’ll be looking at my watch.', 'neutre', 'bravo')],
     },
+    { do: 'lines', lines: [C('Il dort sur mon canapé depuis juin. Il dit que c’est à cause de l’escalier.', 'Er schläft seit Juni auf meinem Sofa. Er sagt, es liegt an der Treppe.', 'He’s been sleeping on my sofa since June. He says it’s because of the stairs.', 'emu')] },
     {
       do: 'hear',
-      line: C('Il dort sur mon canapé depuis juin. Il dit que c’est à cause de l’escalier.', 'Er schläft seit Juni auf meinem Sofa. Er sagt, es liegt an der Treppe.', 'He’s been sleeping on my sofa since June. He says it’s because of the stairs.', 'emu'),
-      ok: n('Er gibt der Treppe die Schuld daran, dass er hier schläft.', 'He blames the stairs for his sleeping here.'),
-      not: [n('Er ist im Juni auf der Treppe eingeschlafen.', 'He fell asleep on the stairs in June.'), n('Er sagt, das Sofa passt nicht durch das Treppenhaus.', 'He says the sofa won’t fit up the stairs.')],
-      after: [C('Son escalier passe devant la porte d’Odile. Voilà, vous savez tout.', 'Seine Treppe führt an Odiles Tür vorbei. So, jetzt wissen Sie alles.', 'His stairs go past Odile’s door. There, now you know everything.', 'emu')],
+      line: C('Son escalier passe devant la porte d’Odile. Voilà, vous savez tout.', 'Seine Treppe führt an Odiles Tür vorbei. So, jetzt wissen Sie alles.', 'His stairs go past Odile’s door. There, now you know everything.', 'emu'),
+      ok: n('Auf dem Weg nach oben müsste er an Odiles Tür vorbei.', 'On his way up he’d have to walk past Odile’s door.'),
+      not: [n('Die Treppe ist ihm zu steil geworden.', 'The stairs have become too steep for him.'), n('Odile hat ihm die Tür nicht aufgemacht.', 'Odile didn’t open the door to him.')],
     },
     {
       do: 'choice', key: 'verite',

@@ -42,7 +42,7 @@ export const day5: Day = {
   learn: {
     rules: ['FR2_A22_IMP_VS_PC', 'FR2_A21_CAUSE_CONSEQUENCE', 'FR2_A22_IMPARFAIT'],
     words: [
-      { fr: 'signer', de: 'unterschreiben', en: 'to sign', line: 'Aujourd’hui, je ne signe rien.', form: 'signe' },
+      { fr: 'signer', de: 'unterschreiben', en: 'to sign', line: 'Maintenant ? Je signe dans cinq minutes.', form: 'signe' },
       { fr: 'attendre', de: 'warten', en: 'to wait', line: 'Deux ? Vous attendez quelqu’un ?', form: 'attendez' },
       { fr: 'le stylo', de: 'der Stift, der Kugelschreiber', en: 'the pen', line: 'Non, pas le contrat. Le stylo.' },
       { fr: 'comprendre', de: 'verstehen', en: 'to understand', line: 'Je ne comprends pas. Elle a répondu quoi ?', form: 'comprends' },
@@ -70,6 +70,15 @@ export const day5: Day = {
         { ...t('Bonjour, monsieur. C’est pour Odile.', 'Guten Tag. Es geht um Odile.', 'Hello, sir. It’s about Odile.'), ok: true, re: [M('Odile… Je vous écoute. Vite.', 'Odile … Ich höre. Schnell.', 'Odile… I’m listening. Quickly.', 'emu')] },
         { ...t('Salut ! Ça va ?', 'Hallo! Wie geht’s?', 'Hi! How’s it going?'), re: [M('Non. Ça ne va pas.', 'Nein. Es geht nicht gut.', 'No. It’s not going well.', 'fatigue')] },
         { ...t('Bonjour ! Vous avez un stylo ?', 'Guten Tag! Haben Sie einen Stift?', 'Hello! Do you have a pen?'), re: [C('Oui. C’est bien le problème.', 'Ja. Genau das ist das Problem.', 'Yes. That’s exactly the problem.', 'malice')] },
+      ],
+    },
+    {
+      do: 'bet', key: 'signature',
+      ask: n('Unterschreibt er heute?', 'Will he sign today?'),
+      options: [
+        { id: 'oui', ...t('Oui, à dix heures.', 'Ja, um zehn Uhr.', 'Yes, at ten o’clock.') },
+        { id: 'camille', ...t('Il laisse Camille signer.', 'Er lässt Camille unterschreiben.', 'He lets Camille sign.') },
+        { id: 'non', ...t('Non.', 'Nein.', 'No.') },
       ],
     },
     {
@@ -190,6 +199,12 @@ export const day5: Day = {
       other: [M('Pardon ? Dites-le encore, s’il vous plaît.', 'Wie bitte? Sagen Sie es noch einmal, bitte.', 'Pardon? Say it again, please.', 'emu')],
     },
     {
+      do: 'write',
+      line: M('Aujourd’hui, je ne signe rien.', 'Heute unterschreibe ich nichts.', 'Today I’m signing nothing.', 'fier', 'bravo'),
+      extra: ['pas', 'signer'],
+      tip: tip('Je *ne* signe *rien*', 'ne … rien = nichts. Es steht um das Verb herum, wie ne … pas.', 'ne … rien = nothing. It goes around the verb, like ne … pas.'),
+    },
+    {
       do: 'find',
       ask: M('Prenez ce stylo, s’il vous plaît. Je n’en ai plus besoin.', 'Nehmen Sie bitte diesen Stift. Ich brauche ihn nicht mehr.', 'Take this pen, please. I don’t need it any more.', 'joie'),
       ok: 'stylo',
@@ -198,7 +213,6 @@ export const day5: Day = {
         horloge: M('Ça, c’est l’horloge. Le stylo !', 'Das ist die Uhr. Den Stift!', 'That’s the clock. The pen!', 'surprise'),
         livres: M('Les livres ? C’est un peu lourd. Le stylo !', 'Die Bücher? Etwas schwer. Den Stift!', 'The books? A bit heavy. The pen!', 'malice'),
       },
-      after: [M('Aujourd’hui, je ne signe rien.', 'Heute unterschreibe ich nichts.', 'Today I’m signing nothing.', 'fier', 'bravo')],
     },
     {
       do: 'when', key: 'verite', is: 'oui',

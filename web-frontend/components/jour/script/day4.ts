@@ -115,6 +115,15 @@ export const day4: Day = {
       ],
     },
     {
+      do: 'bet', key: 'canape',
+      ask: n('Warum schläft Monsieur Marchand bei Camille und nicht bei sich?', 'Why does Monsieur Marchand sleep at Camille’s and not at home?'),
+      options: [
+        { id: 'jambes', ...t('Il a mal aux jambes.', 'Ihm tun die Beine weh.', 'His legs hurt.') },
+        { id: 'porte', ...t('Il évite une porte.', 'Er geht einer Tür aus dem Weg.', 'He’s avoiding a door.') },
+        { id: 'seul', ...t('Il a peur d’être seul.', 'Er hat Angst, allein zu sein.', 'He’s afraid of being alone.') },
+      ],
+    },
+    {
       do: 'hear',
       line: C('Cet immeuble coûte quatre-vingt-dix-sept mille euros par an.', 'Dieses Haus kostet siebenundneunzigtausend Euro im Jahr.', 'This building costs ninety-seven thousand euros a year.', 'neutre', 'signature'),
       ok: n('97 000 € im Jahr', '€97,000 a year'),
@@ -186,7 +195,12 @@ export const day4: Day = {
       line: C('Il dort ici depuis juin. Ne le dites à personne.', 'Er schläft seit Juni hier. Sagen Sie es niemandem.', 'He’s been sleeping here since June. Don’t tell anyone.', 'emu'),
       ok: n('Er schläft seit Juni hier. Es soll geheim bleiben.', 'He’s been sleeping here since June. It should stay secret.'),
       not: [n('Er schläft hier bis Juni. Alle wissen es.', 'He’s sleeping here until June. Everyone knows.'), n('Er hat hier nie geschlafen. Das sagen nur die Leute.', 'He has never slept here. People just say so.')],
-      after: [C('Il ne veut plus passer devant sa porte.', 'Er will nicht mehr an ihrer Tür vorbeigehen.', 'He doesn’t want to walk past her door any more.', 'emu')],
+    },
+    {
+      do: 'write',
+      line: C('Il ne veut plus passer devant sa porte.', 'Er will nicht mehr an ihrer Tür vorbeigehen.', 'He doesn’t want to walk past her door any more.', 'emu'),
+      extra: ['pas', 'son'],
+      tip: tip('Il *ne* veut *plus*', 'ne … plus = nicht mehr. Es steht um das Verb herum, wie ne … pas.', 'ne … plus = not any more. It goes around the verb, like ne … pas.'),
     },
     {
       do: 'pairs',
