@@ -239,7 +239,7 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 ## What it does not do yet
 
-- Rules have exercises up to A2.2. On B1.1 only 12 of 21 have some, on B1.2 3 of 20, above that none: such a level cannot be
+- Rules have exercises up to B1.1. On B1.2 only 3 of 20 have some, above that none: such a level cannot be
   finished by playing yet, and «Where you stand» says how many rules there are exercises for.
 - The separate page has no server, so nobody can speak there.
 - The journeys are told on B1 only and have five chapters; six of the eight compartments hold none yet.
