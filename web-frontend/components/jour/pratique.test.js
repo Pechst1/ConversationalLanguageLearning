@@ -7,6 +7,7 @@ const path = require('node:path');
 const Module = require('node:module');
 
 require('../../node_modules/sucrase/register/ts');
+require('../../node_modules/sucrase/register/tsx');
 const ROOT = path.resolve(__dirname, '../..');
 const originalResolve = Module._resolveFilename;
 Module._resolveFilename = function resolve(request, ...rest) {
@@ -255,4 +256,37 @@ test('a hole is where the word is, and the sentence closes again', () => {
   assert.equal(sentenceOf({ a: 'Tu veux acheter l’', w: 'immeuble', b: '?' }), 'Tu veux acheter l’immeuble ?');
   assert.equal(hole('Le stylo ! Non, le stylo.', 'stylo'), null, 'twice is no question');
   assert.equal(sentenceOf({ a: '', w: 'Quelqu’un', b: 'veut te parler.' }), 'Quelqu’un veut te parler.');
+});
+
+test('a new rule builds itself the first time and is a card from then on', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Exercice, montageDe } = require('./Exercices.tsx');
+  const card = { fr: 'Elle *est* partie.', tr: 'Sie ist gegangen.', rule: 'Mit être.', wrong: 'Elle *a* partie.', right: 'Elle *est* partie.' };
+  const regle = (unit, at = {}) => ({ concept_id: 1, role: 'today', is_new: true, rung: 0, title: 'Être', card, items: [{ ...at }], unit });
+  const page = (r) => renderToStaticMarkup(React.createElement(Exercice, { view: { ex: { kind: 'note', regle: r, again: false }, verdict: null }, lang: 'de', answer: () => {}, speak: () => {} }));
+  const kept = {};
+  global.window = { localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+  try {
+    assert.match(page(regle('FR2_A21_PC_ETRE')), /jr-montage.*rm-tap/s);
+    // the server names the rule on each sentence, the phone's own notebook on the rule
+    assert.equal(montageDe(regle(undefined, { unit: 'FR2_A21_PC_ETRE' })).unit, 'FR2_A21_PC_ETRE');
+    // a rule nobody has drawn stays a card, with nothing to replay
+    assert.match(page(regle('FR2_A22_IMPARFAIT')), /jr-regle/);
+    assert.doesNotMatch(page(regle('FR2_A22_IMPARFAIT')), /jr-montage|Als Animation/);
+    require('../../lib/rule-montage.ts').markMontageSeen('FR2_A21_PC_ETRE');
+    assert.match(page(regle('FR2_A21_PC_ETRE')), /jr-regle.*Als Animation ansehen/s);
+    kept['atelier.grammarPilot'] = 'off';
+    assert.equal(montageDe(regle('FR2_A21_PC_ETRE')), null);
+  } finally { delete global.window; }
+});
+
+test('no line begins with the comma or the question mark behind a gap', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Trou } = require('./Taches.tsx');
+  const html = (b) => renderToStaticMarkup(React.createElement(Trou, { step: { a: 'Il n’aime', w: 'rien', b }, done: true }));
+  assert.match(html(', même ici.'), /rien<\/span>,<\/span> même ici\./);
+  assert.match(html('?'), /rien<\/span>\u00a0\?<\/span><\/p>/);
+  assert.match(html('dans la rue.'), /rien<\/span><\/span> dans la rue\./);
 });

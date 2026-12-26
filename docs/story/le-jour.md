@@ -65,6 +65,11 @@ fetches text and voices from the server, so a new week needs no new version of t
 story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
 as nailed. Only the first try at an answer moves a word in the review plan.
 
+Today's rule is explained before it is asked. For the rules in `lib/rule-montage.ts` it builds itself the first time, in
+four or five taps on one sentence; afterwards, and for every other rule, it is a card (`Regle` in `Exercices.tsx`), and
+the card has the way back to the moving one. What has been seen is kept on the phone. `grammarPilot` in
+`launch-flags.json` switches it off.
+
 Up to 14 words are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
