@@ -40,8 +40,16 @@ Be a curious adult whose first language is German, at the account's level. Do no
 - **Exercises:** about one first try in six wrong, the way a learner is wrong (an ending, an article, a word
   that sounds alike), so that the help and the second try are seen. Once a night give a right answer in another
   form (no accent, a straight apostrophe, another correct word order): it must count.
-- **Your own sentences** are the heart of the walk. Write real French with typical slips. Over the night: one
-  clear refusal («Non, …»), two concrete things nobody can have expected, one question back. Never the sentence that is offered.
+- **Your own sentences** are the heart of the walk. Write real French with typical slips, never the sentence that is
+  offered. An episode has only two or three free steps, so do not wait for one that asks for a refusal or a question:
+  put them into the steps there are, whatever is asked, while still saying something to the point.
+  - the first: a clear refusal with a reason nobody can expect («Non, ça, je ne le dis pas : mon perroquet répète tout.»);
+  - the second: an answer with something concrete and unexpected, and a question back at its end («… Et toi, tu as peur de quoi ?»);
+  - a third: free, but it takes up something the character has just said.
+
+  Make up new ones every night. If a character asks again because the sentence missed the task, answer that properly:
+  that is a normal evening, not a finding. A finding is when the refusal is passed over or taken for a yes, when the
+  question gets no answer, or when the unexpected thing is ignored.
 - **Live or written:** `talks` in the answer of the control API says for each sentence whether the model answered
   (`live: true`) or the written line had to do (`live: false`). The entry
   often comes only with the next answer, so count when the conversation is over; a sentence that has none by then was
@@ -97,7 +105,8 @@ these. The first report has one column; later ones carry the last seven nights. 
 
 1. Release, day and version played, what was decided, what was played in the themes.
 2. The score table (`| # | question | jour 27 Dec | …`), and why, for every 1, 2 and 5 and everything that moved.
-3. Every sentence of one's own with the answer to it, and whether it was live. This is what the owner reads first.
+3. Every sentence of one's own with the answer to it, and whether it was live; which one was the refusal and which had the
+   question back. If one is missing, say at which step it could have been. This is what the owner reads first.
 4. Findings by lane, new and seen again; re-tests.
 5. What was merged for Le jour since the last report, and whether it is live (`/health` → `release`).
 6. What could not be judged.
