@@ -125,32 +125,33 @@ class VocabularyService:
             raise VocabularyNotFoundError("Vocabulary word not found")
         return word
 
-    def lookup_word(self, *, term: str, language: str | None = None) -> VocabularyWord:
+    def lookup_word(
+        self, *, term: str, language: str | None = None, viewer_id: uuid.UUID | None = None
+    ) -> VocabularyWord:
         """Return the first vocabulary entry matching the supplied surface form."""
 
         value = term.strip().lower()
         if not value:
             raise VocabularyNotFoundError("Vocabulary word not found")
 
-        stmt = select(VocabularyWord).where(
-            func.lower(VocabularyWord.word) == value
-        )
+        shown = shown_to(viewer_id)
+        stmt = select(VocabularyWord).where(func.lower(VocabularyWord.word) == value, shown)
         if language:
             stmt = stmt.where(VocabularyWord.language == language)
 
         word = self.db.scalars(stmt.limit(1)).first()
         if not word:
-            stmt = select(VocabularyWord).where(VocabularyWord.normalized_word == value)
+            stmt = select(VocabularyWord).where(VocabularyWord.normalized_word == value, shown)
             if language:
                 stmt = stmt.where(VocabularyWord.language == language)
             word = self.db.scalars(stmt.limit(1)).first()
         if not word:
-            word = self._lemma_row(value, language)
+            word = self._lemma_row(value, language, among=shown)
         if not word:
             raise VocabularyNotFoundError("Vocabulary word not found")
         return word
 
-    def _lemma_row(self, value: str, language: str | None) -> VocabularyWord | None:
+    def _lemma_row(self, value: str, language: str | None, *, among: Any = None) -> VocabularyWord | None:
         """An inflected form the catalogue has no row for («venez», «étais») is the
         lemma's word (owner decision 2026-10-08: a word kept at its form is the
         lemma's card, the form is context). The curated form table first, then the
@@ -171,6 +172,8 @@ class VocabularyService:
         stmt = select(VocabularyWord).where(func.lower(VocabularyWord.word).in_(candidates))
         if language:
             stmt = stmt.where(VocabularyWord.language == language)
+        if among is not None:
+            stmt = stmt.where(among)
         rows: dict[str, VocabularyWord] = {}
         for row in self.db.scalars(stmt.order_by(VocabularyWord.id)):
             rows.setdefault(str(row.word).lower(), row)

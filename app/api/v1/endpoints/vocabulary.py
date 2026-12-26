@@ -40,7 +40,12 @@ from app.services.daily_session import DAY_DECK_LIMIT, DAY_DECK_NEW_WORDS
 from app.services.daily_words import DailyWordSlateService
 from app.services.glosses import gloss_payload
 from app.services.progress import ProgressService
-from app.services.vocabulary import VocabularyNotFoundError, VocabularyService, outgoing_tags
+from app.services.vocabulary import (
+    VocabularyNotFoundError,
+    VocabularyService,
+    outgoing_tags,
+    shown_to,
+)
 from app.services.vocabulary_coverage import VocabularyCoverageService
 from app.services.vocabulary_pace import (
     grant_extra_new_words,
@@ -1407,7 +1412,11 @@ def lookup_vocabulary_word(
         (getattr(viewer, "target_language", None) or "fr").strip() or "fr" if viewer is not None else None
     )
     cache_key = build_cache_key(
-        word=word.strip().lower(), language=language, target=target, gloss=viewer_language
+        word=word.strip().lower(),
+        language=language,
+        target=target,
+        gloss=viewer_language,
+        viewer=str(viewer.id) if viewer else None,
     )
     cached = cache_backend.get("vocabulary:lookup", cache_key)
     if cached is not None:
@@ -1415,13 +1424,16 @@ def lookup_vocabulary_word(
 
     from app.services.kept_words import catalogue_row_for
 
+    viewer_id = viewer.id if viewer else None
     vocab_word = (
-        catalogue_row_for(db, term=word, language=target, native=viewer_language) if target else None
+        catalogue_row_for(db, term=word, language=target, native=viewer_language, among=shown_to(viewer_id))
+        if target
+        else None
     )
     if vocab_word is None:
         service = VocabularyService(db)
         try:
-            vocab_word = service.lookup_word(term=word, language=language)
+            vocab_word = service.lookup_word(term=word, language=language, viewer_id=viewer_id)
         except VocabularyNotFoundError as exc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

@@ -142,7 +142,16 @@ def test_no_page_shows_a_learners_word_to_another(db_session, web) -> None:
     review = {"word_id": mine.id, "rating": 3}
     assert web.post("anki/review", review, other).status_code == 404
     assert web.post("anki/review", review, owner).status_code == 200
-    assert web("lookup?word=zzprivé").json()["topic_tags"] == [], "nor where the word came from"
+    for viewer, status_code in ((owner, 200), (other, 404), (None, 404), (owner, 200)):
+        assert web("lookup?word=zzprivé", viewer).status_code == status_code
+    assert web("lookup?word=zzprivé", owner).json()["topic_tags"] == [], "nor where the word came from"
+    mine.english_translation = mine.german_translation = "private"
+    db_session.commit()
+    keep = {"term": "zzprivé", "sentence": "Un zzprivé ici."}
+    assert web.post("vocabulary/keep", keep, owner).status_code == 200
+    refused = web.post("vocabulary/keep", keep, other)
+    assert refused.status_code >= 400 and "not_in_lexicon" in refused.text
+    assert "zzcommun" in web("lookup?word=zzcommun", other).text
 
 
 def test_a_preferred_word_id_opens_nothing(db_session) -> None:
@@ -193,6 +202,8 @@ def test_the_word_sheet_quotes_the_learners_own_document(db_session, enabled_int
         db_session.add(UserVocabularyProgress(user_id=other.id, word_id=word_id))
     db_session.commit()
     assert sentences(other) == set()
+    again = _service(db_session, _FakeLLM(_letter_reading())).submit_text(owner, text=LANDLORD_LETTER + " Merci.")
+    assert service.delete(owner, again.id) and sentences(owner) == quoted, "the older letter is still there"
     assert service.delete(owner, artefact.id) and sentences(owner) == set()
 
 

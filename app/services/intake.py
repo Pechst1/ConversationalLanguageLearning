@@ -1140,23 +1140,27 @@ class IntakeService:
 def own_sentence(db: Session, *, user: User, word: VocabularyWord) -> str | None:
     """The sentence this learner's own document has this word in, while they keep the document."""
 
-    ref = db.scalar(
-        select(UserVocabularyProgress.provenance_ref).where(
+    brought = db.scalar(
+        select(UserVocabularyProgress.id).where(
             UserVocabularyProgress.user_id == user.id,
             UserVocabularyProgress.word_id == word.id,
             UserVocabularyProgress.provenance == LEARNER_SOURCED_PROVENANCE,
         )
     )
-    try:
-        artefact = db.get(LearnerArtefact, UUID(str(ref))) if ref else None
-    except ValueError:
+    if brought is None:
         return None
-    if artefact is None or artefact.user_id != user.id:
-        return None
-    for item in (artefact.artefact or {}).get("glossed_words") or []:
-        key = normalize_word(item.get("lemma") or item.get("word") or "")
-        if item.get("word_id") == word.id or key == word.normalized_word:
-            return str(item.get("example_fr") or "").strip() or None
+    # Not only the document the card names: the word can be in an older one they still have.
+    documents = db.scalars(
+        select(LearnerArtefact.artefact)
+        .where(LearnerArtefact.user_id == user.id)
+        .order_by(LearnerArtefact.created_at.desc())
+    )
+    for document in documents:
+        for item in (document or {}).get("glossed_words") or []:
+            key = normalize_word(item.get("lemma") or item.get("word") or "")
+            sentence = str(item.get("example_fr") or "").strip()
+            if sentence and (item.get("word_id") == word.id or key == word.normalized_word):
+                return sentence
     return None
 
 
