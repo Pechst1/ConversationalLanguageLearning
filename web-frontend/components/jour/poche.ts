@@ -45,9 +45,9 @@ const SUJETS: Sujet[] = [
   {
     d: soldes as unknown as Dossier, takes: soldesTakes as unknown as MockTakes, lieu: 'France',
     lead: t(
-      'En janvier, les magasins baissent leurs prix : ce sont les soldes d’hiver. En 2027, ils durent cinq semaines. Les dates sont fixées par l’État et les règles sont strictes.',
-      'Im Januar senken die Geschäfte ihre Preise: Das ist der Winterschlussverkauf. 2027 dauert er fünf Wochen. Der Staat legt die Termine fest, und die Regeln sind streng.',
-      'In January the shops cut their prices: these are the winter sales. In 2027 they last five weeks. The state sets the dates, and the rules are strict.',
+      'En janvier, les magasins baissent leurs prix pendant quatre semaines : ce sont les soldes d’hiver. Les dates sont fixées par l’État et les règles sont strictes.',
+      'Im Januar senken die Geschäfte vier Wochen lang ihre Preise: Das ist der Winterschlussverkauf. Der Staat legt die Termine fest, und die Regeln sind streng.',
+      'In January the shops cut their prices for four weeks: these are the winter sales. The state sets the dates, and the rules are strict.',
     ),
   },
 ];

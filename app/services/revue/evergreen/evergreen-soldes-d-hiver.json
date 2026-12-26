@@ -1,29 +1,29 @@
 {
   "id": "evergreen-soldes-d-hiver",
   "dossier_version": "revue-v1",
-  "week": "2027-W01",
+  "week": "2026-W02",
   "topic": "city",
   "title_fr": "Les soldes d'hiver",
-  "summary_fr": "En janvier, les magasins baissent leurs prix : ce sont les soldes d'hiver. En 2027, ils durent cinq semaines. Les dates sont fixées par l'État et les règles sont strictes. Clients et commerçants les attendent, chacun pour ses raisons.",
+  "summary_fr": "En janvier, les magasins baissent leurs prix pendant quatre semaines : ce sont les soldes d'hiver. Les dates sont fixées par l'État et les règles sont strictes. Clients et commerçants les attendent, chacun pour ses raisons.",
   "claims": [
     {
       "id": "c1",
       "kind": "fact",
-      "fr": "En 2027, les soldes d'hiver commencent le 6 janvier au matin et se terminent le 9 février.",
-      "quote": "les soldes d’hiver se tiendront du mercredi 6 janvier 2027, à 8 heures du matin, au mardi 9 février 2027 (inclus).",
+      "fr": "En 2026, les soldes d'hiver commencent le 7 janvier au matin et se terminent le 3 février au soir.",
+      "quote": "En 2026, les soldes débuteront donc le mercredi 7 janvier au matin et se termineront le mardi 3 février au soir.",
       "source_id": "soldes_sp_dates",
       "url": "https://www.service-public.gouv.fr/particuliers/actualites/A17952",
-      "published_at": "2026-12-23",
+      "published_at": "2025-12-12",
       "confidence": "confirmed"
     },
     {
       "id": "c2",
       "kind": "fact",
-      "fr": "Il y a des soldes deux fois par an ; en 2027, les soldes d'hiver durent cinq semaines, une de plus que d'habitude.",
-      "quote": "Les soldes d’hiver dureront donc une semaine supplémentaire cette année.",
-      "source_id": "soldes_sp_dates",
-      "url": "https://www.service-public.gouv.fr/particuliers/actualites/A17952",
-      "published_at": "2026-12-23",
+      "fr": "Il y a des soldes deux fois par an, en hiver et en été, pendant quatre semaines.",
+      "quote": "Les soldes ont lieu 2 fois par an en hiver et en été. La durée de chaque période de soldes est fixée à 4 semaines",
+      "source_id": "soldes_sp_regles",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F24037",
+      "published_at": "2026-01-21",
       "confidence": "confirmed"
     },
     {
@@ -89,15 +89,15 @@
     }
   ],
   "time_scope": {
-    "happening": "2027-01-06/2027-02-09",
-    "relevant_until": "2027-02-23"
+    "happening": "2026-01-07/2026-02-03",
+    "relevant_until": "2026-02-17"
   },
   "sources": [
     {
       "id": "soldes_sp_dates",
       "name": "Service Public (service-public.gouv.fr)",
       "url": "https://www.service-public.gouv.fr/particuliers/actualites/A17952",
-      "published_at": "2026-12-23"
+      "published_at": "2025-12-12"
     },
     {
       "id": "soldes_sp_regles",

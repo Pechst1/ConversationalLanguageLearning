@@ -10,9 +10,9 @@
    "stance": "pour",
    "take": {
     "a1": {
-     "fr": "Je suis pour ! Le 6 janvier, je cours acheter un manteau.",
-     "en": "I'm for it! On 6 January, I'm running out to buy a coat.",
-     "de": "Ich bin dafür! Am 6. Januar renne ich los und kaufe einen Mantel."
+     "fr": "Je suis pour ! Le 7 janvier, je cours acheter un manteau.",
+     "en": "I'm for it! On 7 January, I'm running out to buy a coat.",
+     "de": "Ich bin dafür! Am 7. Januar renne ich los und kaufe einen Mantel."
     },
     "a2": {
      "fr": "Des soldes deux fois par an, c'est bon pour le portefeuille. Un bon manteau à prix doux, c'est pas pire !",
@@ -20,9 +20,9 @@
      "de": "Schlussverkauf zweimal im Jahr ist gut fürs Portemonnaie. Ein guter Mantel zum kleinen Preis, gar nicht schlecht!"
     },
     "b1": {
-     "fr": "Je suis pour, parce que les soldes donnent de l'air aux petits commerçants. Cinq semaines, c'est court, voyons donc. Sans soldes, on achète moins.",
-     "en": "I'm for it, because sales give small shopkeepers some breathing room. Five weeks is short, come on. Without sales, people buy less.",
-     "de": "Ich bin dafür, weil der Schlussverkauf kleinen Händlern Luft verschafft. Fünf Wochen sind kurz, ach komm. Ohne Schlussverkauf kauft man weniger."
+     "fr": "Je suis pour, parce que les soldes donnent de l'air aux petits commerçants. Quatre semaines, c'est court, voyons donc. Sans soldes, on achète moins.",
+     "en": "I'm for it, because sales give small shopkeepers some breathing room. Four weeks is short, come on. Without sales, people buy less.",
+     "de": "Ich bin dafür, weil der Schlussverkauf kleinen Händlern Luft verschafft. Vier Wochen sind kurz, ach komm. Ohne Schlussverkauf kauft man weniger."
     }
    },
    "quote": {
@@ -41,12 +41,12 @@
      "de": "Ich bin dagegen. Schlussverkauf zweimal im Jahr? Das alles hat seinen Preis."
     },
     "a2": {
-     "fr": "Voyez-vous, du 6 janvier au 9 février, les soldes coûtent cher. Moins d'argent dans la caisse, et tout cela a un coût.",
-     "en": "You see, from 6 January to 9 February, sales cost a lot. Less money in the till, and all of this has a cost.",
-     "de": "Sehen Sie, vom 6. Januar bis zum 9. Februar kosten Schlussverkäufe viel. Weniger Geld in der Kasse, und das alles hat seinen Preis."
+     "fr": "Voyez-vous, du 7 janvier au 3 février, les soldes coûtent cher. Moins d'argent dans la caisse, et tout cela a un coût.",
+     "en": "You see, from 7 January to 3 February, sales cost a lot. Less money in the till, and all of this has a cost.",
+     "de": "Sehen Sie, vom 7. Januar bis zum 3. Februar kosten Schlussverkäufe viel. Weniger Geld in der Kasse, und das alles hat seinen Preis."
     },
     "b1": {
-     "fr": "Voyez-vous, je ne suis pas d'accord, parce que les soldes coûtent cher au commerçant. Selon Service Public, ils plaisent aux commerçants. Pas à moi : je compte chaque centime.",
+     "fr": "Voyez-vous, je ne suis pas d'accord, parce que les soldes coûtent cher au commerçant. Selon Service Public, elles plaisent aux commerçants. Pas à moi : je compte chaque centime.",
      "en": "You see, I don't agree, because sales cost the shopkeeper a lot. According to Service Public, shopkeepers like them. Not me: I count every cent.",
      "de": "Sehen Sie, ich bin nicht einverstanden, weil Schlussverkäufe den Händler viel kosten. Laut Service Public gefallen sie den Händlern. Mir nicht: Ich zähle jeden Cent."
     }
@@ -87,18 +87,18 @@
  "intox": {
   "by": "augustin_de_roncourt",
   "wrong_fr": "six semaines",
-  "right_fr": "cinq semaines",
+  "right_fr": "quatre semaines",
   "claim_id": "c2",
-  "distractor_fr": "deux fois par an",
+  "distractor_fr": "au moins un mois",
   "ask": {
    "fr": "Combien de semaines, en vrai ?",
    "en": "How many weeks, really?",
    "de": "Wie viele Wochen, wirklich?"
   },
   "caught": {
-   "fr": "Cinq ? Bon. Je suis généreux avec les chiffres.",
-   "en": "Five? Fine. I'm generous with numbers.",
-   "de": "Fünf? Gut. Ich bin großzügig mit Zahlen."
+   "fr": "Quatre ? Bon. Je suis généreux avec les chiffres.",
+   "en": "Four? Fine. I'm generous with numbers.",
+   "de": "Vier? Gut. Ich bin großzügig mit Zahlen."
   },
   "bands": [
    "a1",
