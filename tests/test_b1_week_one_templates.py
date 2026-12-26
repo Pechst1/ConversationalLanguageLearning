@@ -161,3 +161,48 @@ def test_scheduler_first_eight_for_a_b1_learner_all_have_templates(db_session, m
         assert tuple(met) == SCHEDULER_FIRST_EIGHT, met
     finally:
         FrenchCoreGrammarCatalog(db_session, "v1").ensure_catalog()
+
+
+# --------------------------------------------------------------------------- #
+# B1.2: an answer that is right French is never counted as wrong
+# --------------------------------------------------------------------------- #
+
+
+def _written(unit: str) -> list[ib.BankItem]:
+    return ib.default_bank().sample(unit, random.Random(unit), detector=ib.unit_detector(unit))
+
+
+@pytest.mark.parametrize(("unit", "sentence", "also_right"), [
+    ("FR2_B12_LEQUEL", "De ces deux routes, laquelle est la plus courte ?", "De ces deux routes, quelle est la plus courte ?"),
+    ("FR2_B12_ORDINALS_FRACTIONS", "C'est la deuxième porte à droite.", "C'est la seconde porte à droite."),
+    ("FR2_B12_CONSEQUENCE", "J'avais froid, du coup j'ai mis un pull.", "J'avais froid, donc j'ai mis un pull."),
+    ("FR2_B12_CONSEQUENCE", "J'avais froid, du coup j'ai mis un pull.", "J'avais froid, alors j'ai mis un pull."),
+    ("FR2_B12_OPPOSITION", "Elle sourit alors qu'elle est triste.", "Elle sourit tandis qu'elle est triste."),
+    ("FR2_B12_TIME_CLAUSES", "Le téléphone a sonné pendant que nous mangions.", "Le téléphone a sonné alors que nous mangions."),
+    ("FR2_B12_ADVERB_POSITION", "Il a trop mangé à midi.", "Il a mangé trop à midi."),
+])
+def test_another_right_answer_is_accepted(unit: str, sentence: str, also_right: str) -> None:
+    item = next(item for item in _written(unit) if item.sentence == sentence)
+    assert also_right in item.accepted and not ib.shown_wrong(item, also_right)
+
+
+def test_quel_is_no_trap_before_a_superlative() -> None:
+    for item in _written("FR2_B12_LEQUEL"):
+        if re.match(r"(?:est|sont) (?:l[ae]s? plus|l[ae]s? meilleure?s?)\b", item.suffix.strip()):
+            assert not {"quel", "quelle", "quels", "quelles"} & set(item.traps), item.sentence
+
+
+def test_an_adverb_heard_on_both_sides_is_no_trap() -> None:
+    for item in _written("FR2_B12_ADVERB_POSITION"):
+        for trap in item.traps:
+            assert not re.search(r"\w+[éiu]s? (?:beaucoup|tellement|trop|très bien)$", trap), (item.sentence, trap)
+
+
+def test_a_reported_tense_is_only_wrong_where_the_sentence_is_set_in_the_past() -> None:
+    """«Il a dit qu'il viendra» is right while it still lies ahead: such a trap needs «le lendemain», «ce soir-là»."""
+
+    then = re.compile(r"-là\b|\bla veille\b|\ble lendemain\b|\b(?:suivante?|précédente?)\b|à cette époque|à l'école à pied")
+    for item in _written("FR2_B12_REPORTED_PAST"):
+        if re.match(r"d(?:e |')", item.target):
+            continue  # «Le médecin m'a dit de rester»: no tense to choose
+        assert then.search(item.sentence), item.sentence
