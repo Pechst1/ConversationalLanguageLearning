@@ -75,7 +75,7 @@ put right before it counts. On the day of the check its five words take their pl
   26 December 2026). A swiped card, a word picked among others or one only heard never counts. After a miss one more day is needed.
 - A word is asked for from its second review on, two days after it was last seen or when it is due, and only while it is
   probably still there; whichever needs the fewest more days comes first. Nothing new is stored: each review says how it was answered.
-- Simulated, five days a week from nothing: the first word is nailed in the second week, about 19 after four weeks, 77 after
+- Simulated, five days a week from nothing: the first word is nailed in the second week, about 33 after six weeks, 77 after
   three months. With the five taken out of the deck instead of put on top, a level would take about twice as long.
 
 `Cran` in `pratique.ts` is the difficulty, a stair from 0 to 4. Four right first tries in a row go one step up, a
