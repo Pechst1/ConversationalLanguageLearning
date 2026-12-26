@@ -80,6 +80,12 @@ def test_what_was_decided_before_there_was_a_wardrobe_counts(db_session):
     assert _earns(db_session, user) == {"croissant_couper", "fin_cafes", "first_chapter"}
 
 
+def test_the_ending_of_a_journey_evening_is_not_the_end_of_the_first_week(db_session):
+    user = _user(db_session)
+    db_session.add(JourState(user_id=user.id, rev=4, bilans={}, etat={"chosen": {}, "fins": ["vingtquatre", "sel"]}))
+    assert "first_chapter" not in _earns(db_session, user)
+
+
 def test_a_story_begun_again_before_anybody_looked_still_brings_what_was_decided(db_session):
     user = _user(db_session)
     db_session.add(JourState(user_id=user.id, rev=4, bilans={}, etat={"chosen": {"portrait": "lila"}}))

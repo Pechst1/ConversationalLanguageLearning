@@ -141,7 +141,7 @@ def _tell(db: Session, *, user: User, before: JourState, after: dict[str, Any], 
     if left is not None and now - left > LEFT_AFTER:
         # the story and each journey have a bookmark of their own; one that only lies there was told of when it was left
         for at in bookmarks(old):
-            if _when(at.get("le")) is None or left - _when(at["le"]) < LEFT_AFTER:
+            if in_hand(at, left):
                 record("jour_left", {
                     **{key: at.get(key) for key in ("day", "step", "fait", "version")},
                     "minutes": int((now - left).total_seconds() // 60), **played(at.get("s")),
@@ -161,6 +161,13 @@ def _when(text: Any) -> datetime | None:
     except ValueError:
         return None
     return when if when.tzinfo else when.replace(tzinfo=UTC)
+
+
+def in_hand(at: dict[str, Any], updated: datetime) -> bool:
+    """Whether this bookmark is the one somebody was at when the state was last written; the others only lie there."""
+
+    when = _when(at.get("le"))
+    return when is None or updated - when < LEFT_AFTER
 
 
 def suite(etat: dict[str, Any]) -> int:
@@ -204,4 +211,4 @@ def garder_bilan(
     db.flush()
 
 
-__all__ = ["DEHORS", "ENTRE", "LEFT_AFTER", "Overtaken", "TooMuch", "bookmarks", "garder_bilan", "last_played", "played", "read", "suite", "view", "write"]
+__all__ = ["DEHORS", "ENTRE", "LEFT_AFTER", "Overtaken", "TooMuch", "bookmarks", "garder_bilan", "in_hand", "last_played", "played", "read", "suite", "view", "write"]

@@ -275,8 +275,10 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     setNeuve(null);
     if (back) keep((e) => encore(e, n));
     runs.current += 1;
-    const from = back || how === 'revoir' ? 0 : reprise(here, n, episodeDe(n, versionOf(here))?.texte);
-    chrono.current = new Chrono(from ? dejaJoue(here, n) : 0);
+    const anew = back || how === 'revoir';
+    const texte = episodeDe(n, versionOf(here))?.texte;
+    const from = anew ? 0 : reprise(here, n, texte);
+    chrono.current = new Chrono(anew ? 0 : dejaJoue(here, n, texte));
     pas.current = null;
     setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), revoir: how === 'revoir' });
   };

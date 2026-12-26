@@ -366,7 +366,7 @@ def _read_jour(db: Session, learners: dict[UUID, _Learner], *, now: datetime) ->
                 continue
             journey.last_step_kind = _jour_place(day, mark.get("fait"))
             journey.seconds = jour_etat.played(mark.get("s")).get("seconds") or journey.seconds
-            journey.playing = recent
+            journey.playing = recent and jour_etat.in_hand(mark, _aware(state.updated_at))
 
     for learner in learners.values():
         for journey in learner.journeys.values():

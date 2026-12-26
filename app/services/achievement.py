@@ -487,6 +487,10 @@ def _words(db: Session, user: User) -> int:
     )
 
 
+#: The endings of episode 5; the evenings of a journey have endings of their own.
+FIRST_WEEK_ENDINGS = ("bus", "lettre", "cafes")
+
+
 def _chapters(db: Session, user: User) -> int:
     from app.db.models.serial import SerialThread
 
@@ -498,7 +502,7 @@ def _chapters(db: Session, user: User) -> int:
             total += len(chronicle)
     etat, bilans = _jour_etat(db, user)
     # the first week ends with its fifth episode, whichever ending it has
-    ended = any(key == "fins" for key, _ in _story_facts(etat))
+    ended = any(("fins", fin) in _story_facts(etat) for fin in FIRST_WEEK_ENDINGS)
     return total + (1 if ended or "5" in bilans else 0)
 
 

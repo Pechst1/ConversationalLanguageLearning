@@ -366,6 +366,10 @@ def test_le_jour_counts_as_a_day_with_its_minutes_and_where_it_was_left(db_sessi
     state.updated_at = NOW - timedelta(minutes=5)
     db_session.flush()
     assert read()["stops"] == [], "whoever is at it has not stopped"
+    # somebody is at a journey just now; the episode only lies there, and still counts as stopped
+    state.etat = {"at": {**state.etat["at"], "le": (third + timedelta(minutes=4)).isoformat()}, "la": {"marin": {"day": 912, "step": 1, "le": (NOW - timedelta(minutes=5)).isoformat()}}}
+    db_session.commit()
+    assert [stop["after_step"] for stop in read()["stops"]] == ["episode 3 · at write"]
 
 
 def test_a_story_begun_again_is_a_day_of_its_own(db_session, frozen):

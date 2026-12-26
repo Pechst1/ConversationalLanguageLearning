@@ -36,6 +36,9 @@ test('the time of a day stays with its bookmark until it is over, and then with 
   const begun = marquer(VIDE, { day: 4, step: 2, s: 30 });
   assert.equal(dejaJoue(begun, 4), 30);
   assert.equal(dejaJoue(begun, 5), 0);
+  const first = compter(marquer(VIDE, { day: 4, step: 0, s: 0 }), 4, 45);
+  assert.equal(dejaJoue(first, 4), 45, 'left in its very first task');
+  assert.equal(dejaJoue(first, 4, 'neu'), 0, 'rewritten since: it begins again');
   assert.equal(compter(begun, 4, 75).at.s, 75);
   assert.equal(compter(begun, 5, 75), begun, 'a day that is not on has no time');
   const done = finir(compter(begun, 4, 75), 4, '2026-12-10T09:00:00.000Z', 400);
