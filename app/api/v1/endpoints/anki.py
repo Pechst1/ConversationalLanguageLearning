@@ -23,12 +23,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/anki", tags=["anki"])
 
 
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """An import writes the shared catalogue, so it is the operator's."""
+
+    if str(getattr(current_user, "role", "user") or "user") != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges are required.")
+    return current_user
+
+
 @router.post("/import", response_model=AnkiImportResponse)
 @off_event_loop
 async def import_anki_cards(
     *,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     file: UploadFile = File(..., description="Anki CSV export file"),
     deck_name: str | None = Form(None, description="Override deck name"),
     preserve_scheduling: bool = Form(True, description="Preserve Anki scheduling data"),
@@ -111,7 +119,7 @@ async def import_anki_cards(
 def import_anki_cards_text(
     *,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     request: AnkiImportRequest,
 ) -> AnkiImportResponse:
     """Import Anki cards from CSV text content.
@@ -174,7 +182,7 @@ def import_anki_cards_text(
 def rehydrate_from_last_import(
     *,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     deck_name: str | None = None,
     preserve_scheduling: bool = True,
 ) -> AnkiImportResponse:
@@ -227,12 +235,13 @@ def submit_anki_review(
     """Submit a review for an imported Anki card using SM-2 scheduling."""
 
     try:
-        from app.db.models.vocabulary import VocabularyWord
+        from app.services.vocabulary import VocabularyNotFoundError, VocabularyService
         from app.services.word_review import review_card
 
-        word = db.get(VocabularyWord, payload.word_id)
-        if not word:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vocabulary word not found")
+        try:
+            word = VocabularyService(db).get_word(payload.word_id, viewer_id=current_user.id)
+        except VocabularyNotFoundError as exc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
         review = review_card(
             db,

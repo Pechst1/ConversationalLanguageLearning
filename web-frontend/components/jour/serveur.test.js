@@ -122,3 +122,14 @@ test('the end of a day sends what is left and brings back where somebody stands'
   assert.deepEqual(s.got, [['r1', ['a']]]);
   assert.equal(b.words.nailed_list[0].fr.includes('\''), false, 'typographic apostrophes only');
 });
+
+test('while «Where you stand» is still being asked for, nothing says the connection is gone', () => {
+  const React = require(path.join(ROOT, 'node_modules/react'));
+  global.React = React;
+  const { Stand } = require('./Stand.tsx');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const page = (attend) => renderToStaticMarkup(React.createElement(Stand, { bilan: null, attend, lang: 'de', onLeave: () => {} }));
+  assert.match(page(true), /Einen Moment/);
+  assert.doesNotMatch(page(true), /keine Verbindung/);
+  assert.match(page(false), /Gerade keine Verbindung/);
+});

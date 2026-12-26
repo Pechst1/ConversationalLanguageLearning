@@ -17,6 +17,7 @@ from app.services.chrome_language import user_mother_tongue
 from app.services.glosses import gloss_payload
 from app.services.lexicon_grammar import word_grammar, word_number
 from app.services.srs import FSRSScheduler, ReviewOutcome, SchedulerState
+from app.services.vocabulary import outgoing_tags, shown_to
 from app.utils.cache import cache_backend
 
 #: The cached «how many reviews are due» (``ProgressService.count_due_reviews``).
@@ -363,6 +364,7 @@ class ProgressService:
 
         new_conditions = [
             not_(VocabularyWord.id.in_(words_seen_subquery)),
+            shown_to(user.id),
             VocabularyWord.language == target_language,
         ]
         if direction_filter is not None:
@@ -484,7 +486,7 @@ class ProgressService:
             **dict(zip(("part_of_speech", "gender"), word_grammar(word), strict=True)),
             # «les gens», «les vacances»: a noun used in the plural only (owner request, 1 Nov).
             "number": word_number(word),
-            "topic_tags": word.topic_tags or [],
+            "topic_tags": outgoing_tags(word),
             **gloss_payload(word, native_language),
             "example_sentence": example.fr if example else None,
             "example_translation": (example.tr or None) if example else None,
@@ -656,6 +658,7 @@ class ProgressService:
         )
         new_conditions = [
             not_(VocabularyWord.id.in_(words_seen_subquery)),
+            shown_to(user.id),
             or_(not_(core_word), not_(VocabularyWord.normalized_word.in_(lemmas_seen_subquery))),
             VocabularyWord.language == target_language,
             func.length(VocabularyWord.word) > 2,
@@ -930,6 +933,7 @@ class ProgressService:
         words = (
             self.db.query(VocabularyWord)
             .filter(VocabularyWord.id.in_(ordered_ids))
+            .filter(shown_to(user.id))
             .all()
         )
         words_by_id = {word.id: word for word in words}
@@ -1152,6 +1156,7 @@ class ProgressService:
             .filter(func.length(VocabularyWord.word) > 2)
             .filter(func.lower(VocabularyWord.word).notin_(stopwords))
             .filter(VocabularyWord.language == target_language)
+            .filter(shown_to(user.id))
         )
         direction_filter = self._shared_direction_filter(direction)
         if direction_filter is not None:
