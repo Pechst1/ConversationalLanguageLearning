@@ -47,7 +47,7 @@ export function Consigne({ label, children }: { label: string; children?: React.
   const [avant, reste] = typeof children === 'string' && children.includes('\n') ? children.split('\n') : [null, children];
   return (
     <header className="jr-consigne">
-      <p className="jr-label">{label}</p>
+      {label ? <p className="jr-label">{label}</p> : null}
       {avant ? <p className="jr-tr jr-avant">{avant}</p> : null}
       {reste ? <h2>{reste}</h2> : null}
     </header>
@@ -326,7 +326,7 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, f
   const shown = view.helped && typed(step, view.cran) && !over ? <p className="jr-tr" role="status">{t.closer}</p> : null;
   switch (step.do) {
     case 'prep':
-      return <Exercice view={view} lang={lang} answer={answer} speak={speak} />;
+      return <Exercice view={view} lang={lang} answer={answer} speak={speak} oral={oral} />;
     case 'say':
       return (
         <>

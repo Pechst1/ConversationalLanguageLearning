@@ -25,6 +25,7 @@ const waiting = {
 
 type Nom = { fr: string; gender?: string | null; number?: string | null };
 const named = (w: Nom) => frenchHeadword({ word: w.fr, gender: w.gender, number: w.number }).replace(/'/g, '’');
+const listed = (list: Array<MotDit & Nom> | undefined): MotDit[] => (list ?? []).map((w) => ({ ...w, fr: named(w) }));
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
@@ -55,9 +56,10 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     return running;
   };
 
-  const seen = (b: Bilan & { words: { nailed_list: Array<MotDit & Nom>; shaky_list: Array<MotDit & Nom> } }): Bilan => ({
+  const seen = (b: Bilan): Bilan => ({
     ...b,
-    words: { ...b.words, nailed_list: b.words.nailed_list.map((w) => ({ ...w, fr: named(w) })), shaky_list: b.words.shaky_list.map((w) => ({ ...w, fr: named(w) })) },
+    // a server from before «understood» was counted says nothing about it
+    words: { ...b.words, understood: b.words.understood ?? 0, nailed_list: listed(b.words.nailed_list), understood_list: listed(b.words.understood_list), shaky_list: listed(b.words.shaky_list) },
   });
 
   return {

@@ -51,7 +51,8 @@ Each story exists in three depths (A2, B1, B2). The same door can be opened agai
 
 1. **La scène** (2 min): something happens, and it stops at the wrong moment.
 2. **Le coup de main** (2–3 min): whoever needs you hands you what is needed: a deck of cards to turn and swipe (about 14, 90
-   seconds), then one rule in four quick moves. Dressed as the subject: Marin's cards are recipe cards, Gus's are portraits.
+   seconds) with five words to write or say in between, then one rule in four quick moves.
+   Dressed as the subject: Marin's cards are recipe cards, Gus's are portraits.
 3. **À toi** (2–3 min): one real conversation with a goal, aloud or written. What is said decides how it goes on.
 
 Then the lights: the gold counts up, the door comes closer, the last line is a reason to come back tomorrow.

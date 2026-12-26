@@ -169,7 +169,7 @@ export const marked = (text: string): Array<[string, boolean]> =>
   text.split('*').map((part, i): [string, boolean] => [part, i % 2 === 1]).filter(([part]) => part);
 
 /** Seconds somebody takes for a question, besides listening to it. */
-const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, gap: 13, build: 18, write: 20, who: 9, pick: 9, pairs: 25, page: 45, hold: 6, bet: 9, choice: 9, clue: 5, free: 38, prep: 165, vrai: 55, recette: 60, papier: 35, fin: 12 };
+const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, gap: 13, build: 18, write: 20, who: 9, pick: 9, pairs: 25, page: 45, hold: 6, bet: 9, choice: 9, clue: 5, free: 38, prep: 215, vrai: 55, recette: 60, papier: 35, fin: 12 };
 /** What the button promises, in minutes: what is said, what is asked, and Romy's story where there is one today. */
 export const minutesDe = (day: Day, news: boolean, /** «Getting ready» at the learner's speed, in seconds (`Bilan`) */ prep: number = DUREE.prep ?? 0): number => {
   const steps = flat(day.steps, {});

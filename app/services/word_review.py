@@ -64,6 +64,7 @@ def review_card(
     source: str = "drill",
     earned: bool = False,
     shown: dict[str, Any] | None = None,
+    pays: bool = True,
 ) -> CardReview:
     """Grade the answer, move the schedule, note the encounter and the gold. Never commits.
 
@@ -71,6 +72,7 @@ def review_card(
     rating from the answer like every other card (its schedule stays SM-2).
     ``shown``: the line that was on the screen, as the server stored it
     (``{expected_fr, accepted}``), when that is not the line the card itself remembers.
+    ``pays``: whether a right answer brings gold on this surface.
     """
 
     from app.services import gold_ledger
@@ -122,9 +124,10 @@ def review_card(
     # A word the learner asked for past the day's dose («Noch 5 neue Wörter») pays
     # here like every other card, under Law 1: graded from the answer, never
     # self-rated. More words a day is more gold, up to the plafond (R8).
-    gold_ledger.record_word_card(
-        db, user=user, word_id=word.id, review_format=review_format, verdict=verdict, snapshot=gold_snapshot,
-    )
+    if pays:
+        gold_ledger.record_word_card(
+            db, user=user, word_id=word.id, review_format=review_format, verdict=verdict, snapshot=gold_snapshot,
+        )
     return CardReview(progress=progress, verdict=verdict, note_native=note_native)
 
 

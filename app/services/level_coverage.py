@@ -241,16 +241,19 @@ def is_word_known(progress: UserVocabularyProgress, *, now: datetime) -> bool:
     marked mastered — the same evidence the old counters trusted.
     """
 
-    state = str(getattr(progress, "state", "") or "").lower()
-    phase = str(getattr(progress, "phase", "") or "").lower()
     retrievability = word_retrievability(progress, now=now)
     if retrievability is None:
-        return bool(progress.mastered_date or state in {"mastered", "gemeistert"})
-    if int(progress.reps or 0) < WORD_KNOWN_MIN_REPS:
-        return False
-    if state in _WORD_UNSETTLED_STATES or phase in {"learn", "relearn"}:
+        return bool(progress.mastered_date or str(progress.state or "").lower() in {"mastered", "gemeistert"})
+    if int(progress.reps or 0) < WORD_KNOWN_MIN_REPS or not settled(progress):
         return False
     return retrievability >= WORD_KNOWN_RETRIEVABILITY
+
+
+def settled(progress: UserVocabularyProgress) -> bool:
+    """Not new and not being learned again after a miss."""
+
+    state, phase = str(progress.state or "").lower(), str(progress.phase or "").lower()
+    return state not in _WORD_UNSETTLED_STATES and phase not in {"learn", "relearn"}
 
 
 #: 2026-10-03 (owner: faster than Duolingo) — receptive vocabulary from reading.

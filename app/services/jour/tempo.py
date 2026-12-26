@@ -15,13 +15,13 @@ from typing import Any
 
 from app.services.daily_session import PaceName, pace_of
 
-#: Seconds for a card to turn, and for a sentence of a rule.
-CARD_SECONDS, ITEM_SECONDS = 6, 14
+#: Seconds for a card to turn, for a word to write or say, and for a sentence of a rule.
+CARD_SECONDS, WORD_SECONDS, ITEM_SECONDS = 6, 10, 14
 
 
 @dataclass(frozen=True, slots=True)
 class Tempo:
-    #: Cards in the deck, the story's words and the weekly check among them.
+    #: Cards to turn, the story's words among them. The words to write or say come on top, as many at every speed.
     deck: int
     #: At most so many of them are due, shaky, or new without being in the story.
     due: int
@@ -48,10 +48,11 @@ def tempo_of(user: Any) -> Tempo:
 def ready_seconds(user: Any) -> int:
     """How long «Getting ready» takes at this speed once the deck is full, for the minutes on the button."""
 
-    from app.services.jour.practice import REVIEW_ITEMS, RULE_ITEMS
+    from app.services.jour.practice import ASKED_WORDS, REVIEW_ITEMS, RULE_ITEMS
 
     tempo = tempo_of(user)
-    return tempo.deck * CARD_SECONDS + (RULE_ITEMS + REVIEW_ITEMS + tempo.more_rules * RULE_ITEMS) * ITEM_SECONDS
+    items = RULE_ITEMS + REVIEW_ITEMS + tempo.more_rules * RULE_ITEMS
+    return tempo.deck * CARD_SECONDS + ASKED_WORDS * WORD_SECONDS + items * ITEM_SECONDS
 
 
 __all__ = ["TEMPI", "Tempo", "ready_seconds", "tempo_of"]

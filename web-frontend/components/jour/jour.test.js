@@ -80,8 +80,9 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
       default: return 'done';
     }
   };
-  const right = ({ kind, format, phrase }) => {
+  const right = ({ kind, format, phrase, carte }) => {
     if (kind === 'note') return 'ok';
+    if (kind === 'mot') return carte.fr;
     if (kind === 'carte') return SU;
     if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
     return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;
@@ -638,7 +639,7 @@ test('the microphone stops by itself: after the sentence, not in the middle of i
 
 test('the minutes on the button follow the speed the learner chose', () => {
   const day = JOURS[0];
-  const [none, quiet, normal, fast] = [undefined, 168, 350, 556].map((s) => engine.minutesDe(day, false, s));
+  const [none, quiet, normal, fast] = [undefined, 218, 400, 606].map((s) => engine.minutesDe(day, false, s));
   assert.ok(Math.abs(none - quiet) <= 1, 'until the server has said it, about the quiet round');
   assert.ok(quiet < normal && normal < fast && fast - quiet <= 8, `${quiet}, ${normal}, ${fast}`);
 });

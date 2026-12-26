@@ -2578,9 +2578,10 @@ class ApiService {
     return this.atelierPost(`/jour/practice/${id}/answers`, { answers });
   }
 
+  // Le jour's three paid calls are never sent again after a wait (`_retry429`): the written answer takes over at once.
   /** A character of the day answers the learner's own sentence, or `reply` is null. */
   async answerInJour(id: string, data: components['schemas']['TalkRequest']): Promise<unknown> {
-    const { data: answer } = await this.api.post(`/jour/practice/${id}/talk`, data, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    const { data: answer } = await this.api.post(`/jour/practice/${id}/talk`, data, { timeout: 12000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
     return answer;
   }
 
@@ -2589,13 +2590,13 @@ class ApiService {
     const form = new FormData();
     form.append('file', take, audioUploadFilename(take));
     lines.forEach((line) => form.append('expected', line));
-    const { data } = await this.api.post<{ text: string }>(`/jour/practice/${id}/listen`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 15000, suppressGlobalError: true } as SilentRequestConfig);
+    const { data } = await this.api.post<{ text: string }>(`/jour/practice/${id}/listen`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 15000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
     return data.text;
   }
 
   /** The voice of such an answer: `<practice>/voice/<clip>`. */
   async getJourVoice(ref: string): Promise<ArrayBuffer> {
-    const { data } = await this.api.get(`/jour/practice/${ref}`, { responseType: 'arraybuffer', timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    const { data } = await this.api.get(`/jour/practice/${ref}`, { responseType: 'arraybuffer', timeout: 12000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
     return data as ArrayBuffer;
   }
 

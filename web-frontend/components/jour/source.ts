@@ -9,7 +9,7 @@ import type { Heard } from './regie';
 import type { Maison } from './portes';
 import type { Day, Lang, PorteId, Version } from './types';
 
-export type MotDit = { fr: string; tr: string };
+export type MotDit = { fr: string; tr: string; /** on so many of the three days it was written or said */ days?: number };
 
 /** What a rule needs before it is held: a sentence of one's own, or knowing it still after two weeks; `on` where it has to wait. */
 export type Etape = { id: number; title: string; needs: Array<{ what: 'write' | 'pause'; times: number; on: string | null }> };
@@ -31,7 +31,8 @@ export type Bilan = {
     /** the exam that closes the level; `retry_on` is a day, 2027-01-05 */
     exam?: { state: string; retry_on: string | null; tasks: number; pass: number };
   } | null;
-  words: { nailed: number; shaky: number; due_now: number; due_tomorrow: number; nailed_list: MotDit[]; shaky_list: MotDit[] };
+  /** nailed: written or said on three days and still there; understood: known on the cards; shaky: the rest */
+  words: { nailed: number; understood: number; shaky: number; due_now: number; due_tomorrow: number; nailed_list: MotDit[]; understood_list: MotDit[]; shaky_list: MotDit[] };
   rules: { nailed: number; shaky: number; nailed_list: string[]; shaky_list: string[]; /** what each rule in work still needs */ steps?: Etape[] };
   /** the surprise check: so many «nailed» words asked cold, so many still known */
   check: { asked: number; known: number } | null;

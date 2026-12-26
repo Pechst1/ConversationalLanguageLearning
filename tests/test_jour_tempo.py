@@ -27,7 +27,9 @@ def _new(opened):
 
 
 def _kinds(opened):
-    return [card["kind"] for card in opened["words"]]
+    """The cards to turn; the words to write or say come on top of them at every speed."""
+
+    return [card["kind"] for card in opened["words"] if "ask" not in card]
 
 
 def test_every_speed_has_its_round_and_a_faster_one_is_never_smaller():
@@ -57,7 +59,8 @@ def test_what_is_due_comes_before_what_is_new(catalog, pace):  # noqa: F811
         _word(db, f"neuf{i}", f"neu {i}", rank=400 + i)
     db.commit()
     opened, _session = _open(db, user)
-    assert len(opened["words"]) == TEMPI[pace].deck
+    assert len(_kinds(opened)) == TEMPI[pace].deck
+    assert len(opened["words"]) == TEMPI[pace].deck + practice.ASKED_WORDS
     assert set(_kinds(opened)) == {"story", "due"}
 
 
@@ -73,7 +76,7 @@ def test_the_speed_is_read_anew_every_day(catalog):  # noqa: F811
     db.commit()
     assert _kinds(_open(db, user, now=now)[0]) == slow, "today's round is already dealt"
     later = practice.open_round(db, user=user, day=2, now=now + timedelta(days=1))
-    assert len(later["words"]) == TEMPI["schnell"].deck
+    assert len(_kinds(later)) == TEMPI["schnell"].deck
 
 
 @pytest.mark.parametrize(("pace", "new"), [("ruhig", 1), ("normal", 1), ("schnell", 2)])
@@ -115,4 +118,4 @@ def test_the_phone_learns_how_long_getting_ready_takes(catalog):  # noqa: F811
         db.commit()
         assert tempo_of(user) == TEMPI[pace]
         seconds.append(standing(db, user=user)["ready_seconds"])
-    assert seconds == sorted(seconds) and 150 <= seconds[0] <= 180 and seconds[2] <= 600
+    assert seconds == sorted(seconds) and 200 <= seconds[0] <= 230 and seconds[2] <= 650

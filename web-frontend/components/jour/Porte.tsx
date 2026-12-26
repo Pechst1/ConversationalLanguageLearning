@@ -13,7 +13,7 @@ import apiService from '@/services/api';
 import { ENTRE, VIDE, fondre, garderLieu, lieuDici, lire, programme, reprise, semaine, semaineDe, versionOf, voyage } from './carnet';
 import type { Etat } from './carnet';
 import { leCompte } from './compte';
-import { Coche, OuTuEnEs } from './Marques';
+import { Coche, OuTuEnEs, connus } from './Marques';
 import { mots, nommer } from './mots';
 import { minutesDe } from './engine';
 import { kiosque } from './nouvelle';
@@ -99,7 +99,7 @@ export function Porte({ standing = () => apiService.getJourStanding() as Promise
           <span className="jr-porte__go" data-tone={calme && !journal ? 'wait' : undefined}>{words}{calme && !journal ? null : <small>{t.minutes(journal ? 4 : minutesDe(day, true, bilan?.ready_seconds))}</small>}</span>
         </span>
       </Link>
-      {bilan && bilan.words.nailed + bilan.words.shaky > 0 ? <Link className="jr-ou jr-porte__ou" href="/jour?stand=1"><OuTuEnEs bilan={bilan} lang={lang} /></Link> : null}
+      {bilan && connus(bilan) > 0 ? <Link className="jr-ou jr-porte__ou" href="/jour?stand=1"><OuTuEnEs bilan={bilan} lang={lang} /></Link> : null}
     </>
   );
 }
