@@ -246,6 +246,10 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       await page.mouse.down();
       await page.waitForTimeout(1500);
       await page.mouse.up();
+    } else if (kind === 'free' && await page.locator('.jr-tache .jr-souligne').count()) {
+      // one's own sentence, marked: sent as it is, the right one is shown next to it
+      await press(go);
+      return { kind: 'free-again' };
     } else if (kind === 'free' && dire && await page.locator('.jr-micro').count()) {
       await dire(wrong ? 'bla bla' : own[step.talk.join(':')] ?? step.help.fr);
       await onScreen('free-heard', n);
@@ -266,6 +270,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   while (Date.now() < until) {
     if (await page.locator('.jr-fin').count()) return log;
     const on = page.locator('.jr-verdict .jr-go');
+    if (await on.count() && await page.locator('.jr-verdict__was').count()) await onScreen('mended', log.length);
     if (await on.count()) { await on.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }
     if (await tap.count()) { await tap.click({ timeout: 300, force: true }).catch(() => {}); await page.waitForTimeout(40); continue; }
     if (!(await task.count()) || (await verdict.count())) { await page.waitForTimeout(50); continue; }

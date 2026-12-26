@@ -57,7 +57,7 @@ export function read(key: string, turn: number, text: string, r: unknown, again:
   if (typeof o !== 'object' || !('on' in o)) return null;
   const on = o.on !== false || (again && next !== 'judge');
   const mended = clean(o.better, 300);
-  const better = mended && bare(mended) !== bare(text) ? { fr: curly(mended), why: /^.{7,}[.!?»“)]$/.test(clean(o.why, 200) ?? '') ? clean(o.why, 200) ?? '' : '' } : null;
+  const better = mended && bare(mended) !== bare(text) ? { fr: curly(mended), why: /^.{7,}[.!?»“)]$/.test(clean(o.why, 200) ?? '') ? clean(o.why, 200) ?? '' : '', hint: clean(o.hint, 200) ?? '' } : null;
   if (next === 'judge' && (on || again)) return { id: null, better, live: { on, say: null } };
   const fr = clean(o.fr, band.chars);
   const tr = clean(o.tr, 260);

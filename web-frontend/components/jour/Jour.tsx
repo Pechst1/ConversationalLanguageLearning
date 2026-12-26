@@ -21,6 +21,7 @@ import { curly } from './Exercices';
 import { CROWN, Scene } from './Scene';
 import { paquets } from './script';
 import type { Head } from './Scene';
+import { compare } from './reprise';
 import { sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
 import type { Day, Lang, Say } from './types';
@@ -205,7 +206,7 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
   const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) || Boolean(v.why) : false;
   useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
   if (!v) return null;
-  const title = v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
+  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
   const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
   return (
     <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} role="status">
@@ -213,7 +214,12 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
         <i aria-hidden="true">{v.ok || v.open ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
         {title}
       </p>
-      {v.better ? <p className="jr-verdict__fr" lang="fr">{v.better.fr}</p> : null}
+      {v.better && v.repris ? (
+        <>
+          <p className="jr-verdict__was" lang="fr"><span lang={lang}>{t.avant}</span> {compare(v.repris.was, v.better.fr).map(([s, on], i) => (on ? <s key={i}>{s}</s> : <React.Fragment key={i}>{s}</React.Fragment>))}</p>
+          <p className="jr-verdict__fr" lang="fr">{compare(v.better.fr, v.repris.was).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</p>
+        </>
+      ) : v.better ? <p className="jr-verdict__fr" lang="fr">{v.better.fr}</p> : null}
       {v.better?.why ? <p className="jr-verdict__tip">{v.better.why}</p> : null}
       {!v.ok && v.answer ? <p className="jr-verdict__fr" lang={v.answer.fr ? 'fr' : lang}>{v.answer.fr ? curly(v.answer.fr) : v.answer[lang]}</p> : null}
       {!v.ok && v.answer?.fr && v.answer[lang] ? <p className="jr-verdict__tr">{v.answer[lang]}</p> : null}
