@@ -1546,7 +1546,9 @@ class Filters(GermanFilters):
 
     def en_imp_it(self, verb: Any, noun: dict[str, Any]) -> str:
         you = {"p": 1, "en_p": "2", "fr": "tu"}
-        return f"{self.en_v(you, verb, 'present')} {self.en_it(noun)}"
+        # A film is watched, a poster is looked at.
+        still = self._verb(verb)["inf"] == "regarder" and noun.get("id") in {"affiche", "exposition", "photo", "tableau"}
+        return f"{'look at' if still else self.en_v(you, verb, 'present')} {self.en_it(noun)}"
 
     def en_v3(self, verb: Any, comp: Any = None, tense: str = "present") -> str:
         third = {"p": 2, "en_p": "3s", "fr": "il"}

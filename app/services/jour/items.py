@@ -45,8 +45,10 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
     bank = item_bank.word_bank_item(bare)
     if fill is None or bank is None:
         return None
-    # A build that quotes only part of an exchange would not be the sentence of the other rungs.
-    if item_bank.normalize(bank["correct_answer"]) != item_bank.normalize(bare.sentence):
+    # A build that quotes only part of an exchange would not be the sentence of the other rungs. An order is
+    # posed whole, and only the extra tile is taken from its build.
+    built, whole = item_bank.normalize(bank["correct_answer"]), item_bank.normalize(bare.sentence)
+    if built != whole and not (_is_order(bare) and whole.endswith(built)):
         return None
     fix = item_bank.transform_item(bare)
     spare = [token for token in bank["tokens"] if token not in bank["answer_tokens"]]
@@ -81,13 +83,15 @@ def _answer_of(item: Any, native: str) -> tuple[str, Any] | None:
 
     A pronoun needs something it stands for, so the rules about them are asked in short exchanges. Only the
     answer is judged, built and written, at every rung the same sentence; what was said before stands beside
-    its meaning. ``None``: one sentence, or an exchange that cannot be told apart in both languages.
+    its meaning. ``None``: one sentence, an exchange that cannot be told apart in both languages, or an order.
     """
 
     from dataclasses import replace
 
     from app.services import item_bank
 
+    if _is_order(item):
+        return None
     scope = item_bank.answer_scope(item)
     if scope is None or not scope.context or not (scope.de if native == "de" else scope.en):
         return None
@@ -100,6 +104,15 @@ def _answer_of(item: Any, native: str) -> tuple[str, Any] | None:
         item, sentence=scope.sentence, prefix=item.prefix[at:], accepted=scope.accepted, en=scope.en, de=scope.de, wrong_sentences=wrong
     )
     return before.strip(), answer
+
+
+def _is_order(item: Any) -> bool:
+    """«La valise ? Ouvre-la !»: one person says both, so it is one text and nobody's answer.
+
+    Cut apart, «Ouvre-la !» is too short to build, and the German «ihn» has lost its «Koffer».
+    """
+
+    return any(isinstance(bound, dict) and bound.get("inf") for _slot, bound in item.bindings) and item.sentence.endswith("!")
 
 
 def _verb(item: Any) -> str | None:

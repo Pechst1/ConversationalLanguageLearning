@@ -201,7 +201,7 @@ Nothing is lost by playing: no level, no rule that was held. Gold and days playe
 - `POST /jour/finish` stores the level (`measure_up`), upwards only.
 - «Where you stand» shows words, rules and exam, how much is missing, and for each rule what it lacks and from which day that is possible.
 - Rules about pronouns are asked in short exchanges («Tu cherches le carnet ? Oui, je le cherche.»): the learner
-  answers, and what was said before stands beside the meaning.
+  answers, and what was said before stands beside the meaning. An order («La valise ? Ouvre-la !») is said by one person and stays whole.
 - Simulated with 85 % right answers and daily play from nothing: A1.1 takes about 140 days, A2.1 about 207.
 
 ## Days without an episode

@@ -75,6 +75,23 @@ def test_a_rule_about_pronouns_is_asked_with_what_was_said_before(external_id, n
         assert item["wrong"] is None or before not in item["wrong"]
 
 
+@pytest.mark.parametrize("native", ["de", "en"])
+def test_an_order_keeps_the_thing_it_is_about(native):
+    """«La valise ? Ouvre-la !» is said by one person: no half of it stands in the other language."""
+
+    unit = "FR2_A22_IMPERATIVE_PRONOUNS"
+    bares = list(islice(item_bank.default_bank().sample(unit, random.Random(3)), 60))
+    built = {bare.frame_id: item for bare in bares if (item := rule_item(bare, concept_id=1, native=native))}
+    assert set(built) == {"imp-tu", "imp-vous", "imp-neg"}, "one person, several, and «ne … pas»"
+    for item in built.values():
+        assert "«" not in item["tr"] and item["tr"].count("?") == item["fr"].count("?") == 1
+        assert item["tr"].endswith("!") and item["a"].count("?") == 1
+        assert all(grade(item, fmt, item["fr"]) == RIGHT for fmt in ("tiles", "write", "fix")) and grade(item, "choose", item["w"]) == RIGHT
+        assert item["wrong"] and grade(item, "fix", item["wrong"]) != RIGHT
+    english = [bare.en for bare in bares if bare.sentence.startswith(("L'affiche", "Le tableau", "La photo", "L'exposition"))]
+    assert english and not any("watch" in said for said in english), "a poster is looked at"
+
+
 def test_a_sentence_written_whole_is_the_learners_own_and_a_tapped_one_is_not(catalog):  # noqa: F811
     db, user = catalog, _learner(catalog)
     row = _met(db, user, _concept(db), days_ago=16)
