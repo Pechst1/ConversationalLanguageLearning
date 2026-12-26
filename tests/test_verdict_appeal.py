@@ -231,3 +231,18 @@ def test_the_export_script_writes_upheld_cases_for_the_corpus(
     assert "le colis" in case["item"]["expected_fr"]
     # Exported once: a second run writes nothing.
     assert verdict_appeal_export.export(db_session, out_dir=tmp_path) == []
+
+
+def test_exported_answers_never_enter_the_repository():
+    """The export holds learners' own words, and the repository is public."""
+
+    import subprocess
+
+    from scripts import verdict_appeal_export
+
+    folder = verdict_appeal_export.CANDIDATES
+    git = ["git", "-C", str(verdict_appeal_export.ROOT)]
+    ignored = subprocess.run([*git, "check-ignore", "-q", str(folder / "appeals-2026-12-26.jsonl")], check=False)  # noqa: S603
+    listed = subprocess.run([*git, "ls-files", str(folder)], capture_output=True, text=True, check=True)  # noqa: S603
+    assert ignored.returncode == 0
+    assert listed.stdout.split() == ["tests/verdict_corpus/candidates/README.md"]

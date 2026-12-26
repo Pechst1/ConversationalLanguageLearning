@@ -56,6 +56,10 @@ def run_nightly(db: Any, *, days: int = 14, now: datetime | None = None) -> dict
             failed += 1
             logger.warning("gold nightly: learner skipped", user_id=str(user_id), error=str(exc))
     report = build_gold_report(db, days=days, now=now)
+    # What is kept is a statistic: the learners' rows stay, not whose they are.
+    report["learners_detail"] = [
+        {key: value for key, value in row.items() if key != "user_id"} for row in report["learners_detail"]
+    ]
     PilotEventService(db).record(REPORT_EVENT, user_id=None, entity_type="gold", payload=report)
     db.commit()
     summary = {
