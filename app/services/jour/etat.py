@@ -77,9 +77,22 @@ def write(db: Session, *, user: User, owner: str, rev: int, etat: dict[str, Any]
     if state.rev != rev or owner != str(user.id):
         raise Overtaken(state)
     _tell(db, user=user, before=state, after=etat, now=now)
+    before = state.etat or {}
     state.etat, state.rev, state.updated_at = etat, state.rev + 1, now
     db.flush()
+    if any(before.get(told) != etat.get(told) for told in ("chosen", "fins")):
+        _dress(db, user=user, told=(before, etat))
     return state
+
+
+def _dress(db: Session, *, user: User, told: tuple[dict[str, Any], ...]) -> None:
+    """A decision or an ending brings something to wear: now, for a story begun again forgets what was decided."""
+
+    from app.db.savepoint import run_best_effort
+    from app.services.achievement import AchievementService
+
+    for etat in told:
+        run_best_effort(db, "jour: wardrobe", lambda etat=etat: AchievementService(db).unlock_story(user=user, etat=etat), default=None)
 
 
 def _days(etat: dict[str, Any]) -> dict[int, str]:

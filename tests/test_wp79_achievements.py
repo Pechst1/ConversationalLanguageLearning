@@ -3,8 +3,10 @@
 Before WP-79, 19 of 20 could not: their fields were never written. This walks
 one learner through the real writers — a finished journey, the practice
 streak, an answered letter, a hundred helping hands, a kept Lexique, a closed
-chapter — and checks the whole catalogue unlocks, each from its own row, and
-that nothing unlocks early.
+chapter, every decision and ending of «Le jour» — and checks the whole catalogue
+unlocks, each from its own row, and that nothing unlocks early.
+
+That «Le jour» alone reaches everything is in ``tests/test_jour_garderobe.py``.
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from app.db.models.achievement import Achievement
+from app.db.models.atelier import AtelierSession
 from app.db.models.daily_journey import DailyJourney
 from app.db.models.mission import RealWorldMission
 from app.db.models.progress import UserVocabularyProgress
@@ -22,6 +25,7 @@ from app.db.models.vocabulary import VocabularyWord
 from app.services.achievement import CATALOGUE, CATALOGUE_KEYS, MEASURES, AchievementService
 from app.services.daily_journey import DailyJourneyService
 from app.services.daily_journey_adapters import build_default_adapters
+from app.services.jour import etat
 from app.services.streak import record_practice_day
 from tests.test_daily_journey_state import (  # noqa: F401 - fixture
     create_request,
@@ -133,8 +137,40 @@ def test_every_listed_achievement_is_reachable(db_session: Session, enabled: Non
     db_session.commit()
     assert _unlock(db_session, user) == {"first_chapter"}
 
+    # directe_5, longue_1 / 10 — conversations of «Le jour»: understood at once, and much longer than usual.
+    def talked(times: int, words: str) -> None:
+        for _ in range(times):
+            said = [{"turn": i, "said": words, "better": None, "on": True, "fr": "Oui.", "clip": None} for i in range(2)]
+            payload = {"jour": {"day": 1, "words": [], "talks": {"margaux-1": said}}}
+            db_session.add(AtelierSession(user_id=user.id, selected_concept_ids=[], recap_payload={}, status="jour", quote_payload=payload))
+        db_session.commit()
+
+    much = "je cherche une vieille lettre bleue dans le petit café parce que mon amie pense encore souvent à cette belle histoire triste"
+    talked(4, "Je cherche Odile.")
+    assert _unlock(db_session, user) == set(), "four is not five"
+    talked(1, "Je cherche Odile.")
+    assert _unlock(db_session, user) == {"directe_5"}
+    talked(1, much)
+    assert _unlock(db_session, user) == {"longue_1"}
+    talked(8, much)
+    assert _unlock(db_session, user) == set(), "nine is not ten"
+    talked(1, much)
+    assert _unlock(db_session, user) == {"longue_10"}
+
+    # the decisions and endings of «Le jour» — each from the state that tells of it, and only that one.
+    told = [item for item in CATALOGUE if item.measure == "story"]
+    for rev, item in enumerate(told):
+        key, value = item.told
+        state = {"fins": [value]} if key == "fins" else {"chosen": {key: value}}
+        held = {i.achievement_key for i in service.get_user_achievements(user.id)}
+        etat.write(db_session, user=user, owner=str(user.id), rev=rev, etat=state)
+        db_session.commit()
+        assert {i.achievement_key for i in service.get_user_achievements(user.id)} - held == {item.key}
+        assert _unlock(db_session, user) == set(), "the write itself unlocked it"
+
     earned = {item.achievement_key for item in service.get_user_achievements(user.id) if item.completed}
-    assert earned == set(CATALOGUE_KEYS), "every listed achievement was reached"
+    lucky = {item.key for item in CATALOGUE if item.measure == "luck"}
+    assert earned == set(CATALOGUE_KEYS) - lucky, "every listed achievement was reached; luck needs days of «Le jour»"
 
 
 def test_the_catalogue_is_small_honest_and_seeded_idempotently(db_session: Session) -> None:
@@ -144,9 +180,15 @@ def test_the_catalogue_is_small_honest_and_seeded_idempotently(db_session: Sessi
     rows = db_session.query(Achievement).filter(Achievement.achievement_key.in_(CATALOGUE_KEYS)).all()
     assert sorted(row.achievement_key for row in rows) == sorted(CATALOGUE_KEYS), "one row each"
     assert [row.achievement_key for row in service.list_all_achievements()] == [i.key for i in CATALOGUE]
-    assert len(CATALOGUE) <= 11
+    counted = [item for item in CATALOGUE if item.measure not in {"story", "luck"}]
+    # eleven, and three for effort in conversations (owner, 26 Dec 2026)
+    assert len(counted) <= 11 + 3
+    # and one for each option of eight decisions and each ending of the first week, and five finds (owner, 26 Dec 2026)
+    assert len(CATALOGUE) - len(counted) == 19 + 5
     for item in CATALOGUE:
-        assert item.measure in {"scenes", "streak", "letters", "words", "chapters", "helps"}
+        assert item.measure in {"scenes", "streak", "letters", "words", "chapters", "helps", "story", "luck", "long_talks", "straight_talks"}
+        assert item.tier in {"commun", "rare", "epique", "legendaire"}
+        assert (item.told is not None) == (item.measure == "story")
         assert item.xp_reward == 0
     # The retired, unreachable ones are gone from the catalogue.
     for retired in ("xp_bronze", "accuracy_perfectionist", "review_champion", "vocabulary_learner"):

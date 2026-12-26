@@ -1,7 +1,7 @@
 /**
  * Le jour · the way in and the day itself, and what is kept of them.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 
@@ -28,6 +28,8 @@ import { setSounds, sound, wakeSounds } from './sounds';
 import type { Bilan, How, Resultat, Source } from './source';
 import { spreads } from './engine';
 import type { Day, Lang, Lieu, PorteId, T, Version, Who } from './types';
+import { VestiaireContext } from './vestiaire';
+import type { Piece } from './vestiaire';
 import { prepare, setMuted, unlock, warm } from './voice';
 
 export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** the episodes that do not come with the app */ saison?: Saison; /** the way to the settings */ onReglages?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean; /** open Romy's compartment, for today's paper */ journal?: boolean };
@@ -147,6 +149,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   }, [ready, source, habite]);
   // the leaves of this session, as they are paid
   const [leaves, setLeaves] = useState(0);
+  // the pieces the day has brought to wear, for its last card
+  const vestiaire = useContext(VestiaireContext);
+  const [cadeaux, setCadeaux] = useState<Piece[]>([]);
   useEffect(() => source.gagne((n) => { setLeaves((all) => all + n); setTimeout(sound.leaf, 260); }), [source]);
   // the level decides how the story is told; a day that is being played stays as it is
   const band = bilan?.level?.band;
@@ -266,6 +271,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     // the first week once more, for another ending; the whole story from the beginning; or an episode just to see it again
     const back = how === 'neuf' || (how !== 'revoir' && episode(n) && n <= SEMAINE && racontee(here) && !passee(here));
     setLeaves(0);
+    setCadeaux([]);
     setNeuve(null);
     if (back) keep((e) => encore(e, n));
     runs.current += 1;
@@ -284,9 +290,13 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     });
   };
   const finish = async (resultat?: Resultat) => {
+    const mine = runs.current;
     const b = await source.finish((await round.current?.ronde) ?? null, resultat).catch(() => null);
     if (b) setBilan(b);
     habite(b?.house);
+    // what was decided today, and what was kept up, may have brought something to wear
+    const won = await vestiaire?.relire();
+    if (won?.length && runs.current === mine) setCadeaux(won);
   };
   const open = maison ? ouvertes(maison) : etat.portes ?? [];
   const ouvrir = async (porte: PorteId) => {
@@ -320,7 +330,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
       {day && playing ? (
         <Jour
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
-          leaves={leaves}
+          leaves={leaves} cadeaux={cadeaux}
           after={day.n ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} sammlung={source.sammlung} last /> : null}
           onVie={vie} signaler={source.signaler ? (shown) => source.signaler!({ ...shown, day: day.n, version: playing.version, step: pas.current }) : undefined}
           onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}

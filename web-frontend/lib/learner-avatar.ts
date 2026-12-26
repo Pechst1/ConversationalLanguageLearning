@@ -105,6 +105,20 @@ export async function fetchLearnerAvatar(): Promise<LearnerAvatarState | null> {
   return generation === saves ? avatarStateFrom(payload) : null;
 }
 
+/** Ask again now, for every screen that shows it: a piece may have been won a moment ago. */
+export async function refreshLearnerAvatar(): Promise<LearnerAvatarState | null> {
+  const generation = saves;
+  try {
+    const state = avatarStateFrom(await apiService.getAvatar());
+    if (generation !== saves) return null;
+    rememberAvatar(state);
+    listeners.forEach((listener) => listener(state));
+    return state;
+  } catch {
+    return null;
+  }
+}
+
 /** Save the whole record (only the ids the editor knows, items held or not checked here). */
 export async function saveLearnerAvatar(config: AvatarConfig): Promise<AvatarSaveResult> {
   try {

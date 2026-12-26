@@ -9,6 +9,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { Bulle } from './Bulle';
+import { Cadeaux } from './Garderobe';
 import { marked, spoken } from './engine';
 import { canListen } from './micro';
 import type { Oral } from './Parler';
@@ -29,6 +30,7 @@ import { compare } from './reprise';
 import { sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
 import type { Day, Lang, Say } from './types';
+import type { Piece } from './vestiaire';
 import { dire, hush, onMouth, say, unlock, warm } from './voice';
 
 export type JourProps = {
@@ -55,6 +57,8 @@ export type JourProps = {
   after?: React.ReactNode;
   /** the gold leaves this session has brought so far */
   leaves?: number;
+  /** what the day has brought to wear (vestiaire.ts) */
+  cadeaux?: Piece[];
   muted: boolean;
   onMute: () => void;
   /** something looks wrong to the learner; without it nobody is asked */
@@ -67,6 +71,7 @@ export type JourProps = {
 };
 
 const RIEN = {};
+const SANS: Piece[] = [];
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export const Croix = () => <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15 M15 3 3 15" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" /></svg>;
@@ -77,7 +82,7 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, cadeaux = SANS, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
@@ -158,7 +163,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
-  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
+  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, (cadeaux.length ? Math.min(490, tall * 0.72) : Math.min(430, tall * 0.66))) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
   const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
@@ -205,7 +210,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
           </div>
         ) : null}
         {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} signaler={signaler} /> : null}
-        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} cadeaux={cadeaux} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
@@ -273,7 +278,7 @@ function Compte({ to }: { to: number }) {
   return <>{n}</>;
 }
 
-function Fin({ tally, objects, leaves, lang, doux, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves'>) {
+function Fin({ tally, objects, leaves, cadeaux, lang, doux, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
   return (
     <div className="jr-fin">
@@ -287,7 +292,8 @@ function Fin({ tally, objects, leaves, lang, doux, onDone }: { /** nothing was t
           <p><GoldGlyph size={24} /><b>+<Compte to={leaves} /></b> {t.leaves}</p>
         </div>
       ) : null}
-      <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>
+      <Cadeaux pieces={cadeaux} lang={lang} />
+      <div className="jr-fin__obj" data-cadeaux={cadeaux.length > 0 || undefined}>{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>
       <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>
     </div>
   );

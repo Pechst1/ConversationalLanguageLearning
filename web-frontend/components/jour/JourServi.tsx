@@ -13,6 +13,7 @@ import type { JourAppProps } from './JourApp';
 import { kiosque } from './nouvelle';
 import { laSaison } from './saison';
 import { serveur } from './serveur';
+import { VestiaireContext, useVestiaire } from './vestiaire';
 import { setLive, setStudio } from './voice';
 
 /** A line of Romy's story (`presse|session|who|line`) or an answer made up a moment ago. */
@@ -23,7 +24,8 @@ async function voix(ref: string): Promise<ArrayBuffer | null> {
   return clip ? (await apiService.getDailyJourneyLineAudio(clip)).arrayBuffer() : null;
 }
 
-export function JourServi(props: Omit<JourAppProps, 'source' | 'presse' | 'store' | 'saison'>) {
+export function JourServi({ onGarderobe, ...props }: Omit<JourAppProps, 'source' | 'presse' | 'store' | 'saison'> & { /** the way to everything there is to wear */ onGarderobe: () => void }) {
+  const vestiaire = useVestiaire(onGarderobe);
   const [source] = useState(() => serveur());
   const [presse] = useState(() => kiosque(revueClient()));
   useEffect(() => {
@@ -31,5 +33,9 @@ export function JourServi(props: Omit<JourAppProps, 'source' | 'presse' | 'store
     setLive(voix);
     return () => { setStudio(null); setLive(null); };
   }, []);
-  return <JourApp {...props} source={source} presse={presse} store={leCompte()} saison={laSaison()} />;
+  return (
+    <VestiaireContext.Provider value={vestiaire}>
+      <JourApp {...props} source={source} presse={presse} store={leCompte()} saison={laSaison()} />
+    </VestiaireContext.Provider>
+  );
 }
