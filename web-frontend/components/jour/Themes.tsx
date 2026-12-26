@@ -102,7 +102,7 @@ export function Themes({ porte, today: day, waiting, started, open, soirs, price
               </button>
             ) : null}
             {waiting ? <button type="button" className="jr-link" onClick={() => onPlay(on.day.n)}>{t.early}</button>
-              : <button type="button" className="jr-go" onClick={() => onPlay(on.day.n)}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(on.day, false))}</small></button>}
+              : <button type="button" className="jr-go" onClick={() => onPlay(on.day.n)}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(on.day, false, bilan?.ready_seconds))}</small></button>}
           </>
         ) : suivant ? (
           <>

@@ -58,7 +58,7 @@ export const day1a: Day = {
       ask: G('C’est quel jour ?', 'An welchem Tag?', 'Which day?', 'surprise', 'montre'),
       ok: 'jour',
       miss: {
-        heure: N('Non. Ça, c’est l’heure.', 'Nein. Das ist die Uhrzeit.', 'No. That’s the time.', 'neutre'),
+        heure: N('Ça, c’est l’heure. Et le jour ?', 'Das ist die Uhrzeit. Und der Tag?', 'That’s the time. And the day?', 'neutre'),
         vente: G('Oui, à vendre. Mais quel jour ?', 'Ja, zu verkaufen. Aber an welchem Tag?', 'Yes, for sale. But which day?', 'panique'),
         nom: G('Ça, c’est monsieur Marchand.', 'Das ist Monsieur Marchand.', 'That’s Monsieur Marchand.', 'fatigue'),
       },

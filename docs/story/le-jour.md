@@ -2,7 +2,7 @@
 
 `/jour` is the one daily session: a story in episodes, one a day, five a week, with two free days after each week, and
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
-rules, about 30 short exercises), the conversation with the learner's own sentence, and «Where you stand».
+rules, 25 to 80 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
 
 The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
 and 2 («Troisième étage») are written and recorded, each in A2 and B1. Episode 1 is also told at A1, as a probe (below). Week 1 is part of the app; from episode 6 on the phone
@@ -20,12 +20,16 @@ fetches text and voices from the server, so a new week needs no new version of t
 6. **The plot is hand-written; the answers are live.** What happens, every decision and every ending is
    written. What a character says to the learner's own sentence is made up on the spot, inside a written scene.
 7. **One real decision a day.** Somebody comes back to it on a later day, and the last two lead to one of three endings.
+8. **One question a day, and the French answers it.** The learner bets on what happens (`bet`), never on what a word means. Getting
+   ready comes before the bet, only the scene lies between bet and answer, and the answer is a line the learner has to understand
+   (`hear`) or complete (`write`). Nobody says «right»: the scene goes on. No card and no earlier line may give it away.
 
 ## Where things are
 
 | What | File |
 | --- | --- |
 | The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1), `day1a.ts` (A1); in order in `livre.ts` |
+| Who the people are, and what is true about them | `app/data/jour/figures.json`; tables and the writer's checklist in `docs/story/figuren.md`; checked by `script/figures.test.js` |
 | Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; journeys from 901 |
 | What is on, and where one stopped | `carnet.ts`: `programme()` and `at` for the story, `voyage()` and `la` for the journeys; two phones are joined place by place in `fondre()` |
 | Fetching an episode | `saison.ts`, kept on the phone by `reserve.ts`; plain JSON written by `scripts/jour-saison.mjs`, read back by `texte.ts` |
@@ -46,6 +50,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | What counts as right | `web-frontend/components/jour/engine.ts` |
 | What a day teaches | `learn` in `script/dayN.ts`: six words with the line they come from, one or two rules |
 | The exercises: order, difficulty, what comes back | `web-frontend/components/jour/pratique.ts`, screens in `Exercices.tsx` |
+| When a word is nailed | `app/services/jour/preuve.py` on the server, `cahier.ts` without one |
 | Words and rules from the server | `app/services/jour/`, `app/api/v1/endpoints/jour.py`, read by `serveur.ts` |
 | The same without a server | `cahier.ts` (a notebook on the phone) with `script/drills.json` |
 | The live conversations: scenes, characters, facts, what may never be said | `app/data/jour/talks.json` |
@@ -63,6 +68,34 @@ fetches text and voices from the server, so a new week needs no new version of t
 `POST /jour/practice` opens the round of a day: words that are due in the learner's own review plan first, then the
 story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
 as nailed. Only the first try at an answer moves a word in the review plan.
+
+Today's rule, on a fast day each of the two new ones, is explained before it is asked. For the rules in
+`lib/rule-montage.ts` it builds itself the first time, in four or five taps on one sentence; afterwards, and for every other
+rule, it is a card (`Regle` in `Exercices.tsx`), and the card has the way back to the moving one. What has been seen is kept
+on the phone. `grammarPilot` in `launch-flags.json` switches it off.
+
+One rule, the passé composé with avoir, is **acted out** as a sample (`numeros.ts`, `Numero.tsx`; owner, 26 December 2026): Gus
+plays every sentence on the stage, each finished sentence is said aloud, and a second part answers «which one when»: five
+verbs go to «avoir» or «être». A wrong side gives a hint and a second try; an exception (courir, être) jumps across by itself.
+It ends on one card (`Resume`): the rule in a line, a sentence to hear, and what goes with avoir and with être.
+
+A rule of the past says **which form of the past it is** (`Famille.tsx`; owner, 26 December 2026): five fields, one for each
+form, above the rule and again at its end, where today's field fills. The server counts them (`app/services/jour/familles.py`):
+a form is half full once one of its rules was met, and full only when all of them are held. On a fast day the
+second new rule counts the first one as met.
+
+Up to 14, 35 or 60 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
+minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
+at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
+put right before it counts. On the day of the check its five words take their place.
+
+- **Understood** is a word that was known on two reviews or more and should still be known now (`is_word_known`). The level counts this.
+- **Nailed** is an understood word that was written or said right on **three separate days** (`app/services/jour/preuve.py`; owner,
+  26 December 2026). A swiped card, a word picked among others or one only heard never counts. After a miss one more day is needed.
+- A word is asked for from its second review on, two days after it was last seen or when it is due, and only while it is
+  probably still there; whichever needs the fewest more days comes first. Nothing new is stored: each review says how it was answered.
+- Simulated, five days a week from nothing: the first word is nailed in the second week, about 33 after six weeks, 77 after
+  three months. With the five taken out of the deck instead of put on top, a level would take about twice as long.
 
 `Cran` in `pratique.ts` is the difficulty, a stair from 0 to 4. Four right first tries in a row go one step up, a
 miss goes one down, and the stair is kept from day to day. It also decides whether the story's own gaps, dictations
@@ -85,6 +118,21 @@ is no connection.
 | 3 | `page`: give the page back unread, or read it | days 4 and 5 |
 | 4 | `verite`: tell him everything, or only Odile's yes | decides the choices of day 5 |
 | 5 | `fin`: what he does now | the endings «Le 46», «La lettre», «Deux cafés» |
+
+The bets (`jour.test.js` checks the order, on every way through the day):
+
+| Day | The question | The line that answers it (A2) |
+| --- | --- | --- |
+| 1 | `m`: who is M.? | day 2 |
+| 2 | `reponse`: did Odile say yes? | day 4, the crossed-out word |
+| 3 | `voleur`: who ends up with the page tonight? | «Règle numéro deux : on prend toujours deux choses, et on en rend une.» |
+| 4 | `canape`: why does M. Marchand sleep at Camille's? | «Il ne veut plus passer devant sa porte.» |
+| 5 | `signature`: will he sign? | «Aujourd’hui, je ne signe rien.» |
+| 6 | `aubry`: who was Lucien to Odile? | day 7 |
+| 7 | `revue`: did Lucien ever see her again? | «Elle passait sur ce pont tous les matins.» |
+| 8 | `elle`: who has his hands? | day 9 |
+| 9 | `nuit`: what do Lila and Lucien say to each other tonight? | «Mais je ne peux pas sonner.» or «Et personne ne parle.» |
+| 10 | `papi`: when does Lila first call him Grandpa? | «Grand-père, tu as du bleu sur le nez !» |
 
 `free` steps with `keep` store the learner's sentence (`Etat.dit`); an `echo` step has somebody quote it
 days later. The endings found are kept through a new start; the finished page offers the day from which
@@ -148,6 +196,23 @@ Neither says anything about the other.
   other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
 - **Getting ready** comes in full once a day: the second round of a day has the words of its own story only (`open_round`).
 
+## How fast somebody goes
+
+The speed chosen in the settings (`users.daily_pace`) sets the size of «Getting ready» (`app/services/jour/tempo.py`). The
+story, the conversation, the exam and the five words to write or say are the same at every speed.
+
+| Speed | Cards to turn, at most | New words beside the story's, at most | Rules | Sentences written by hand | New rules a week |
+| --- | --- | --- | --- | --- | --- |
+| Quiet (`ruhig`) | 14 | 2 | up to 2 | 1 | 3 |
+| Normal (`normal`) | 35 | 10 | up to 3 | up to 2 | 5 |
+| Fast (`schnell`) | 60 | 20 | up to 4, two of them new | up to 3 | 8 |
+
+- In the two larger decks everything that is due comes first. After a pause there are reviews and the story's words, nothing else new.
+- The written sentences follow the speed because a rule is held only after two of them, a week apart: with one a day, three
+  or four rules a week would be held at any speed.
+- A round that is already dealt stays as it is; a new speed counts from the next day on.
+- The minutes on the start button count a full deck at the learner's speed (`ready_seconds` in `GET /jour/standing`).
+
 - A rule used rightly pays 1 to 3 leaves, each rule once a day at its best. A sentence of one's own in a talk pays 5,
   half with the words on the table or under four words. An offered sentence, a card or an evening as such pay nothing.
 - A journey costs 100 leaves (`PRICE`), is paid once and stays open. `POST /jour/doors/{door}` locks the learner's balance, so
@@ -197,7 +262,8 @@ see it printed. A story left in the middle goes on where it was.
 
 Whoever plays only this session can move up (owner, 25 December 2026). A level needs three things:
 
-1. **Words.** Eight in ten of the level's core words are nailed (`WORDS_KNOWN_SHARE`).
+1. **Words.** Eight in ten of the level's core words are understood (`WORDS_KNOWN_SHARE`). Until 26 December 2026 these were
+   called nailed; the condition is the same.
 2. **Rules.** 85 % of its rules are held: about 17. A rule is held when it is still known two weeks or more after it was met, and
    the learner has used it alone twice, a week or more apart. Using it alone is a whole sentence written in the
    exercises (`write`), or a sentence of four words or more in a conversation, at the first try and without the words on
@@ -208,7 +274,8 @@ Nothing is lost by playing: no level, no rule that was held. Gold and days playe
 
 - `niveau.py` finds the rules of the level that lack something today; the round brings those back before a rule that is only looked at again.
   One sentence a day is written by hand, for the rule that needs it most (`write` on the rule).
-- `examen.py` makes the exam: five words in a sentence, five sentences of the level's held rules. No model is asked. The questions
+- `examen.py` makes the exam: five words in a sentence, five sentences of the level's held rules (words known from reading are asked
+  too, and where words run out, more of the held rules). No model is asked. The questions
   are fixed when it is opened and carry no answer to the phone; the server marks it and `level_checkpoint` keeps the result.
 - `POST /jour/finish` stores the level (`measure_up`), upwards only.
 - «Where you stand» shows words, rules and exam, how much is missing, and for each rule what it lacks and from which day that is possible.
@@ -239,7 +306,7 @@ stories of the season (`poche.ts`), always at A2, and only simple slips are foun
 
 `leJour` in `web-frontend/launch-flags.json` is on: the session is the one red button of Home (`Porte.tsx`,
 `useJour.ts`), with the five days as dots, later the days of the week, and, once something was practised, what is
-nailed and what is shaky. It leads to where one was last, the
+nailed, understood and shaky. It leads to where one was last, the
 story or the journey. While the story waits or rests it offers Romy's story and
 opens her compartment (`/jour?journal=1`). The edition of the day waits
 behind one quiet button. `localStorage['atelier.leJour']` = `on` or `off` decides for

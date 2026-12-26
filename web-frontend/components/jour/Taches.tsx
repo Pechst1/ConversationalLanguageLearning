@@ -16,6 +16,7 @@ import { typed } from './regie';
 import type { View } from './regie';
 import { Exercice, Saisie } from './Exercices';
 import { Recette, Vrai } from './Jeux';
+import type { Mise } from './numeros';
 import { Dis, Micro } from './Parler';
 import type { Oral } from './Parler';
 import { choisir } from './oral';
@@ -33,6 +34,8 @@ export type TacheProps = {
   answer: (value: string, aloud?: boolean) => void;
   /** the microphone, where there is one and it may be used */
   oral?: Oral;
+  /** the stage belongs to the task for a while (a rule acted out); `null` gives it back */
+  onMise?: (m: Mise | null) => void;
   speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
@@ -43,10 +46,13 @@ export type TacheProps = {
 /** As the learner knows them: one table for the whole app. */
 
 export function Consigne({ label, children }: { label: string; children?: React.ReactNode }) {
+  // what somebody said first stands on a line of its own (`rule_item`); only the rest is the learner's to say
+  const [avant, reste] = typeof children === 'string' && children.includes('\n') ? children.split('\n') : [null, children];
   return (
     <header className="jr-consigne">
-      <p className="jr-label">{label}</p>
-      {children ? <h2>{children}</h2> : null}
+      {label ? <p className="jr-label">{label}</p> : null}
+      {avant ? <p className="jr-tr jr-avant">{avant}</p> : null}
+      {reste ? <h2>{reste}</h2> : null}
     </header>
   );
 }
@@ -305,25 +311,30 @@ const Tete = ({ who, avatar, width = 92 }: { who: Who; avatar: AvatarConfig | nu
 );
 
 /** What a sentence with a hole looks like; filled in once it is answered. */
+/** What follows a gap: a comma or a question mark stays with it, so no line begins with one. */
+export function Suite({ b, children }: { b: string; children: React.ReactNode }) {
+  const [, close = '', far = '', rest = ''] = /^([.,…]*)([?!:;»]*)([^]*)$/.exec(b.trim()) ?? [];
+  return <><span className="jr-colle">{children}{close}{far ? `\u00a0${far}` : ''}</span>{rest ? ` ${rest.trim()}` : ''}</>;
+}
+
 export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'>; done: boolean }) {
   const tight = /[’']$/.test(step.a);
   return (
     <p className="jr-phrase" lang="fr">
       {step.a}{step.a && !tight ? ' ' : ''}
-      <span className="jr-trou" data-now={!done || undefined} data-full={done || undefined}>{done ? step.w : ''}</span>
-      {/^[.,…]/.test(step.b) ? '' : ' '}{step.b}
+      <Suite b={step.b}><span className="jr-trou" data-now={!done || undefined} data-full={done || undefined}>{done ? step.w : ''}</span></Suite>
     </p>
   );
 }
 
-export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, fins = [] }: TacheProps) {
+export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, onHelp, fins = [] }: TacheProps) {
   const t = mots(lang);
   const over = Boolean(view.verdict);
   const write = typed(step, view.cran) && !view.helped;
   const shown = view.helped && typed(step, view.cran) && !over ? <p className="jr-tr" role="status">{t.closer}</p> : null;
   switch (step.do) {
     case 'prep':
-      return <Exercice view={view} lang={lang} answer={answer} speak={speak} />;
+      return <Exercice view={view} lang={lang} answer={answer} speak={speak} oral={oral} onMise={onMise} />;
     case 'say':
       return (
         <>

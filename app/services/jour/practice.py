@@ -10,9 +10,12 @@ nothing that counts séances sees it. There is one round per story day and local
 again returns the same round with the answers already given, so a reload never repeats a word and
 never counts it twice.
 
+Most cards are turned and swiped. :data:`ASKED_WORDS` a day are asked for in French instead, typed or
+spoken (``ask`` on the card): only that makes a word *nailed* (:mod:`app.services.jour.preuve`).
+
 Once a week the round also carries a *check* (:data:`CHECK_EVERY_DAYS`): a random handful of the
-words this app says the learner knows and that are not due, asked cold. The result is shown
-beside the claim (:mod:`app.services.jour.standing`).
+nailed words that are not due, asked cold and answered the same way. The result is shown beside the
+claim (:mod:`app.services.jour.standing`).
 """
 from __future__ import annotations
 
@@ -32,17 +35,23 @@ from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
+from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
+from app.services.jour.tempo import tempo_of
 from app.services.word_examples import Example, example_of
 
 KEY = "jour"
 OPENED, DONE = "jour", "jour_done"
 
-#: Two to three minutes: one deck of cards to turn, then one rule. The story's words come first,
-#: then what is due; on the day of the check its cards take the place of the last ones.
-DECK = 14
-DUE_WORDS, SHAKY_WORDS, STORY_WORDS, NEW_WORDS = 8, 2, 5, 2
+#: One deck of cards to turn, a few words to answer, then the rules; how big the deck is and how many rules,
+#: the learner's speed says (:mod:`app.services.jour.tempo`). The story's words come first, then what is due.
+STORY_WORDS = 5
+#: So many are answered in French, on top of the deck, about a minute. In their place on the day of the
+#: check: its words. Taken out of the deck instead they would cost the level twice its time (simulated),
+#: because the cards of the words already understood would not be turned. The same at every speed.
+ASKED_WORDS = 5
 RULE_ITEMS, REVIEW_ITEMS = 4, 2
 #: How the session poses a word → the review format it is graded and scheduled as. A card is
 #: turned and rated by the learner; the other formats are answered.
@@ -111,7 +120,9 @@ def open_round(
         rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
         taken = {card["word_id"] for card in cards if card["word_id"]}
         check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
-    cards = cards[: DECK - len(check)]
+        if check:
+            cards = [card for card in cards if "ask" not in card]
+    cards = cards[: tempo_of(user).deck + sum("ask" in card for card in cards)]
 
     session = AtelierSession(
         user_id=user.id,
@@ -231,6 +242,7 @@ def _word_cards(
     service = ProgressService(db)
     language = (getattr(user, "target_language", None) or "fr").strip() or "fr"
     room = journey_new_word_room(db, user, now=now)
+    tempo = tempo_of(user)
 
     story: list[dict[str, Any]] = []
     story_ids: set[int] = set()
@@ -251,30 +263,72 @@ def _word_cards(
     _planned, reserved = journey_reservation(db, user, now=now)
     context = service.get_vocabulary_due_context(
         user=user,
-        limit=DUE_WORDS + SHAKY_WORDS + NEW_WORDS + len(story_ids),
-        due_limit=DUE_WORDS + len(story_ids),
-        fragile_limit=SHAKY_WORDS + len(story_ids),
-        new_limit=min(NEW_WORDS, room) + (len(story_ids) if room > 0 else 0),
+        limit=tempo.due + ASKED_WORDS + tempo.shaky + tempo.new + len(story_ids),
+        due_limit=tempo.due + ASKED_WORDS + len(story_ids),
+        fragile_limit=tempo.shaky + len(story_ids),
+        new_limit=min(tempo.new, room) + (len(story_ids) if room > 0 else 0),
         topic_limit=0,
         linked_limit=0,
         now=now,
         exclude_new_word_ids=reserved,
     )
-    out: list[dict[str, Any]] = []
+    out = _asked_cards(db, service, user=user, language=language, without=story_ids, now=now)
+    asked = {card["word_id"] for card in out}
     for bucket, kind, count in (
-        ("due_words", "due", DUE_WORDS),
-        ("fragile_words", "shaky", SHAKY_WORDS),
-        ("new_words", "new", min(NEW_WORDS, room)),
+        ("due_words", "due", tempo.due),
+        ("fragile_words", "shaky", tempo.shaky),
+        ("new_words", "new", min(tempo.new, room)),
     ):
         picked = [
             item
             for item in context.get(bucket) or []
-            if int(item["word_id"]) not in story_ids
+            if int(item["word_id"]) not in story_ids | asked
             # A word that is still remembered well takes nobody's place.
             and not (kind == "shaky" and float(item.get("retrievability") or 0.0) >= WORD_KNOWN_RETRIEVABILITY)
         ]
         out.extend(card for item in picked[:count] if (card := _deck_card(item, kind=kind)) is not None)
     return [*story, *out]
+
+
+def _asked_cards(
+    db: Session, service: Any, *, user: User, language: str, without: set[int], now: datetime
+) -> list[dict[str, Any]]:
+    """The words to answer in French today: those that need the fewest more days come first."""
+
+    from app.services.streak import local_today
+
+    zone, today = zone_of(user), local_today(user, now)
+    rows = (
+        db.query(UserVocabularyProgress, VocabularyWord)
+        .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
+        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, VocabularyWord.language == language)
+        .all()
+    )
+    waiting = [
+        (recall_of(progress, zone=zone).missing, str(progress.due_date or ""), int(word.id), word)
+        for progress, word in rows
+        if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone)
+    ]
+    out: list[dict[str, Any]] = []
+    for _missing, _due, _id, word in sorted(waiting, key=lambda row: row[:3]):
+        if len(out) >= ASKED_WORDS:
+            break
+        item = service._serialize_vocabulary_word_for_context(user=user, word=word, bucket="due", now=now)
+        card = _deck_card(item, kind="due")
+        if card is not None:
+            out.append(_asked(card, word))
+    return out
+
+
+def _asked(card: dict[str, Any], word: VocabularyWord) -> dict[str, Any]:
+    """The card as a question: into its own sentence where the word stands there as it is learned, else alone."""
+
+    from app.services.recall_ladder import is_inflected
+    from app.services.vocab_fsrs import card_french
+
+    line = card.get("line")
+    fits = bool(line) and not is_inflected(line["w"], str(word.word))
+    return {**card, "front": "tr", "ask": "line" if fits else "type", "accept": list(dict.fromkeys([str(word.word), *card_french(word)]))}
 
 
 def _bare(term: str) -> str:
@@ -359,8 +413,10 @@ def noun_fields(word: str, gender: Any, number: Any) -> dict[str, Any]:
 # -- the weekly check ------------------------------------------------------------
 
 
-def check_results(rounds: Iterable[AtelierSession], *, since: date | None = None) -> list[tuple[date, bool]]:
-    """Every checked claim, ``(day, was it right)``, newest first."""
+def check_results(
+    rounds: Iterable[AtelierSession], *, since: date | None = None, answered: bool = False
+) -> list[tuple[date, bool]]:
+    """Every checked claim, ``(day, was it right)``, newest first; ``answered``: without those only swiped."""
 
     out: list[tuple[date, bool]] = []
     for session in rounds:
@@ -369,7 +425,11 @@ def check_results(rounds: Iterable[AtelierSession], *, since: date | None = None
         if since is not None and day < since:
             continue
         answers = meta.get("answers") or {}
-        out.extend((day, answers[c["id"]]["result"] == RIGHT) for c in meta.get("check") or [] if c["id"] in answers)
+        out.extend(
+            (day, answers[c["id"]]["result"] == RIGHT)
+            for c in meta.get("check") or []
+            if c["id"] in answers and not (answered and answers[c["id"]]["format"] == CARD)
+        )
     return out
 
 
@@ -385,10 +445,10 @@ def _check_cards(
     now: datetime,
 ) -> list[dict[str, Any]]:
     from app.services.glosses import resolve_gloss
-    from app.services.level_coverage import is_word_known
     from app.services.lexicon_grammar import word_grammar, word_number
     from app.services.progress import vocabulary_progress_is_due
 
+    zone = zone_of(user)
     if check_results(rounds, since=today - timedelta(days=CHECK_EVERY_DAYS - 1)):
         return []
     rows = (
@@ -402,15 +462,15 @@ def _check_cards(
         (word, gloss)
         for progress, word in rows
         if int(word.id) not in taken
-        and is_word_known(progress, now=now)
         and not vocabulary_progress_is_due(progress, now)
+        and is_word_nailed(progress, now=now, zone=zone)
         and (gloss := resolve_gloss(word, native)[0])
     ]
     if len(known) < CHECK_NEEDS:
         return []
     picked = random.Random(f"{seed}:check").sample(known, CHECK_WORDS)  # noqa: S311 - a sample, not a secret
     return [
-        {
+        _asked({
             "id": f"c:{word.id}",
             "word_id": int(word.id),
             "kind": "check",
@@ -420,8 +480,7 @@ def _check_cards(
             "accept": [str(word.word)],
             "line": _line_of(example, str(word.word)),
             "example": {"fr": example.fr, "tr": example.tr} if example else None,
-            "front": "tr",
-        }
+        }, word)
         for word, gloss in picked
         for example in [example_of(word, native)]
     ]
@@ -441,6 +500,7 @@ def _rule_sets(
     db: Session, *, user: User, rules: list[str], native: str, seed: str, now: datetime
 ) -> tuple[list[dict[str, Any]], ForgeState, list[tuple[str, str]]]:
     from app.services.atelier import served_fingerprints
+    from app.services.concept_life import STAGE_INTRODUCED
     from app.services.concept_titles import concept_title
     from app.services.forge import PickedUnit, forge_units
     from app.services.forge_picker import ROLE_TODAY, forge_plan
@@ -457,15 +517,18 @@ def _rule_sets(
             picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY)]
     begun = {row.concept_id: row for row in db.query(UserGrammarProgress).filter(UserGrammarProgress.user_id == user.id)}
     picked = _towards_the_level(db, user=user, picked=picked, begun=begun, story=story, now=now)
+    picked = _more_rules(db, user=user, picked=picked, begun=begun, now=now)
     units = forge_units(db, user, picked, now=now)
     blocked = set(served_fingerprints(db, user))
     concepts = {
         concept.id: concept
         for concept in db.query(GrammarConcept).filter(GrammarConcept.id.in_([u.concept_id for u in units] or [-1]))
     }
-    # one sentence a day is written by hand: for the rule that needs it most, the second time before the first
+    # some sentences are written by hand: for the rules that need it most, the second time before the first
     writers = [u for u in units if u.rung >= WRITES_FROM and u.concept_id in begun and owes_sentence(begun[u.concept_id], now=now)]
-    writer = max(writers, key=lambda u: begun[u.concept_id].free_use_first_at is not None).concept_id if writers else None
+    writers.sort(key=lambda u: begun[u.concept_id].free_use_first_at is None)
+    written = {unit.concept_id for unit in writers[: tempo_of(user).written]}
+    stages = _stages_beside(db, concepts.values(), begun=begun)
     sets: list[dict[str, Any]] = []
     fingerprints: list[tuple[str, str]] = []
     for unit in units:
@@ -479,6 +542,10 @@ def _rule_sets(
         if not items:
             continue
         fingerprints.extend((item["id"][2:], item["unit"]) for item in items)
+        famille = famille_de(concept.external_id, stages=stages, native=native)
+        if unit.is_new:
+            # a second new rule of the same round finds this one read
+            stages[str(concept.external_id)] = STAGE_INTRODUCED
         sets.append(
             {
                 "concept_id": int(concept.id),
@@ -487,8 +554,10 @@ def _rule_sets(
                 "rung": int(unit.rung if unit.warmup is None else min(unit.rung, unit.warmup)),
                 "title": concept_title(concept, native),
                 "card": rule_note(concept.external_id, native),
+                # which form of what it is, and how much of that is there already
+                "famille": famille,
                 # its last sentence is written whole, without a word to tap
-                "write": unit.concept_id == writer,
+                "write": unit.concept_id in written,
                 "items": items,
             }
         )
@@ -496,7 +565,72 @@ def _rule_sets(
     state = ForgeState.seance(
         [unit for unit in units if unit.concept_id in kept], length=max(1, sum(len(rule["items"]) for rule in sets))
     )
+    _seat(state, [unit for unit in units if unit.concept_id in kept])
     return sets, state, fingerprints
+
+
+def _seat(state: ForgeState, units: Iterable[core.ForgeUnit]) -> None:
+    """A séance of La Forge seats one new rule; the second one of a fast day starts from the bottom like the first."""
+
+    for unit in units:
+        if state.track(unit.concept_id) is None:
+            state.tracks.append(core.RuleTrack(concept_id=int(unit.concept_id), role=str(unit.role), rung=int(unit.rung)))
+
+
+def _more_rules(
+    db: Session, *, user: User, picked: list[Any], begun: dict[int, UserGrammarProgress], now: datetime
+) -> list[Any]:
+    """The rules a faster speed adds: a new one while the week has room for it, else one the level waits for."""
+
+    from app.services.forge import PickedUnit
+    from app.services.forge_picker import ROLE_DUE, ROLE_TODAY
+
+    out = list(picked)
+    more = tempo_of(user).more_rules
+    waiting = owing(db, user, band=band_of(db, user), now=now) if more else []
+    for _ in range(more):
+        chosen = {unit.concept_id for unit in out}
+        fresh = sum(1 for concept_id in chosen if not _met(begun.get(concept_id)))
+        new = _next_new_rule(db, user, without=chosen) if _room_for_new(db, user, taken=fresh, now=now) else None
+        if new is not None:
+            out.append(PickedUnit(new, ROLE_TODAY))
+            continue
+        owed = next((i for i in waiting if i not in chosen and _practised(db.get(GrammarConcept, i))), None)
+        if owed is None:
+            break
+        out.append(PickedUnit(owed, ROLE_DUE))
+    return out
+
+
+def _met(progress: UserGrammarProgress | None) -> bool:
+    return progress is not None and (int(progress.reps or 0) > 0 or progress.introduced_at is not None)
+
+
+def _room_for_new(db: Session, user: User, *, taken: int, now: datetime) -> bool:
+    """May this round hold one more new rule, when ``taken`` new ones are in it and none of them is answered yet?"""
+
+    from app.services import concept_life
+
+    if not taken:
+        return concept_life.introduction_due(db, user, now=now)
+    quota = concept_life.weekly_concept_quota(db, user, now=now)
+    week = concept_life.introductions_in_window(db, user, now=now)
+    today = sum(1 for stamp in week if stamp.date() == now.date())
+    return today + taken < -(-quota // concept_life.INTAKE_WINDOW_DAYS) and len(week) + taken < quota
+
+
+def _stages_beside(
+    db: Session, concepts: Iterable[GrammarConcept], *, begun: dict[int, UserGrammarProgress]
+) -> dict[str, str]:
+    """How far this learner is with every rule that stands in a family with one of these."""
+
+    from app.services.concept_life import concept_stage
+
+    beside = units_beside(concept.external_id for concept in concepts)
+    if not beside:
+        return {}
+    rows = db.query(GrammarConcept.external_id, GrammarConcept.id).filter(GrammarConcept.external_id.in_(beside))
+    return {external_id: concept_stage(begun.get(concept_id)) for external_id, concept_id in rows}
 
 
 def _towards_the_level(
@@ -583,16 +717,20 @@ def _practised(concept: GrammarConcept) -> bool:
     return bool(item_bank.units_for_external_id(concept.external_id))
 
 
+def _next_new_rule(db: Session, user: User, *, without: set[int]) -> int | None:
+    from app.services.atelier import AtelierScheduler
+
+    concepts = AtelierScheduler(db).next_new_concepts(user, limit=40, exclude_ids=without)
+    return next((int(concept.id) for concept in concepts if _practised(concept)), None)
+
+
 def _another_rule(db: Session, user: User, *, without: set[int], now: datetime) -> int | None:
     """What to practise on a day whose own rule has no exercises: the next new one that has, else the one longest due."""
 
-    from app.services.atelier import AtelierScheduler
     from app.services.concept_life import introduction_due, is_held
 
-    if introduction_due(db, user, now=now):
-        for concept in AtelierScheduler(db).next_new_concepts(user, limit=40, exclude_ids=without):
-            if _practised(concept):
-                return int(concept.id)
+    if introduction_due(db, user, now=now) and (new := _next_new_rule(db, user, without=without)) is not None:
+        return new
     rows = (
         db.query(UserGrammarProgress, GrammarConcept)
         .join(GrammarConcept, GrammarConcept.id == UserGrammarProgress.concept_id)
@@ -778,6 +916,8 @@ def _file_word(
         response_time_ms=int(ms) if isinstance(ms, int | float) and 0 < ms < 600_000 else None,
         source="check" if card["kind"] == "check" else "drill",
         earned=True,
+        # Le jour's gold is for rules and for sentences of one's own (docs/story/le-jour.md)
+        pays=False,
         # The word may remember another line; the learner answered this one.
         shown={"expected_fr": line["w"], "accepted": line["accept"]} if fmt == "line" and line else None,
     )

@@ -7,6 +7,7 @@ const path = require('node:path');
 const Module = require('node:module');
 
 require('../../node_modules/sucrase/register/ts');
+require('../../node_modules/sucrase/register/tsx');
 const ROOT = path.resolve(__dirname, '../..');
 const originalResolve = Module._resolveFilename;
 Module._resolveFilename = function resolve(request, ...rest) {
@@ -18,8 +19,9 @@ const { Cran, ENCORE, FAUX, JUSTE, Pratique, SU, ecart, hole, sentenceOf } = req
 const { cahier } = require('./cahier.ts');
 const { JOURS } = require('./script/index.ts');
 
-const right = ({ kind, format, phrase }) => {
+const right = ({ kind, format, phrase, carte }) => {
   if (kind === 'note') return 'ok';
+  if (kind === 'mot') return carte.fr;
   if (kind === 'carte') return SU;
   if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
   return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;
@@ -82,12 +84,35 @@ test('the second thing played on a day has a short round: the words of its own s
   assert.deepEqual([nothing.log, nothing.p.progress], [[], 0], 'a round may be empty');
 });
 
-test('a word that is known is turned once; nobody ever types a word on its own', () => {
+test('a word that is known is turned once', () => {
   const { log, filed } = run(round(['maison', 'jardin', 'cheval', 'route'].map((w) => word(w))));
   assert.equal(log.length, 4);
   assert.deepEqual(log.map((q) => q.left), [4, 3, 2, 1]);
   assert.ok(log.every((q) => q.kind === 'carte'));
   assert.deepEqual(new Set(filed.map((f) => `${f.format}:${f.answer}`)), new Set(['card:knew']));
+});
+
+test('the words to write lie in small groups between the cards, and one that went wrong comes back as a card', () => {
+  const turned = ['maison', 'jardin', 'cheval', 'route', 'arbre', 'pierre', 'chaise', 'fenêtre', 'livre'].map((w) => word(w));
+  const line = { a: 'Voici le', w: 'pont', b: '.', accept: ['pont'], tr: 'Hier ist die Brücke.' };
+  const asked = [word('pont', { ask: 'line', line, gender: 'm' }), ...['mer', 'pain', 'clé', 'gare'].map((w) => word(w, { ask: 'type', gender: 'f' }))];
+  const ronde = round([...turned, ...asked]);
+  const { log, filed, p } = run(ronde);
+  const kinds = log.map((q) => q.kind);
+  assert.deepEqual([kinds.length, kinds.filter((k) => k === 'mot').length, kinds[0]], [14, 5, 'carte']);
+  assert.ok(!/(mot,){4}/.test(`${kinds.join()},`), kinds.join());
+  assert.deepEqual(filed.filter((f) => f.format !== 'card').map((f) => f.format).sort(), ['line', 'type', 'type', 'type', 'type']);
+  assert.deepEqual(p.cartes, { su: 14, vu: 14 });
+  assert.deepEqual(p.first, { right: 0, asked: 0 }, 'the rule’s questions are counted apart');
+
+  const missed = run(ronde, { knows: (q) => q.kind !== 'mot' });
+  const back = missed.log.filter((q) => q.again);
+  assert.deepEqual([back.length, new Set(back.map((q) => q.kind))], [5, new Set(['carte'])]);
+  assert.ok(missed.filed.filter((f) => f.format !== 'card').every((f) => !f.ok && f.answer === ''));
+  assert.equal(missed.filed.length, 14, 'only the first answer is evidence');
+
+  const say = (given) => { const one = new Pratique(round([asked[0]]), { cran: new Cran() }); one.next(); const v = one.answer(given); return [v.ok, v.note, v.fr]; };
+  assert.deepEqual(['pont', 'Le pont.', 'la pont', 'port'].map(say), [[true, undefined, 'pont'], [true, undefined, 'pont'], [false, 'gender', 'pont'], [false, undefined, 'pont']]);
 });
 
 test('a card not known comes back four cards later until it is, and three times at most', () => {
@@ -126,6 +151,7 @@ test('the server says which rule wants a sentence of one’s own, however the da
   const formats = (rules, level) => run(round([], rules), { level }).log.filter((q) => q.kind === 'regle').map((q) => q.format);
   assert.deepEqual(formats([{ ...today, write: false }, { ...older, write: true }], 0), ['judge', 'judge', 'choose', 'tiles', 'judge', 'write']);
   assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: false }], 3), ['judge', 'judge', 'choose', 'write', 'judge', 'tiles'], 'one a day');
+  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: true }], 0), ['judge', 'judge', 'choose', 'write', 'judge', 'write'], 'as many as the server asks for: a faster speed writes more');
 });
 
 test('a sentence to judge is graded by what stands there', () => {
@@ -190,23 +216,40 @@ test('a sentence of one’s own is neither right nor wrong, unless it holds the 
   assert.deepEqual([trap.ok, trap.open], [false, undefined]);
 });
 
-test('the notebook on the phone: today, tomorrow, and nailed after two days', async () => {
+test('the notebook on the phone: understood after two days, nailed once written on three', async () => {
   const { source, clock } = book();
   const play = async (n) => { const ronde = await source.open(JOURS[n - 1], 'de'); const out = run(ronde, { file: (r, v) => source.file(ronde, r, v) }); await source.finish(ronde); return { ronde, ...out }; };
   await play(1);
   let b = await source.standing('de');
-  assert.deepEqual([b.words.nailed, b.words.shaky, b.streak.days, b.streak.today], [0, 6, 1, true], 'once is not nailed');
+  assert.deepEqual([b.words.understood, b.words.shaky, b.streak.days, b.streak.today], [0, 6, 1, true], 'once is not understood');
   assert.equal(b.words.due_tomorrow, 6);
   clock.now = new Date(2026, 11, 23, 9);
   const second = await play(2);
   assert.equal(second.ronde.words.filter((w) => w.kind === 'due').length, 6, 'yesterday’s words come back');
   b = await source.standing('de');
-  assert.deepEqual([b.words.nailed, b.words.shaky, b.streak.days], [6, 6, 2]);
+  assert.deepEqual([b.words.nailed, b.words.understood, b.words.shaky, b.streak.days], [0, 6, 6, 2]);
   assert.equal(b.level, null, 'the phone does not pretend to know the level');
   clock.now = new Date(2026, 11, 25, 9);
   assert.ok((await source.open(JOURS[2], 'de')).rules.some((r) => r.role === 'due'), 'a rule comes back too');
   clock.now = new Date(2026, 11, 26, 9);
   assert.equal((await source.standing('de')).streak.days, 0, 'a gap is a gap');
+  // from here on some are asked for: five a day, two days apart at least
+  const asks = [];
+  for (const [i, date] of [26, 28, 30].entries()) {
+    clock.now = new Date(2026, 11, date, 9);
+    const { ronde } = await play(i + 3);
+    asks.push(ronde.words.filter((w) => w.ask).map((w) => w.fr));
+    b = await source.standing('de');
+    assert.equal(b.words.nailed, i === 2 ? 5 : 0);
+  }
+  assert.deepEqual(asks.map((a) => a.length), [5, 5, 5]);
+  assert.deepEqual(new Set(asks.flat()), new Set(asks[0]), 'what was begun is finished first');
+  const [lost] = b.words.nailed_list;
+  const ronde = await source.open(JOURS[0], 'de');
+  source.file(ronde, { id: `l:${lost.fr}`, format: 'card', answer: 'again' }, { ok: false, fr: '', tr: '' });
+  for (const ok of ['card', 'card']) source.file(ronde, { id: `l:${lost.fr}`, format: ok, answer: 'knew' }, { ok: true, fr: '', tr: '' });
+  b = await source.standing('de');
+  assert.deepEqual([b.words.nailed, b.words.understood_list.find((w) => w.fr === lost.fr).days], [4, 2], 'after a miss it is written once more');
 });
 
 test('a hole is where the word is, and the sentence closes again', () => {
@@ -214,4 +257,93 @@ test('a hole is where the word is, and the sentence closes again', () => {
   assert.equal(sentenceOf({ a: 'Tu veux acheter l’', w: 'immeuble', b: '?' }), 'Tu veux acheter l’immeuble ?');
   assert.equal(hole('Le stylo ! Non, le stylo.', 'stylo'), null, 'twice is no question');
   assert.equal(sentenceOf({ a: '', w: 'Quelqu’un', b: 'veut te parler.' }), 'Quelqu’un veut te parler.');
+});
+
+test('a new rule builds itself the first time and is a card from then on', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Exercice, montageDe } = require('./Exercices.tsx');
+  const card = { fr: 'Elle *est* partie.', tr: 'Sie ist gegangen.', rule: 'Mit être.', wrong: 'Elle *a* partie.', right: 'Elle *est* partie.' };
+  const regle = (unit, at = {}) => ({ concept_id: 1, role: 'today', is_new: true, rung: 0, title: 'Être', card, items: [{ ...at }], unit });
+  const page = (r) => renderToStaticMarkup(React.createElement(Exercice, { view: { ex: { kind: 'note', regle: r, again: false }, verdict: null }, lang: 'de', answer: () => {}, speak: () => {} }));
+  const kept = {};
+  global.window = { localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+  try {
+    assert.match(page(regle('FR2_A21_PC_ETRE')), /jr-montage.*rm-tap/s);
+    // the server names the rule on each sentence, the phone's own notebook on the rule
+    assert.equal(montageDe(regle(undefined, { unit: 'FR2_A21_PC_ETRE' })).unit, 'FR2_A21_PC_ETRE');
+    // a rule nobody has drawn stays a card, with nothing to replay
+    assert.match(page(regle('FR2_A22_IMPARFAIT')), /jr-regle/);
+    assert.doesNotMatch(page(regle('FR2_A22_IMPARFAIT')), /jr-montage|Als Animation/);
+    require('../../lib/rule-montage.ts').markMontageSeen('FR2_A21_PC_ETRE');
+    assert.match(page(regle('FR2_A21_PC_ETRE')), /jr-regle.*Als Animation ansehen/s);
+    kept['atelier.grammarPilot'] = 'off';
+    assert.equal(montageDe(regle('FR2_A21_PC_ETRE')), null);
+  } finally { delete global.window; }
+});
+
+test('no line begins with the comma or the question mark behind a gap', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Trou } = require('./Taches.tsx');
+  const html = (b) => renderToStaticMarkup(React.createElement(Trou, { step: { a: 'Il n’aime', w: 'rien', b }, done: true }));
+  assert.match(html(', même ici.'), /rien<\/span>,<\/span> même ici\./);
+  assert.match(html('?'), /rien<\/span>\u00a0\?<\/span><\/p>/);
+  assert.match(html('dans la rue.'), /rien<\/span><\/span> dans la rue\./);
+});
+
+test('a rule acted out: a picture for every tap, and verbs that stand on the side the grammar has them', () => {
+  const { numeroDe } = require('./numeros.ts');
+  const { montageFor } = require('../../lib/rule-montage.ts');
+  const n = numeroDe('FR2_A21_PC_AVOIR');
+  assert.equal(n.mises.length, montageFor(n.unit).beats.length + 1);
+  assert.equal(numeroDe('FR2_A21_COD'), null);
+  assert.deepEqual(n.tri.cartes.map((c) => [c.verbe, c.cote]), [['manger', 'avoir'], ['partir', 'être'], ['se lever', 'être'], ['courir', 'avoir'], ['être', 'avoir']]);
+  for (const c of n.tri.cartes) {
+    // the sentence shows the helper of its side
+    assert.match(c.fr, c.cote === 'avoir' ? /\*a[ *]/ : /\*est\*/, c.fr);
+    // an exception explains itself when it jumps; any other verb gives a hint that does not name the side
+    assert.ok(c.saute ? /avoir/.test(c.saute.de) && /avoir/.test(c.saute.en) : !/avoir|être/.test(c.indice.de + c.indice.en), c.verbe);
+  }
+});
+
+test('the verbs choose their side: two places to tap, and nothing given away before', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Tri, Accessoires } = require('./Numero.tsx');
+  const { numeroDe } = require('./numeros.ts');
+  const numero = numeroDe('FR2_A21_PC_AVOIR');
+  const nothing = () => {};
+  const html = renderToStaticMarkup(React.createElement(Tri, { numero, lang: 'de', onMise: nothing, onShow: nothing, onDone: nothing, onSkip: nothing }));
+  assert.equal((html.match(/<button[^>]*data-cote=/g) ?? []).length, 2);
+  assert.match(html, /data-verbe="true"[^>]*>manger</);
+  assert.doesNotMatch(html, /mangé|Fast alle|Ausprobieren/);
+  for (const m of [...numero.mises, ...numero.tri.cartes.flatMap((c) => [c.avant, c.apres])]) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Accessoires, { mise: m }))), /hier|aujourd’hui/);
+});
+
+test('the bar counts what is there: begun is half, only what holds is full, and today’s rule fills after it was seen', () => {
+  const { dite } = require('./Famille.tsx');
+  const forme = (fr, parts, met = 0, held = 0) => ({ fr, parts, met, held });
+  const passe = (over = {}) => ({ id: 'passe', title: 'Vergangenheit', at: 0, part: 1, new: true, formes: [forme('Passé composé', 4), forme('Passé récent', 1), forme('Imparfait', 2), forme('Plus-que-parfait', 1), forme('Passé simple', 2)], ...over });
+  assert.deepEqual(dite(passe(), false, 'de'), { fields: ['', '', '', '', ''], right: 'deine 1. von 5 Formen', form: 'Passé composé', under: 'Teil 1 von 4' });
+  assert.deepEqual(dite(passe(), true, 'de'), { fields: ['half', '', '', '', ''], right: '1 von 5 angefangen', form: 'Passé composé', under: 'Teil 1 von 4 geschafft' });
+  const later = passe({ at: 1, formes: [forme('Passé composé', 4, 4, 4), forme('Passé récent', 1), ...passe().formes.slice(2)] });
+  assert.deepEqual(dite(later, false, 'en'), { fields: ['full', '', '', '', ''], right: 'form 2 of 5 for you', form: 'Passé récent', under: '' });
+  // three of four rules hold: still half. And a rule met before today is not counted twice
+  const nearly = passe({ new: false, part: 4, formes: [forme('Passé composé', 4, 4, 3), ...passe().formes.slice(1)] });
+  assert.deepEqual([dite(nearly, false, 'de').fields[0], dite(nearly, true, 'de').right], ['half', '1 von 5 angefangen']);
+  // the number is that of the marked field, also for somebody who starts at B1
+  assert.equal(dite(passe({ at: 3 }), false, 'de').right, 'Form 4 von 5');
+});
+
+test('the end of the acted-out rule is one card: the rule, a sentence to hear, both sides, and the bar if there is one', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const { Resume } = require('./Numero.tsx');
+  const { numeroDe } = require('./numeros.ts');
+  const nothing = () => {};
+  const famille = { id: 'passe', title: 'Vergangenheit', at: 0, part: 1, new: true, formes: [{ fr: 'Passé composé', parts: 4, met: 0, held: 0 }, { fr: 'Imparfait', parts: 2, met: 0, held: 0 }] };
+  const page = (over) => renderToStaticMarkup(React.createElement(Resume, { numero: numeroDe('FR2_A21_PC_AVOIR'), lang: 'de', onMise: nothing, onDone: nothing, onAgain: nothing, ...over }));
+  assert.match(page({ famille }), /Vergangenheit.*avoir \+ Partizip.*Anhören.*mang<b>é<\/b>.*fast alle.*alles mit se.*Ausprobieren/s);
+  assert.doesNotMatch(page({ famille: null }), /jr-famille/);
 });

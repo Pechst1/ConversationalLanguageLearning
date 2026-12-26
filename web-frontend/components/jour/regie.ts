@@ -367,6 +367,7 @@ export class Regie {
     this.table = step.part ? table : null;
     this.set({ thinking: false });
     if (!table) return true;
+    table.doux = Boolean(this.day.doux);
     for (let ex = table.next(step.part); ex && !this.closed; ex = table.next(step.part)) {
       if (ex.kind === 'carte' && !ex.again) this.rencontre(words(ex.carte.fr).map(key), CONNU);
       // the deck stays on the table while its cards change

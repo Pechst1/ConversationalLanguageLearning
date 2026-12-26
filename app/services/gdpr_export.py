@@ -11,8 +11,8 @@ drifts the next time a table is born, this walks the mapped metadata:
   (chat messages, review logs, journey steps, serial episodes) are exported
   through their owning row (:data:`CHILD_TABLES`);
 * columns that are secrets (hashes, tokens, keys) are never written out;
-* each table is bounded to :data:`MAX_ROWS_PER_TABLE`, newest first, and says
-  when it was truncated.
+* every row is written, newest first; the export is sent table by table in pieces of
+  :data:`ROWS_PER_CHUNK` rows, so its size never sits in memory.
 
 ``tests/test_wp74_gdpr_export.py`` fails when a new user-linked table appears
 without being exported or explicitly excluded.
@@ -20,19 +20,21 @@ without being exported or explicitly excluded.
 from __future__ import annotations
 
 import importlib
+import json
 import pkgutil
 import re
 import uuid
+from collections.abc import Iterator
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Table, inspect, select
+from sqlalchemy import LargeBinary, Table, inspect, null, select
 from sqlalchemy.orm import Session
 
 from app.db.base import Base
 
-MAX_ROWS_PER_TABLE = 1000
+ROWS_PER_CHUNK = 500
 
 #: User-linked tables deliberately left out, with the reason.
 EXCLUDED_USER_TABLES: dict[str, str] = {
@@ -107,37 +109,53 @@ def _order(table: Table):
     return None
 
 
-def _rows(db: Session, table: Table, where) -> dict[str, Any]:
-    columns = _exportable_columns(table)
-    query = select(*columns).where(where)
+def _selected(table: Table) -> list:
+    """The columns to read. A recording or picture is not written out, so it is not read either."""
+
+    return [
+        null().label(column.name) if isinstance(column.type, LargeBinary) else column
+        for column in _exportable_columns(table)
+    ]
+
+
+def _dump(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _table_chunks(db: Session, table: Table, where: Any) -> Iterator[str]:
+    query = select(*_selected(table)).where(where)
     order = _order(table)
     if order is not None:
         query = query.order_by(order)
-    result = db.execute(query.limit(MAX_ROWS_PER_TABLE + 1)).mappings().all()
-    truncated = len(result) > MAX_ROWS_PER_TABLE
-    return {
-        "rows": [{key: _jsonable(value) for key, value in row.items()} for row in result[:MAX_ROWS_PER_TABLE]],
-        "truncated": truncated,
-    }
+    yield '{"rows":['
+    separator = ""
+    result = db.execute(query, execution_options={"yield_per": ROWS_PER_CHUNK})
+    for rows in result.mappings().partitions():
+        yield separator + ",".join(_dump({key: _jsonable(value) for key, value in row.items()}) for row in rows)
+        separator = ","
+    yield '],"truncated":false}'
 
 
-def export_learner_records(db: Session, *, user_id: Any) -> dict[str, Any]:
-    """Every learner-content table for ``user_id``, keyed by table name."""
+def learner_records_json(db: Session, *, user_id: Any) -> Iterator[str]:
+    """Every learner-content table for ``user_id``, keyed by table name: one JSON object, in pieces.
+
+    Every row is in it, however many there are, and only :data:`ROWS_PER_CHUNK` of them
+    are in memory at a time.
+    """
 
     tables = user_linked_tables()
     # A database a migration has not reached yet may lack a table; say so
     # rather than fail the whole export.
     present = set(inspect(db.get_bind()).get_table_names())
-    records: dict[str, Any] = {}
     missing: list[str] = []
+    wanted: list[tuple[str, Table, Any]] = []
     for name in sorted(tables):
         if name in EXCLUDED_USER_TABLES:
             continue
         if name not in present:
             missing.append(name)
             continue
-        table = tables[name]
-        records[name] = _rows(db, table, table.columns["user_id"] == user_id)
+        wanted.append((name, tables[name], tables[name].columns["user_id"] == user_id))
     metadata = Base.metadata.tables
     for name, (fk_column, parent_name) in sorted(CHILD_TABLES.items()):
         child = metadata.get(name)
@@ -148,20 +166,25 @@ def export_learner_records(db: Session, *, user_id: Any) -> dict[str, Any]:
             missing.append(name)
             continue
         parent_ids = select(parent.columns["id"]).where(parent.columns["user_id"] == user_id)
-        records[name] = _rows(db, child, child.columns[fk_column].in_(parent_ids))
-    return {
-        "tables": records,
-        "excluded": {**EXCLUDED_USER_TABLES, **EXCLUDED_CHILD_TABLES},
-        "not_in_database": missing,
-        "max_rows_per_table": MAX_ROWS_PER_TABLE,
-    }
+        wanted.append((name, child, child.columns[fk_column].in_(parent_ids)))
+    yield '{"tables":{'
+    for index, (name, table, where) in enumerate(wanted):
+        yield ("," if index else "") + _dump(name) + ":"
+        yield from _table_chunks(db, table, where)
+    yield "}"
+    for key, value in (
+        ("excluded", {**EXCLUDED_USER_TABLES, **EXCLUDED_CHILD_TABLES}),
+        ("not_in_database", missing),
+    ):
+        yield f",{_dump(key)}:{_dump(value)}"
+    yield "}"
 
 
 __all__ = [
     "CHILD_TABLES",
     "EXCLUDED_CHILD_TABLES",
     "EXCLUDED_USER_TABLES",
-    "MAX_ROWS_PER_TABLE",
-    "export_learner_records",
+    "ROWS_PER_CHUNK",
+    "learner_records_json",
     "user_linked_tables",
 ]

@@ -73,6 +73,7 @@ from app.services.news_service import NewsService
 from app.services.pragmatics import address_markers, address_register
 from app.services.progress import ProgressService
 from app.services.serial_arc_planner import cefr_generation_profile
+from app.services.vocabulary import outgoing_tags, shown_to
 from app.services.vocabulary_coverage import (
     VocabularyCoverageService,
     normalize_category,
@@ -2494,7 +2495,7 @@ class MissionGenerator:
 
         preferred_ids = _dedupe_ints(preferred_vocabulary_ids or [])
         if preferred_ids:
-            rows = self.db.query(VocabularyWord).filter(VocabularyWord.id.in_(preferred_ids)).all()
+            rows = self.db.query(VocabularyWord).filter(VocabularyWord.id.in_(preferred_ids), shown_to(user.id)).all()
             by_id = {row.id: row for row in rows}
             for word_id in preferred_ids:
                 word = by_id.get(word_id)
@@ -2509,7 +2510,7 @@ class MissionGenerator:
                         "scheduler": "explicit",
                         "priority_score": 1.0,
                         "part_of_speech": word.part_of_speech,
-                        "topic_tags": word.topic_tags or [],
+                        "topic_tags": outgoing_tags(word),
                         "example_sentence": word.example_sentence,
                         "example_translation": word.example_translation,
                     }
@@ -2542,7 +2543,7 @@ class MissionGenerator:
                             "scheduler": "slate",
                             "priority_score": 0.9,
                             "part_of_speech": word.part_of_speech,
-                            "topic_tags": word.topic_tags or [],
+                            "topic_tags": outgoing_tags(word),
                             "example_sentence": word.example_sentence,
                             "example_translation": word.example_translation,
                         }
@@ -2583,7 +2584,7 @@ class MissionGenerator:
                         "scheduler": "explicit",
                         "priority_score": 0.5,
                         "part_of_speech": word.part_of_speech,
-                        "topic_tags": word.topic_tags or [],
+                        "topic_tags": outgoing_tags(word),
                     }
                 )
                 if len(selected) >= limit:

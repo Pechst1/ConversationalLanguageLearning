@@ -87,6 +87,7 @@ try {
   const learned = new Set();
   let back = 0;
   let run = 0;
+  let asked = 0;
   for (let n = 1; n <= DAYS; n += 1) {
     const no = plan[n - 1];
     const day = no ? jourDe(no, VERSION) : null;
@@ -160,6 +161,7 @@ try {
     round.words.forEach((c) => learned.add(c.id));
 
     const from = Date.now();
+    const shot = new Set();
     const log = await playDay(page, {
       day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
       // aloud on every other day; on the others the learner is somewhere they cannot speak
@@ -167,6 +169,7 @@ try {
       onScreen: async (kind, i) => {
         if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
         if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
+        if (/^word/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
         if (wide.length) {
@@ -185,9 +188,10 @@ try {
     const wrong = log.filter((x) => x.wrong).length;
     const aloud = log.filter((x) => x.kind === 'dis' || x.kind === 'free-aloud').length;
     check(n % 2 ? aloud >= 3 : aloud === 0 && log.filter((x) => x.kind === 'dis-no').length === 1, `day ${n}: ${aloud} sentences said aloud, asked and declined ${log.filter((x) => x.kind === 'dis-no').length} times`);
-    console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${aloud} aloud, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · nailed ${standing?.words.nailed}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
+    console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${aloud} aloud, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · asked in French ${log.filter((x) => x.kind === 'word').length}, nailed ${standing?.words.nailed}, understood ${standing?.words.understood}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
-    check(standing?.words.nailed + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
+    asked += log.filter((x) => x.kind === 'word').length;
+    check(standing?.words.nailed + standing?.words.understood + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
     const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));
@@ -217,6 +221,7 @@ try {
     check(kept.fins?.join() === END, `the ending is ${kept.fins}, not ${END}`);
   }
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
+  if (DAYS >= 5) check(asked > 0, 'no word was ever asked for in French');
 } catch (error) {
   failures.push(String(error?.stack || error));
   await browser?.contexts()[0]?.pages()[0]?.screenshot({ path: `${OUT}/${LANG}-stuck.png` }).catch(() => {});

@@ -13,6 +13,8 @@ import { marked, spoken } from './engine';
 import { canListen } from './micro';
 import type { Oral } from './Parler';
 import { mots, spotName } from './mots';
+import { Accessoires } from './Numero';
+import type { Mise } from './numeros';
 import { OBJETS, Objet } from './objets';
 import { Regie } from './regie';
 import type { Crew, Tally } from './regie';
@@ -57,6 +59,7 @@ export type JourProps = {
   onLeave: () => void;
 };
 
+const RIEN = {};
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export const Croix = () => <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15 M15 3 3 15" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" /></svg>;
@@ -139,13 +142,15 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   const [head, setHead] = useState<{ head: Head | null; view: { w: number; h: number } }>({ head: null, view: { w: 390, h: 720 } });
   const onHead = useCallback((h: Head | null, v: { w: number; h: number }) => setHead({ head: h, view: v }), []);
   const { ask, line, speaker, verdict } = view;
+  // a rule acted out has the stage to itself
+  const [mise, setMise] = useState<Mise | null>(null);
   const [stand, setStand] = useState(false);
   const searching = ask?.do === 'find' && !view.obj && !view.over;
   const panel = view.over || (ask !== null && !(line?.who === 'toi' && view.live));
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
-  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : Math.max(190, tall * 0.28)))) : 0;
+  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
   const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
@@ -156,7 +161,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
 
   return (
     <div className="jr-jour" ref={area} data-panel={panel || undefined}>
-      <Scene shot={view.shot} playing={view.playing} speaker={view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={searching ? 'room' : ask?.do === 'prep' || (ask && view.ex) ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
+      <Scene shot={mise?.shot ?? view.shot} playing={mise ? RIEN : view.playing} devant={mise ? <Accessoires mise={mise} /> : null} court={mise?.court} vise={mise ? mise.vise ?? (mise.shot.cast.length ? 232 : null) : undefined} speaker={mise ? null : view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={mise ? 'wide' : searching ? 'room' : ask?.do === 'prep' || (ask && view.ex) ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
         avatar={avatar} onHead={onHead} onSpot={searching ? regie.answer : null} spotName={(id) => spotName(id, lang)} found={view.found} missed={view.missed} hint={searching && view.helped ? ask.ok : null} sought={searching ? ask.ok : null} />
       {ask === null && !view.over ? <button type="button" className="jr-tap" aria-label={t.next} onClick={tap} /> : null}
 
@@ -186,7 +191,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
           <div className="jr-defile">
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
               {view.again ? <span className="jr-encore">{t.again1}</span> : null}
-              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onHelp={regie.help} fins={fins} />
+              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onMise={setMise} onHelp={regie.help} fins={fins} />
             </div>
           </div>
         ) : null}

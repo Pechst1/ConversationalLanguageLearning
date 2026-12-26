@@ -21,7 +21,7 @@ from app.services.analytics import AnalyticsService, acquired_word_count
 from app.services.gdpr_export import (
     CHILD_TABLES,
     EXCLUDED_USER_TABLES,
-    export_learner_records,
+    learner_records_json,
     user_linked_tables,
 )
 from app.services.lexical_coverage import known_word_set
@@ -332,12 +332,27 @@ def test_export_carries_only_this_learners_rows_and_no_secrets(db_session) -> No
         ]
     )
     db_session.commit()
-    export = export_learner_records(db_session, user_id=me.id)
+    export = json.loads("".join(learner_records_json(db_session, user_id=me.id)))
     events = export["tables"]["pilot_events"]["rows"]
     assert {row["event_type"] for row in events} == {"wp74_mine"}
     assert "refresh_tokens" not in export["tables"]
     assert "hash" not in json.dumps(export["tables"]).lower()
-    json.dumps(export)  # serialisable
+
+
+def test_export_carries_every_row_in_pieces(db_session) -> None:
+    from app.services import gdpr_export
+
+    me = _user(db_session)
+    count = 2 * gdpr_export.ROWS_PER_CHUNK + 1
+    db_session.add_all(
+        PilotEvent(user_id=me.id, event_type="wp74_many", payload={"n": n, "text": "« été »"}) for n in range(count)
+    )
+    db_session.commit()
+    pieces = list(learner_records_json(db_session, user_id=me.id))
+    table = json.loads("".join(pieces))["tables"]["pilot_events"]
+    assert sorted(row["payload"]["n"] for row in table["rows"]) == list(range(count))
+    assert table["truncated"] is False
+    assert max(piece.count("wp74_many") for piece in pieces) == gdpr_export.ROWS_PER_CHUNK
 
 
 def test_export_endpoint_includes_learner_records(client: TestClient) -> None:

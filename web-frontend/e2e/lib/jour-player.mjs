@@ -79,6 +79,20 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   /** One exercise between the scenes: a card, the rule, or a question about it. */
   const exercise = async (text, n) => {
     const round = ronde();
+    // a rule that builds itself: every tap it asks for, then «Try it»
+    if (await page.locator('.jr-montage').count()) {
+      const end = page.locator('.jr-montage .av2-btn--primary, .jr-resume .jr-go');
+      for (let i = 0; i < 60 && !(await end.count()); i += 1) {
+        // the verbs that choose a side: the other one where the first was wrong
+        const tri = page.locator('.jr-tri');
+        if (await tri.count()) await tri.locator((await tri.getAttribute('data-etat')) === 'non' ? "button[data-cote='être']" : "button[data-cote='avoir']").click({ timeout: 6000 }).catch(() => {});
+        else await page.locator('.jr-montage .rm-tap').first().click({ timeout: 2600 }).catch(() => {});
+        await onScreen('montage', n);
+      }
+      await onScreen('montage-end', n);
+      await press(end);
+      return { kind: 'note', moving: true };
+    }
     if (await page.locator('.jr-regle').count()) { await press(go); return { kind: 'note' }; }
     const card = page.locator('.jr-carte[data-carte]');
     if (await card.count()) {
@@ -102,6 +116,17 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
         await page.mouse.up();
       } else await press(page.locator(`.jr-paire [data-cote=${wrong ? 'no' : 'yes'}]`));
       return { kind: 'card', wrong };
+    }
+    // a word asked for in French: into its sentence, or alone
+    if (await page.locator('.jr-tache .jr-paquet__n').count() && !(await page.locator('.jr-carte--phrase').count())) {
+      const gloss = await page.locator('.jr-tache .jr-consigne h2').innerText();
+      const mot = [...round.words, ...round.check].find((w) => w.ask && plain(w.tr) === plain(gloss));
+      const wrong = miss('word', n);
+      await onScreen(mot.line && mot.ask === 'line' ? 'word-line' : 'word', n);
+      if (wrong) await press(page.locator('.jr-tache .jr-foot .jr-link'));
+      else if (dire && n % 2) { await dire(mot.fr); await press(go); }
+      else { await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first().fill(mot.fr); await press(go); }
+      return { kind: 'word', wrong };
     }
     const phrase = round.rules.flatMap((r) => r.items).find((i) => text.includes(plain(i.tr)));
     if (await page.locator('.jr-carte--phrase').count()) {

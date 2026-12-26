@@ -83,8 +83,9 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
       default: return 'done';
     }
   };
-  const right = ({ kind, format, phrase }) => {
+  const right = ({ kind, format, phrase, carte }) => {
     if (kind === 'note') return 'ok';
+    if (kind === 'mot') return carte.fr;
     if (kind === 'carte') return SU;
     if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
     return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;
@@ -368,7 +369,8 @@ test('what is to be found is really in the picture, and has a name', () => {
 });
 
 test('nobody is angry with the learner, and Odile is only ever a voice and a photograph', () => {
-  for (const l of lines) assert.notEqual(l.face, 'fache', l.fr);
+  // They may be angry with one another; then the line says with whom (`to`), and that is never the learner.
+  for (const l of lines) assert.ok(l.face !== 'fache' || (l.to && l.to !== 'toi'), l.fr);
   for (const shot of ALLE.flatMap((d) => [d.cover.shot, d.end, ...all(d.steps).map((s) => s.shot)]).filter(Boolean)) {
     assert.ok(!shot.cast.some((p) => p.who === 'odile' || p.who === 'toi'));
   }
@@ -419,6 +421,37 @@ test('the story can be told at two levels, and whoever changes in the middle los
   });
   assert.equal(jourDe(502, 'B1'), jourDe(502), 'after the story there is one version');
   assert.deepEqual([null, 'A1', 'A2.2', 'B1.1', 'B2', 'C1'].map(versionDe), ['A2', 'A1', 'A2', 'B1', 'B1', 'B1']);
+});
+
+test('every episode asks one question, and the French itself answers it', () => {
+  // the line that settles the bet of the same day; the others are cliffhangers, paid off on a later day
+  const answers = {
+    voleur: [/^Règle numéro deux/], canape: [/passer devant sa porte|passe devant la porte/], signature: [/je ne signe rien/],
+    revue: [/^Elle passait sur ce pont|elle est passée sous ma fenêtre/], nuit: [/je ne peux pas sonner|^Je voulais seulement voir/, /personne ne parle|n’a ouvert la bouche/], papi: [/grand-père, tu as du bleu/i],
+  };
+  for (const d of [...LIVRE.A2, ...LIVRE.B1]) {
+    const bets = all(d.steps).filter((s) => s.do === 'bet');
+    assert.equal(bets.length, 1, `${nom(d)}: one bet`);
+    const [{ key }] = bets;
+    if (!answers[key]) {
+      const story = LIVRE.A2.includes(d) ? LIVRE.A2 : LIVRE.B1;
+      assert.ok(story.some((x) => x.n > d.n && all(x.steps).some((s) => s.do === 'when' && s.key === key)), `${key} is answered later`);
+      continue;
+    }
+    // every way through the day: the choices of this day and of the days before
+    const keys = [...new Map(all(d.steps).concat(d.steps).filter((s) => s.do === 'choice').map((s) => [s.key, s.options.map((o) => o.id)]))];
+    const ways = keys.reduce((so, [k, ids]) => so.flatMap((w) => ids.map((id) => ({ ...w, [k]: id }))), [{}]);
+    for (const way of ways) {
+      const flat = engine.flat(d.steps, way);
+      const at = flat.findIndex((s) => s.do === 'bet');
+      const isAnswer = (l) => answers[key].some((re) => re.test(l.fr));
+      const reveal = flat.findIndex((s) => ['hear', 'write'].includes(s.do) && isAnswer(s.line));
+      assert.ok(flat.findIndex((s) => s.do === 'prep') < at, `${nom(d)}: getting ready comes before the bet`);
+      assert.ok(reveal > at, `${nom(d)}: the learner has to understand or complete the answer`);
+      assert.ok(!engine.spoken(flat.slice(0, reveal)).some(isAnswer), `${nom(d)}: nobody says it earlier`);
+    }
+    assert.ok(!d.learn.words.some((w) => answers[key].some((re) => re.test(w.line))), `${nom(d)}: no card gives it away`);
+  }
 });
 
 test('the level chooses the version, the learner may choose otherwise, and a day begun in the other one begins again', () => {
@@ -729,4 +762,11 @@ test('the microphone stops by itself: after the sentence, not in the middle of i
   assert.equal(run([...of(0.03, 700), ...of(0.25, 1500), ...of(0.03, 4000)])[0], 'fini', 'in a room that hums');
   assert.deepEqual(run(of(0.004, 9000))[0], 'rien');
   assert.equal(run([...of(0.004, 400), 0.3, ...of(0.004, 9000)])[0], 'rien', 'a knock on the table is not a word');
+});
+
+test('the minutes on the button follow the speed the learner chose', () => {
+  const day = JOURS[0];
+  const [none, quiet, normal, fast] = [undefined, 218, 400, 606].map((s) => engine.minutesDe(day, false, s));
+  assert.ok(Math.abs(none - quiet) <= 1, 'until the server has said it, about the quiet round');
+  assert.ok(quiet < normal && normal < fast && fast - quiet <= 8, `${quiet}, ${normal}, ${fast}`);
 });

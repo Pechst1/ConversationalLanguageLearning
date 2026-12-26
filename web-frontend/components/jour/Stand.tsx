@@ -1,5 +1,5 @@
 /**
- * Le jour · where you stand. What is nailed, what is shaky, how far the next level is, what comes
+ * Le jour · where you stand. What is nailed, understood and shaky, how far the next level is, what comes
  * back tomorrow, and whether the numbers are true: the weekly check says so out loud.
  */
 import React, { useState } from 'react';
@@ -13,7 +13,7 @@ import type { Lang } from './types';
 
 const SHOWN = 8;
 
-function Liste({ title, tone, items, lang }: { title: string; tone: 'nailed' | 'shaky'; items: Array<MotDit | string>; lang: Lang }) {
+function Liste({ title, tone, items, lang, how }: { title: string; tone: 'nailed' | 'understood' | 'shaky'; items: Array<MotDit | string>; lang: Lang; /** what it takes, under the title */ how?: string }) {
   const t = mots(lang);
   const [all, setAll] = useState(false);
   if (!items.length) return null;
@@ -21,8 +21,9 @@ function Liste({ title, tone, items, lang }: { title: string; tone: 'nailed' | '
   return (
     <section className="jr-stand__liste" data-tone={tone}>
       <h3>{title}</h3>
+      {how ? <p className="jr-tr">{how}</p> : null}
       <ul>
-        {shown.map((w, i) => (typeof w === 'string' ? <li key={i}><span className="jr-stand__regle">{curly(w)}</span></li> : <li key={i}><span lang="fr">{w.fr}</span><small>{w.tr}</small></li>))}
+        {shown.map((w, i) => (typeof w === 'string' ? <li key={i}><span className="jr-stand__regle">{curly(w)}</span></li> : <li key={i}><span lang="fr">{w.fr}</span><small>{w.tr}{tone === 'understood' && w.days ? ` · ${t.ofDays(w.days)}` : ''}</small></li>))}
       </ul>
       {items.length > shown.length ? <button type="button" className="jr-link" onClick={() => setAll(true)}>{t.more(items.length - shown.length)}</button> : null}
     </section>
@@ -82,20 +83,21 @@ function Etapes({ steps, lang }: { steps: Etape[]; lang: Lang }) {
   );
 }
 
-export function Stand({ bilan, lang, onLeave, onExam, last }: { bilan: Bilan | null; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** the day's last page */ last?: boolean }) {
+export function Stand({ bilan, attend, lang, onLeave, onExam, last }: { bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** the day's last page */ last?: boolean }) {
   const t = mots(lang);
   const w = bilan?.words;
   const r = bilan?.rules;
   const level = bilan?.level;
-  const some = Boolean(w && r && (w.nailed + w.shaky + r.nailed + r.shaky > 0));
+  const some = Boolean(w && r && (w.nailed + w.understood + w.shaky + r.nailed + r.shaky > 0));
   return (
     <div className="jr-stand" role="dialog" aria-modal="true" aria-label={t.stand}>
       <div className="jr-stand__in">
         <header><h2>{t.stand}</h2>{last ? null : <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>}</header>
-        {!bilan ? <p className="jr-tr">{t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
+        {!bilan ? <p className="jr-tr">{attend ? t.loading : t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
           <>
-            <div className="jr-stand__deux">
+            <div className="jr-stand__trois">
               <p data-tone="nailed"><strong>{w.nailed}</strong>{t.wordsNailed(w.nailed)}</p>
+              <p data-tone="understood"><strong>{w.understood}</strong>{t.wordsUnderstood(w.understood)}</p>
               <p data-tone="shaky"><strong>{w.shaky}</strong>{t.wordsShaky(w.shaky)}</p>
             </div>
             <p className="jr-tr">{t.what}</p>
@@ -105,6 +107,7 @@ export function Stand({ bilan, lang, onLeave, onExam, last }: { bilan: Bilan | n
               {w.due_tomorrow ? <p><strong>{w.due_tomorrow}</strong> {t.back(w.due_tomorrow)}</p> : null}
               {w.due_now ? <p><strong>{w.due_now}</strong> {t.backNow(w.due_now)}</p> : null}
             </section>
+            <Liste title={t.understoodWords} tone="understood" items={w.understood_list} lang={lang} how={t.understoodHow} />
             <Liste title={t.shakyWords} tone="shaky" items={w.shaky_list} lang={lang} />
             {r.steps ? <Etapes steps={r.steps} lang={lang} /> : <Liste title={t.shakyRules} tone="shaky" items={r.shaky_list} lang={lang} />}
             <Liste title={t.nailedWords} tone="nailed" items={w.nailed_list} lang={lang} />

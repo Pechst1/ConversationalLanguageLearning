@@ -342,6 +342,10 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/graphic-novel/scenes"),
         ("POST", "/graphic-novel/scenes/"),
         ("POST", "/graphic-novel/scenes/{scene_id}/attempts"),
+        # Le jour: a character answers, the learner is heard, the answer is spoken
+        ("POST", "/jour/practice/{practice_id}/talk"),
+        ("POST", "/jour/practice/{practice_id}/listen"),
+        ("GET", "/jour/practice/{practice_id}/voice/{clip_id}"),
         # companions
         ("POST", "/intake/text"),
         ("POST", "/intake/photo"),
@@ -370,6 +374,18 @@ OPEN_DAY_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/story-engine/episodes/{scene_id}/audio"),
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/line-audio"),
         ("GET", "/daily-journeys/line-audio/{clip_id}"),
+    }
+)
+
+
+#: Paid routes that look after the day's budget themselves: once it is used up they
+#: go on with what is written (``app.services.jour.talk``) instead of a refusal. The
+#: guard counts their requests per minute and leaves the money to them.
+OWN_BUDGET_ROUTES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("POST", "/jour/practice/{practice_id}/talk"),
+        ("POST", "/jour/practice/{practice_id}/listen"),
+        ("GET", "/jour/practice/{practice_id}/voice/{clip_id}"),
     }
 )
 
@@ -428,6 +444,9 @@ def paid_route_guard(user_dependency: Callable[..., Any]) -> Callable[..., Itera
             window_seconds=int(_setting("RATE_LIMIT_PAID_WINDOW_SECONDS", 60)),
             message="You are going a little fast. Please wait a moment and try again.",
         )
+        if (request.method.upper(), _route_path(request)) in OWN_BUDGET_ROUTES:
+            yield
+            return
         from app.services import spend_ledger
         from app.services.spend_guard import enforce_daily_budget
 
@@ -460,6 +479,7 @@ def paid_route_guard(user_dependency: Callable[..., Any]) -> Callable[..., Itera
 
 __all__ = [
     "OPEN_DAY_ROUTES",
+    "OWN_BUDGET_ROUTES",
     "PAID_ROUTES",
     "RATE_LIMITED_CODE",
     "RECHECK_LIMIT_CODE",

@@ -408,12 +408,13 @@ def keep_tapped_word(
     from app.services.kept_words import catalogue_row_for, keep_revue_word
     from app.services.revue.encounter import load
     from app.services.revue.session import vocabulary_form
+    from app.services.vocabulary import shown_to
 
     loaded = load(row)
     native = user_mother_tongue(user)
     language = (getattr(user, "target_language", None) or "fr").strip() or "fr"
     gloss = ""
-    word = catalogue_row_for(db, term=term, language=language, native=native)
+    word = catalogue_row_for(db, term=term, language=language, native=native, among=shown_to(user.id))
     if word is not None:
         resolved, resolved_language = resolve_gloss(word, native)
         gloss = resolved if resolved and resolved_language == native else ""
