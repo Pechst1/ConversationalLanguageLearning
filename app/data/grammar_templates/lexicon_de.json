@@ -8928,7 +8928,7 @@
     "deu": "Mein Bruder muss kochen lernen."
    },
    "sne_say_20": {
-    "deu": "Sie müssen durch die andere Tür hinausgehen."
+    "deu": "Sie (alle) müssen durch die andere Tür hinausgehen."
    },
    "sne_say_21": {
     "deu": "Du darfst dieses Papier nicht verlieren."
@@ -9279,7 +9279,7 @@
     "deu": "Komm nach Hause, bevor es dunkel wird."
    },
    "sco_say_3": {
-    "deu": "Sie ist gegangen, ohne dass ich es weiß."
+    "deu": "Sie ist gegangen, ohne dass ich es wusste."
    },
    "sco_say_4": {
     "deu": "Ich rufe dich an, bevor du zur Arbeit gehst."
@@ -9348,7 +9348,7 @@
     "deu": "Sie bereitet alles vor, bevor ihre Freunde da sind."
    },
    "sco_say_26": {
-    "deu": "Er hat alles gegessen, ohne dass man es merkt."
+    "deu": "Er hat alles gegessen, ohne dass man es gemerkt hat."
    },
    "sco_say_27": {
     "deu": "Wiederhol den Satz, bis du ihn kannst."
@@ -9399,7 +9399,7 @@
     "deu": "Sag mir alles, bevor ich böse werde."
    },
    "sco_say_43": {
-    "deu": "Sie hat das Haus verkauft, ohne dass ihr Bruder einverstanden ist."
+    "deu": "Sie hat das Haus verkauft, ohne dass ihr Bruder einverstanden war."
    },
    "sco_say_44": {
     "deu": "Warten wir, bis die Ampel grün ist."
@@ -9949,7 +9949,7 @@
     "deu": "Er arbeitet viel, trotzdem verdient er wenig."
    },
    "opp_say_3": {
-    "deu": "Der Kaffee ist gut, dagegen ist die Bedienung langsam."
+    "deu": "Der Kaffee ist gut, allerdings ist die Bedienung langsam."
    },
    "opp_say_4": {
     "deu": "Mein Zimmer ist klein, während deins riesig ist."
@@ -10420,7 +10420,7 @@
     "deu": "Nächstes Jahr fahren wir nach Griechenland."
    },
    "adj_say_26": {
-    "deu": "Der kommende Monat wird schwer für sie."
+    "deu": "Das ist die letzte Chance zu gewinnen."
    },
    "adj_say_27": {
     "deu": "Sie (alle) haben mit ihrem eigenen Geld bezahlt."
@@ -10789,7 +10789,7 @@
     "deu": "Ihr habt zu lange gewartet, bevor ihr geantwortet habt."
    },
    "adp_say_15": {
-    "deu": "Es hat so viel geregnet, dass die Straße zu ist."
+    "deu": "Er hat sich immer geweigert zu fliegen."
    },
    "adp_say_16": {
     "deu": "Wir haben in diesem Restaurant sehr gut gegessen."

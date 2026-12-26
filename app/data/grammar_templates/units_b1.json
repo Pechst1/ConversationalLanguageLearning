@@ -238,7 +238,8 @@
  },
  "FR2_B12_SUBJ_CONJUNCTIONS": {
   "frames": [
-   {"id": "conjonctions-subj", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sco_say"}, "weight": 44}
+   {"id": "conjonctions-subj", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "sco_say:!alt"}, "weight": 40},
+   {"id": "conjonctions-subj-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "sco_say:alt"}, "weight": 4}
   ]
  },
  "FR2_B12_GERUND": {
@@ -293,7 +294,8 @@
  },
  "FR2_B12_TIME_CLAUSES": {
   "frames": [
-   {"id": "propositions-temps", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "tcl_say"}, "weight": 44}
+   {"id": "propositions-temps", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "tcl_say:!alt"}, "weight": 43},
+   {"id": "propositions-temps-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "tcl_say:alt"}, "weight": 1}
   ]
  },
  "FR2_B12_ADVERB_POSITION": {
