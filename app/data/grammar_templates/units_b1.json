@@ -164,5 +164,56 @@
    {"id": "pv-by", "fr": "{N.cap} [[{N.fr} // {N.t1} // {N.t2}]] par {A.fr}.", "en": "{N.en} by {A.en}.", "de": "{N.deu} von {A.deu} {N.pp}.", "slots": {"N": "pv_thing", "A": "pv_by"}, "weight": 4},
    {"id": "pv-when", "fr": "{N.cap} [[{N.fr} // {N.t1} // {N.t2}]] {Y.fr}.", "en": "{N.en} {Y.en}.", "de": "{N.deu} {Y.deu} {N.pp}.", "slots": {"N": "pv_built", "Y": "pv_when"}, "weight": 1}
   ]
+ },
+ "FR2_B11_Y_EN_VERBS": {
+  "frames": [
+   {"id": "yen", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ye_say:!alt"}, "weight": 53},
+   {"id": "yen-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "ye_say:alt"}, "weight": 1}
+  ]
+ },
+ "FR2_B11_PP_AGREEMENT_AVOIR": {
+  "frames": [
+   {"id": "pp-avoir", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "ppa_say"}, "weight": 52}
+  ]
+ },
+ "FR2_B11_NEG_NI_AUCUN": {
+  "frames": [
+   {"id": "ni-aucun", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "nia_say:!alt"}, "weight": 40},
+   {"id": "ni-aucun-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "nia_say:alt"}, "weight": 12}
+  ]
+ },
+ "FR2_B11_NEG_INFINITIVE": {
+  "frames": [
+   {"id": "ne-pas-inf", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "nin_say"}, "weight": 47}
+  ]
+ },
+ "FR2_B11_POSSESSIVE_PRONOUNS": {
+  "frames": [
+   {"id": "possessif", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "pop_say"}, "weight": 51}
+  ]
+ },
+ "FR2_B11_VERB_A_DE_INFINITIVE": {
+  "frames": [
+   {"id": "a-de-inf", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "vad_say:!alt"}, "weight": 48},
+   {"id": "a-de-inf-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "vad_say:alt"}, "weight": 1}
+  ]
+ },
+ "FR2_B11_OPINION": {
+  "frames": [
+   {"id": "opinion", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "opi_say:!alt"}, "weight": 35},
+   {"id": "opinion-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "opi_say:alt"}, "weight": 13}
+  ]
+ },
+ "FR2_B11_CAUSE_PREPOSITIONS": {
+  "gloss": true,
+  "frames": [
+   {"id": "cause", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "cau_say:!alt"}, "weight": 45},
+   {"id": "cause-alt", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "accepted": ["{X.alt}"], "slots": {"X": "cau_say:alt"}, "weight": 2}
+  ]
+ },
+ "FR2_B11_DE_PLUS_EN_PLUS": {
+  "frames": [
+   {"id": "de-plus-en-plus", "fr": "{X.pre} [[{X.w} // {X|x}]] {X.post}", "en": "{X.en}", "de": "{X.deu}", "slots": {"X": "dpp_say"}, "weight": 48}
+  ]
  }
 }

@@ -254,3 +254,17 @@ def test_every_rule_an_episode_names_can_be_practised():
     named = {rule for entry in saison.season()["episodes"] for version in saison.VERSIONS if entry.get(version)
              for rule in json.loads(saison.script(entry["n"], version).read_text(encoding="utf-8"))["day"]["learn"]["rules"]}
     assert all(item_bank.units_for_external_id(rule) == [rule] for rule in named), named
+
+
+def test_every_rule_of_b11_gives_sentences_in_both_languages(catalog):
+    from app.db.models.grammar import GrammarConcept
+    from app.services.jour import practice
+
+    user = _at(catalog, "B1")
+    rules = catalog.query(GrammarConcept).filter(GrammarConcept.external_id.like("FR2_B11_%")).all()
+    assert len(rules) == 21
+    for rule in rules:
+        for native in ("de", "en"):
+            items = practice._bank_items(catalog, user=user, concept=rule, count=8, blocked=set(), native=native, seed="b11")
+            assert len(items) == 8, f"{rule.external_id} ({native}): {len(items)}"
+            assert len({item["id"] for item in items}) == 8, f"{rule.external_id} ({native}) repeats itself"

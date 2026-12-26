@@ -51,6 +51,19 @@ SEASON_WEEK_TWO = (
     "FR2_B12_PASSIVE",
 )
 WEEK_ONE = (*SCHEDULER_FIRST_EIGHT, "FR2_B11_PREP_INFINITIVE", "FR2_B12_SUBJ_FORM", *SEASON_WEEK_TWO)
+#: The rest of B1.1: «Le jour» can only move a learner up once every rule of the level can be asked.
+REST_OF_B11 = (
+    "FR2_B11_Y_EN_VERBS",
+    "FR2_B11_PP_AGREEMENT_AVOIR",
+    "FR2_B11_NEG_NI_AUCUN",
+    "FR2_B11_NEG_INFINITIVE",
+    "FR2_B11_POSSESSIVE_PRONOUNS",
+    "FR2_B11_VERB_A_DE_INFINITIVE",
+    "FR2_B11_OPINION",
+    "FR2_B11_CAUSE_PREPOSITIONS",
+    "FR2_B11_DE_PLUS_EN_PLUS",
+)
+WRITTEN = (*WEEK_ONE, *REST_OF_B11)
 
 DAYS = 5
 ITEMS_PER_DAY = 8
@@ -66,12 +79,12 @@ def _said_to_nobody(sentence: str) -> str:
     return ib.normalize(bare)
 
 
-@pytest.mark.parametrize("unit", WEEK_ONE)
-def test_every_week_one_b1_rule_has_a_unit(unit: str) -> None:
+@pytest.mark.parametrize("unit", WRITTEN)
+def test_every_written_b1_rule_has_a_unit(unit: str) -> None:
     assert ib.units_for_external_id(unit) == [unit], f"{unit} has no sentence templates"
 
 
-@pytest.mark.parametrize("unit", WEEK_ONE)
+@pytest.mark.parametrize("unit", WRITTEN)
 def test_sample_yields_forty_distinct_items_on_every_rung(unit: str) -> None:
     stream = ib.default_bank().sample(unit, random.Random(f"p6:{unit}"), detector=ib.unit_detector(unit))
     items = [item for _, item in zip(range(40), stream, strict=False)]
@@ -83,7 +96,7 @@ def test_sample_yields_forty_distinct_items_on_every_rung(unit: str) -> None:
         assert len(posed) >= 20, f"{unit}: {rung} poses {len(posed)} of 40"
 
 
-@pytest.mark.parametrize("unit", WEEK_ONE)
+@pytest.mark.parametrize("unit", WRITTEN)
 def test_five_forge_days_never_repeat_a_sentence(unit: str) -> None:
     """Eight items a day for five days, the seven-day window excluded, as La Forge draws them."""
 
