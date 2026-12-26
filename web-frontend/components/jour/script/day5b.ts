@@ -68,6 +68,7 @@ export const day5b: Day = {
         { ...t('Bonjour ! Il est très beau, ce stylo.', 'Guten Tag! Das ist ein sehr schöner Stift.', 'Hello! That’s a very handsome pen.'), re: [C('Il vous reste quatre minutes.', 'Sie haben noch vier Minuten.', 'You have four minutes left.', 'malice')] },
       ],
     },
+    pareil(day5, 'bet'),
     {
       do: 'when', key: 'promesse', is: 'oui',
       then: [{ do: 'lines', lines: [M('Dimanche, vous m’avez fait une promesse. J’y ai pensé toute la nuit.', 'Am Sonntag haben Sie mir etwas versprochen. Ich habe die ganze Nacht daran gedacht.', 'On Sunday you made me a promise. I thought about it all night.', 'emu')] }],
@@ -162,6 +163,12 @@ export const day5b: Day = {
       ...entend(day5, 'marchand-5', 1),
     },
     {
+      do: 'write',
+      line: M('Aujourd’hui, je ne signe rien. Camille, respire.', 'Heute unterschreibe ich nichts. Camille, atme.', 'Today I’m signing nothing. Camille, breathe.', 'fier', 'bravo'),
+      extra: ['pas', 'signerai'],
+      tip: tip('Je *ne* signe *rien*', 'ne … rien = nichts. Es steht um das Verb herum, wie ne … pas.', 'ne … rien = nothing. It goes around the verb, like ne … pas.'),
+    },
+    {
       do: 'find',
       ask: M('Prenez ce stylo et cachez-le, avant que je change d’avis.', 'Nehmen Sie diesen Stift und verstecken Sie ihn, bevor ich es mir anders überlege.', 'Take this pen and hide it, before I change my mind.', 'joie'),
       ok: 'stylo',
@@ -170,7 +177,6 @@ export const day5b: Day = {
         horloge: M('L’horloge ? Elle a toujours été contre moi.', 'Die Uhr? Die war schon immer gegen mich.', 'The clock? It has always been against me.', 'fatigue'),
         livres: M('Les livres de droit ? Personne ne les vole. Le stylo !', 'Die Gesetzbücher? Die stiehlt niemand. Den Stift!', 'The law books? Nobody steals those. The pen!', 'malice'),
       },
-      after: [M('Aujourd’hui, je ne signe rien. Camille, respire.', 'Heute unterschreibe ich nichts. Camille, atme.', 'Today I’m signing nothing. Camille, breathe.', 'fier', 'bravo')],
     },
     {
       do: 'when', key: 'verite', is: 'oui',
@@ -191,7 +197,7 @@ export const day5b: Day = {
     {
       do: 'write',
       shot: { set: 'mistral', cast: [{ who: 'marchand', x: 320 }, { who: 'margaux', x: 480, behind: true }] },
-      lines: pareil(day5, 'write').lines,
+      lines: pareil(day5, 'write', 1).lines,
       line: X('Deux ? Vous attendez du monde ?', 'Zwei? Erwarten Sie Besuch?', 'Two? Are you expecting company?', 'surprise'),
       extra: ['entendez', 'un'],
       tip: tip('Vous attendez *du monde* ?', 'du monde = Leute, Besuch. tout le monde = alle.', 'du monde = people, company. tout le monde = everyone.'),

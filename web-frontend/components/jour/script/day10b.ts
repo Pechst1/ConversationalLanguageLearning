@@ -86,6 +86,7 @@ export const day10b: Day = {
         { ...t('Et si vous l’appeliez « papi » ?', 'Und wenn du ihn „Opi“ nennst?', 'And what if you called him “Grandad”?'), re: [L('Et si tu redescendais voir si Gus a besoin d’aide ?', 'Und wenn du mal runtergehst und schaust, ob Gus Hilfe braucht?', 'And what if you went downstairs to see if Gus needs help?', 'panique')] },
       ],
     },
+    pareil(day10, 'bet'),
     {
       do: 'build',
       goal: n('Bitte ihn: Ich möchte, dass Sie es mir auch zeigen.', 'Ask him: I’d like you to show me too.'),

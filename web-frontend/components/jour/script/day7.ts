@@ -26,7 +26,7 @@ export const day7: Day = {
       { fr: 'le manteau', de: 'der Mantel', en: 'the coat', line: 'Elle portait toujours un manteau vert.', form: 'manteau' },
       { fr: 'le foulard', de: 'das Halstuch', en: 'the scarf', line: 'Autour du cou, un foulard jaune.', form: 'foulard' },
       { fr: 'le visage', de: 'das Gesicht', en: 'the face', line: 'Oui. Il manque le visage.' },
-      { fr: 'le pont', de: 'die Brücke', en: 'the bridge', line: 'Elle passait sur ce pont tous les matins.', form: 'pont' },
+      { fr: 'le pont', de: 'die Brücke', en: 'the bridge', line: 'Derrière elle, on voyait le petit pont.', form: 'pont' },
       { fr: 'la couleur', de: 'die Farbe', en: 'the colour', line: 'Avant de peindre, on prépare ses couleurs. Et ses mots.', form: 'couleurs' },
     ],
   },
@@ -127,6 +127,15 @@ export const day7: Day = {
       ],
     },
     {
+      do: 'bet', key: 'revue',
+      ask: n('Hat Lucien sie je wiedergesehen?', 'Did Lucien ever see her again?'),
+      options: [
+        { id: 'jamais', ...t('Jamais.', 'Nie.', 'Never.') },
+        { id: 'une', ...t('Une seule fois.', 'Ein einziges Mal.', 'Just once.') },
+        { id: 'matins', ...t('Tous les matins.', 'Jeden Morgen.', 'Every morning.') },
+      ],
+    },
+    {
       do: 'free', talk: ['lucien-7', 0], keep: 'modele',
       lines: [U('À vous, maintenant. Décrivez-moi quelqu’un que vous aimez.', 'Jetzt Sie. Beschreiben Sie mir jemanden, den Sie mögen.', 'Your turn now. Describe somebody you love.', 'joie', 'reflechit')],
       goal: n('Beschreib jemanden, den du magst: Haare, Kleidung, was du willst.', 'Describe somebody you’re fond of: hair, clothes, anything you like.'),
@@ -160,6 +169,12 @@ export const day7: Day = {
       ],
     },
     {
+      do: 'write',
+      line: U('Elle passait sur ce pont tous les matins.', 'Sie ging jeden Morgen über diese Brücke.', 'She walked over this bridge every morning.', 'amour'),
+      extra: ['toutes', 'dans'],
+      tip: tip('Elle *passait* … *tous les matins*', 'Jeden Morgen, immer wieder: Imparfait.', 'Every morning, again and again: imperfect.'),
+    },
+    {
       do: 'find',
       ask: U('Je l’ai revue, vous savez. Souvent. Devinez d’où !', 'Ich habe sie wiedergesehen, wissen Sie. Oft. Raten Sie, von wo!', 'I saw her again, you know. Often. Guess from where!', 'emu'),
       ok: 'fenetre',
@@ -168,12 +183,6 @@ export const day7: Day = {
         theiere: U('Dans mon thé ? Quelquefois.', 'In meinem Tee? Manchmal.', 'In my tea? Sometimes.', 'malice'),
         chevalet: U('Non. Là, elle ne regarde personne.', 'Nein. Da sieht sie niemanden an.', 'No. There she isn’t looking at anyone.', 'emu'),
       },
-    },
-    {
-      do: 'write',
-      line: U('Elle passait sur ce pont tous les matins.', 'Sie ging jeden Morgen über diese Brücke.', 'She walked over this bridge every morning.', 'amour'),
-      extra: ['toutes', 'dans'],
-      tip: tip('Elle *passait* … *tous les matins*', 'Jeden Morgen, immer wieder: Imparfait.', 'Every morning, again and again: imperfect.'),
     },
     {
       do: 'build',
