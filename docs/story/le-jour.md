@@ -158,7 +158,8 @@ Three places ask for the voice, on every day:
   A slip in a sentence that was understood is the learner's own to mend (`reprise.ts`): the character answers what was
   meant, then the place is underlined with a hint and **without the solution**. After one try both versions stand side
   by side, only the changed words marked, and the right one is said aloud (one of the three below). It counts neither as
-  a second sentence nor as a wrong answer. A hint that contains the answer is thrown away by the server; where nearly
+  a second sentence nor as a wrong answer. A hint that contains the answer is thrown away by the server, and so is one
+  that says «Sie» to the learner (the usual «Prüfen Sie» is turned into «Prüfe»); where nearly
   everything would have to change, the better sentence is shown at once.
 - **Saying it after somebody** (`dis`): never written in a script. The director puts it after a sentence the learner has
   just put together correctly, up to three times in the scenes and three among the exercises. `compris()` shows

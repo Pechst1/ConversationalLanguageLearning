@@ -39,6 +39,8 @@ TIMEOUT_SECONDS = 9.0
 
 _TU = re.compile(r"\b(tu|te|toi|ton|ta|tes)\b|\bt['’]", re.IGNORECASE)
 _VOUS = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
+#: The formal German a hint slips into although the rules say «du».
+_SIE = re.compile(r"\b(Sie|Ihnen|Ihr|Ihre[mnrs]?)\b")
 
 
 @lru_cache(maxsize=1)
@@ -122,9 +124,9 @@ def checked(raw: Any, *, key: str, turn: int, text: str, again: bool = False) ->
     if not better or len(better) > 300 or _bare(better) == _bare(text):
         better, why = None, None
     # A reason that is not one («null») or that is broken off is worse than none.
-    if why and (len(why) < 8 or len(why) > MAX_TRANSLATION or not why.endswith((".", "!", "?", "»", "“", ")"))):
+    if why and (len(why) < 8 or len(why) > MAX_TRANSLATION or not why.endswith((".", "!", "?", "»", "“", "”", ")"))):
         why = None
-    hint = _line(raw.get("hint")) if better else None
+    hint = _with_du(_line(raw.get("hint"))) if better else None
     if hint and (not 8 <= len(hint) <= MAX_TRANSLATION or _gives_away(hint, better=better, text=text)):
         hint = None
     mended = {"better": _typeset(better) if better else None, "why": why, "hint": hint}
@@ -166,6 +168,13 @@ def _line(value: Any) -> str | None:
 
 def _typeset(text: str) -> str:
     return text.replace("'", "’")
+
+
+def _with_du(hint: str | None) -> str | None:
+    """The app says «du». The model's two formal openings are put right, a hint with any other «Sie» is dropped."""
+
+    hint = re.sub(r"\b(Prüf|Acht)en Sie\b", r"\1e", hint or "")
+    return None if not hint or _SIE.search(hint) else hint
 
 
 def _gives_away(hint: str, *, better: str, text: str) -> bool:

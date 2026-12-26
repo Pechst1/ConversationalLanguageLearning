@@ -490,6 +490,33 @@ def test_a_correction_comes_with_a_hint_that_is_not_the_answer():
 
 
 @pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("Prüfen Sie die Verneinung: Was fehlt?", "Prüfe die Verneinung: Was fehlt?"),
+        ("Achten Sie auf das Geschlecht des Nomens.", "Achte auf das Geschlecht des Nomens."),
+        ("Achte auf die Endung: Wie viele sind sie?", "Achte auf die Endung: Wie viele sind sie?"),
+        ("Welche Verbform brauchen Sie hier?", None),
+        ("Prüfen Sie Ihre Verneinung.", None),
+        ("Check the verb: one person or several?", "Check the verb: one person or several?"),
+    ],
+)
+def test_a_hint_says_du_to_the_learner(written, shown):
+    raw = {"on": True, "fr": "Bon.", "tr": "x", "better": "Personne ne me parle.", "hint": written}
+    out = talk.checked(raw, key="marchand-2", turn=1, text="personne me parle")
+    assert out["hint"] == shown and out["better"], "the correction stays, whatever becomes of the hint"
+
+
+def test_a_reason_may_end_in_a_closing_quotation_mark():
+    def why(text):
+        raw = {"on": True, "fr": "Bon.", "tr": "x", "better": "Les gens habitent ici.", "why": text}
+        return talk.checked(raw, key="marchand-2", turn=1, text="Les gens habite ici")["why"]
+
+    for ending in ("“Les gens” is plural, so use “habitent.”", "Bei «les gens» heißt es „habitent“", "After « les gens » use « habitent »"):
+        assert why(ending) == ending
+    assert why("Bei «les gens» heißt es") is None, "a broken off reason is still none"
+
+
+@pytest.mark.parametrize(
     ("key", "turn", "answer"),
     [
         ("marchand-2", 1, {"fr": "Tu as un beau chat."}),  # he says vous
