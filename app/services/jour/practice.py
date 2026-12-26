@@ -10,9 +10,12 @@ nothing that counts séances sees it. There is one round per story day and local
 again returns the same round with the answers already given, so a reload never repeats a word and
 never counts it twice.
 
+Most cards are turned and swiped. :data:`ASKED_WORDS` a day are asked for in French instead, typed or
+spoken (``ask`` on the card): only that makes a word *nailed* (:mod:`app.services.jour.preuve`).
+
 Once a week the round also carries a *check* (:data:`CHECK_EVERY_DAYS`): a random handful of the
-words this app says the learner knows and that are not due, asked cold. The result is shown
-beside the claim (:mod:`app.services.jour.standing`).
+nailed words that are not due, asked cold and answered the same way. The result is shown beside the
+claim (:mod:`app.services.jour.standing`).
 """
 from __future__ import annotations
 
@@ -34,15 +37,20 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
+from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
 from app.services.word_examples import Example, example_of
 
 KEY = "jour"
 OPENED, DONE = "jour", "jour_done"
 
-#: Two to three minutes: one deck of cards to turn, then one rule. The story's words come first,
-#: then what is due; on the day of the check its cards take the place of the last ones.
+#: Three to four minutes: one deck of cards to turn, a few words to answer, then one rule. The story's
+#: words come first, then what is due.
 DECK = 14
 DUE_WORDS, SHAKY_WORDS, STORY_WORDS, NEW_WORDS = 8, 2, 5, 2
+#: So many are answered in French, on top of the deck, about a minute. In their place on the day of the
+#: check: its words. Taken out of the deck instead they would cost the level twice its time (simulated),
+#: because the cards of the words already understood would not be turned.
+ASKED_WORDS = 5
 RULE_ITEMS, REVIEW_ITEMS = 4, 2
 #: How the session poses a word → the review format it is graded and scheduled as. A card is
 #: turned and rated by the learner; the other formats are answered.
@@ -111,7 +119,9 @@ def open_round(
         rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
         taken = {card["word_id"] for card in cards if card["word_id"]}
         check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
-    cards = cards[: DECK - len(check)]
+        if check:
+            cards = [card for card in cards if "ask" not in card]
+    cards = cards[: DECK + sum("ask" in card for card in cards)]
 
     session = AtelierSession(
         user_id=user.id,
@@ -251,8 +261,8 @@ def _word_cards(
     _planned, reserved = journey_reservation(db, user, now=now)
     context = service.get_vocabulary_due_context(
         user=user,
-        limit=DUE_WORDS + SHAKY_WORDS + NEW_WORDS + len(story_ids),
-        due_limit=DUE_WORDS + len(story_ids),
+        limit=DUE_WORDS + ASKED_WORDS + SHAKY_WORDS + NEW_WORDS + len(story_ids),
+        due_limit=DUE_WORDS + ASKED_WORDS + len(story_ids),
         fragile_limit=SHAKY_WORDS + len(story_ids),
         new_limit=min(NEW_WORDS, room) + (len(story_ids) if room > 0 else 0),
         topic_limit=0,
@@ -260,7 +270,8 @@ def _word_cards(
         now=now,
         exclude_new_word_ids=reserved,
     )
-    out: list[dict[str, Any]] = []
+    out = _asked_cards(db, service, user=user, language=language, without=story_ids, now=now)
+    asked = {card["word_id"] for card in out}
     for bucket, kind, count in (
         ("due_words", "due", DUE_WORDS),
         ("fragile_words", "shaky", SHAKY_WORDS),
@@ -269,12 +280,53 @@ def _word_cards(
         picked = [
             item
             for item in context.get(bucket) or []
-            if int(item["word_id"]) not in story_ids
+            if int(item["word_id"]) not in story_ids | asked
             # A word that is still remembered well takes nobody's place.
             and not (kind == "shaky" and float(item.get("retrievability") or 0.0) >= WORD_KNOWN_RETRIEVABILITY)
         ]
         out.extend(card for item in picked[:count] if (card := _deck_card(item, kind=kind)) is not None)
     return [*story, *out]
+
+
+def _asked_cards(
+    db: Session, service: Any, *, user: User, language: str, without: set[int], now: datetime
+) -> list[dict[str, Any]]:
+    """The words to answer in French today: those that need the fewest more days come first."""
+
+    from app.services.streak import local_today
+
+    zone, today = zone_of(user), local_today(user, now)
+    rows = (
+        db.query(UserVocabularyProgress, VocabularyWord)
+        .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
+        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, VocabularyWord.language == language)
+        .all()
+    )
+    waiting = [
+        (recall_of(progress, zone=zone).missing, str(progress.due_date or ""), int(word.id), word)
+        for progress, word in rows
+        if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone)
+    ]
+    out: list[dict[str, Any]] = []
+    for _missing, _due, _id, word in sorted(waiting, key=lambda row: row[:3]):
+        if len(out) >= ASKED_WORDS:
+            break
+        item = service._serialize_vocabulary_word_for_context(user=user, word=word, bucket="due", now=now)
+        card = _deck_card(item, kind="due")
+        if card is not None:
+            out.append(_asked(card, word))
+    return out
+
+
+def _asked(card: dict[str, Any], word: VocabularyWord) -> dict[str, Any]:
+    """The card as a question: into its own sentence where the word stands there as it is learned, else alone."""
+
+    from app.services.recall_ladder import is_inflected
+    from app.services.vocab_fsrs import card_french
+
+    line = card.get("line")
+    fits = bool(line) and not is_inflected(line["w"], str(word.word))
+    return {**card, "front": "tr", "ask": "line" if fits else "type", "accept": list(dict.fromkeys([str(word.word), *card_french(word)]))}
 
 
 def _bare(term: str) -> str:
@@ -359,8 +411,10 @@ def noun_fields(word: str, gender: Any, number: Any) -> dict[str, Any]:
 # -- the weekly check ------------------------------------------------------------
 
 
-def check_results(rounds: Iterable[AtelierSession], *, since: date | None = None) -> list[tuple[date, bool]]:
-    """Every checked claim, ``(day, was it right)``, newest first."""
+def check_results(
+    rounds: Iterable[AtelierSession], *, since: date | None = None, answered: bool = False
+) -> list[tuple[date, bool]]:
+    """Every checked claim, ``(day, was it right)``, newest first; ``answered``: without those only swiped."""
 
     out: list[tuple[date, bool]] = []
     for session in rounds:
@@ -369,7 +423,11 @@ def check_results(rounds: Iterable[AtelierSession], *, since: date | None = None
         if since is not None and day < since:
             continue
         answers = meta.get("answers") or {}
-        out.extend((day, answers[c["id"]]["result"] == RIGHT) for c in meta.get("check") or [] if c["id"] in answers)
+        out.extend(
+            (day, answers[c["id"]]["result"] == RIGHT)
+            for c in meta.get("check") or []
+            if c["id"] in answers and not (answered and answers[c["id"]]["format"] == CARD)
+        )
     return out
 
 
@@ -385,10 +443,10 @@ def _check_cards(
     now: datetime,
 ) -> list[dict[str, Any]]:
     from app.services.glosses import resolve_gloss
-    from app.services.level_coverage import is_word_known
     from app.services.lexicon_grammar import word_grammar, word_number
     from app.services.progress import vocabulary_progress_is_due
 
+    zone = zone_of(user)
     if check_results(rounds, since=today - timedelta(days=CHECK_EVERY_DAYS - 1)):
         return []
     rows = (
@@ -402,15 +460,15 @@ def _check_cards(
         (word, gloss)
         for progress, word in rows
         if int(word.id) not in taken
-        and is_word_known(progress, now=now)
         and not vocabulary_progress_is_due(progress, now)
+        and is_word_nailed(progress, now=now, zone=zone)
         and (gloss := resolve_gloss(word, native)[0])
     ]
     if len(known) < CHECK_NEEDS:
         return []
     picked = random.Random(f"{seed}:check").sample(known, CHECK_WORDS)  # noqa: S311 - a sample, not a secret
     return [
-        {
+        _asked({
             "id": f"c:{word.id}",
             "word_id": int(word.id),
             "kind": "check",
@@ -420,8 +478,7 @@ def _check_cards(
             "accept": [str(word.word)],
             "line": _line_of(example, str(word.word)),
             "example": {"fr": example.fr, "tr": example.tr} if example else None,
-            "front": "tr",
-        }
+        }, word)
         for word, gloss in picked
         for example in [example_of(word, native)]
     ]
@@ -778,6 +835,8 @@ def _file_word(
         response_time_ms=int(ms) if isinstance(ms, int | float) and 0 < ms < 600_000 else None,
         source="check" if card["kind"] == "check" else "drill",
         earned=True,
+        # Le jour's gold is for rules and for sentences of one's own (docs/story/le-jour.md)
+        pays=False,
         # The word may remember another line; the learner answered this one.
         shown={"expected_fr": line["w"], "accepted": line["accept"]} if fmt == "line" and line else None,
     )

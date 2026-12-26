@@ -1,10 +1,11 @@
-"""«Where you stand»: what is nailed, what is shaky, what is still ahead. Read-only.
+"""«Where you stand»: what is nailed, understood, shaky, and what is still ahead. Read-only.
 
-One truth for the whole app: a word counts as *nailed* exactly when the level counts it
-(:func:`app.services.level_coverage.is_word_known`: reviewed at least twice and, by the
-forgetting curve, still remembered with a probability of 85 % or more), a rule when it is held
-(:mod:`app.services.concept_life`). Everything met but not nailed is *shaky*. The weekly check
-stands beside the claim: so many nailed words asked cold, so many still known.
+A word is *understood* exactly when the level counts it (:func:`app.services.level_coverage.is_word_known`:
+reviewed at least twice and, by the forgetting curve, still remembered with a probability of 85 % or
+more). It is *nailed* when the learner has also written or said it on three separate days
+(:mod:`app.services.jour.preuve`), a rule when it is held (:mod:`app.services.concept_life`). Everything
+else that was met is *shaky*. The weekly check stands beside the claim: so many nailed words asked
+cold, so many still known.
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
     today = local_today(user, now)
     native = native_of(user)
     plan = build_level_plan(db, user, now=now)
-    checks = check_results(recent_rounds(db, user), since=today - timedelta(days=CHECK_WINDOW_DAYS))
+    checks = check_results(recent_rounds(db, user), since=today - timedelta(days=CHECK_WINDOW_DAYS), answered=True)
     streak = read_streak(user, today=today)
     return {
         "level": {
@@ -58,6 +59,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
 def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, Any]:
     from app.services.glosses import resolve_gloss
     from app.services.jour.practice import noun_fields
+    from app.services.jour.preuve import DAYS, recall_of, zone_of
     from app.services.level_coverage import is_word_known, word_retrievability
     from app.services.lexicon_grammar import word_grammar, word_number
     from app.services.progress import vocabulary_progress_is_due
@@ -68,36 +70,38 @@ def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, 
         .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1)
         .all()
     )
-    nailed: list[tuple[float, VocabularyWord]] = []
-    shaky: list[tuple[float, VocabularyWord]] = []
+    zone = zone_of(user)
+    groups: dict[str, list[tuple[int, float, VocabularyWord]]] = {"nailed": [], "understood": [], "shaky": []}
     due_now = due_tomorrow = 0
     for progress, word in rows:
-        known = is_word_known(progress, now=now)
         chance = word_retrievability(progress, now=now)
-        (nailed if known else shaky).append((1.0 if chance is None else chance, word))
+        recall = recall_of(progress, zone=zone)
+        group = "shaky" if not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
+        groups[group].append((DAYS - recall.missing, 1.0 if chance is None else chance, word))
         if vocabulary_progress_is_due(progress, now):
             due_now += 1
         elif vocabulary_progress_is_due(progress, now, include_upcoming_days=1):
             due_tomorrow += 1
 
-    def listed(words: list[tuple[float, VocabularyWord]]) -> list[dict[str, Any]]:
-        weakest = sorted(words, key=lambda pair: (pair[0], pair[1].id))[:LISTED]
+    def listed(group: str) -> list[dict[str, Any]]:
+        # the understood ones that are nearly nailed first, of the others the weakest
+        nearest = (lambda row: (-row[0], row[1], row[2].id)) if group == "understood" else (lambda row: (0, row[1], row[2].id))
         return [
             {
                 **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
                 "tr": meaning(resolve_gloss(word, native)[0] or ""),
                 "chance": round(chance, 2),
+                # so many of the three days are there
+                "days": days,
             }
-            for chance, word in weakest
+            for days, chance, word in sorted(groups[group], key=nearest)[:LISTED]
         ]
 
     return {
-        "nailed": len(nailed),
-        "shaky": len(shaky),
+        **{group: len(words) for group, words in groups.items()},
         "due_now": due_now,
         "due_tomorrow": due_tomorrow,
-        "nailed_list": listed(nailed),
-        "shaky_list": listed(shaky),
+        **{f"{group}_list": listed(group) for group in groups},
     }
 
 

@@ -80,8 +80,9 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
       default: return 'done';
     }
   };
-  const right = ({ kind, format, phrase }) => {
+  const right = ({ kind, format, phrase, carte }) => {
     if (kind === 'note') return 'ok';
+    if (kind === 'mot') return carte.fr;
     if (kind === 'carte') return SU;
     if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
     return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;

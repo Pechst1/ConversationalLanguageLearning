@@ -323,11 +323,12 @@
 .jr-stand h2 { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 2.05rem; line-height: 1.1; }
 .jr-stand h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 9px; font-family: var(--av2-sans); font-weight: 700; font-size: 1.06rem; }
 .jr-stand section { margin-top: 26px; }
-.jr-stand__deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.jr-app .jr-stand__deux p { padding: 14px 16px 15px; border-radius: 19px; font-size: 0.98rem; font-weight: 600; line-height: 1.25; }
-.jr-stand__deux strong { display: block; margin-bottom: 3px; font-size: 2.7rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.jr-stand__deux [data-tone='nailed'] { background: var(--av2-tint-correct); color: var(--av2-green); }
-.jr-stand__deux [data-tone='shaky'] { background: color-mix(in srgb, var(--av2-yellow) 34%, var(--av2-card)); color: var(--av2-ink); }
+.jr-stand__trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.jr-app .jr-stand__trois p { padding: 14px 11px 15px 12px; border-radius: 19px; font-size: 0.9rem; font-weight: 600; line-height: 1.25; }
+.jr-stand__trois strong { display: block; margin-bottom: 3px; font-size: 2.7rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.jr-stand__trois [data-tone='nailed'] { background: var(--av2-green); color: var(--av2-on-green); }
+.jr-stand__trois [data-tone='understood'] { background: var(--av2-tint-correct); color: var(--av2-green); }
+.jr-stand__trois [data-tone='shaky'] { background: color-mix(in srgb, var(--av2-yellow) 34%, var(--av2-card)); color: var(--av2-ink); }
 .jr-app .jr-stand > .jr-stand__in > .jr-tr { margin: 0; }
 .jr-stand__niveau .jr-barre { flex: none; }
 .jr-app .jr-stand__niveau p { margin-top: 9px; font-size: 0.98rem; line-height: 1.5; color: var(--av2-ink-2); }
@@ -368,6 +369,7 @@
 .av2 .jr-ou { text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 12px; font-weight: 600; font-size: 0.96rem; color: var(--av2-ink-2); }
 .jr-ou__barre { flex: none; display: flex; width: 62px; height: 9px; border-radius: 9px; overflow: hidden; background: var(--av2-line); }
 .jr-ou__barre i { flex: 0 1 0; background: var(--av2-green); }
+.jr-ou__barre i[data-understood] { background: color-mix(in srgb, var(--av2-green) 42%, var(--av2-card)); }
 .jr-ou__barre i[data-shaky] { background: var(--av2-yellow); }
 
 /* ---- the way in ------------------------------------------------------------------------- */
