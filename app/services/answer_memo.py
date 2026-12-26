@@ -16,6 +16,9 @@ it cost a call every time and could be judged differently each time (#174). Now:
    same verdict for everyone, the same explanation for the same miss.
 4. **Revoke.** :func:`revoke` (``/pilot-ops``) ends a memo and takes back what it settled:
    each Forge answer it settled is superseded by an unread record, and its gold is voided.
+5. **Forget.** :func:`forget` (account deletion) takes a learner out of the memos: every
+   reference to them and their answers goes, and so does a memo only they stood behind,
+   because its wording is theirs. A memo other learners' answers back stays, for them.
 """
 
 from __future__ import annotations
@@ -24,10 +27,12 @@ import hashlib
 import json
 import uuid
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 from loguru import logger
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
@@ -39,11 +44,13 @@ from app.services.judge import Task
 
 __all__ = [
     "VERIFIERS",
+    "LearnerTraces",
     "Memos",
     "confirm",
     "dispatcher",
     "fingerprint",
     "forge_task",
+    "forget",
     "listing",
     "normalise",
     "note_use",
@@ -53,6 +60,7 @@ __all__ = [
     "remember",
     "revoke",
     "sweep",
+    "traces_of",
 ]
 
 #: The surfaces whose items have a key. Only these are remembered.
@@ -106,18 +114,27 @@ def placement_outcome(score: Any) -> Outcome:
     return Outcome.RIGHT if value >= 3 else Outcome.PARTLY if value >= 2 else Outcome.NOT_YET
 
 
+#: What a Forge item is, out of everything its prompt carries (the learner's story scene,
+#: their words of the day).
+_FORGE_ITEM_KEYS = ("instruction", "instruction_fr", "prompt", "prompt_fr", "sentence", "source_fr", "example_answer")
+
+
+def _forge_prompt(prompt_payload: Mapping[str, Any]) -> dict[str, Any]:
+    items = prompt_payload.get("items") or []
+    first = items[0] if items and isinstance(items[0], Mapping) else {}
+    return {
+        key: first.get(key) or prompt_payload.get(key)
+        for key in _FORGE_ITEM_KEYS
+        if first.get(key) or prompt_payload.get(key)
+    }
+
+
 def forge_task(*, round_name: str, mode: str, prompt_payload: Mapping[str, Any], concept_id: Any = None) -> Task | None:
     """A Forge item: its round, its prompt and its key. ``None`` for an item with no prompt."""
 
     from app.services.atelier import _accepted_answers
 
-    items = prompt_payload.get("items") or []
-    first = items[0] if items and isinstance(items[0], Mapping) else {}
-    prompt = {
-        key: first.get(key) or prompt_payload.get(key)
-        for key in ("instruction", "instruction_fr", "prompt", "prompt_fr", "sentence", "source_fr", "example_answer")
-        if first.get(key) or prompt_payload.get(key)
-    }
+    prompt = _forge_prompt(prompt_payload)
     if not prompt:
         return None
     item = {
@@ -176,6 +193,32 @@ class Memos:
             return None
 
 
+def _for_writing(db: Session, memo: AnswerMemo) -> AnswerMemo | None:
+    """``memo`` locked and read again, so that a list written back keeps what others wrote.
+
+    Without it a learner's note, written from an old copy, brings back an entry that an
+    account deletion has just taken out. ``None`` when the memo is gone by now. A memo this
+    session has already changed keeps its unwritten change.
+    """
+
+    if sa_inspect(memo).modified:
+        return memo
+    with db.no_autoflush:
+        return db.scalars(
+            select(AnswerMemo)
+            .where(AnswerMemo.id == memo.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).first()
+
+
+def _label(label: str | None) -> str:
+    """The item's name for ``/pilot-ops``. A retest's name ends in the id of the learner's
+    first answer (``<exercise>:retest:<id>``): the item is the exercise."""
+
+    return (label or "").split(":retest:", 1)[0][:400]
+
+
 def _find(db: Session, task: Task, normalised: str, states: Iterable[str]) -> AnswerMemo | None:
     with db.no_autoflush:
         return db.scalars(
@@ -203,6 +246,7 @@ def note_use(
         return
     with db.no_autoflush:
         memo = db.get(AnswerMemo, uuid.UUID(str(memo_id)))
+    memo = _for_writing(db, memo) if memo is not None else None
     if memo is None:
         return
     entry = {
@@ -264,6 +308,7 @@ def remember(
     try:
         with db.begin_nested():
             memo = _find(db, task, normalised, ("candidate", "confirmed"))
+            memo = _for_writing(db, memo) if memo is not None else None
             back = dict(backing or {})
             if memo is not None:
                 if memo.outcome == outcome.value and back:
@@ -288,7 +333,7 @@ def remember(
                 item_fingerprint=task.item,
                 answer_hash=_hash(normalised),
                 answer_norm=normalised,
-                item_label=label[:400],
+                item_label=_label(label),
                 outcome=outcome.value,
                 edits=edits,
                 payload=dict(payload),
@@ -549,6 +594,125 @@ def revoke(db: Session, memo_id: Any, *, reason: str = "", now: datetime | None 
     db.flush()
     logger.info("answer_memo_revoked memo={} taken_back={}", memo.id, taken)
     return {"state": "revoked", "taken_back": taken}
+
+
+# ---------------------------------------------------------------------------
+# Forget: account deletion
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LearnerTraces:
+    """What a memo can say about one learner: their id and the ids of their answers."""
+
+    user_id: str
+    subjects: Mapping[str, frozenset[str]]
+    appeals: frozenset[str]
+
+    def owns(self, row: Mapping[str, Any]) -> bool:
+        if str(row.get("user_id") or "") == self.user_id or str(row.get("appeal") or "") in self.appeals:
+            return True
+        # A placement turn is named «<session>:<turn>».
+        subject_id = str(row.get("subject_id") or "").split(":", 1)[0]
+        return subject_id in self.subjects.get(str(row.get("subject_type") or ""), frozenset())
+
+
+def traces_of(db: Session, user_id: Any) -> LearnerTraces:
+    """Read before the learner's rows are deleted: afterwards nothing says whose an answer was."""
+
+    from app.db.models.atelier import AtelierAttempt
+    from app.db.models.daily_journey import DailyJourney, DailyJourneyStep
+    from app.db.models.placement import PlacementSession
+    from app.db.models.verdict_appeal import VerdictAppeal
+
+    def ids(query: Any) -> frozenset[str]:
+        return frozenset(str(value) for value in db.scalars(query))
+
+    return LearnerTraces(
+        user_id=str(user_id),
+        subjects={
+            "forge_attempt": ids(select(AtelierAttempt.id).where(AtelierAttempt.user_id == user_id)),
+            "placement_turn": ids(select(PlacementSession.id).where(PlacementSession.user_id == user_id)),
+            "journey_step": ids(
+                select(DailyJourneyStep.id)
+                .join(DailyJourney, DailyJourney.id == DailyJourneyStep.journey_id)
+                .where(DailyJourney.user_id == user_id)
+            ),
+        },
+        appeals=ids(select(VerdictAppeal.id).where(VerdictAppeal.user_id == user_id)),
+    )
+
+
+def _shared_payload(memo: AnswerMemo) -> dict[str, Any]:
+    """A kept memo's payload without what the learner it was built from brought along.
+
+    The answer as they typed it goes (``answer_norm`` is what everybody's answer comes to,
+    and what the second check then reads); of a Forge item, only the item itself stays.
+    """
+
+    from app.services.atelier import _accepted_answers
+
+    payload = {key: value for key, value in (memo.payload or {}).items() if key not in {"answer", "appeal"}}
+    item = payload.get("item")
+    if isinstance(item, Mapping):
+        prompt = dict(item.get("prompt") or {})
+        payload["item"] = {
+            "round": item.get("round"),
+            "mode": item.get("mode"),
+            "prompt": {**_forge_prompt(prompt), "accepted_answers": sorted(_accepted_answers(prompt))},
+        }
+    return payload
+
+
+def forget(db: Session, traces: LearnerTraces) -> dict[str, int]:
+    """Take a learner out of every memo. Flushes, never commits.
+
+    A memo no other learner's answer stands behind is deleted: its wording is this
+    learner's. That answer is then judged as if for the first time: by the model, or for a
+    drill by its key and an appeal (a drill may ask for a sentence of one's own, so its
+    memo is no exception). Any other memo stays and settles as before, without this
+    learner's entries. ``hits`` stays: a plain count.
+    """
+
+    revoked_by = f"revoked by {traces.user_id}"
+    touched = [
+        memo_id
+        for memo_id, backing, settled, reason in db.execute(
+            select(AnswerMemo.id, AnswerMemo.backing, AnswerMemo.settled, AnswerMemo.revoked_reason)
+        )
+        if reason == revoked_by or any(traces.owns(row) for row in [*(backing or []), *(settled or [])])
+    ]
+    deleted = kept = 0
+    for start in range(0, len(touched), 500):
+        memos = db.scalars(
+            select(AnswerMemo)
+            .where(AnswerMemo.id.in_(touched[start : start + 500]))
+            .order_by(AnswerMemo.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).all()
+        for memo in memos:
+            entries = [*(memo.backing or []), *(memo.settled or [])]
+            built_from = any(traces.owns(row) for row in memo.backing or [])
+            backing = [row for row in memo.backing or [] if not traces.owns(row)]
+            settled = [row for row in memo.settled or [] if not traces.owns(row)]
+            if len(backing) + len(settled) < len(entries) and not backing and not settled:
+                db.delete(memo)
+                deleted += 1
+                continue
+            memo.backing = backing
+            memo.settled = settled
+            if built_from:
+                memo.payload = _shared_payload(memo)
+                memo.item_label = _label(memo.item_label)
+            if str((memo.confirmation or {}).get("appeal") or "") in traces.appeals:
+                memo.confirmation = {key: value for key, value in memo.confirmation.items() if key != "appeal"}
+            if memo.revoked_reason == revoked_by:
+                memo.revoked_reason = "revoked"
+            kept += 1
+    db.flush()
+    logger.info("answer_memo_forget deleted={} kept={}", deleted, kept)
+    return {"deleted": deleted, "kept": kept}
 
 
 def listing(db: Session, *, limit: int = 100) -> dict[str, Any]:
