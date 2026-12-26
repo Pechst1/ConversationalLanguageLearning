@@ -1,13 +1,14 @@
 """Trusted instrumentation and one-day pilot reporting."""
 from __future__ import annotations
 
+import json
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func
+from sqlalchemy import Text, cast, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models.atelier import AtelierGenerationEvent
@@ -78,6 +79,32 @@ class PilotEventService:
             event.occurred_at = occurred_at
         self.db.add(event)
         return event
+
+    def anonymise(self, user_id: UUID | str) -> int:
+        """Account deletion: the learner's events stay as counts and name nobody.
+
+        ``user_id`` itself is cleared by its foreign key; here the id also leaves the keys
+        and payloads that were built from it. Call before the account goes. Never commits.
+        """
+
+        identifier = str(user_id)
+        events = (
+            self.db.query(PilotEvent)
+            .filter(
+                PilotEvent.user_id == UUID(identifier),
+                or_(
+                    PilotEvent.entity_id.contains(identifier),
+                    cast(PilotEvent.payload, Text).contains(identifier),
+                ),
+            )
+            .all()
+        )
+        for event in events:
+            if event.entity_id:
+                event.entity_id = event.entity_id.replace(identifier, "deleted")
+            event.payload = json.loads(json.dumps(event.payload or {}).replace(identifier, "deleted"))
+        self.db.flush()
+        return len(events)
 
     def daily_rollup(
         self,

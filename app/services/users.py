@@ -13,6 +13,7 @@ from app.db.models.user import User
 from app.services import answer_memo
 from app.services.daily_session import PACES
 from app.services.journey_rhythm import rhythm_of
+from app.services.pilot_events import PilotEventService
 from app.services.vocabulary_pace import RHYTHM_NEW_WORDS
 from app.utils.cache import build_cache_key, cache_backend
 
@@ -87,7 +88,8 @@ class UserService:
 
         Relational rows go with the user (ON DELETE CASCADE). The learner is
         taken out of the remembered verdicts (``answer_memos``, shared by all) in
-        the same transaction: both happen or neither. The learner's
+        the same transaction, and the events that stay as counts name nobody:
+        all of it happens or nothing. The learner's
         personalised artwork lives outside the database (S3 bucket or the local
         image directory), so its scene ids are read first and the stored objects
         are removed after the commit: best effort and logged, never blocking the
@@ -106,6 +108,7 @@ class UserService:
         # later one; the memos are cleaned last, when no row of theirs is left.
         self.db.execute(select(User.id).where(User.id == user_id).with_for_update())
         traces = answer_memo.traces_of(self.db, user_id)
+        PilotEventService(self.db).anonymise(user_id)
         self.db.delete(user)
         self.db.flush()
         answer_memo.forget(self.db, traces)

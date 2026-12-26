@@ -1,4 +1,4 @@
-"""Account deletion and the remembered verdicts (``answer_memos``).
+"""Account deletion, the remembered verdicts (``answer_memos``) and the pilot events.
 
 A memo is shared by all learners. Deleting an account takes the learner's entries out of it,
 and deletes it when no other learner's answer stands behind it.
@@ -17,10 +17,12 @@ from app.core.verdict import Outcome
 from app.db.models.answer_memo import AnswerMemo
 from app.db.models.atelier import AtelierAttempt, AtelierSession
 from app.db.models.daily_journey import DailyJourney, DailyJourneyStep
+from app.db.models.pilot_event import PilotEvent
 from app.db.models.placement import PlacementSession
 from app.db.models.user import User
 from app.db.models.verdict_appeal import VerdictAppeal
 from app.services import answer_memo, judge
+from app.services.pilot_events import PilotEventService
 from app.services.users import UserService
 from tests.test_account_artwork_cleanup import _user, deletable  # noqa: F401 - fixture
 
@@ -89,17 +91,14 @@ def _delete(db, user) -> None:
 def test_a_verdict_only_the_deleted_learner_stood_behind_goes_with_the_account(deletable) -> None:  # noqa: F811
     db = deletable
     user = _user(db)
-    user_id = str(user.id)
-    turn, attempt, step = f"{_placement(db, user).id}:2", str(_attempt(db, user).id), str(_step(db, user).id)
+    turn, attempt = f"{_placement(db, user).id}:2", str(_attempt(db, user).id)
     _memo(db, "placement", "Je m’appelle Dominique", built_from=("placement_turn", turn))
     _memo(db, "forge", "Je finis tôt", built_from=("forge_attempt", attempt))
-    _memo(db, "recall", "le paquet", built_from=("journey_step", step))
 
     _delete(db, user)
 
     assert db.scalars(select(User.id)).first() is None
     assert db.scalars(select(AnswerMemo)).all() == []
-    assert user_id not in _everything(db)
 
 
 def test_a_verdict_other_learners_share_stays_without_the_deleted_one(deletable) -> None:  # noqa: F811
@@ -124,6 +123,104 @@ def test_a_verdict_other_learners_share_stays_without_the_deleted_one(deletable)
     # It still settles the same answer for the others, without a model call.
     task = judge.Task("placement", item="item-placement")
     assert judge.consult(task, "Un café, merci", memos=answer_memo.Memos(db)) is not None
+
+
+def test_a_shared_forge_verdict_keeps_the_item_and_nothing_of_who_it_was_built_from(deletable) -> None:  # noqa: F811
+    db = deletable
+    leaver, other = _user(db), _user(db)
+    prompt = {
+        "items": [{"prompt": "Dis que tu finis tôt.", "accepted_answers": ["Je finis tôt."]}],
+        "serial_context": {"thread_id": "their-thread"},
+        "scene_context": "leur scène",
+        "target_vocabulary": ["leur mot"],
+    }
+    task = answer_memo.forge_task(round_name="conversation", mode="sentence", prompt_payload=prompt)
+    memo = answer_memo.remember(
+        db,
+        task=task,
+        answer="je FINIS tôt",
+        outcome=Outcome.RIGHT,
+        payload={
+            "correction": {"verdict": "accepted"},
+            "answer": "je FINIS tôt",
+            "item": {"round": "conversation", "mode": "sentence", "prompt": prompt},
+        },
+        backing={"subject_type": "forge_attempt", "subject_id": str(_attempt(db, leaver).id)},
+    )
+    memo.state = "confirmed"
+    answer_memo.note_use(db, memo.id, subject_type="forge_attempt", subject_id=uuid4(), user_id=other.id)
+    db.commit()
+
+    _delete(db, leaver)
+
+    kept = db.scalars(select(AnswerMemo)).one()
+    assert kept.payload["correction"] == {"verdict": "accepted"}
+    assert set(kept.payload) == {"correction", "item"}
+    assert set(kept.payload["item"]) == {"round", "mode", "prompt"}
+    assert set(kept.payload["item"]["prompt"]) == {"prompt", "accepted_answers"}
+    assert "Je finis tôt." in kept.payload["item"]["prompt"]["accepted_answers"]
+    assert judge.consult(task, "je FINIS tôt", memos=answer_memo.Memos(db)) is not None
+
+
+def test_an_accepted_drill_answer_stays_right_for_everybody_without_its_author(deletable) -> None:  # noqa: F811
+    db = deletable
+    user = _user(db)
+    step = str(_step(db, user).id)
+    _memo(db, "recall", "le paquet", built_from=("journey_step", step))
+
+    _delete(db, user)
+
+    kept = db.scalars(select(AnswerMemo)).one()
+    assert (kept.backing, kept.payload) == ([], {})
+    assert step not in _everything(db)
+    assert judge.consult(judge.Task("recall", item="item-recall"), "Le paquet", memos=answer_memo.Memos(db)) is not None
+
+
+def test_events_stay_as_counts_and_name_nobody(deletable) -> None:  # noqa: F811
+    db = deletable
+    leaver, other = _user(db), _user(db)
+    leaver_id, other_id = str(leaver.id), str(other.id)
+    for who in (leaver, other):
+        events = PilotEventService(db)
+        events.record("intake_throttle", user_id=who.id, entity_type="user", entity_id=who.id, payload={"state": "on"})
+        events.record(
+            "reminder", user_id=who.id, entity_id=f"rehearsal-ready:{who.id}:2026-12-25", payload={"n": [str(who.id)]}
+        )
+        events.record("opened", user_id=who.id, entity_id="grammar_map", payload={"é": 1}, cost_usd=0.5)
+    db.commit()
+
+    _delete(db, leaver)
+
+    rows = db.scalars(select(PilotEvent)).all()
+    text = json.dumps([[row.entity_id, row.payload] for row in rows], ensure_ascii=False)
+    assert len(rows) == 6 and sum(row.cost_usd for row in rows) == 1.0
+    assert leaver_id not in text and text.count(other_id) == 3
+    assert "rehearsal-ready:deleted:2026-12-25" in text and text.count('{"é": 1}') == 2
+
+
+def test_the_answers_are_read_before_the_account_goes_and_the_verdicts_cleaned_after(
+    deletable, monkeypatch  # noqa: F811
+) -> None:
+    db = deletable
+    user = _user(db)
+    user_id = user.id
+    seen = []
+
+    def spy(name):
+        real = getattr(answer_memo, name)
+
+        def call(session, *args):
+            exists = session.scalar(select(User.id).where(User.id == user_id)) is not None
+            seen.append((name, exists))
+            return real(session, *args)
+
+        monkeypatch.setattr(answer_memo, name, call)
+
+    spy("traces_of")
+    spy("forget")
+    _delete(db, user)
+
+    assert seen == [("traces_of", True), ("forget", False)]
 
 
 def test_another_learners_verdicts_are_left_exactly_as_they_were(deletable) -> None:  # noqa: F811
@@ -184,7 +281,8 @@ def test_the_account_stays_when_the_verdicts_cannot_be_cleaned(deletable, monkey
     assert db.get(User, user_id) is not None
 
 
-def test_a_note_written_from_an_old_copy_does_not_bring_the_learner_back(deletable) -> None:  # noqa: F811
+@pytest.mark.parametrize("write", ["note_use", "remember"])
+def test_a_note_written_from_an_old_copy_does_not_bring_the_learner_back(deletable, write) -> None:  # noqa: F811
     """Another learner's answer was read before the deletion and is written after it."""
 
     db = deletable
@@ -192,6 +290,8 @@ def test_a_note_written_from_an_old_copy_does_not_bring_the_learner_back(deletab
     leaver_id, other_id = str(leaver.id), other.id
     memo = _memo(db, "forge", "Je finis tôt", built_from=("forge_attempt", str(_attempt(db, other).id)))
     answer_memo.note_use(db, memo.id, subject_type="forge_attempt", subject_id=uuid4(), user_id=leaver.id)
+    leaver_attempt = str(_attempt(db, leaver).id)
+    memo.backing = [*memo.backing, {"subject_type": "forge_attempt", "subject_id": leaver_attempt}]
     db.commit()
 
     with Session(bind=db.get_bind(), expire_on_commit=False) as late:
@@ -199,9 +299,19 @@ def test_a_note_written_from_an_old_copy_does_not_bring_the_learner_back(deletab
         assert leaver_id in str(old_copy.settled)
         late.commit()
         _delete(db, leaver)
-        answer_memo.note_use(late, old_copy.id, subject_type="forge_attempt", subject_id="new", user_id=other_id)
+        if write == "note_use":
+            answer_memo.note_use(late, old_copy.id, subject_type="forge_attempt", subject_id="new", user_id=other_id)
+        else:
+            answer_memo.remember(
+                late,
+                task=judge.Task("forge", item="item-forge"),
+                answer="Je finis tôt",
+                outcome=Outcome.RIGHT,
+                payload={},
+                backing={"subject_type": "forge_attempt", "subject_id": "new"},
+            )
         late.commit()
 
-    db.expire_all()
-    assert [row["subject_id"] for row in db.scalars(select(AnswerMemo)).one().settled] == ["new"]
-    assert leaver_id not in _everything(db)
+    text = _everything(db)
+    assert "new" in text
+    assert leaver_id not in text and leaver_attempt not in text

@@ -18,7 +18,8 @@ it cost a call every time and could be judged differently each time (#174). Now:
    each Forge answer it settled is superseded by an unread record, and its gold is voided.
 5. **Forget.** :func:`forget` (account deletion) takes a learner out of the memos: every
    reference to them and their answers goes, and so does a memo only they stood behind,
-   because its wording is theirs. A memo other learners' answers back stays, for them.
+   because its wording is theirs. A memo other learners' answers back stays, for them, and
+   so does an accepted answer to a drill: it completes the drill's key for everybody.
 """
 
 from __future__ import annotations
@@ -114,18 +115,27 @@ def placement_outcome(score: Any) -> Outcome:
     return Outcome.RIGHT if value >= 3 else Outcome.PARTLY if value >= 2 else Outcome.NOT_YET
 
 
+#: What a Forge item is, out of everything its prompt carries (the learner's story scene,
+#: their words of the day).
+_FORGE_ITEM_KEYS = ("instruction", "instruction_fr", "prompt", "prompt_fr", "sentence", "source_fr", "example_answer")
+
+
+def _forge_prompt(prompt_payload: Mapping[str, Any]) -> dict[str, Any]:
+    items = prompt_payload.get("items") or []
+    first = items[0] if items and isinstance(items[0], Mapping) else {}
+    return {
+        key: first.get(key) or prompt_payload.get(key)
+        for key in _FORGE_ITEM_KEYS
+        if first.get(key) or prompt_payload.get(key)
+    }
+
+
 def forge_task(*, round_name: str, mode: str, prompt_payload: Mapping[str, Any], concept_id: Any = None) -> Task | None:
     """A Forge item: its round, its prompt and its key. ``None`` for an item with no prompt."""
 
     from app.services.atelier import _accepted_answers
 
-    items = prompt_payload.get("items") or []
-    first = items[0] if items and isinstance(items[0], Mapping) else {}
-    prompt = {
-        key: first.get(key) or prompt_payload.get(key)
-        for key in ("instruction", "instruction_fr", "prompt", "prompt_fr", "sentence", "source_fr", "example_answer")
-        if first.get(key) or prompt_payload.get(key)
-    }
+    prompt = _forge_prompt(prompt_payload)
     if not prompt:
         return None
     item = {
@@ -627,13 +637,35 @@ def traces_of(db: Session, user_id: Any) -> LearnerTraces:
     )
 
 
+def _shared_payload(memo: AnswerMemo) -> dict[str, Any]:
+    """A kept memo's payload without what the learner it was built from brought along.
+
+    The answer as they typed it goes (``answer_norm`` is what everybody's answer comes to,
+    and what the second check then reads); of a Forge item, only the item itself stays.
+    """
+
+    from app.services.atelier import _accepted_answers
+
+    payload = {key: value for key, value in (memo.payload or {}).items() if key not in {"answer", "appeal"}}
+    item = payload.get("item")
+    if isinstance(item, Mapping):
+        prompt = dict(item.get("prompt") or {})
+        payload["item"] = {
+            "round": item.get("round"),
+            "mode": item.get("mode"),
+            "prompt": {**_forge_prompt(prompt), "accepted_answers": sorted(_accepted_answers(prompt))},
+        }
+    return payload
+
+
 def forget(db: Session, traces: LearnerTraces) -> dict[str, int]:
     """Take a learner out of every memo. Flushes, never commits.
 
     A memo no other learner's answer stands behind is deleted: its wording is this
     learner's. The next learner who gives that answer is read by the model again. Any other
     memo stays and settles as before, without this learner's entries. ``hits`` stays: a
-    plain count.
+    plain count. A confirmed drill memo always stays: no model reads drills, and who else
+    it has settled is not noted, so without it the others' right answer would be a miss.
     """
 
     revoked_by = f"revoked by {traces.user_id}"
@@ -655,19 +687,20 @@ def forget(db: Session, traces: LearnerTraces) -> dict[str, int]:
         ).all()
         for memo in memos:
             entries = [*(memo.backing or []), *(memo.settled or [])]
+            shared = memo.surface == "recall" and memo.state == "confirmed"
+            built_from = any(traces.owns(row) for row in memo.backing or [])
             backing = [row for row in memo.backing or [] if not traces.owns(row)]
             settled = [row for row in memo.settled or [] if not traces.owns(row)]
-            if len(backing) + len(settled) < len(entries) and not backing and not settled:
+            if len(backing) + len(settled) < len(entries) and not (backing or settled or shared):
                 db.delete(memo)
                 deleted += 1
                 continue
             memo.backing = backing
             memo.settled = settled
-            for name in ("payload", "confirmation"):
-                value = dict(getattr(memo, name) or {})
-                if str(value.get("appeal") or "") in traces.appeals:
-                    value.pop("appeal")
-                    setattr(memo, name, value)
+            if built_from:
+                memo.payload = _shared_payload(memo)
+            if str((memo.confirmation or {}).get("appeal") or "") in traces.appeals:
+                memo.confirmation = {key: value for key, value in memo.confirmation.items() if key != "appeal"}
             if memo.revoked_reason == revoked_by:
                 memo.revoked_reason = "revoked"
             kept += 1

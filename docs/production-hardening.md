@@ -114,7 +114,9 @@ the OpenAI project itself as the provider-side backstop.
 Deleting an account removes its relational rows (cascade). In the same
 transaction the learner is taken out of the remembered verdicts
 (`answer_memos`, `answer_memo.forget`): their entries go, and a verdict no
-other learner's answer stands behind goes entirely. Then, best effort,
+other learner's answer stands behind goes entirely; an accepted answer to a drill
+stays, without its author. Pilot events stay as counts without the learner's id
+(`PilotEventService.anonymise`). Then, best effort,
 every stored image of its scenes (`scenes/<scene id>/` in the S3 bucket and in
 the local image directory). A storage failure is logged
 (`account_artwork_cleanup_failed`) and never blocks the deletion. Shared art
