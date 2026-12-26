@@ -35,6 +35,9 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
     bare = item_bank.without_vocative(item)
     if bare is None:
         return None
+    fingerprint, said = bare.fingerprint, ""
+    if (answer := _answer_of(bare, native)) is not None:
+        said, bare = answer
     meaning = bare.de if native == "de" else bare.en
     if not meaning or not bare.traps:
         return None
@@ -48,14 +51,14 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
     fix = item_bank.transform_item(bare)
     spare = [token for token in bank["tokens"] if token not in bank["answer_tokens"]]
     return {
-        "id": f"r:{bare.fingerprint}",
+        "id": f"r:{fingerprint}",
         "concept_id": int(concept_id),
         "unit": bare.unit,
         "a": bare.prefix.strip(),
         "w": bare.target,
         "b": bare.suffix.strip(),
         "fr": bare.sentence,
-        "tr": meaning,
+        "tr": f"«\u00a0{said}\u00a0» {meaning}" if said else meaning,
         "traps": list(bare.traps[:2]),
         "spare": spare[:2],
         "wrong": fix["source"] if fix else None,
@@ -71,6 +74,32 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
             if word["gloss"].get(native) and not _is_name(word["fr"], bare.sentence)
         ],
     }
+
+
+def _answer_of(item: Any, native: str) -> tuple[str, Any] | None:
+    """«Tu cherches le carnet ? Oui, je le cherche.»: what is said first, and the answer as an item of its own.
+
+    A pronoun needs something it stands for, so the rules about them are asked in short exchanges. Only the
+    answer is judged, built and written, at every rung the same sentence; what was said before stands beside
+    its meaning. ``None``: one sentence, or an exchange that cannot be told apart in both languages.
+    """
+
+    from dataclasses import replace
+
+    from app.services import item_bank
+
+    scope = item_bank.answer_scope(item)
+    if scope is None or not scope.context or not (scope.de if native == "de" else scope.en):
+        return None
+    at = item.sentence.find(scope.sentence)
+    before = item.sentence[:at]
+    if at <= 0 or not item.prefix.startswith(before) or not item.sentence.endswith(scope.sentence):
+        return None
+    wrong = tuple(sentence[at:] if sentence.startswith(before) else sentence for sentence in item.wrong_sentences)
+    answer = replace(
+        item, sentence=scope.sentence, prefix=item.prefix[at:], accepted=scope.accepted, en=scope.en, de=scope.de, wrong_sentences=wrong
+    )
+    return before.strip(), answer
 
 
 def _verb(item: Any) -> str | None:

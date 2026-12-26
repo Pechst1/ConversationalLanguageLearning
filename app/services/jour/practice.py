@@ -33,6 +33,7 @@ from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
+from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
 from app.services.word_examples import Example, example_of
 
 KEY = "jour"
@@ -444,7 +445,8 @@ def _rule_sets(
     from app.services.forge import PickedUnit, forge_units
     from app.services.forge_picker import ROLE_TODAY, forge_plan
 
-    plan = forge_plan(db, user, now, preferred_concept_id=_story_rule(db, user, rules, now=now), origin="journey")
+    story = _story_rule(db, user, rules, now=now)
+    plan = forge_plan(db, user, now, preferred_concept_id=story, origin="journey")
     picked = [PickedUnit(unit.concept_id, unit.role) for unit in plan.units]
     # the picker does not know which rules have exercises: a day is not left without one for that
     chosen = {unit.concept_id for unit in picked}
@@ -453,12 +455,17 @@ def _rule_sets(
         other = _another_rule(db, user, without=chosen, now=now)
         if other is not None:
             picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY)]
+    begun = {row.concept_id: row for row in db.query(UserGrammarProgress).filter(UserGrammarProgress.user_id == user.id)}
+    picked = _towards_the_level(db, user=user, picked=picked, begun=begun, story=story, now=now)
     units = forge_units(db, user, picked, now=now)
     blocked = set(served_fingerprints(db, user))
     concepts = {
         concept.id: concept
         for concept in db.query(GrammarConcept).filter(GrammarConcept.id.in_([u.concept_id for u in units] or [-1]))
     }
+    # one sentence a day is written by hand: for the rule that needs it most, the second time before the first
+    writers = [u for u in units if u.rung >= WRITES_FROM and u.concept_id in begun and owes_sentence(begun[u.concept_id], now=now)]
+    writer = max(writers, key=lambda u: begun[u.concept_id].free_use_first_at is not None).concept_id if writers else None
     sets: list[dict[str, Any]] = []
     fingerprints: list[tuple[str, str]] = []
     for unit in units:
@@ -480,6 +487,8 @@ def _rule_sets(
                 "rung": int(unit.rung if unit.warmup is None else min(unit.rung, unit.warmup)),
                 "title": concept_title(concept, native),
                 "card": rule_note(concept.external_id, native),
+                # its last sentence is written whole, without a word to tap
+                "write": unit.concept_id == writer,
                 "items": items,
             }
         )
@@ -488,6 +497,32 @@ def _rule_sets(
         [unit for unit in units if unit.concept_id in kept], length=max(1, sum(len(rule["items"]) for rule in sets))
     )
     return sets, state, fingerprints
+
+
+def _towards_the_level(
+    db: Session, *, user: User, picked: list[Any], begun: dict[int, UserGrammarProgress], story: int | None, now: datetime
+) -> list[Any]:
+    """A rule that lacks something for the level today comes before one that is only looked at again.
+
+    What the picker chose stays where it is new, where the story turns on it, or where it lacks something itself.
+    """
+
+    from app.services.forge import PickedUnit
+    from app.services.forge_picker import ROLE_DUE, ROLE_TODAY
+
+    due = owing(db, user, band=band_of(db, user), now=now)
+    concepts = {c.id: c for c in db.query(GrammarConcept).filter(GrammarConcept.id.in_(due or [-1]))}
+    fixed = {u.concept_id for u in picked if u.concept_id not in begun or u.concept_id == story or u.concept_id in due}
+    waiting = [concept_id for concept_id in due if concept_id not in fixed and _practised(concepts[concept_id])]
+    roles = {unit.role: unit for unit in picked}
+    out = []
+    for role in (ROLE_TODAY, ROLE_DUE):
+        unit = roles.get(role)
+        if (unit is None or unit.concept_id not in fixed) and waiting:
+            unit = PickedUnit(waiting.pop(0), role)
+        if unit is not None:
+            out.append(unit)
+    return out
 
 
 def _story_rule(db: Session, user: User, rules: list[str], *, now: datetime) -> int | None:
@@ -763,8 +798,10 @@ def _file_rule(
         # A sentence of the learner's own that no key can judge proves nothing either way.
         return result
     verdict = core.Verdict.right() if result == RIGHT else core.Verdict.wrong()
+    # written whole, from the meaning alone: that is the learner's own use of the rule
+    rung = int(core.Rung.FREE_USE if fmt == "write" else FORMATS[fmt])
     decision = state.record(
-        concept_id=int(item["concept_id"]), rung=int(FORMATS[fmt]), verdict=verdict, fingerprint=item["id"][2:]
+        concept_id=int(item["concept_id"]), rung=rung, verdict=verdict, fingerprint=item["id"][2:]
     )
     ForgeService(db)._write_evidence(
         user=user,

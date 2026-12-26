@@ -11,6 +11,14 @@ import type { Day, Lang, PorteId, Version } from './types';
 
 export type MotDit = { fr: string; tr: string };
 
+/** What a rule needs before it is held: a sentence of one's own, or knowing it still after two weeks; `on` where it has to wait. */
+export type Etape = { id: number; title: string; needs: Array<{ what: 'write' | 'pause'; times: number; on: string | null }> };
+
+/** The exam (`app/services/jour/examen.py`): the questions, without an answer among them. */
+export type Epreuve = { id: string; band: string; pass: number; tasks: Array<{ id: string; ask: 'word' | 'gap' | 'fix'; a: string; b: string; tr: string; word: string | null; verb: string | null; wrong: string | null }> };
+/** The exam once it has been marked. */
+export type Note = { passed: boolean; right: number; asked: number; band: string; next: string | null; retry_on: string | null; tasks: Array<{ id: string; ok: boolean; given: string; fr: string; tr: string }> };
+
 /** Where somebody stands (`app/services/jour/standing.py`). */
 export type Bilan = {
   /** how far the next level is; the phone alone cannot say */
@@ -19,10 +27,12 @@ export type Bilan = {
     next: string | null;
     percent: number;
     words: { known: number; required: number };
-    rules: { held: number; required: number };
+    rules: { held: number; required: number; total?: number; /** how many of them there are exercises for */ practised?: number };
+    /** the exam that closes the level; `retry_on` is a day, 2027-01-05 */
+    exam?: { state: string; retry_on: string | null; tasks: number; pass: number };
   } | null;
   words: { nailed: number; shaky: number; due_now: number; due_tomorrow: number; nailed_list: MotDit[]; shaky_list: MotDit[] };
-  rules: { nailed: number; shaky: number; nailed_list: string[]; shaky_list: string[] };
+  rules: { nailed: number; shaky: number; nailed_list: string[]; shaky_list: string[]; /** what each rule in work still needs */ steps?: Etape[] };
   /** the surprise check: so many «nailed» words asked cold, so many still known */
   check: { asked: number; known: number } | null;
   streak: { days: number; today: boolean };
@@ -46,6 +56,9 @@ export type Source = {
   maison: () => Promise<Maison | null>;
   /** opens a door for good; null where it did not open */
   ouvrir: (porte: PorteId) => Promise<Maison | null>;
+  /** the exam of the level, only where a server marks it; null when it cannot be had now */
+  examen?: () => Promise<Epreuve | null>;
+  rendre?: (id: string, answers: Array<{ id: string; answer: string }>) => Promise<Note | null>;
   /** tells how many leaves an answer brought, whenever one did; the return value ends it */
   gagne: (tell: (leaves: number) => void) => () => void;
   /** a sentence of the learner's own was understood, where this source does not hear it itself */

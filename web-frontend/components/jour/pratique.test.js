@@ -119,6 +119,15 @@ test('a rule that is held is not explained again, and its last sentence is writt
   assert.deepEqual(missed.log.map((q) => q.format), ['judge', 'judge', 'choose', 'choose', 'choose', 'write', 'tiles'], 'what went wrong comes back once, and easier');
 });
 
+test('the server says which rule wants a sentence of one’s own, however the day is going', async () => {
+  const ronde = await book().source.open(JOURS[0], 'de');
+  const [today] = ronde.rules;
+  const older = { ...today, concept_id: 99, role: 'due', items: today.items.slice(0, 2).map((i) => ({ ...i, id: `x:${i.id}` })) };
+  const formats = (rules, level) => run(round([], rules), { level }).log.filter((q) => q.kind === 'regle').map((q) => q.format);
+  assert.deepEqual(formats([{ ...today, write: false }, { ...older, write: true }], 0), ['judge', 'judge', 'choose', 'tiles', 'judge', 'write']);
+  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: false }], 3), ['judge', 'judge', 'choose', 'write', 'judge', 'tiles'], 'one a day');
+});
+
 test('a sentence to judge is graded by what stands there', () => {
   const phrase = { id: 'r:1', concept_id: 1, a: 'Elle a', w: 'fini', b: 'son café.', fr: 'Elle a fini son café.', tr: '', traps: ['finir'], spare: [], wrong: 'Elle a finir son café.', fill: ['fini'], accept: ['Elle a fini son café.'], strict: false };
   const rule = (lie) => round([], [{ concept_id: 1, role: 'today', is_new: true, rung: 0, title: '', card: null, items: [{ ...phrase, lie }, { ...phrase, id: 'r:2' }] }]);

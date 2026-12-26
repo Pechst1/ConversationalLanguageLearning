@@ -10,7 +10,7 @@ import type { ExpressionId } from '@/components/cast/vivant/kit';
 import { cahier } from './cahier';
 import { spoken } from './engine';
 import type { Carte, Reponse, Ronde } from './pratique';
-import type { Bilan, MotDit, Source } from './source';
+import type { Bilan, Epreuve, MotDit, Note, Source } from './source';
 import { fetched } from './voice';
 import type { Maison } from './portes';
 import type { Day, Lang, Native, T } from './types';
@@ -28,7 +28,7 @@ const named = (w: Nom) => frenchHeadword({ word: w.fr, gender: w.gender, number:
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -112,6 +112,9 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     // out of reach: what this phone remembers of the house stays as it is (JourApp)
     maison: async () => { try { return (await api.getJourHouse()) as Maison; } catch { return null; } },
     ouvrir: async (porte) => { try { return (await api.openJourDoor(porte)) as Maison; } catch { return null; } },
+    // the last answers of the day may be what opens it
+    examen: async () => { await flush(); try { return (await api.openJourExam()) as Epreuve; } catch { return null; } },
+    rendre: async (id, answers) => { try { return (await api.handInJourExam(id, answers)) as Note; } catch { return null; } },
     gagne: (tell) => { purses.add(tell); const phoned = phone.gagne(tell); return () => { purses.delete(tell); phoned(); }; },
     entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
     standing: async () => {
