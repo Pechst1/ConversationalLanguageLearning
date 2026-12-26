@@ -91,3 +91,21 @@ test('the day’s spend cap is not replayed: its wait is until tomorrow', async 
   assert.deepEqual(result, { refused: 429 });
   assert.equal(seen.length, 1);
 });
+
+for (const [name, call] of [
+  ['talk', () => api.answerInJour('p1', { talk: 't', turn: 0, text: 'Oui.' })],
+  ['listen', () => api.hearInJour('p1', new Blob(['x'], { type: 'audio/webm' }), [])],
+  ['voice', () => api.getJourVoice('p1/voice/c1')],
+]) {
+  test(`Le jour does not wait: the written answer takes over at once (${name})`, async () => {
+    let sent = 0;
+    const adapter = api.api.defaults.adapter;
+    api.api.defaults.adapter = async (config) => { sent += 1; throw refused(config, 'rate_limited', 38); };
+    try {
+      await assert.rejects(call(), (error) => error.response?.status === 429);
+    } finally {
+      api.api.defaults.adapter = adapter;
+    }
+    assert.equal(sent, 1);
+  });
+}
