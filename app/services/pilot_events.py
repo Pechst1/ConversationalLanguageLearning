@@ -52,8 +52,8 @@ def _day_bounds(day: date) -> tuple[datetime, datetime]:
 #: code, so the key decides: the text under any other key goes.
 _CODE_KEYS = frozenset(
     {
-        "band", "code", "conflict_kind", "cost_basis", "format", "generator_version", "help_kind", "kind",
-        "language", "level", "mode", "model", "outcome", "phase", "provider", "reason", "reasons", "release",
+        "band", "code", "conflict_kind", "cost_basis", "failure", "format", "generator_version", "help_kind", "kind",
+        "language", "level", "mode", "model", "outcome", "phase", "prompt_version", "provider", "reason", "reasons", "release",
         "round", "rung", "since", "source", "stage", "state", "status", "step_kind", "surface", "timezone",
         "verdict", "version",
     }

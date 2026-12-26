@@ -68,8 +68,8 @@ ITEM_KEYS = ("instruction", "instruction_fr", "prompt", "prompt_fr", "sentence",
 #: Where an event keeps a code; the text under any other key goes.
 CODE_KEYS = frozenset(
     {
-        "band", "code", "conflict_kind", "cost_basis", "format", "generator_version", "help_kind", "kind",
-        "language", "level", "mode", "model", "outcome", "phase", "provider", "reason", "reasons", "release",
+        "band", "code", "conflict_kind", "cost_basis", "failure", "format", "generator_version", "help_kind", "kind",
+        "language", "level", "mode", "model", "outcome", "phase", "prompt_version", "provider", "reason", "reasons", "release",
         "round", "rung", "since", "source", "stage", "state", "status", "step_kind", "surface", "timezone",
         "verdict", "version",
     }
@@ -132,10 +132,12 @@ def _shared_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
 def _memos(bind: Any) -> None:
     if bind.dialect.name == "postgresql":
-        # Learners answer while this runs, and an answer writes the same lists: they wait
-        # for this step, and it reads what they wrote.
-        bind.execute(sa.text("SET LOCAL lock_timeout = '60s'"))
-        bind.execute(sa.text("LOCK TABLE answer_memos IN SHARE ROW EXCLUSIVE MODE"))
+        # Learners answer while this runs, and an answer writes the same lists: this waits
+        # for the answers under way, reads what they wrote, and the next ones wait for it.
+        # EXCLUSIVE, because an answer first locks its row and writes later
+        # (``answer_memo._for_writing``): a weaker lock would let both wait for each other.
+        bind.execute(sa.text("SET LOCAL lock_timeout = '10s'"))
+        bind.execute(sa.text("LOCK TABLE answer_memos IN EXCLUSIVE MODE"))
     rows = bind.execute(
         sa.select(MEMOS.c.id, MEMOS.c.backing, MEMOS.c.settled, MEMOS.c.revoked_reason).order_by(MEMOS.c.id)
     ).all()

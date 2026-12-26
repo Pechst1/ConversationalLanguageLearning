@@ -3,17 +3,21 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import threading
+import time
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import select
+from sqlalchemy import create_engine, delete, select, text, update
 
 from app.db.models.answer_memo import AnswerMemo
 from app.db.models.atelier import AtelierGenerationEvent
 from app.db.models.pilot_event import PilotEvent
+from app.db.models.user import User
 from app.services import answer_memo
 from tests.test_account_artwork_cleanup import _user, deletable  # noqa: F401 - fixture
 from tests.test_account_deletion_memos import _attempt, _everything, _placement
@@ -21,10 +25,15 @@ from tests.test_account_deletion_memos import _attempt, _everything, _placement
 FILE = Path(__file__).resolve().parents[1] / "alembic/versions/a3f8c1d6e4b7_shared_rows_name_accounts_that_exist.py"
 
 
-def _run(db) -> None:
+def _migration():  # type: ignore[no-untyped-def]
     spec = importlib.util.spec_from_file_location("shared_rows_migration", FILE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def _run(db) -> None:
+    module = _migration()
     db.commit()
     with Operations.context(MigrationContext.configure(db.connection())):
         module.upgrade()
@@ -144,3 +153,52 @@ def test_events_without_an_account_keep_counts_and_codes(deletable) -> None:  # 
     reports = {row.user_id is None: row.payload for row in db.scalars(select(AtelierGenerationEvent))}
     assert reports[True] == {"round": "sentence", "item_id": "i1"}
     assert "reason" in reports[False]
+
+
+@pytest.mark.skipif(not os.environ.get("MEMO_PG_URL"), reason="set MEMO_PG_URL to a migrated throwaway PostgreSQL database")
+def test_an_answer_under_way_is_waited_for_and_kept() -> None:  # pragma: no cover - PostgreSQL only
+    """An answer locks its memo first and writes it later. The migration arrives in between:
+    it waits, and the memo it would have deleted has somebody behind it."""
+
+    engine = create_engine(os.environ["MEMO_PG_URL"])
+    user_id, memo_id = uuid4(), uuid4()
+    dead = {"subject_type": "forge_attempt", "subject_id": str(uuid4())}
+    used = {**dead, "user_id": str(user_id)}
+    with engine.begin() as setup:
+        setup.execute(User.__table__.insert().values(id=user_id, email=f"memo-{user_id.hex}@example.com", hashed_password="x", target_language="fr"))
+        setup.execute(AnswerMemo.__table__.insert().values(
+            id=memo_id, surface="forge", item_fingerprint=memo_id.hex, answer_hash="h", answer_norm="n", outcome="right",
+            state="confirmed", item_label="", edits=[], payload={}, confirmation={}, backing=[dead], settled=[], hits=1,
+        ))
+    left: list = []
+
+    def migrate() -> None:
+        with engine.connect() as conn:
+            try:
+                _migration()._memos(conn)
+                left.append(conn.execute(select(AnswerMemo.backing, AnswerMemo.settled).where(AnswerMemo.id == memo_id)).first())
+            except Exception as failed:
+                left.append(failed)
+            conn.rollback()
+
+    thread = threading.Thread(target=migrate)
+    try:
+        with engine.connect() as answer:
+            answer.execute(select(AnswerMemo.id).where(AnswerMemo.id == memo_id).with_for_update())
+            thread.start()
+            waiting = text("SELECT count(*) FROM pg_locks WHERE NOT granted")
+            deadline = time.monotonic() + 8
+            while time.monotonic() < deadline:
+                with engine.connect() as watch:
+                    if watch.scalar(waiting):
+                        break
+                time.sleep(0.05)
+            answer.execute(update(AnswerMemo).where(AnswerMemo.id == memo_id).values(settled=[used]))
+            answer.commit()
+        thread.join(20)
+        assert [tuple(row) if not isinstance(row, Exception) else row for row in left] == [([], [used])]
+    finally:
+        with engine.begin() as conn:
+            conn.execute(delete(AnswerMemo).where(AnswerMemo.id == memo_id))
+            conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+        engine.dispose()
