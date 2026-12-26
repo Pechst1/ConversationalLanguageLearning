@@ -67,6 +67,15 @@ export const day3: Day = {
       after: [G('Parfait. Margaux n’a aucune chance.', 'Perfekt. Margaux hat keine Chance.', 'Perfect. Margaux doesn’t stand a chance.', 'fier', 'signature')],
     },
     {
+      do: 'bet', key: 'voleur',
+      ask: n('Wer hat heute Nacht am Ende Odiles Seite?', 'Who ends up with Odile’s page tonight?'),
+      options: [
+        { id: 'margaux', who: 'margaux', ...t('Margaux', 'Margaux', 'Margaux') },
+        { id: 'gus', who: 'gus', ...t('Gus', 'Gus', 'Gus') },
+        { id: 'marin', who: 'marin', ...t('Marin', 'Marin', 'Marin') },
+      ],
+    },
+    {
       do: 'say',
       shot: { set: 'mistral', night: true, cast: guet(700) },
       lines: [X('On ferme.', 'Wir schließen.', 'We’re closing.', 'fatigue')],

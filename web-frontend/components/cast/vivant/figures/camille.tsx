@@ -5,23 +5,16 @@
  * helmet still wet with rain, lifted like a hat to say good evening; a number put right. Praise is
  * one level nod («Exact.»). Moved, Camille looks away first.
  *
- * The drawing is the rig's (`../../rigs/camille.tsx`), line for line: both sleeves already break at
+ * The drawing is the rig's (`../../rigs/camille.tsx`), piece by piece: both sleeves already break at
  * the wrist strap, which is where the forearm starts. The helmet hangs from one hand and the folder
- * lies in the other, each kept upright whatever the arm does. The rig draws two Camilles, `f` and
- * `m`; so does this file. */
+ * lies in the other, each kept upright whatever the arm does. There is one Camille here, without beard
+ * or earrings: «Le jour» never says whether Camille is a man or a woman, so the picture does not either. */
 import React from 'react';
-import { camille as rig } from '../../rigs/camille';
+import { Folder, ForeL, ForeR, HAIR, Hair, Helmet, Legs, NOSE, SHADE, SKIN, Skull, SleeveL, SleeveR, Torso, camille as rig } from '../../rigs/camille';
 import type { Brow } from '../../rig-kit';
 import type { ArmDef, ExpressionDef, ExpressionId, FaceDef, FaceValues, FigureDef, GestureDef, GestureId, Side } from '../kit';
 import { brows } from '../kit';
 import { ArmLayer, Body, EyeSet, Faces, HandShapes, Head, Mouths, Place, RestHand } from '../parts';
-
-const SKIN = '#d8a07a';
-const SHADE = '#b47d58';
-const JACKET = '#3e4542';
-const STRAP = '#59615d';
-const HAIR = '#1f1a16';
-const CREAM = '#f8f3e8';
 
 const ARMS: Record<Side, ArmDef> = {
   L: { shoulder: [66, 236], elbow: [62, 281], palm: [88, 278], r: 7.5 },
@@ -37,7 +30,7 @@ const B = {
 };
 
 const EXPRESSIONS: Record<ExpressionId, ExpressionDef> = {
-  neutre: { label: 'Neutre', note: 'le visage du rig : tout est de niveau', eyes: ['level', 'level'], brows: B.neutre, mouth: 'flat', tilt: 0 },
+  neutre: { label: 'Neutre', note: 'le visage du rig : les yeux ouverts, les sourcils de niveau', eyes: ['open', 'open'], brows: B.neutre, mouth: 'flat', tilt: 0 },
   joie: { label: 'Bon.', note: 'un vrai sourire, vite rangé', eyes: ['happy', 'happy'], brows: B.ravie, mouth: 'smile', tilt: 3 },
   malice: {
     label: 'Vraiment ?', note: 'un seul sourcil, le reste ne bouge pas', eyes: ['level', 'open'],
@@ -162,24 +155,6 @@ const GESTURES: Record<GestureId, GestureDef> = {
   },
 };
 
-const HELMET = (
-  <g>
-    <path d="M118,314 C118,288 162,284 166,310 L166,314 Z" fill="#d8321a" />
-    <path d="M128,298 L134,294 M140,292 L146,292 M152,294 L158,298" fill="none" stroke="#9c2411" strokeWidth={3} strokeLinecap="round" />
-    <path d="M116,315 L168,315" fill="none" stroke="#14110d" strokeWidth={3} strokeLinecap="round" />
-    <path d="M124,316 Q130,328 142,323" fill="none" stroke="#14110d" strokeWidth={1.6} strokeLinecap="round" />
-    <path d="M150,290 c2,3 2,5 0,5 c-2,0 -2,-2 0,-5 Z M160,300 c2,3 2,5 0,5 c-2,0 -2,-2 0,-5 Z" fill="#1d3a8a" />
-  </g>
-);
-
-const FOLDER = (
-  <g>
-    <path d="M70,244 L102,240 L106,288 L74,292 Z" fill="#1d3a8a" />
-    <path d="M102,240 L105,241 L109,289 L106,288 Z" fill={CREAM} />
-    <path d="M76,256 L96,253 M77,264 L91,262 M78,272 L98,269 M79,280 L89,279" fill="none" stroke={CREAM} strokeWidth={1.6} strokeLinecap="round" />
-  </g>
-);
-
 function Hand({ side }: { side: Side }) {
   const a = ARMS[side];
   return (
@@ -198,14 +173,9 @@ function ArmR({ place }: { place: 'back' | 'front' }) {
       <ArmLayer
         side="R"
         arm={ARMS.R}
-        upper={
-          <>
-            <path d="M134,236 Q150,262 145,280" fill="none" stroke={JACKET} strokeWidth={14} strokeLinecap="round" />
-            <path d="M139,280 L151,280" fill="none" stroke={STRAP} strokeWidth={6} strokeLinecap="round" />
-          </>
-        }
-        fore={<path d="M145,284 Q145,296 139,304" fill="none" stroke={SKIN} strokeWidth={10} strokeLinecap="round" />}
-        held={HELMET}
+        upper={SleeveR}
+        fore={ForeR}
+        held={Helmet}
         hand={<Hand side="R" />}
       />
     </Place>
@@ -218,14 +188,9 @@ function ArmL({ place }: { place: 'back' | 'front' }) {
       <ArmLayer
         side="L"
         arm={ARMS.L}
-        upper={
-          <>
-            <path d="M66,236 Q54,262 62,280" fill="none" stroke={JACKET} strokeWidth={14} strokeLinecap="round" />
-            <path d="M56,278 L68,282" fill="none" stroke={STRAP} strokeWidth={6} strokeLinecap="round" />
-          </>
-        }
-        fore={<path d="M62,283 Q74,289 86,279" fill="none" stroke={SKIN} strokeWidth={10} strokeLinecap="round" />}
-        held={FOLDER}
+        upper={SleeveL}
+        fore={ForeL}
+        held={Folder}
         hand={<Hand side="L" />}
       />
     </Place>
@@ -237,81 +202,46 @@ function Features({ f }: { f: FaceValues }) {
     <>
       <EyeSet e={f.eL} skin={SKIN} lidLine={2.4} arcLine={4} />
       <EyeSet e={f.eR} skin={SKIN} lidLine={2.4} arcLine={4} />
-      <path d={f.browL} fill="none" stroke={HAIR} strokeWidth={5} strokeLinecap="round" />
-      <path d={f.browR} fill="none" stroke={HAIR} strokeWidth={5} strokeLinecap="round" />
-      <path d="M1,-8 C5,-2 10,14 8,19 C6,22 -2,22 -3,19 C-4,14 -2,-4 1,-8 Z" fill={SHADE} />
-      <Mouths mouths={f.mouths} transform="translate(-3.4 4.8) scale(1.7)" />
+      <path d={f.browL} fill="none" stroke={HAIR} strokeWidth={4.6} strokeLinecap="round" />
+      <path d={f.browR} fill="none" stroke={HAIR} strokeWidth={4.6} strokeLinecap="round" />
+      <path d={NOSE} fill={SHADE} />
+      <Mouths mouths={f.mouths} transform="translate(-3.4 6.4) scale(1.7)" />
     </>
   );
 }
 
-const HeadF = (
-  <>
-    <path d="M-41,-14 C-46,-60 -16,-74 4,-72 C26,-72 46,-56 41,-14 C38,-36 24,-48 8,-50 L2,-50 C-14,-48 -32,-40 -41,-14 Z M-41,-14 L-36,10 L-33,-12 Z M41,-14 L36,10 L33,-12 Z" fill={HAIR} />
-    <circle cx="-37" cy="13" r="2.4" fill="#d9d4c8" />
-    <circle cx="37" cy="13" r="2.4" fill="#d9d4c8" />
-  </>
-);
-
-const HeadM = (
-  <>
-    <path d="M-37,-2 C-36,30 -20,52 0,54 C20,52 36,30 37,-2 C33,16 24,28 14,28 C8,24 -8,24 -14,28 C-24,28 -33,16 -37,-2 Z" fill="#3a312a" />
-    <ellipse cx="0" cy="33" rx="13" ry="8" fill={SKIN} />
-    <path d="M-40,-22 C-42,-58 -18,-72 2,-72 C24,-72 42,-58 40,-22 C36,-38 24,-46 6,-46 C-12,-46 -30,-40 -40,-22 Z" fill={HAIR} />
-  </>
-);
-
-function make(variant: 'f' | 'm'): FigureDef {
-  const figure: FigureDef = {
-    key: variant === 'm' ? 'camille' : 'camille-f',
-    name: 'Camille',
-    rig,
-    arms: ARMS,
-    hips: [100, 346],
-    neck: [100, 200],
-    skin: SKIN,
-    shade: SHADE,
-    blink: 4.8,
-    idle: { kind: 'bob', seconds: 4.6, amount: 1 },
-    parts: {},
-    expressions: EXPRESSIONS,
-    gestures: GESTURES,
-    fx: { cheekL: [-22, 12], cheekR: [22, 12], temple: [34, -26], crown: [0, -82], side: [56, -46], eyeL: [-14, -6], eyeR: [14, -6] },
-    Art: ({ faces, base }) => (
-      <g>
-        <path d="M88,344 L87,392 M112,344 L113,392" fill="none" stroke="#14285f" strokeWidth={13} strokeLinecap="round" />
-        <ellipse cx="84" cy="399" rx="12" ry="6.5" fill="#14110d" />
-        <ellipse cx="116" cy="399" rx="12" ry="6.5" fill="#14110d" />
-        <Body fig={figure}>
-          <path d="M93,194 L107,194 L107,220 L93,220 Z" fill={SKIN} />
-          <path d="M62,232 Q64,216 80,214 L120,214 Q136,216 138,232 L142,338 Q142,348 132,348 L68,348 Q58,348 58,338 Z" fill={JACKET} />
-          <path d="M88,214 L100,240 L112,214 Z" fill={CREAM} />
-          <path d="M84,214 L74,220 L96,246 L100,240 Z M116,214 L126,220 L104,246 L100,240 Z" fill="#6b4a2a" />
-          <path d="M70,300 L92,300 L92,306 L70,306 Z M108,300 L130,300 L130,306 L108,306 Z" fill="#2f3533" />
-          <path d="M66,250 Q63,290 67,330 M134,250 Q137,290 133,330" fill="none" stroke={STRAP} strokeWidth={2} strokeLinecap="round" />
-          <path d="M70,226 c2,3 2,5 0,5 c-2,0 -2,-2 0,-5 Z" fill="#1d3a8a" />
-          <ArmR place="back" />
-          <ArmL place="back" />
-          <Head fig={figure} base={base}>
-            {variant === 'f' ? <circle cx="-30" cy="34" r="12" fill={HAIR} /> : null}
-            <ellipse cx="-37" cy="2" rx="7" ry="10" fill={SKIN} />
-            <ellipse cx="37" cy="2" rx="7" ry="10" fill={SKIN} />
-            <path d="M-37,-26 C-37,-58 -20,-66 0,-66 C20,-66 37,-58 37,-26 C37,10 22,48 0,52 C-22,48 -37,10 -37,-26 Z" fill={SKIN} />
-            {variant === 'f' ? HeadF : HeadM}
-            <path d="M-30,-56 Q0,-64 30,-56" fill="none" stroke="#3a312a" strokeWidth={2} strokeLinecap="round" />
-            <path d="M-20,-62 c2,3 2,5 0,5 c-2,0 -2,-2 0,-5 Z M14,-66 c2,3 2,5 0,5 c-2,0 -2,-2 0,-5 Z M30,-52 c2,3 2,5 0,5 c-2,0 -2,-2 0,-5 Z" fill="#7f9bd0" />
-            <Faces faces={faces} fig={figure}>
-              {(f) => <Features f={f} />}
-            </Faces>
-          </Head>
-          <ArmR place="front" />
-          <ArmL place="front" />
-        </Body>
-      </g>
-    ),
-  };
-  return figure;
-}
-
-export const camille = make('m');
-export const camilleF = make('f');
+export const camille: FigureDef = {
+  key: 'camille',
+  name: 'Camille',
+  rig,
+  arms: ARMS,
+  hips: [100, 346],
+  neck: [100, 200],
+  skin: SKIN,
+  shade: SHADE,
+  blink: 4.8,
+  idle: { kind: 'bob', seconds: 4.6, amount: 1 },
+  parts: {},
+  expressions: EXPRESSIONS,
+  gestures: GESTURES,
+  fx: { cheekL: [-22, 14], cheekR: [22, 14], temple: [34, -26], crown: [0, -82], side: [56, -46], eyeL: [-14, -6], eyeR: [14, -6] },
+  Art: ({ faces, base }) => (
+    <g>
+      {Legs}
+      <Body fig={camille}>
+        {Torso}
+        <ArmR place="back" />
+        <ArmL place="back" />
+        <Head fig={camille} base={base}>
+          {Skull}
+          {Hair}
+          <Faces faces={faces} fig={camille}>
+            {(f) => <Features f={f} />}
+          </Faces>
+        </Head>
+        <ArmR place="front" />
+        <ArmL place="front" />
+      </Body>
+    </g>
+  ),
+};

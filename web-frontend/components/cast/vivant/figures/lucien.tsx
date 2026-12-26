@@ -42,7 +42,7 @@ const rig: RigDef = {
 };
 
 const EXPRESSIONS: Record<ExpressionId, ExpressionDef> = {
-  neutre: { label: 'Neutre', note: 'il vous regarde comme un modèle', eyes: ['heavy', 'heavy'], brows: B.neutre, mouth: 'soft', tilt: -3 },
+  neutre: { label: 'Neutre', note: 'il vous regarde comme un modèle : un œil ouvert, l’autre mesure', eyes: ['open', 'level'], brows: B.neutre, mouth: 'soft', tilt: -3 },
   joie: { label: 'Enchanté', note: 'la moustache remonte, les yeux se plissent', eyes: ['happy', 'happy'], brows: B.ravie, mouth: 'smile', tilt: 4 },
   malice: { label: 'Galant', note: 'un œil qui mesure, un sourcil qui sait', eyes: ['level', 'open'], brows: [[-26, -20, -15, -25, -4, -20], [4, -29, 15, -39, 26, -32]], mouth: 'smirk', tilt: 6 },
   fier: { label: 'Mes mains', note: 'le menton haut, les yeux fermés', eyes: ['shut', 'shut'], brows: brows(B.ravie, [2, 2]), mouth: 'soft', tilt: -7, dy: -3 },
