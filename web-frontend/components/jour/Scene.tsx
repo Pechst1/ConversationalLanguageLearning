@@ -69,11 +69,16 @@ export type SceneProps = {
   hint?: string | null;
   /** the thing to find, so that it is in the picture */
   sought?: string | null;
+  /** a rule acted out (Numero.tsx): what stands in front of everybody, and whether somebody runs */
+  devant?: React.ReactNode;
+  court?: boolean;
+  /** where the camera stays while people come and go; `null`: on the whole place */
+  vise?: number | null;
 };
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? React.useEffect : useLayoutEffect;
 
-export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = null, onHead, onSpot, spotName, found, missed, hint, sought }: SceneProps) {
+export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = null, onHead, onSpot, spotName, found, missed, hint, sought, devant, court, vise }: SceneProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 390, h: 720 });
   useIsoLayoutEffect(() => {
@@ -90,7 +95,7 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
   const view = { w: size.w, h: Math.max(160, size.h - covered) };
   const decor = DECORS[shot.set];
   const spot = sought ? decor.spots?.[sought] : null;
-  const cam = camera(view, shot.cast, speaker, frame, spot ? spot[0] + spot[2] / 2 : null);
+  const cam = camera(view, vise === undefined ? shot.cast : vise === null ? [] : [{ who: 'toi', x: vise }], speaker, frame, spot ? spot[0] + spot[2] / 2 : null);
   const star = shot.cast.find((p) => p.who === speaker) ?? null;
   const at = star ? headOf(star) : null;
   const hx = at ? Math.round(at[0] * cam.zoom + cam.tx) : null;
@@ -125,7 +130,7 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
 
   const { Back, Front } = decor;
   return (
-    <div className="jr-scene" ref={ref} data-set={shot.set} data-frame={frame}>
+    <div className="jr-scene" ref={ref} data-set={shot.set} data-frame={frame} data-court={court || undefined}>
       <div className="jr-world" style={{ width: WORLD.w, height: WORLD.h, transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.zoom})` }}>
         <svg className="jr-set" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true">
           <rect x={-20} y={-900} width={WORLD.w + 40} height={901} fill={decor.sky(shot.night)} />
@@ -135,6 +140,7 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
         {people(true)}
         {Front ? <svg className="jr-set" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true"><Front night={shot.night} vide={shot.vide} /></svg> : null}
         {people(false)}
+        {devant ? <svg className="jr-set" data-front viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true">{devant}</svg> : null}
         {onSpot && decor.spots
           ? Object.entries(decor.spots).map(([id, [x, y, w, h]]) => (
               <button

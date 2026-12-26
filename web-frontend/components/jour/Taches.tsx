@@ -16,6 +16,7 @@ import { typed } from './regie';
 import type { View } from './regie';
 import { Exercice, Saisie } from './Exercices';
 import { Recette, Vrai } from './Jeux';
+import type { Mise } from './numeros';
 import { Dis, Micro } from './Parler';
 import type { Oral } from './Parler';
 import { choisir } from './oral';
@@ -33,6 +34,8 @@ export type TacheProps = {
   answer: (value: string, aloud?: boolean) => void;
   /** the microphone, where there is one and it may be used */
   oral?: Oral;
+  /** the stage belongs to the task for a while (a rule acted out); `null` gives it back */
+  onMise?: (m: Mise | null) => void;
   speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
@@ -324,14 +327,14 @@ export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'
   );
 }
 
-export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, fins = [] }: TacheProps) {
+export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, onHelp, fins = [] }: TacheProps) {
   const t = mots(lang);
   const over = Boolean(view.verdict);
   const write = typed(step, view.cran) && !view.helped;
   const shown = view.helped && typed(step, view.cran) && !over ? <p className="jr-tr" role="status">{t.closer}</p> : null;
   switch (step.do) {
     case 'prep':
-      return <Exercice view={view} lang={lang} answer={answer} speak={speak} />;
+      return <Exercice view={view} lang={lang} answer={answer} speak={speak} onMise={onMise} />;
     case 'say':
       return (
         <>

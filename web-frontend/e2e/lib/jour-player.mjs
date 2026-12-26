@@ -81,9 +81,12 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     const round = ronde();
     // a rule that builds itself: every tap it asks for, then «Try it»
     if (await page.locator('.jr-montage').count()) {
-      const end = page.locator('.jr-montage .av2-btn--primary');
-      for (let i = 0; i < 40 && !(await end.count()); i += 1) {
-        await page.locator('.jr-montage .rm-tap').first().click({ timeout: 2600 }).catch(() => {});
+      const end = page.locator('.jr-montage .av2-btn--primary, .jr-tri .jr-go');
+      for (let i = 0; i < 60 && !(await end.count()); i += 1) {
+        // the verbs that choose a side: the other one where the first was wrong
+        const tri = page.locator('.jr-tri');
+        if (await tri.count()) await tri.locator((await tri.getAttribute('data-etat')) === 'non' ? "button[data-cote='être']" : "button[data-cote='avoir']").click({ timeout: 6000 }).catch(() => {});
+        else await page.locator('.jr-montage .rm-tap').first().click({ timeout: 2600 }).catch(() => {});
         await onScreen('montage', n);
       }
       await onScreen('montage-end', n);

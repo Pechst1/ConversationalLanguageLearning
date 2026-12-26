@@ -2,11 +2,11 @@
  * Le jour · the exercises of «Getting ready»: a deck of cards (Cartes.tsx), a rule, and the ways to ask for it.
  * What is asked and how hard is decided in pratique.ts; here it only gets a shape.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { RuleMontage } from '@/components/atelier-v2/rule/RuleMontage';
 import { grammarPilotOn } from '@/lib/launch-flags';
-import { markMontageSeen, montageFor, montageSeen } from '@/lib/rule-montage';
+import { markMontageSeen, montageFor, montageSeen, montageSentence } from '@/lib/rule-montage';
 
 import { Speaker } from './Bulle';
 import { Juger, Paquet } from './Cartes';
@@ -14,10 +14,13 @@ import { marked, plain } from './engine';
 import { mots } from './mots';
 import type { Question, Regle as RegleDuJour } from './pratique';
 import type { Verdict, View } from './regie';
+import { Tri } from './Numero';
+import { numeroDe } from './numeros';
 import { sound } from './sounds';
 import { Atelier, Consigne, Parmi, Suite, Trou } from './Taches';
 import type { TacheProps } from './Taches';
 import type { Lang } from './types';
+import { dire, hush, prepare } from './voice';
 
 /** Printed French: the item bank writes straight apostrophes. */
 export const curly = (fr: string): string => fr.replace(/'/g, '’');
@@ -87,13 +90,13 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
   );
 }
 
-export function Exercice({ view, lang, answer, speak }: Pick<TacheProps, 'view' | 'lang' | 'answer' | 'speak'>) {
+export function Exercice({ view, lang, answer, speak, onMise }: Pick<TacheProps, 'view' | 'lang' | 'answer' | 'speak' | 'onMise'>) {
   const t = mots(lang);
   const { ex } = view;
   if (!ex) return <div className="jr-pense" role="status" aria-label={t.prep}><i /><i /><i /></div>;
   const common = { lang, over: Boolean(view.verdict), mark: view.verdict, answer };
   switch (ex.kind) {
-    case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} />;
+    case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} onMise={onMise} />;
     case 'carte': return <Paquet ex={ex} lang={lang} answer={answer} speak={speak} />;
     default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
@@ -106,21 +109,35 @@ type Common = Pick<SaisieProps, 'lang' | 'over' | 'mark' | 'answer'>;
 export const montageDe = (regle: RegleDuJour) => (grammarPilotOn() ? montageFor(regle.unit ?? regle.items[0]?.unit) : null);
 
 /** Shown moving the first time, and on the card from then on; the card has the way back to it. */
-function Regle({ ex, lang, answer, speak }: { ex: Of<'note'> } & Pick<TacheProps, 'lang' | 'answer' | 'speak'>) {
+function Regle({ ex, lang, answer, speak, onMise }: { ex: Of<'note'> } & Pick<TacheProps, 'lang' | 'answer' | 'speak' | 'onMise'>) {
   const t = mots(lang);
   const { card, title } = ex.regle;
   const montage = useMemo(() => montageDe(ex.regle), [ex.regle]);
   const [moving, setMoving] = useState(() => Boolean(montage && !montageSeen(montage.unit)));
+  // a rule that is acted out: the stage plays what the sentence says, then the verbs choose their side
+  const numero = onMise && montage && moving ? numeroDe(montage.unit) : null;
+  const [tri, setTri] = useState(false);
+  const mise = useCallback((state: number) => { if (numero) onMise?.(numero.mises[state] ?? null); }, [numero, onMise]);
+  useEffect(() => {
+    if (!numero || !montage) return undefined;
+    montage.beats.forEach((b) => { if (!b.then.some((k) => k.off)) prepare(montageSentence(b.then)); });
+    return () => { hush(); onMise?.(null); };
+  }, [numero, montage, onMise]);
   if (!card) return null;
   if (montage && moving) {
     const seen = () => markMontageSeen(montage.unit);
     return (
-      <div className="jr-montage" onClickCapture={(e) => { if ((e.target as Element).closest('.rm-tap')) sound.tap(); }}>
-        <p className="jr-label">{t.rule}</p>
+      <div className="jr-montage" data-joue={numero ? '' : undefined} onClickCapture={(e) => { if ((e.target as Element).closest('.rm-tap')) sound.tap(); }}>
+        <p className="jr-label">{numero && tri ? numero.tri.label[lang] : t.rule}</p>
         <RuleMontage
           script={montage} card={{ rule: { de: card.rule, en: card.rule } }} language={lang} face="md"
           onDone={() => { seen(); answer('ok'); }} onSkip={() => { seen(); setMoving(false); }}
           voice={(fr) => <button type="button" className="jr-son" aria-label={t.listenTo} onClick={() => speak({ who: 'toi', fr: fr.replace(/[[\]]/g, '') })}><Speaker /></button>}
+          live={numero ? {
+            stage: (state) => { setTri(false); mise(state); },
+            said: (fr) => dire(fr, { good: true }),
+            then: (again) => <Tri numero={numero} lang={lang} onMise={onMise!} onShow={() => setTri(true)} onDone={() => { seen(); answer('ok'); }} onSkip={() => { seen(); setMoving(false); }} onAgain={again} />,
+          } : undefined}
         />
       </div>
     );
