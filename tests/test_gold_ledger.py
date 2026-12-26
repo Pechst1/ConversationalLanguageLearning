@@ -1085,6 +1085,9 @@ def test_the_nightly_job_reconciles_recomputes_and_keeps_the_report(db_session: 
     assert len(reports) == 2
     assert reports[0].user_id is None
     assert reports[0].payload["report"] == "gold_shadow" and reports[0].payload["learners"] >= 1
+    # A kept report is a statistic: the learners' rows, not whose they are.
+    assert reports[0].payload["learners_detail"][0]["total_settled"] >= 1
+    assert str(user.id) not in str(reports[0].payload)
 
 
 def test_the_nightly_job_skips_when_the_mode_is_off(db_session: Session, monkeypatch) -> None:

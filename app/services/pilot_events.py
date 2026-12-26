@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Text, cast, func, or_
+from sqlalchemy import Text, and_, cast, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models.atelier import AtelierGenerationEvent
@@ -47,6 +48,23 @@ def _day_bounds(day: date) -> tuple[datetime, datetime]:
     return start_local.astimezone(UTC), end_local.astimezone(UTC)
 
 
+#: A code: an id, a model, a level, a status, a date. Never a sentence, a name or an address.
+_CODE = re.compile(r"(?![A-Z][a-z]+$)(?!.*//)[A-Za-z0-9_.:+/-]{1,120}")
+
+
+def counts_and_codes(value: Any) -> Any:
+    """An event's payload without its words: numbers, flags and codes stay, texts go."""
+
+    if isinstance(value, dict):
+        kept = {key: counts_and_codes(item) for key, item in value.items()}
+        return {key: item for key, item in kept.items() if item is not None}
+    if isinstance(value, list):
+        return [item for item in map(counts_and_codes, value) if item is not None]
+    if isinstance(value, str):
+        return value if _CODE.fullmatch(value) else None
+    return value
+
+
 class PilotEventService:
     """Write slim events and produce the answer to “what happened yesterday?”."""
 
@@ -83,35 +101,47 @@ class PilotEventService:
     def anonymise(self, user_id: UUID | str) -> int:
         """Account deletion: the learner's events stay as counts and name nobody.
 
-        ``user_id`` itself is cleared by its foreign key; here the id also leaves the keys
-        and payloads that were built from it, also in the reports that belong to nobody
-        (the nightly gold report lists its learners). Call before the account goes, while
+        ``user_id`` itself is cleared by its foreign key; here the id leaves the keys that
+        were built from it, also in the reports that belong to nobody, and of the learner's
+        own events only the counts and codes stay (:func:`counts_and_codes`). Their reports
+        about an exercise stay as a count too. Call before the account goes, while
         ``user_id`` still says whose events they are. Never commits.
         """
 
         identifier = str(user_id)
-        events = (
-            self.db.query(PilotEvent)
-            .filter(
-                or_(PilotEvent.user_id == UUID(identifier), PilotEvent.user_id.is_(None)),
+        owner = UUID(identifier)
+        # A report names several learners: two deletions at once must not write each
+        # other's id back from an old copy, hence the lock and the order.
+        rows = self.db.execute(
+            select(PilotEvent.id, PilotEvent.user_id, PilotEvent.entity_id, PilotEvent.payload)
+            .where(
                 or_(
-                    PilotEvent.entity_id.contains(identifier),
-                    cast(PilotEvent.payload, Text).contains(identifier),
-                ),
+                    PilotEvent.user_id == owner,
+                    and_(PilotEvent.user_id.is_(None), cast(PilotEvent.payload, Text).contains(identifier)),
+                )
             )
-            # A report names several learners: two deletions at once must not write
-            # each other's id back from an old copy.
             .order_by(PilotEvent.id)
-            .populate_existing()
             .with_for_update()
-            .all()
-        )
-        for event in events:
-            if event.entity_id:
-                event.entity_id = event.entity_id.replace(identifier, "deleted")
-            event.payload = json.loads(json.dumps(event.payload or {}).replace(identifier, "deleted"))
+        ).all()
+        changed = []
+        for row in rows:
+            payload = json.loads(json.dumps(row.payload or {}).replace(identifier, "deleted"))
+            if row.user_id is not None:
+                payload = counts_and_codes(payload)
+            entity_id = row.entity_id.replace(identifier, "deleted") if row.entity_id else row.entity_id
+            if payload != (row.payload or {}) or entity_id != row.entity_id:
+                changed.append({"id": row.id, "entity_id": entity_id, "payload": payload})
+        if changed:
+            self.db.execute(update(PilotEvent), changed)
+        reports = self.db.scalars(
+            select(AtelierGenerationEvent).where(
+                AtelierGenerationEvent.user_id == owner, AtelierGenerationEvent.event_type == "user_report"
+            )
+        ).all()
+        for report in reports:
+            report.payload = counts_and_codes({**(report.payload or {}), "reason": None})
         self.db.flush()
-        return len(events)
+        return len(changed) + len(reports)
 
     def daily_rollup(
         self,

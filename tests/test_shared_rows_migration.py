@@ -1,0 +1,139 @@
+"""Migration ``a3f8c1d6e4b7``: what is shared refers to accounts and answers that exist."""
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import select
+
+from app.db.models.answer_memo import AnswerMemo
+from app.db.models.atelier import AtelierGenerationEvent
+from app.db.models.pilot_event import PilotEvent
+from app.services import answer_memo
+from tests.test_account_artwork_cleanup import _user, deletable  # noqa: F401 - fixture
+from tests.test_account_deletion_memos import _attempt, _everything, _placement
+
+FILE = Path(__file__).resolve().parents[1] / "alembic/versions/a3f8c1d6e4b7_shared_rows_name_accounts_that_exist.py"
+
+
+def _run(db) -> None:
+    spec = importlib.util.spec_from_file_location("shared_rows_migration", FILE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    db.commit()
+    with Operations.context(MigrationContext.configure(db.connection())):
+        module.upgrade()
+    db.commit()
+    db.expire_all()
+
+
+@pytest.fixture(autouse=True)
+def _no_queue(monkeypatch):
+    monkeypatch.setattr(answer_memo, "dispatcher", lambda _memo_id: None)
+
+
+def _memo(db, name: str, **values) -> AnswerMemo:
+    row = AnswerMemo(
+        id=uuid4(), surface="forge", item_fingerprint=name, answer_hash=name, answer_norm=name, outcome="right",
+        state="confirmed", **{"item_label": "", "payload": {}, "confirmation": {}, "backing": [], "settled": [], "hits": 1, **values},
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def _named(db) -> dict[str, AnswerMemo]:
+    return {row.answer_norm: row for row in db.scalars(select(AnswerMemo))}
+
+
+def test_a_verdict_stays_when_somebody_is_left_behind_it(deletable) -> None:  # noqa: F811
+    db = deletable
+    user = _user(db)
+    mine = {"subject_type": "forge_attempt", "subject_id": str(_attempt(db, user).id)}
+    turn = {"subject_type": "placement_turn", "subject_id": f"{_placement(db, user).id}:3"}
+    used = {**mine, "user_id": str(user.id), "gold_key": "g"}
+    lost_user, lost_attempt, lost_appeal = str(uuid4()), str(uuid4()), str(uuid4())
+    lost = {"subject_type": "forge_attempt", "subject_id": lost_attempt}
+    prompt = {"items": [{"prompt": "Dis-le.", "accepted_answers": ["Oui."]}], "scene_context": "leur scène"}
+    _memo(db, "mine", backing=[mine], settled=[used], payload={"answer": "Mine"})
+    _memo(db, "turn", backing=[turn], revoked_reason=f"revoked by {user.id}")
+    _memo(db, "nobody named")
+    _memo(db, "lost", backing=[lost])
+    _memo(db, "lost use", settled=[{**lost, "user_id": lost_user}])
+    _memo(
+        db, "shared", backing=[lost], settled=[{**lost, "user_id": lost_user}, used],
+        payload={"answer": "Tapé", "correction": {"verdict": "accepted"}, "item": {"round": "r", "mode": "m", "prompt": prompt}},
+        item_label=f"r · X:retest:retest:{lost_attempt}",
+    )
+    _memo(
+        db, "appeal", backing=[{"subject_type": "journey_step", "subject_id": str(uuid4()), "appeal": lost_appeal}],
+        settled=[used], payload={"answer": "x", "appeal": lost_appeal}, confirmation={"status": "ok", "appeal": lost_appeal},
+    )
+    _memo(db, "revoked", backing=[mine], revoked_reason=f"revoked by {lost_user}")
+    untouched = {name: _named(db)[name].payload for name in ("mine", "turn", "nobody named")}
+
+    _run(db)
+
+    left = _named(db)
+    assert set(left) == {"mine", "turn", "nobody named", "shared", "appeal", "revoked"}
+    text = _everything(db)
+    assert not [gone for gone in (lost_user, lost_attempt, lost_appeal, "leur scène", "Tapé") if gone in text]
+    assert {name: left[name].payload for name in untouched} == untouched
+    assert left["mine"].backing == [mine] and left["mine"].settled == [used] and left["turn"].backing == [turn]
+    assert left["turn"].revoked_reason == f"revoked by {user.id}"
+    assert left["shared"].settled == [used] and left["shared"].item_label == "r · X"
+    assert left["shared"].payload == {
+        "correction": {"verdict": "accepted"},
+        "item": {"round": "r", "mode": "m", "prompt": {"prompt": "Dis-le.", "accepted_answers": ["Oui."]}},
+    }
+    assert left["appeal"].confirmation == {"status": "ok"}
+    assert left["revoked"].revoked_reason == "revoked"
+
+    before = _everything(db)
+    _run(db)
+    assert _everything(db) == before, "a second run changes nothing"
+
+
+def test_events_without_an_account_keep_counts_and_codes(deletable) -> None:  # noqa: F811
+    db = deletable
+    user = _user(db)
+    lost = str(uuid4())
+
+    def event(kind, who=None, **values):
+        db.add(PilotEvent(id=uuid4(), user_id=who, event_type=kind, **{"payload": {}, "cost_usd": 0.25, **values}))
+
+    event("throttle", entity_type="user", entity_id=lost, payload={"state": "on", "since": "2026-12-01T10:00:00+00:00"})
+    event("reminder", entity_id=f"rehearsal-ready:{lost}:2026-12-01", payload={"title": "Demain, Lyon", "deliveries": 1})
+    event("gold_shadow_report", payload={"learners": 1, "note": "a text", "learners_detail": [{"user_id": lost, "days": 3}]})
+    event("client_crash", payload={"message": "Cannot read x"})
+    event("cost", entity_type="scene", entity_id=str(user.id), payload={"model": "gpt-5.1-mini", "tokens": 12})
+    event("reminder", user.id, entity_id=f"rehearsal-ready:{user.id}:x", payload={"title": "Demain, Lyon"})
+    for who in (None, user.id):
+        db.add(AtelierGenerationEvent(
+            id=uuid4(), user_id=who, generator_version="v", event_type="user_report", passed=False,
+            payload={"round": "sentence", "item_id": "i1", "reason": "Ma sœur dit que c’est faux"},
+        ))
+    db.commit()
+
+    _run(db)
+
+    rows = db.scalars(select(PilotEvent)).all()
+    assert len(rows) == 6 and sum(row.cost_usd for row in rows) == 1.5
+    assert lost not in json.dumps([[row.entity_id, row.payload] for row in rows])
+    by = {(row.event_type, row.user_id is None): row for row in rows}
+    assert by["throttle", True].payload == {"state": "on", "since": "2026-12-01T10:00:00+00:00"}
+    assert by["reminder", True].entity_id == "rehearsal-ready:deleted:2026-12-01"
+    assert by["reminder", True].payload == {"deliveries": 1}
+    assert by["gold_shadow_report", True].payload == {"learners": 1, "note": "a text", "learners_detail": [{"days": 3}]}
+    assert by["client_crash", True].payload == {"message": "Cannot read x"}
+    assert by["cost", True].payload == {"model": "gpt-5.1-mini", "tokens": 12}
+    assert by["cost", True].entity_id == str(user.id)
+    assert by["reminder", False].payload == {"title": "Demain, Lyon"}
+    reports = {row.user_id is None: row.payload for row in db.scalars(select(AtelierGenerationEvent))}
+    assert reports[True] == {"round": "sentence", "item_id": "i1"}
+    assert "reason" in reports[False]

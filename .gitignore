@@ -97,3 +97,7 @@ web-frontend/.next-walk*/
 web-frontend/e2e/out/
 tmp-walk/
 .dev-learners-*
+
+# Learners' own words, exported for the night shift: never in the repository
+tests/verdict_corpus/candidates/*
+!tests/verdict_corpus/candidates/README.md
