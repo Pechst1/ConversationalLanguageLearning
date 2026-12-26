@@ -18,7 +18,7 @@ export const day10: Day = {
     words: [
       { fr: 'l’erreur', de: 'der Fehler', en: 'the mistake', line: 'Regardez nos dessins. Où est l’erreur ?' },
       { fr: 'commencer', de: 'anfangen', en: 'to begin', line: 'Tout le monde commence par la tête. Nous, par les mains.', form: 'commence' },
-      { fr: 'le nez', de: 'die Nase', en: 'the nose', line: 'Grand-père, tu as du bleu sur le nez !', form: 'nez' },
+      { fr: 'le pinceau', de: 'der Pinsel', en: 'the brush', line: 'Prenez le pinceau. Non. Comme une cuillère.' },
       { fr: 'pareil', de: 'gleich', en: 'the same', line: 'Vos deux mains sont pareilles !', form: 'pareilles' },
       { fr: 'apprendre', de: 'lernen, beibringen', en: 'to learn, to teach', line: 'Dites-moi : qui vous a appris quelque chose d’important ?', form: 'appris' },
       { fr: 'garder', de: 'behalten', en: 'to keep', line: 'Je garde ce bleu jusqu’à dimanche.', form: 'garde' },
@@ -83,6 +83,15 @@ export const day10: Day = {
         { ...t('Vous pourriez vous dire « tu », non ?', 'Ihr könntet euch doch duzen, oder?', 'You could call each other “tu”, couldn’t you?'), ok: true, re: [L('On pourrait. Un jour. En 2030.', 'Könnten wir. Irgendwann. 2030.', 'We could. One day. In 2030.', 'malice')] },
         { ...t('Lila, dis « papi » !', 'Lila, sag „Opi“!', 'Lila, say “Grandad”!'), re: [L('Jamais. J’ai vingt-quatre ans.', 'Niemals. Ich bin vierundzwanzig.', 'Never. I’m twenty-four.', 'panique')] },
         { ...t('Le bleu est là, à gauche.', 'Das Blau ist da links.', 'The blue’s there, on the left.'), re: [U('Merci. Ce n’était pas la question.', 'Danke. Das war nicht die Frage.', 'Thank you. That wasn’t the question.', 'malice')] },
+      ],
+    },
+    {
+      do: 'bet', key: 'papi',
+      ask: n('Wann nennt Lila ihn zum ersten Mal „Großvater“?', 'When will Lila first call him “Grandpa”?'),
+      options: [
+        { id: 'oui', ...t('Aujourd’hui.', 'Heute.', 'Today.') },
+        { id: 'an', ...t('Dans un an.', 'In einem Jahr.', 'In a year.') },
+        { id: 'jamais', ...t('Jamais.', 'Nie.', 'Never.') },
       ],
     },
     {

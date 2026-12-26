@@ -63,6 +63,7 @@ export const day3b: Day = {
       lines: [G('Répétition générale ! Margaux entend un mensonge à travers un mur.', 'Generalprobe! Margaux hört eine Lüge durch die Wand.', 'Dress rehearsal! Margaux can hear a lie through a wall.', 'fier', 'montre')],
       after: [G('Magnifique. On dirait presque la vérité.', 'Großartig. Es klingt fast wie die Wahrheit.', 'Magnificent. It almost sounds like the truth.', 'fier', 'signature')],
     },
+    pareil(day3, 'bet'),
     {
       do: 'say',
       shot: { set: 'mistral', night: true, cast: guet(700) },
