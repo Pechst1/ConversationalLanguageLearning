@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class AchievementRead(BaseModel):
@@ -38,15 +38,7 @@ class AchievementProgressResponse(BaseModel):
     reward_item: str | None = None
 
 
-class AchievementUnlockResponse(BaseModel):
-    """Response after checking for achievement unlocks."""
-
-    newly_unlocked: list[AchievementRead] = Field(default_factory=list)
-    total_unlocked: int
-
-
 __all__ = [
     "AchievementRead",
     "AchievementProgressResponse",
-    "AchievementUnlockResponse",
 ]

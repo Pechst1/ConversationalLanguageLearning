@@ -57,7 +57,7 @@ French model (configurable via `FRENCH_NLP_MODEL`) after setting up the virtual
 environment:
 
 ```bash
-python -m spacy download fr_core_news_sm
+sh scripts/install_spacy_model.sh
 ```
 
 ### Full Stack Quickstart (Docker)
@@ -82,7 +82,7 @@ cp .env.example .env
 # Edit .env and supply database passwords, JWT secrets, and LLM credentials
 
 # 5. Download the required spaCy language model once
-python -m spacy download fr_core_news_sm
+sh scripts/install_spacy_model.sh
 
 # 6. Build & launch the complete stack with hot reload
 docker compose -f docker/docker-compose.dev.yml up --build
@@ -291,15 +291,11 @@ Notes:
 - The importer recognizes typical Anki columns like `question`, `answer`, `c_Deck`, `c_Due`, `c_LatestReview`,
   `c_Interval_in_Days`, `c_Ease`, `c_Reviews`, `c_Lapses`, and automatically pairs FR↔DE cards.
 - Scheduling data (`due`/`interval`/`ease`/`reps`/`lapses`) is preserved when `--preserve-scheduling true` (default).
-- After importing, the Progress page (web) pulls `/progress/anki` and `/progress/anki/summary` and the session
-  suggestions use due cards from `/progress/queue`.
 
 ### Progress & Review API
 
 The SRS module powers the learner progress endpoints exposed under `/api/v1/progress`:
 
-- `GET /api/v1/progress/queue` – retrieve due and new vocabulary items for the learner's next session.
-- `POST /api/v1/progress/review` – submit a rating (0-3) after reviewing a word to receive the next scheduled review time.
 - `GET /api/v1/progress/{word_id}` – inspect the stored stability, difficulty, and repetition counters for a specific word.
 
 ### Real-time Session Stream
@@ -476,7 +472,6 @@ python scripts/seed_achievements.py
 
 - `GET /api/v1/achievements` – List all available achievements
 - `GET /api/v1/achievements/my` – Get current user's achievement progress
-- `POST /api/v1/achievements/check` – Manually trigger achievement check
 
 ### Automatic Achievement Checking
 
@@ -502,10 +497,7 @@ python scripts/trigger_achievements.py --user-id <uuid> --async
 Learner dashboards are powered by the analytics endpoints exposed at `/api/v1/analytics`:
 
 - `GET /analytics/summary` – headline XP, streak, mastery, and review workload metrics.
-- `GET /analytics/statistics` – rolling time series for XP, accuracy, minutes practiced, and reviews.
 - `GET /analytics/streak` – current/longest streak values plus a calendar heatmap window.
-- `GET /analytics/vocabulary` – vocabulary mastery counts grouped by FSRS state.
-- `GET /analytics/errors` – the most frequent learner mistakes captured during sessions.
 
 These responses are cached for 15 minutes in Redis to minimise query load. Additional
 caches back the vocabulary listing/detail endpoints (1 hour TTL), user profile reads

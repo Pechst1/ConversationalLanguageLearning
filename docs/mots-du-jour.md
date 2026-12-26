@@ -13,7 +13,7 @@ memory modes** before midnight:
 | Stamp | Memory mode | Where it's earned |
 |---|---|---|
 | **LU** | reception in context | today's feuilleton scene completed with the word |
-| **RETROUVÉ** | active retrieval | a review grade submitted in the deck (`/progress/review` or `/anki/review`) |
+| **RETROUVÉ** | active retrieval | a review grade submitted in the deck (`/anki/review`) |
 | **PLACÉ** | production | mission completion credits the word `produced_correct` |
 
 All three in one day = **Triplé** (visible on La Une). Retention rationale:
@@ -38,8 +38,7 @@ row. Anchors come from the latest scene/mission carrying the word.
 - **Endpoint**: `GET /api/v1/vocabulary/words-of-the-day`
   ([endpoints/vocabulary.py](../app/api/v1/endpoints/vocabulary.py), creates on first call).
 - **Stamp hooks (server-side, idempotent per day)**:
-  `retrouve` in [endpoints/progress.py](../app/api/v1/endpoints/progress.py) `/review` and
-  [endpoints/anki.py](../app/api/v1/endpoints/anki.py) `/review`;
+  `retrouve` in [endpoints/anki.py](../app/api/v1/endpoints/anki.py) `/review`;
   `place` in `MissionGenerator._apply_target_vocabulary_credit`
   ([services/missions.py](../app/services/missions.py));
   `lu` in `GraphicNovelScheduler.complete` ([services/graphic_novel.py](../app/services/graphic_novel.py)).

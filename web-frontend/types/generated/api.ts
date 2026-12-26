@@ -20,26 +20,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/achievements/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check Achievements
-         * @description Compatibility endpoint; normal clients unlock automatically on read.
-         */
-        post: operations["check_achievements_api_v1_achievements_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/achievements/my": {
         parameters: {
             query?: never;
@@ -94,66 +74,6 @@ export interface paths {
          * @description Crash intake for the signed-out shell (onboarding, sign-in, placement).
          */
         post: operations["record_anonymous_client_error_api_v1_analytics_client_error_anonymous_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics/errors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Error Patterns
-         * @description Return the most common learner errors.
-         */
-        get: operations["read_error_patterns_api_v1_analytics_errors_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics/errors/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Error List
-         * @description Return detailed list of all tracked errors with SRS data.
-         */
-        get: operations["read_error_list_api_v1_analytics_errors_list_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics/errors/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Error Summary
-         * @description Return Anki-like summary of user errors for progress tracking.
-         */
-        get: operations["read_error_summary_api_v1_analytics_errors_summary_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -300,26 +220,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/analytics/statistics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Statistics
-         * @description Return rolling analytics windows for charts.
-         */
-        get: operations["read_statistics_api_v1_analytics_statistics_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/analytics/streak": {
         parameters: {
             query?: never;
@@ -352,52 +252,6 @@ export interface paths {
          * @description Return top-line learner metrics.
          */
         get: operations["read_analytics_summary_api_v1_analytics_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics/vocabulary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Vocabulary Heatmap
-         * @description Return vocabulary mastery counts by state.
-         */
-        get: operations["read_vocabulary_heatmap_api_v1_analytics_vocabulary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/anki/due-cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Due Cards
-         * @description Get vocabulary cards that are due for review.
-         *
-         *     Args:
-         *         limit: Maximum number of cards to return
-         *         scheduler_type: Filter by scheduler ('anki' or 'fsrs')
-         *
-         *     Returns cards due for review with their vocabulary information.
-         */
-        get: operations["get_due_cards_api_v1_anki_due_cards_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -492,32 +346,6 @@ export interface paths {
          * @description Submit a review for an imported Anki card using SM-2 scheduling.
          */
         post: operations["submit_anki_review_api_v1_anki_review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/anki/statistics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Anki Statistics
-         * @description Get statistics about imported Anki cards and review progress.
-         *
-         *     Returns detailed statistics about:
-         *     - Total imported vocabulary
-         *     - French→German vs German→French cards
-         *     - Paired card relationships
-         *     - Review performance by scheduler type
-         */
-        get: operations["get_anki_statistics_api_v1_anki_statistics_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -717,23 +545,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/atelier/errata/{error_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Review Erratum */
-        post: operations["review_erratum_api_v1_atelier_errata__error_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/atelier/errata/{error_id}/task": {
         parameters: {
             query?: never;
@@ -830,40 +641,6 @@ export interface paths {
         put?: never;
         /** Record Grammar Map Opened */
         post: operations["record_grammar_map_opened_api_v1_atelier_forge_map_opened_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/atelier/forge/sessions/{session_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Forge Session */
-        get: operations["get_forge_session_api_v1_atelier_forge_sessions__session_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/atelier/forge/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Forge State */
-        get: operations["get_forge_state_api_v1_atelier_forge_state_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1065,23 +842,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/atelier/workshop/compose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Compose Workshop Plate */
-        post: operations["compose_workshop_plate_api_v1_atelier_workshop_compose_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/audio-session/end": {
         parameters: {
             query?: never;
@@ -1122,26 +882,6 @@ export interface paths {
          *     4. If errors detected, they're tracked for SRS and linked to grammar concepts
          */
         post: operations["respond_to_audio_api_v1_audio_session_respond_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/audio-session/scenarios": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Audio Scenarios
-         * @description List available roleplay scenarios.
-         */
-        get: operations["list_audio_scenarios_api_v1_audio_session_scenarios_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1931,110 +1671,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/grammar/achievements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Achievements
-         * @description Get all grammar achievements with user unlock status.
-         */
-        get: operations["get_achievements_api_v1_grammar_achievements_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/by-level": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Concepts By Level
-         * @description Get all concepts grouped by level with user progress.
-         */
-        get: operations["get_concepts_by_level_api_v1_grammar_by_level_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/concepts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Concepts
-         * @description List all grammar concepts.
-         */
-        get: operations["list_concepts_api_v1_grammar_concepts_get"];
-        put?: never;
-        /**
-         * Create Concept
-         * @description Create a new grammar concept.
-         */
-        post: operations["create_concept_api_v1_grammar_concepts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/concepts/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bulk Import Concepts
-         * @description Bulk import grammar concepts.
-         */
-        post: operations["bulk_import_concepts_api_v1_grammar_concepts_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/due": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Due Concepts
-         * @description Get grammar concepts due for review.
-         */
-        get: operations["get_due_concepts_api_v1_grammar_due_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/grammar/for-chapter/{chapter_id}": {
         parameters: {
             query?: never;
@@ -2047,49 +1683,6 @@ export interface paths {
          * @description Get grammar concepts associated with a story chapter.
          */
         get: operations["get_concepts_for_chapter_api_v1_grammar_for_chapter__chapter_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/for-errors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Concepts For Errors
-         * @description Get grammar concepts to review based on user's error patterns.
-         *
-         *     This creates the Error→Grammar synergy by recommending which grammar
-         *     topics to study based on recurring mistakes.
-         */
-        get: operations["get_concepts_for_errors_api_v1_grammar_for_errors_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/graph": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Concept Graph
-         * @description Get the concept dependency graph for visualization.
-         */
-        get: operations["get_concept_graph_api_v1_grammar_graph_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2176,88 +1769,6 @@ export interface paths {
          * @description Update personal notes without recording a review.
          */
         patch: operations["update_grammar_notebook_notes_api_v1_grammar_notebook__concept_id__notes_patch"];
-        trace?: never;
-    };
-    "/api/v1/grammar/progress": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get User Progress
-         * @description Get user's grammar progress.
-         */
-        get: operations["get_user_progress_api_v1_grammar_progress_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record Review
-         * @description Record a grammar concept review with 0-10 score.
-         */
-        post: operations["record_review_api_v1_grammar_review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/review-with-achievements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record Review With Achievements
-         * @description Record a grammar review and check for achievement unlocks.
-         *
-         *     Returns the review result plus any newly unlocked achievements.
-         */
-        post: operations["record_review_with_achievements_api_v1_grammar_review_with_achievements_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/grammar/streak": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Streak Info
-         * @description Get user's current grammar streak information.
-         */
-        get: operations["get_streak_info_api_v1_grammar_streak_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/grammar/summary": {
@@ -3172,66 +2683,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/npcs/{npc_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Npc
-         * @description Get NPC details.
-         */
-        get: operations["get_npc_api_v1_npcs__npc_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/npcs/{npc_id}/memories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Npc Memories
-         * @description Get NPC's memories of interactions with user.
-         */
-        get: operations["get_npc_memories_api_v1_npcs__npc_id__memories_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/npcs/{npc_id}/relationship": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Npc Relationship
-         * @description Get user's relationship status with an NPC.
-         */
-        get: operations["get_npc_relationship_api_v1_npcs__npc_id__relationship_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/placement/{session_id}/finish": {
         parameters: {
             query?: never;
@@ -3375,88 +2826,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/progress/anki": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Anki Progress
-         * @description Return all imported Anki cards with their current progress for the learner.
-         */
-        get: operations["list_anki_progress_api_v1_progress_anki_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/progress/anki/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Anki Summary
-         * @description Return aggregate progress metrics for imported Anki cards.
-         */
-        get: operations["get_anki_summary_api_v1_progress_anki_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/progress/anki/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sync Anki Progress Endpoint
-         * @description Sync progress from AnkiConnect.
-         */
-        post: operations["sync_anki_progress_endpoint_api_v1_progress_anki_sync_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/progress/bump/{word_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bump Word Difficulty
-         * @description Bump a word's difficulty to schedule it for earlier review.
-         *     This is equivalent to marking a word as "Again" in spaced repetition.
-         *     Used when a user clicks on a word during conversation to indicate they need more practice.
-         */
-        post: operations["bump_word_difficulty_api_v1_progress_bump__word_id__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/progress/cefr": {
         parameters: {
             query?: never;
@@ -3527,35 +2896,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/progress/insights/weekly": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Weekly Insights
-         * @description Get AI-powered weekly learning insights and recommendations.
-         *
-         *     This endpoint generates personalized insights based on the user's
-         *     learning analytics, including:
-         *     - Progress summary for the week
-         *     - Strengths and areas for improvement
-         *     - Specific actionable recommendations
-         *     - Motivational encouragement
-         *
-         *     Results are cached for 24 hours unless force_refresh is True.
-         */
-        get: operations["get_weekly_insights_api_v1_progress_insights_weekly_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/progress/level": {
         parameters: {
             query?: never;
@@ -3581,66 +2921,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/progress/queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Review Queue
-         * @description Return a mix of due and new words for the authenticated learner.
-         */
-        get: operations["get_review_queue_api_v1_progress_queue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/progress/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit Review
-         * @description Register a learner review and return the next scheduled review time.
-         */
-        post: operations["submit_review_api_v1_progress_review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/progress/unified-queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Unified Review Queue
-         * @description Return one canonical SRS queue across vocabulary, grammar, and durable errata.
-         */
-        get: operations["get_unified_review_queue_api_v1_progress_unified_queue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/progress/vocabulary/map": {
         parameters: {
             query?: never;
@@ -3653,26 +2933,6 @@ export interface paths {
          * @description Return a compact mastery map for the imported French 5000 deck.
          */
         get: operations["get_vocabulary_mastery_map_api_v1_progress_vocabulary_map_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/progress/vocabulary/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Vocabulary Recommendations
-         * @description Return SRS-ranked vocabulary cards for today's learning loop.
-         */
-        get: operations["get_vocabulary_recommendations_api_v1_progress_vocabulary_recommendations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4479,23 +3739,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/serial/onboarding/seen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark Serial Onboarding Seen */
-        post: operations["mark_serial_onboarding_seen_api_v1_serial_onboarding_seen_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/serial/season": {
         parameters: {
             query?: never;
@@ -4535,57 +3778,6 @@ export interface paths {
         get: operations["get_serial_season_wall_api_v1_serial_season_wall_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/serial/threads": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Serial Thread */
-        post: operations["create_serial_thread_api_v1_serial_threads_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/serial/threads/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Serial Thread */
-        post: operations["create_serial_thread_api_v1_serial_threads__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/serial/threads/{thread_id}/advance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Advance Serial Thread */
-        post: operations["advance_serial_thread_api_v1_serial_threads__thread_id__advance_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4802,46 +3994,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sessions/live-stories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Live Stories
-         * @description Fetch live headlines in the learner's target language for quick-start selection.
-         */
-        get: operations["get_live_stories_api_v1_sessions_live_stories_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sessions/quick-start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Quick Session
-         * @description Create a new 'Zero Decision' learning session with auto-detected context.
-         */
-        post: operations["create_quick_session_api_v1_sessions_quick_start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/stories": {
         parameters: {
             query?: never;
@@ -4874,26 +4026,6 @@ export interface paths {
          * @description Get story details with user progress.
          */
         get: operations["get_story_api_v1_stories__story_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stories/{story_id}/chapter/{chapter_id}/cover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Chapter Cover
-         * @description Generate an AI cover image for a story chapter.
-         */
-        get: operations["get_chapter_cover_api_v1_stories__story_id__chapter__chapter_id__cover_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4962,46 +4094,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stories/{story_id}/discuss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start Story Discussion
-         * @description Start a conversational session based on this story/article.
-         */
-        post: operations["start_story_discussion_api_v1_stories__story_id__discuss_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stories/{story_id}/input": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Process Story Input
-         * @description Process player input in a story and get NPC response.
-         */
-        post: operations["process_story_input_api_v1_stories__story_id__input_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/stories/{story_id}/make-choice": {
         parameters: {
             query?: never;
@@ -5042,53 +4134,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stories/{story_id}/scene": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Current Scene
-         * @description Get current scene for a story.
-         */
-        get: operations["get_current_scene_api_v1_stories__story_id__scene_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stories/{story_id}/scene/{scene_id}/visualization": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Scene Visualization
-         * @description Generate an AI visualization for a story scene.
-         *
-         *     Returns a URL to a generated image that illustrates the scene.
-         *     Results are cached for 1 week.
-         *
-         *     Args:
-         *         style: Optional art style override (whimsical, dramatic, classic, minimal, fantasy)
-         *         include_avatar: Whether to include user's avatar in the image
-         */
-        get: operations["get_scene_visualization_api_v1_stories__story_id__scene__scene_id__visualization_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/stories/{story_id}/start": {
         parameters: {
             query?: never;
@@ -5103,26 +4148,6 @@ export interface paths {
          * @description Start or resume a story.
          */
         post: operations["start_story_api_v1_stories__story_id__start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stories/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Content
-         * @description Import content from URL (YouTube/Article).
-         */
-        post: operations["import_content_api_v1_stories_import_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5203,26 +4228,6 @@ export interface paths {
          * @description Mark a guided-reading episode complete and advance book progress.
          */
         post: operations["complete_library_episode_api_v1_stories_library__book_id__episodes__order_index__complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stories/library/upload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Upload Library Book
-         * @description Upload a book into the current user's private guided-reading library.
-         */
-        post: operations["upload_library_book_api_v1_stories_library_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5741,26 +4746,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vocabulary/band-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Band Checks
-         * @description The sub-bands below the learner's level whose words a short check can credit.
-         */
-        get: operations["list_band_checks_api_v1_vocabulary_band_check_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/vocabulary/band-check/{sub_band}": {
         parameters: {
             query?: never;
@@ -6031,28 +5016,26 @@ export interface components {
             xp_reward: number;
         };
         /**
-         * AchievementUnlockResponse
-         * @description Response after checking for achievement unlocks.
+         * AchievementRead
+         * @description Achievement definition schema.
          */
-        AchievementUnlockResponse: {
-            /** Newly Unlocked */
-            newly_unlocked?: components["schemas"]["app__schemas__achievement__AchievementRead"][];
-            /** Total Unlocked */
-            total_unlocked: number;
-        };
-        /**
-         * AnalyticsStatisticsResponse
-         * @description Rolling analytics metrics.
-         */
-        AnalyticsStatisticsResponse: {
-            /** Accuracy */
-            accuracy?: components["schemas"]["MetricPoint"][];
-            /** Minutes Practiced */
-            minutes_practiced?: components["schemas"]["MetricPoint"][];
-            /** Reviews Completed */
-            reviews_completed?: components["schemas"]["MetricPoint"][];
-            /** Xp Earned */
-            xp_earned?: components["schemas"]["MetricPoint"][];
+        AchievementRead: {
+            /** Achievement Key */
+            achievement_key: string;
+            /** Description */
+            description?: string | null;
+            /** Icon Url */
+            icon_url?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Reward Item */
+            reward_item?: string | null;
+            /** Tier */
+            tier: string;
+            /** Xp Reward */
+            xp_reward: number;
         };
         /**
          * AnalyticsSummary
@@ -6083,81 +5066,6 @@ export interface components {
             words_mastered: number;
             /** Xp Earned */
             xp_earned: number;
-        };
-        /**
-         * AnkiCardUpdate
-         * @description Data for a single card from AnkiConnect.
-         */
-        AnkiCardUpdate: {
-            /** Card Id */
-            card_id: number;
-            /** Deck Name */
-            deck_name: string;
-            /** Due */
-            due?: number | null;
-            /** Ease */
-            ease?: number | null;
-            /** Fields */
-            fields: {
-                [key: string]: string;
-            };
-            /** Interval */
-            interval?: number | null;
-            /** Lapses */
-            lapses?: number | null;
-            /** Model Name */
-            model_name: string;
-            /** Note Id */
-            note_id: number;
-            /** Ord */
-            ord?: number | null;
-            /** Reps */
-            reps?: number | null;
-        };
-        /**
-         * AnkiConnectSyncRequest
-         * @description Payload for syncing data from AnkiConnect.
-         */
-        AnkiConnectSyncRequest: {
-            /** Cards */
-            cards: components["schemas"]["AnkiCardUpdate"][];
-        };
-        /**
-         * AnkiDirectionSummary
-         * @description Per-direction breakdown for Anki progress.
-         */
-        AnkiDirectionSummary: {
-            /** Direction */
-            direction: string;
-            /** Due Today */
-            due_today: number;
-            /** Stage Counts */
-            stage_counts: {
-                [key: string]: number;
-            };
-            /** Total */
-            total: number;
-        };
-        /**
-         * AnkiDueCardsStatistics
-         * @description Statistics about cards due for review.
-         */
-        AnkiDueCardsStatistics: {
-            /**
-             * Anki Scheduler
-             * @description Cards due using Anki scheduler
-             */
-            anki_scheduler: number;
-            /**
-             * Fsrs Scheduler
-             * @description Cards due using FSRS scheduler
-             */
-            fsrs_scheduler: number;
-            /**
-             * Total
-             * @description Total cards due
-             */
-            total: number;
         };
         /**
          * AnkiImportRequest
@@ -6203,26 +5111,6 @@ export interface components {
              * @description Whether the import was successful
              */
             success: boolean;
-        };
-        /**
-         * AnkiProgressSummary
-         * @description Aggregate Anki progress metrics.
-         */
-        AnkiProgressSummary: {
-            /** Chart */
-            chart: components["schemas"]["AnkiStageSlice"][];
-            /** Directions */
-            directions: {
-                [key: string]: components["schemas"]["AnkiDirectionSummary"];
-            };
-            /** Due Today */
-            due_today: number;
-            /** Stage Totals */
-            stage_totals: {
-                [key: string]: number;
-            };
-            /** Total Cards */
-            total_cards: number;
         };
         /**
          * AnkiReviewRequest
@@ -6276,149 +5164,6 @@ export interface components {
             /** Word Id */
             word_id: number;
         };
-        /**
-         * AnkiReviewStatistics
-         * @description Statistics about review performance.
-         */
-        AnkiReviewStatistics: {
-            /**
-             * Anki Reviews
-             * @description Reviews using Anki SM-2 scheduler
-             */
-            anki_reviews: number;
-            /**
-             * Average Rating
-             * @description Average rating across all reviews
-             */
-            average_rating: number;
-            /**
-             * Fsrs Reviews
-             * @description Reviews using FSRS scheduler
-             */
-            fsrs_reviews: number;
-            /**
-             * Period Days
-             * @description Period covered by statistics in days
-             */
-            period_days: number;
-            /**
-             * Total Reviews
-             * @description Total reviews in the period
-             */
-            total_reviews: number;
-        };
-        /**
-         * AnkiStageSlice
-         * @description Slice element for chart visualisation.
-         */
-        AnkiStageSlice: {
-            /** Stage */
-            stage: string;
-            /** Value */
-            value: number;
-        };
-        /**
-         * AnkiStatisticsResponse
-         * @description Complete statistics response for Anki integration.
-         */
-        AnkiStatisticsResponse: {
-            due_cards: components["schemas"]["AnkiDueCardsStatistics"];
-            import_statistics: components["schemas"]["AnkiVocabularyStatistics"];
-            review_statistics: components["schemas"]["AnkiReviewStatistics"];
-        };
-        /**
-         * AnkiVocabularyStatistics
-         * @description Statistics about imported Anki vocabulary.
-         */
-        AnkiVocabularyStatistics: {
-            /**
-             * French To German Cards
-             * @description Number of French→German cards
-             */
-            french_to_german_cards: number;
-            /**
-             * German To French Cards
-             * @description Number of German→French cards
-             */
-            german_to_french_cards: number;
-            /**
-             * Paired Cards
-             * @description Total cards that are part of pairs
-             */
-            paired_cards: number;
-            /**
-             * Total Vocabulary
-             * @description Total vocabulary words from Anki
-             */
-            total_vocabulary: number;
-            /**
-             * Unique Pairs
-             * @description Number of unique vocabulary pairs
-             */
-            unique_pairs: number;
-            /**
-             * User Progress Entries
-             * @description User progress entries for Anki cards
-             */
-            user_progress_entries: number;
-        };
-        /**
-         * AnkiWordProgressRead
-         * @description Overview entry for an imported Anki card and its progress.
-         */
-        AnkiWordProgressRead: {
-            /** Deck Name */
-            deck_name?: string | null;
-            /** Difficulty Level */
-            difficulty_level?: number | null;
-            /** Direction */
-            direction?: string | null;
-            /** Due At */
-            due_at?: string | null;
-            /** Ease Factor */
-            ease_factor?: number | null;
-            /** English Translation */
-            english_translation?: string | null;
-            /** French Translation */
-            french_translation?: string | null;
-            /** German Translation */
-            german_translation?: string | null;
-            /** Interval Days */
-            interval_days?: number | null;
-            /** Language */
-            language: string;
-            /**
-             * Lapses
-             * @default 0
-             */
-            lapses?: number;
-            /** Last Review */
-            last_review?: string | null;
-            /** Learning Stage */
-            learning_stage: string;
-            /** Next Review */
-            next_review?: string | null;
-            /**
-             * Proficiency Score
-             * @default 0
-             */
-            proficiency_score?: number;
-            /** Progress Difficulty */
-            progress_difficulty?: number | null;
-            /**
-             * Reps
-             * @default 0
-             */
-            reps?: number;
-            /** Scheduler */
-            scheduler?: string | null;
-            /** State */
-            state: string;
-            /** Word */
-            word: string;
-            /** Word Id */
-            word_id: number;
-        };
         /** AnonymousClientErrorRequest */
         AnonymousClientErrorRequest: {
             /** Event Id */
@@ -6458,56 +5203,6 @@ export interface components {
         AnswersRequest: {
             /** Answers */
             answers: components["schemas"]["Answer"][];
-        };
-        /**
-         * AchievementRead
-         * @description Achievement with unlock status.
-         */
-        app__api__v1__endpoints__grammar__AchievementRead: {
-            /** Category */
-            category: string | null;
-            /** Description */
-            description: string | null;
-            /** Icon Url */
-            icon_url: string | null;
-            /** Id */
-            id: number;
-            /** Is Unlocked */
-            is_unlocked: boolean;
-            /** Key */
-            key: string;
-            /** Name */
-            name: string;
-            /** Progress */
-            progress: number;
-            /** Tier */
-            tier: string;
-            /** Unlocked At */
-            unlocked_at: string | null;
-            /** Xp Reward */
-            xp_reward: number;
-        };
-        /**
-         * AchievementRead
-         * @description Achievement definition schema.
-         */
-        app__schemas__achievement__AchievementRead: {
-            /** Achievement Key */
-            achievement_key: string;
-            /** Description */
-            description?: string | null;
-            /** Icon Url */
-            icon_url?: string | null;
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-            /** Reward Item */
-            reward_item?: string | null;
-            /** Tier */
-            tier: string;
-            /** Xp Reward */
-            xp_reward: number;
         };
         /**
          * AppealView
@@ -6934,26 +5629,6 @@ export interface components {
             /** Verdict */
             verdict: string;
         };
-        /** AtelierErrataReviewRequest */
-        AtelierErrataReviewRequest: {
-            /**
-             * Rating
-             * @default 4
-             */
-            rating?: number;
-            /**
-             * Repaired
-             * @default true
-             */
-            repaired?: boolean;
-        };
-        /** AtelierErrataReviewResponse */
-        AtelierErrataReviewResponse: {
-            /** Erratum */
-            erratum: {
-                [key: string]: unknown;
-            };
-        };
         /** AtelierErrataTaskResponse */
         AtelierErrataTaskResponse: {
             /** Task */
@@ -6989,13 +5664,6 @@ export interface components {
             event_id: string;
             /** Ok */
             ok: boolean;
-        };
-        /** AtelierForgeStateResponse */
-        AtelierForgeStateResponse: {
-            /** Rules */
-            rules?: {
-                [key: string]: unknown;
-            }[];
         };
         /** AtelierForgeTestOutRequest */
         AtelierForgeTestOutRequest: {
@@ -7162,26 +5830,6 @@ export interface components {
             /** Summary */
             summary: {
                 [key: string]: unknown;
-            };
-        };
-        /** AtelierWorkshopComposeRequest */
-        AtelierWorkshopComposeRequest: {
-            /**
-             * Target
-             * @enum {string}
-             */
-            target: "plate_semaine" | "plate_chapter" | "colophon";
-        };
-        /** AtelierWorkshopComposeResponse */
-        AtelierWorkshopComposeResponse: {
-            /** Members */
-            members?: components["schemas"]["AtelierCollectibleRead"][];
-            /** Minted Collectibles */
-            minted_collectibles?: components["schemas"]["AtelierCollectibleRead"][];
-            plate: components["schemas"]["AtelierCollectibleRead"];
-            /** Progress */
-            progress?: {
-                [key: string]: components["schemas"]["AtelierWorkshopProgressRead"];
             };
         };
         /** AtelierWorkshopProgressRead */
@@ -7632,31 +6280,6 @@ export interface components {
             target_levels?: string | null;
             /** Title */
             title?: string | null;
-        };
-        /** Body_upload_library_book_api_v1_stories_library_upload_post */
-        Body_upload_library_book_api_v1_stories_library_upload_post: {
-            /** Author */
-            author?: string | null;
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-            /**
-             * Target Level
-             * @default A2
-             */
-            target_level?: string | null;
-            /** Title */
-            title?: string | null;
-        };
-        /**
-         * BulkImportRequest
-         * @description Request to bulk import grammar concepts.
-         */
-        BulkImportRequest: {
-            /** Concepts */
-            concepts: components["schemas"]["GrammarConceptCreate"][];
         };
         /** CapabilityEvidence */
         CapabilityEvidence: {
@@ -8254,58 +6877,6 @@ export interface components {
             stack?: string | null;
         };
         /**
-         * ConceptGraphEdge
-         * @description Edge in the concept dependency graph.
-         */
-        ConceptGraphEdge: {
-            /** Source */
-            source: number;
-            /** Target */
-            target: number;
-        };
-        /**
-         * ConceptGraphNode
-         * @description Node in the concept dependency graph.
-         */
-        ConceptGraphNode: {
-            /** Category */
-            category: string | null;
-            /** Description */
-            description: string | null;
-            /** Id */
-            id: number;
-            /** Is Locked */
-            is_locked: boolean;
-            /** Level */
-            level: string;
-            /** Name */
-            name: string;
-            /** Prerequisites */
-            prerequisites: number[];
-            /** Reps */
-            reps: number;
-            /** Score */
-            score: number;
-            /** State */
-            state: string;
-            /** Visualization Type */
-            visualization_type: string | null;
-        };
-        /**
-         * ConceptGraphResponse
-         * @description Complete concept dependency graph.
-         */
-        ConceptGraphResponse: {
-            /** Edges */
-            edges: components["schemas"]["ConceptGraphEdge"][];
-            /** Levels */
-            levels: {
-                [key: string]: number[];
-            };
-            /** Nodes */
-            nodes: components["schemas"]["ConceptGraphNode"][];
-        };
-        /**
          * ConjugationReviewRequest
          * @description Payload for rating one verb x tense conjugation item.
          */
@@ -8375,25 +6946,6 @@ export interface components {
              * @default false
              */
             up_to_date?: boolean;
-        };
-        /**
-         * ConsequenceRead
-         * @description Schema for consequences of player actions.
-         */
-        ConsequenceRead: {
-            /** Description */
-            description?: string | null;
-            /** Target */
-            target: string;
-            /** Type */
-            type: string;
-            /** Value */
-            value?: unknown;
-        };
-        /** ContentImportRequest */
-        ContentImportRequest: {
-            /** Url */
-            url: string;
         };
         /** CrCounts */
         CrCounts: {
@@ -8848,28 +7400,6 @@ export interface components {
              */
             version?: string;
         };
-        /**
-         * DueConceptRead
-         * @description A concept due for review.
-         */
-        DueConceptRead: {
-            /** Category */
-            category: string | null;
-            /** Current Score */
-            current_score: number | null;
-            /** Current State */
-            current_state: string;
-            /** Description */
-            description: string | null;
-            /** Id */
-            id: number;
-            /** Level */
-            level: string;
-            /** Name */
-            name: string;
-            /** Reps */
-            reps: number;
-        };
         /** EclairAnswer */
         EclairAnswer: {
             /** Answer */
@@ -8974,42 +7504,6 @@ export interface components {
             /** Title Fr */
             title_fr: string | null;
         };
-        /** EpisodeRead */
-        EpisodeRead: {
-            /** Brief Payload */
-            brief_payload?: {
-                [key: string]: unknown;
-            };
-            /** Episode Index */
-            episode_index: number;
-            /** Hook From Previous */
-            hook_from_previous?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "mission" | "feuilleton";
-            /** Location Id */
-            location_id?: string | null;
-            /** Mission Id */
-            mission_id?: string | null;
-            /** Scene Id */
-            scene_id?: string | null;
-            /**
-             * Status
-             * @default available
-             */
-            status?: ("available" | "in_progress" | "completed") | string;
-            /**
-             * Thread Id
-             * Format: uuid
-             */
-            thread_id: string;
-        } & {
-            [key: string]: unknown;
-        };
         /**
          * EpisodeResult
          * @description How an episode went, for the comparison at the end of the season.
@@ -9057,16 +7551,6 @@ export interface components {
             can_dos: components["schemas"]["EpreuveCanDo"][];
         };
         /**
-         * ErrorCategoryCount
-         * @description Error count by category.
-         */
-        ErrorCategoryCount: {
-            /** Category */
-            category: string;
-            /** Count */
-            count: number;
-        };
-        /**
          * ErrorFeedback
          * @description Aggregate feedback for a learner message.
          */
@@ -9109,74 +7593,6 @@ export interface components {
             state?: string;
             /** Total Occurrences */
             total_occurrences: number;
-        };
-        /**
-         * ErrorPattern
-         * @description Common learner error grouping.
-         */
-        ErrorPattern: {
-            /** Count */
-            count: number;
-            /** Error Type */
-            error_type: string;
-            /** Example */
-            example?: string | null;
-            /** Severity */
-            severity?: string | null;
-        };
-        /**
-         * ErrorPatternsResponse
-         * @description Collection of frequent learner errors.
-         */
-        ErrorPatternsResponse: {
-            /** Items */
-            items?: components["schemas"]["ErrorPattern"][];
-            /** Total */
-            total: number;
-        };
-        /**
-         * ErrorStageCounts
-         * @description Error counts by SRS stage.
-         */
-        ErrorStageCounts: {
-            /**
-             * Learning
-             * @default 0
-             */
-            learning?: number;
-            /**
-             * Mastered
-             * @default 0
-             */
-            mastered?: number;
-            /**
-             * New
-             * @default 0
-             */
-            new?: number;
-            /**
-             * Relearning
-             * @default 0
-             */
-            relearning?: number;
-            /**
-             * Review
-             * @default 0
-             */
-            review?: number;
-        };
-        /**
-         * ErrorSummary
-         * @description Anki-like summary for error tracking.
-         */
-        ErrorSummary: {
-            /** Categories */
-            categories?: components["schemas"]["ErrorCategoryCount"][];
-            /** Due Today */
-            due_today: number;
-            stage_counts: components["schemas"]["ErrorStageCounts"];
-            /** Total Errors */
-            total_errors: number;
         };
         /**
          * EvidenceKind
@@ -9535,92 +7951,6 @@ export interface components {
             /** Settled */
             settled: number;
         };
-        /**
-         * GrammarConceptCreate
-         * @description Request to create a grammar concept.
-         */
-        GrammarConceptCreate: {
-            /**
-             * Active
-             * @default true
-             */
-            active?: boolean;
-            /** Anchor Examples */
-            anchor_examples?: string | null;
-            /** Category */
-            category?: string | null;
-            /** Core Rule */
-            core_rule?: string | null;
-            /** Description */
-            description?: string | null;
-            /**
-             * Difficulty Order
-             * @default 0
-             */
-            difficulty_order?: number;
-            /** Examples */
-            examples?: string | null;
-            /** Exercise Tags */
-            exercise_tags?: string[];
-            /** External Id */
-            external_id?: string | null;
-            /**
-             * Is Foundation
-             * @default false
-             */
-            is_foundation?: boolean;
-            /**
-             * Language
-             * @default fr
-             */
-            language?: string;
-            /** Level */
-            level: string;
-            /** Main Traps */
-            main_traps?: string | null;
-            /** Name */
-            name: string;
-            /** Subskill */
-            subskill?: string | null;
-        };
-        /**
-         * GrammarConceptRead
-         * @description Response for a grammar concept.
-         */
-        GrammarConceptRead: {
-            /** Active */
-            active: boolean;
-            /** Anchor Examples */
-            anchor_examples: string | null;
-            /** Category */
-            category: string | null;
-            /** Core Rule */
-            core_rule: string | null;
-            /** Description */
-            description: string | null;
-            /** Difficulty Order */
-            difficulty_order: number;
-            /** Examples */
-            examples: string | null;
-            /** Exercise Tags */
-            exercise_tags: string[];
-            /** External Id */
-            external_id: string | null;
-            /** Id */
-            id: number;
-            /** Is Foundation */
-            is_foundation: boolean;
-            /** Language */
-            language: string;
-            /** Level */
-            level: string;
-            /** Main Traps */
-            main_traps: string | null;
-            /** Name */
-            name: string;
-            /** Subskill */
-            subskill: string | null;
-        };
         /** GrammarFocusRead */
         GrammarFocusRead: {
             /** Title Fr */
@@ -9868,44 +8198,6 @@ export interface components {
             state: string;
             /** State Label */
             state_label: string;
-        };
-        /**
-         * GrammarProgressRead
-         * @description Response for user grammar progress.
-         */
-        GrammarProgressRead: {
-            /** Concept Id */
-            concept_id: number;
-            /** Concept Level */
-            concept_level: string;
-            /** Concept Name */
-            concept_name: string;
-            /** Last Review */
-            last_review: string | null;
-            /** Next Review */
-            next_review: string | null;
-            /** Notes */
-            notes: string | null;
-            /** Reps */
-            reps: number;
-            /** Score */
-            score: number;
-            /** State */
-            state: string;
-            /** State Label */
-            state_label: string;
-        };
-        /**
-         * GrammarReviewRequest
-         * @description Request to record a grammar review.
-         */
-        GrammarReviewRequest: {
-            /** Concept Id */
-            concept_id: number;
-            /** Notes */
-            notes?: string | null;
-            /** Score */
-            score: number;
         };
         /**
          * GrammarSummaryResponse
@@ -10223,55 +8515,10 @@ export interface components {
             /** Step Id */
             step_id: string;
         };
-        /** HookRead */
-        HookRead: {
-            /**
-             * Next Beat Kind
-             * @default mission
-             * @enum {string}
-             */
-            next_beat_kind?: "mission" | "feuilleton";
-            /**
-             * Teaser
-             * @default
-             */
-            teaser?: string;
-            /**
-             * Text
-             * @default
-             */
-            text?: string;
-            /**
-             * Unresolved Question
-             * @default
-             */
-            unresolved_question?: string;
-        } & {
-            [key: string]: unknown;
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
-        };
-        /**
-         * InfoboxRead
-         * @description Schema for educational infobox content.
-         */
-        InfoboxRead: {
-            /** Book Quote */
-            book_quote?: string | null;
-            /** Content */
-            content: string;
-            /** Grammar Note */
-            grammar_note?: string | null;
-            /** Title */
-            title: string;
-            /**
-             * Type
-             * @default grammar
-             */
-            type?: string;
         };
         /**
          * InputMode
@@ -11377,34 +9624,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * LiveStoryListResponse
-         * @description Collection of live stories in the learner's target language.
-         */
-        LiveStoryListResponse: {
-            /** Items */
-            items: components["schemas"]["LiveStoryRead"][];
-            /** Topics Used */
-            topics_used?: string[];
-        };
-        /**
-         * LiveStoryRead
-         * @description Live headline item for story-based quick start.
-         */
-        LiveStoryRead: {
-            /** Id */
-            id: string;
-            /** Language */
-            language: string;
-            /** Source */
-            source: string;
-            /** Summary */
-            summary?: string | null;
-            /** Title */
-            title: string;
-            /** Url */
-            url: string;
-        };
-        /**
          * LogoutRequest
          * @description Optional refresh token payload for explicit session logout.
          */
@@ -11451,19 +9670,6 @@ export interface components {
              * @default
              */
             reason?: string;
-        };
-        /**
-         * MetricPoint
-         * @description Time series datapoint.
-         */
-        MetricPoint: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Value */
-            value: number;
         };
         /** MissionAttemptResponse */
         MissionAttemptResponse: {
@@ -11780,34 +9986,6 @@ export interface components {
             step_id: string;
         };
         /**
-         * NPCDetailRead
-         * @description Full NPC details including personality.
-         */
-        NPCDetailRead: {
-            /** Appearance Description */
-            appearance_description?: string | null;
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Backstory */
-            backstory?: string | null;
-            /** Display Name */
-            display_name?: string | null;
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Personality */
-            personality?: {
-                [key: string]: unknown;
-            };
-            /** Role */
-            role?: string | null;
-            /** Speech Pattern */
-            speech_pattern?: {
-                [key: string]: unknown;
-            };
-        };
-        /**
          * NPCInSceneRead
          * @description NPC with relationship context for scene display.
          */
@@ -11837,109 +10015,6 @@ export interface components {
              * @default 0
              */
             trust?: number;
-        };
-        /**
-         * NPCMemoryRead
-         * @description Schema for NPC memory items.
-         */
-        NPCMemoryRead: {
-            /** Content */
-            content: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Id */
-            id: string;
-            /** Memory Type */
-            memory_type: string;
-            /** Player Quote */
-            player_quote?: string | null;
-            /** Scene Id */
-            scene_id?: string | null;
-            /**
-             * Sentiment
-             * @default neutral
-             */
-            sentiment?: string;
-        };
-        /**
-         * NPCRelationshipRead
-         * @description Schema for NPC relationship status.
-         */
-        NPCRelationshipRead: {
-            /** First Interaction At */
-            first_interaction_at?: string | null;
-            /** Last Interaction At */
-            last_interaction_at?: string | null;
-            /**
-             * Level
-             * @default 1
-             */
-            level?: number;
-            /**
-             * Mood
-             * @default neutral
-             */
-            mood?: string;
-            /**
-             * Negative Interactions
-             * @default 0
-             */
-            negative_interactions?: number;
-            /** Npc Avatar Url */
-            npc_avatar_url?: string | null;
-            /** Npc Id */
-            npc_id: string;
-            /** Npc Name */
-            npc_name: string;
-            /**
-             * Positive Interactions
-             * @default 0
-             */
-            positive_interactions?: number;
-            /**
-             * Total Interactions
-             * @default 0
-             */
-            total_interactions?: number;
-            /**
-             * Trust
-             * @default 0
-             */
-            trust?: number;
-        };
-        /**
-         * NPCResponseRead
-         * @description Schema for NPC response to player input.
-         */
-        NPCResponseRead: {
-            /** Content */
-            content: string;
-            /** Emotion */
-            emotion?: string | null;
-            infobox?: components["schemas"]["InfoboxRead"] | null;
-            /** Memory Added */
-            memory_added?: string | null;
-            /** New Mood */
-            new_mood?: string | null;
-            /**
-             * New Relationship Level
-             * @default 1
-             */
-            new_relationship_level?: number;
-            /** Npc Id */
-            npc_id: string;
-            /** Npc Name */
-            npc_name: string;
-            /**
-             * Relationship Delta
-             * @default 0
-             */
-            relationship_delta?: number;
-            /** Voice Url */
-            voice_url?: string | null;
         };
         /**
          * ObjectiveRead
@@ -12218,52 +10293,6 @@ export interface components {
             state: string;
             /** Word Id */
             word_id: number;
-        };
-        /**
-         * QueueWord
-         * @description Vocabulary entry returned in the review queue.
-         */
-        QueueWord: {
-            /** Difficulty Level */
-            difficulty_level?: number | null;
-            /** English Translation */
-            english_translation?: string | null;
-            /** French Translation */
-            french_translation?: string | null;
-            /** German Translation */
-            german_translation?: string | null;
-            /** Is New */
-            is_new: boolean;
-            /** Language */
-            language: string;
-            /** Next Review */
-            next_review?: string | null;
-            /** Part Of Speech */
-            part_of_speech?: string | null;
-            /** Scheduled Days */
-            scheduled_days?: number | null;
-            /** Scheduler */
-            scheduler?: string | null;
-            /** State */
-            state: string;
-            /** Word */
-            word: string;
-            /** Word Id */
-            word_id: number;
-        };
-        /**
-         * QuickStartRequest
-         * @description Optional payload for quick-start customization.
-         */
-        QuickStartRequest: {
-            /** Story Source */
-            story_source?: string | null;
-            /** Story Summary */
-            story_summary?: string | null;
-            /** Story Title */
-            story_title?: string | null;
-            /** Story Url */
-            story_url?: string | null;
         };
         /** RadioBulletinView */
         RadioBulletinView: {
@@ -13096,42 +11125,6 @@ export interface components {
             after_seconds: number;
             /** Allowed */
             allowed: boolean;
-        };
-        /**
-         * ReviewRequest
-         * @description Payload for submitting a review.
-         */
-        ReviewRequest: {
-            /**
-             * Rating
-             * @description FSRS rating from 0 (Again) to 3 (Easy)
-             */
-            rating: number;
-            /** Response Time Ms */
-            response_time_ms?: number | null;
-            /** Word Id */
-            word_id: number;
-        };
-        /**
-         * ReviewResponse
-         * @description Response after scheduling a review.
-         */
-        ReviewResponse: {
-            /** Difficulty */
-            difficulty: number;
-            /**
-             * Next Review
-             * Format: date-time
-             */
-            next_review: string;
-            /** Scheduled Days */
-            scheduled_days: number;
-            /** Stability */
-            stability: number;
-            /** State */
-            state: string;
-            /** Word Id */
-            word_id: number;
         };
         /** RuleCardContrast */
         RuleCardContrast: {
@@ -16537,23 +14530,6 @@ export interface components {
             prompt: components["schemas"]["ScenePrompt"];
             status: components["schemas"]["StepStatus"];
         };
-        /**
-         * SceneTransitionRead
-         * @description Schema for scene transition information.
-         */
-        SceneTransitionRead: {
-            /**
-             * Chapter Change
-             * @default false
-             */
-            chapter_change?: boolean;
-            /** New Chapter Title */
-            new_chapter_title?: string | null;
-            /** Next Scene Id */
-            next_scene_id: string;
-            /** Transition Narration */
-            transition_narration?: string | null;
-        };
         /** SeasonFrontierRead */
         SeasonFrontierRead: {
             /** Frontier */
@@ -16589,23 +14565,6 @@ export interface components {
             /** Title Fr */
             title_fr: string;
         };
-        /** SerialAdvanceRequest */
-        SerialAdvanceRequest: {
-            /** Hook */
-            hook?: components["schemas"]["HookRead"] | {
-                [key: string]: unknown;
-            } | null;
-            /** Mission Id */
-            mission_id?: string | null;
-            /** Scene Id */
-            scene_id?: string | null;
-            /** State Delta */
-            state_delta?: components["schemas"]["StateDelta"] | {
-                [key: string]: unknown;
-            } | null;
-        } & {
-            [key: string]: unknown;
-        };
         /** SerialAvatarRequest */
         SerialAvatarRequest: {
             /** Avatar Builder */
@@ -16625,63 +14584,6 @@ export interface components {
             mode?: "avatar" | "pov";
             /** Reference Images */
             reference_images?: string[];
-        } & {
-            [key: string]: unknown;
-        };
-        /** SerialThreadCreateRequest */
-        SerialThreadCreateRequest: {
-            /** News Seed */
-            news_seed?: {
-                [key: string]: unknown;
-            } | null;
-            /** State */
-            state?: {
-                [key: string]: unknown;
-            } | null;
-            /** World Bible */
-            world_bible?: {
-                [key: string]: unknown;
-            } | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /** SerialThreadRead */
-        SerialThreadRead: {
-            /** Created At */
-            created_at?: string | null;
-            /**
-             * Current Episode Index
-             * @default 0
-             */
-            current_episode_index?: number;
-            /** Episodes */
-            episodes?: components["schemas"]["EpisodeRead"][];
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** News Seed */
-            news_seed?: {
-                [key: string]: unknown;
-            };
-            /** State */
-            state?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Status
-             * @default active
-             */
-            status?: string;
-            /** Updated At */
-            updated_at?: string | null;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            world_bible?: components["schemas"]["WorldBibleRead"];
         } & {
             [key: string]: unknown;
         };
@@ -17150,24 +15052,6 @@ export interface components {
              */
             restart?: boolean;
         };
-        /** StateDelta */
-        StateDelta: {
-            /**
-             * Reason
-             * @default
-             */
-            reason?: string;
-            /** Set */
-            set?: {
-                [key: string]: unknown;
-            };
-            /** Source */
-            source?: {
-                [key: string]: unknown;
-            };
-        } & {
-            [key: string]: unknown;
-        };
         /** StateRequest */
         StateRequest: {
             /** Etat */
@@ -17300,58 +15184,6 @@ export interface components {
             status: "available" | "completed" | "abandoned";
             /** Title Fr */
             title_fr: string;
-        };
-        /**
-         * StoryInputRequest
-         * @description Request for player input in a story.
-         */
-        StoryInputRequest: {
-            /** Choice Id */
-            choice_id?: string | null;
-            /** Content */
-            content: string;
-            /** Conversation History */
-            conversation_history?: {
-                [key: string]: unknown;
-            }[] | null;
-            /**
-             * Is Voice
-             * @default false
-             */
-            is_voice?: boolean;
-            /** Target Npc Id */
-            target_npc_id?: string | null;
-        };
-        /**
-         * StoryInputResponse
-         * @description Full response to player input in a story.
-         */
-        StoryInputResponse: {
-            /** Achievements Unlocked */
-            achievements_unlocked?: string[];
-            /** Consequences */
-            consequences?: components["schemas"]["ConsequenceRead"][];
-            /** Errors Detected */
-            errors_detected?: {
-                [key: string]: unknown;
-            }[];
-            /** Minted Collectibles */
-            minted_collectibles?: {
-                [key: string]: unknown;
-            }[];
-            npc_response?: components["schemas"]["NPCResponseRead"] | null;
-            scene_transition?: components["schemas"]["SceneTransitionRead"] | null;
-            /** Updated Flags */
-            updated_flags?: string[];
-            /** Xp Breakdown */
-            xp_breakdown?: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Xp Earned
-             * @default 0
-             */
-            xp_earned?: number;
         };
         /** StoryOutcome */
         StoryOutcome: {
@@ -17644,20 +15476,6 @@ export interface components {
              * @default false
              */
             today_done?: boolean;
-        };
-        /**
-         * StreakInfoRead
-         * @description Grammar streak information.
-         */
-        StreakInfoRead: {
-            /** Current Streak */
-            current_streak: number;
-            /** Is Active Today */
-            is_active_today: boolean;
-            /** Last Review Date */
-            last_review_date: string | null;
-            /** Longest Streak */
-            longest_streak: number;
         };
         /**
          * StreakView
@@ -17970,81 +15788,6 @@ export interface components {
             text?: string;
             /** Turn Index */
             turn_index: number;
-        };
-        /**
-         * UnifiedQueueItem
-         * @description Cross-mode learning item returned by the unified SRS queue.
-         */
-        UnifiedQueueItem: {
-            /** Display Subtitle */
-            display_subtitle: string;
-            /** Display Title */
-            display_title: string;
-            /** Due Since Days */
-            due_since_days: number;
-            /** Estimated Seconds */
-            estimated_seconds: number;
-            /** Id */
-            id: string;
-            /** Item Type */
-            item_type: string;
-            /** Level */
-            level: string;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
-            /** Original Id */
-            original_id?: string | number | null;
-            /** Priority Score */
-            priority_score: number;
-        };
-        /**
-         * UnifiedQueueResponse
-         * @description Unified SRS queue response.
-         */
-        UnifiedQueueResponse: {
-            /** Interleaving Mode */
-            interleaving_mode: string;
-            /** Queue */
-            queue: components["schemas"]["UnifiedQueueItem"][];
-            summary: components["schemas"]["UnifiedQueueSummary"];
-            /** Time Budget Minutes */
-            time_budget_minutes?: number | null;
-        };
-        /**
-         * UnifiedQueueSummary
-         * @description Unified workload summary across vocabulary, grammar, and errata.
-         */
-        UnifiedQueueSummary: {
-            /** By Type */
-            by_type: {
-                [key: string]: components["schemas"]["UnifiedQueueTypeSummary"];
-            };
-            /** Estimated Minutes */
-            estimated_minutes: number;
-            /** Total Due */
-            total_due: number;
-            /**
-             * Total New
-             * @default 0
-             */
-            total_new?: number;
-        };
-        /**
-         * UnifiedQueueTypeSummary
-         * @description Due-count summary for one SRS item type.
-         */
-        UnifiedQueueTypeSummary: {
-            /** Due */
-            due: number;
-            /** Minutes */
-            minutes: number;
-            /**
-             * New
-             * @default 0
-             */
-            new?: number;
         };
         /**
          * UserCreate
@@ -19071,26 +16814,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * VocabularyHeatmapEntry
-         * @description Vocabulary mastery bin.
-         */
-        VocabularyHeatmapEntry: {
-            /** Count */
-            count: number;
-            /** State */
-            state: string;
-        };
-        /**
-         * VocabularyHeatmapResponse
-         * @description Heatmap payload summarising vocabulary states.
-         */
-        VocabularyHeatmapResponse: {
-            /** States */
-            states?: components["schemas"]["VocabularyHeatmapEntry"][];
-            /** Total */
-            total: number;
-        };
-        /**
          * VocabularyListResponse
          * @description Paginated vocabulary response payload.
          */
@@ -19275,34 +16998,6 @@ export interface components {
             word_id: number;
         };
         /**
-         * VocabularyRecommendationResponse
-         * @description Ranked vocabulary recommendations for the daily learning loop.
-         */
-        VocabularyRecommendationResponse: {
-            /**
-             * Algorithm
-             * @default fsrs_retrievability_v1
-             */
-            algorithm?: string;
-            /** Items */
-            items: components["schemas"]["VocabularyRecommendationItem"][];
-            summary: components["schemas"]["VocabularyRecommendationSummary"];
-        };
-        /**
-         * VocabularyRecommendationSummary
-         * @description Counts for each recommendation bucket.
-         */
-        VocabularyRecommendationSummary: {
-            /** Due */
-            due: number;
-            /** Fragile */
-            fragile: number;
-            /** New */
-            new: number;
-            /** Total */
-            total: number;
-        };
-        /**
          * VocabularyRecommendationTranslations
          * @description Translation hints for a recommended vocabulary item.
          */
@@ -19469,33 +17164,6 @@ export interface components {
             /** Word Id */
             word_id: number;
         };
-        /** WorldBibleRead */
-        WorldBibleRead: {
-            /** Cast */
-            cast?: {
-                [key: string]: unknown;
-            }[];
-            /** Logline */
-            logline?: string | null;
-            /** Protagonist */
-            protagonist?: {
-                [key: string]: unknown;
-            };
-            /** Register Map */
-            register_map?: {
-                [key: string]: unknown;
-            };
-            /** Season Arcs */
-            season_arcs?: {
-                [key: string]: unknown;
-            }[];
-            /** Setting */
-            setting?: {
-                [key: string]: unknown;
-            };
-        } & {
-            [key: string]: unknown;
-        };
         /** WorldMarkRead */
         WorldMarkRead: {
             /** Day */
@@ -19597,27 +17265,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__achievement__AchievementRead"][];
-                };
-            };
-        };
-    };
-    check_achievements_api_v1_achievements_check_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AchievementUnlockResponse"];
+                    "application/json": components["schemas"]["AchievementRead"][];
                 };
             };
         };
@@ -19712,88 +17360,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_error_patterns_api_v1_analytics_errors_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorPatternsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_error_list_api_v1_analytics_errors_list_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_error_summary_api_v1_analytics_errors_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorSummary"];
                 };
             };
         };
@@ -20024,37 +17590,6 @@ export interface operations {
             };
         };
     };
-    read_statistics_api_v1_analytics_statistics_get: {
-        parameters: {
-            query?: {
-                days?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalyticsStatisticsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     read_streak_api_v1_analytics_streak_get: {
         parameters: {
             query?: {
@@ -20102,60 +17637,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsSummary"];
-                };
-            };
-        };
-    };
-    read_vocabulary_heatmap_api_v1_analytics_vocabulary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VocabularyHeatmapResponse"];
-                };
-            };
-        };
-    };
-    get_due_cards_api_v1_anki_due_cards_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-                scheduler_type?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -20287,26 +17768,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_anki_statistics_api_v1_anki_statistics_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnkiStatisticsResponse"];
                 };
             };
         };
@@ -20652,41 +18113,6 @@ export interface operations {
             };
         };
     };
-    review_erratum_api_v1_atelier_errata__error_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                error_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AtelierErrataReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AtelierErrataReviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_erratum_review_task_api_v1_atelier_errata__error_id__task_get: {
         parameters: {
             query?: never;
@@ -20860,70 +18286,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    get_forge_session_api_v1_atelier_forge_sessions__session_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                session_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_forge_state_api_v1_atelier_forge_state_get: {
-        parameters: {
-            query?: {
-                concept_id?: number[] | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AtelierForgeStateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
             };
         };
     };
@@ -21229,39 +18591,6 @@ export interface operations {
             };
         };
     };
-    compose_workshop_plate_api_v1_atelier_workshop_compose_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AtelierWorkshopComposeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AtelierWorkshopComposeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     end_audio_session_api_v1_audio_session_end_post: {
         parameters: {
             query?: never;
@@ -21324,28 +18653,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_audio_scenarios_api_v1_audio_session_scenarios_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
                 };
             };
         };
@@ -22590,195 +19897,6 @@ export interface operations {
             };
         };
     };
-    get_achievements_api_v1_grammar_achievements_get: {
-        parameters: {
-            query?: {
-                category?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["app__api__v1__endpoints__grammar__AchievementRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_concepts_by_level_api_v1_grammar_by_level_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: {
-                            [key: string]: unknown;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    list_concepts_api_v1_grammar_concepts_get: {
-        parameters: {
-            query?: {
-                category?: string | null;
-                level?: string | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrammarConceptRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_concept_api_v1_grammar_concepts_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrammarConceptCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrammarConceptRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bulk_import_concepts_api_v1_grammar_concepts_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkImportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_due_concepts_api_v1_grammar_due_get: {
-        parameters: {
-            query?: {
-                level?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DueConceptRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_concepts_for_chapter_api_v1_grammar_for_chapter__chapter_id__get: {
         parameters: {
             query?: never;
@@ -22797,70 +19915,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChapterConceptRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_concepts_for_errors_api_v1_grammar_for_errors_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_concept_graph_api_v1_grammar_graph_get: {
-        parameters: {
-            query?: {
-                level?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConceptGraphResponse"];
                 };
             };
             /** @description Validation Error */
@@ -23009,125 +20063,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_user_progress_api_v1_grammar_progress_get: {
-        parameters: {
-            query?: {
-                level?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrammarProgressRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_review_api_v1_grammar_review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrammarReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrammarProgressRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_review_with_achievements_api_v1_grammar_review_with_achievements_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrammarReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_streak_info_api_v1_grammar_streak_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StreakInfoRead"];
                 };
             };
         };
@@ -24638,101 +21573,6 @@ export interface operations {
             };
         };
     };
-    get_npc_api_v1_npcs__npc_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                npc_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NPCDetailRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_npc_memories_api_v1_npcs__npc_id__memories_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                npc_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NPCMemoryRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_npc_relationship_api_v1_npcs__npc_id__relationship_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                npc_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NPCRelationshipRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     finish_api_v1_placement__session_id__finish_post: {
         parameters: {
             query?: never;
@@ -24923,126 +21763,6 @@ export interface operations {
             };
         };
     };
-    list_anki_progress_api_v1_progress_anki_get: {
-        parameters: {
-            query?: {
-                /** @description Optional card direction filter (fr_to_de or de_to_fr) */
-                direction?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnkiWordProgressRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_anki_summary_api_v1_progress_anki_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnkiProgressSummary"];
-                };
-            };
-        };
-    };
-    sync_anki_progress_endpoint_api_v1_progress_anki_sync_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnkiConnectSyncRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bump_word_difficulty_api_v1_progress_bump__word_id__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                word_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_cefr_progress_api_v1_progress_cefr_get: {
         parameters: {
             query?: never;
@@ -25138,40 +21858,6 @@ export interface operations {
             };
         };
     };
-    get_weekly_insights_api_v1_progress_insights_weekly_get: {
-        parameters: {
-            query?: {
-                /** @description Force regenerate insights (bypass cache) */
-                force_refresh?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_level_plan_api_v1_progress_level_get: {
         parameters: {
             query?: never;
@@ -25188,109 +21874,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LevelPlanResponse"];
-                };
-            };
-        };
-    };
-    get_review_queue_api_v1_progress_queue_get: {
-        parameters: {
-            query?: {
-                /** @description Optional card direction filter (fr_to_de or de_to_fr) */
-                direction?: string | null;
-                /** @description Maximum number of queue entries to return */
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QueueWord"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_review_api_v1_progress_review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_unified_review_queue_api_v1_progress_unified_queue_get: {
-        parameters: {
-            query?: {
-                /** @description Queue strategy: random, blocks, or priority. Random is deterministic round-robin. */
-                interleaving_mode?: string;
-                /** @description Maximum number of unified queue entries */
-                limit?: number;
-                /** @description Optional budget used to truncate the queue by estimated time */
-                time_budget_minutes?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnifiedQueueResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -25316,50 +21899,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VocabularyMasteryMapResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_vocabulary_recommendations_api_v1_progress_vocabulary_recommendations_get: {
-        parameters: {
-            query?: {
-                /** @description Optional imported deck name filter */
-                deck_name?: string | null;
-                /** @description Optional card direction filter (fr_to_de or de_to_fr) */
-                direction?: string | null;
-                /** @description Maximum due cards to include */
-                due_limit?: number;
-                /** @description Maximum fragile cards to include */
-                fragile_limit?: number;
-                /** @description Treat near-future reviews as due */
-                include_upcoming_days?: number;
-                /** @description Maximum number of recommendations */
-                limit?: number;
-                /** @description Maximum new cards to include */
-                new_limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VocabularyRecommendationResponse"];
                 };
             };
             /** @description Validation Error */
@@ -26728,28 +23267,6 @@ export interface operations {
             };
         };
     };
-    mark_serial_onboarding_seen_api_v1_serial_onboarding_seen_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     get_serial_season_api_v1_serial_season_get: {
         parameters: {
             query?: never;
@@ -26790,109 +23307,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    create_serial_thread_api_v1_serial_threads_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SerialThreadCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SerialThreadRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_serial_thread_api_v1_serial_threads__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SerialThreadCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SerialThreadRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    advance_serial_thread_api_v1_serial_threads__thread_id__advance_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SerialAdvanceRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -27363,72 +23777,6 @@ export interface operations {
             };
         };
     };
-    get_live_stories_api_v1_sessions_live_stories_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Optional comma-separated topics to override profile interests */
-                topics?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LiveStoryListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_quick_session_api_v1_sessions_quick_start_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["QuickStartRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionStartResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_stories_api_v1_stories_get: {
         parameters: {
             query?: never;
@@ -27467,42 +23815,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryWithProgressRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_chapter_cover_api_v1_stories__story_id__chapter__chapter_id__cover_get: {
-        parameters: {
-            query?: {
-                style?: string | null;
-            };
-            header?: never;
-            path: {
-                chapter_id: string;
-                story_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -27619,74 +23931,6 @@ export interface operations {
             };
         };
     };
-    start_story_discussion_api_v1_stories__story_id__discuss_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                story_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    process_story_input_api_v1_stories__story_id__input_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                story_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StoryInputRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoryInputResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     make_narrative_choice_api_v1_stories__story_id__make_choice_post: {
         parameters: {
             query?: never;
@@ -27753,74 +23997,6 @@ export interface operations {
             };
         };
     };
-    get_current_scene_api_v1_stories__story_id__scene_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                story_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SceneRead"] | null;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_scene_visualization_api_v1_stories__story_id__scene__scene_id__visualization_get: {
-        parameters: {
-            query?: {
-                include_avatar?: boolean;
-                style?: string | null;
-            };
-            header?: never;
-            path: {
-                scene_id: string;
-                story_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     start_story_api_v1_stories__story_id__start_post: {
         parameters: {
             query?: never;
@@ -27839,39 +24015,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryStartResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    import_content_api_v1_stories_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContentImportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -27985,41 +24128,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_library_book_api_v1_stories_library_upload_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_library_book_api_v1_stories_library_upload_post"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -28835,26 +24943,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_band_checks_api_v1_vocabulary_band_check_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BandCheckSubBand"][];
                 };
             };
         };

@@ -27,7 +27,6 @@ from app.api.v1.endpoints import (
     line_audio,
     missions,
     notifications,
-    npcs,
     placement,
     progress,
     rehearsal,
@@ -83,7 +82,6 @@ api_router.include_router(graphic_novel.router, dependencies=_paid_atelier)
 api_router.include_router(serial.router, dependencies=_paid_atelier)
 api_router.include_router(audio_session.router, dependencies=_paid)
 api_router.include_router(stories.router, prefix="/stories", tags=["stories"], dependencies=_paid)
-api_router.include_router(npcs.router, prefix="/npcs", tags=["npcs"])
 api_router.include_router(notifications.router)
 # WP-91: before the journey's router, so `/daily-journeys/line-audio/…` is never
 # read as a journey id.

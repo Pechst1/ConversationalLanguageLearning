@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
@@ -17,10 +16,8 @@ from app.schemas.anki import (
     AnkiImportResponse,
     AnkiReviewRequest,
     AnkiReviewResponse,
-    AnkiStatisticsResponse,
 )
 from app.services.anki_import import AnkiImportError, AnkiImportService
-from app.services.enhanced_srs import EnhancedSRSService
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/anki", tags=["anki"])
@@ -170,121 +167,6 @@ def import_anki_cards_text(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during import"
-        ) from exc
-
-
-@router.get("/statistics", response_model=AnkiStatisticsResponse)
-def get_anki_statistics(
-    *,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> AnkiStatisticsResponse:
-    """Get statistics about imported Anki cards and review progress.
-    
-    Returns detailed statistics about:
-    - Total imported vocabulary
-    - French→German vs German→French cards  
-    - Paired card relationships
-    - Review performance by scheduler type
-    """
-    
-    try:
-        # Get import statistics
-        import_service = AnkiImportService(db)
-        import_stats = import_service.get_import_statistics(str(current_user.id))
-        
-        # Get review statistics
-        srs_service = EnhancedSRSService(db)
-        review_stats = srs_service.get_review_statistics(str(current_user.id))
-        
-        # Get due cards count
-        due_cards = len(srs_service.get_due_cards(str(current_user.id), limit=1000))
-        anki_due_cards = len(srs_service.get_due_cards(str(current_user.id), limit=1000, scheduler_type="anki"))
-        fsrs_due_cards = len(srs_service.get_due_cards(str(current_user.id), limit=1000, scheduler_type="fsrs"))
-        
-        return AnkiStatisticsResponse(
-            import_statistics=import_stats,
-            review_statistics=review_stats,
-            due_cards={
-                'total': due_cards,
-                'anki_scheduler': anki_due_cards,
-                'fsrs_scheduler': fsrs_due_cards,
-            }
-        )
-
-    except Exception as exc:
-        logger.error(f"Error getting Anki statistics for user {current_user.id}: {exc}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while retrieving statistics"
-        ) from exc
-
-
-@router.get("/due-cards")
-def get_due_cards(
-    *,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user_or_demo),
-    limit: int = 20,
-    scheduler_type: str | None = None,
-) -> dict[str, Any]:
-    """Get vocabulary cards that are due for review.
-    
-    Args:
-        limit: Maximum number of cards to return
-        scheduler_type: Filter by scheduler ('anki' or 'fsrs')
-    
-    Returns cards due for review with their vocabulary information.
-    """
-    
-    try:
-        srs_service = EnhancedSRSService(db)
-        due_progress = srs_service.get_due_cards(
-            str(current_user.id), 
-            limit=limit, 
-            scheduler_type=scheduler_type
-        )
-        
-        # Format response with vocabulary details
-        cards = []
-        for progress in due_progress:
-            card_info = {
-                'progress_id': str(progress.id),
-                'word_id': progress.word_id,
-                'scheduler': progress.scheduler,
-                'phase': progress.phase,
-                'due_at': progress.due_at.isoformat() if progress.due_at else None,
-                'next_review_date': progress.next_review_date.isoformat() if progress.next_review_date else None,
-                'proficiency_score': progress.proficiency_score,
-                'reps': progress.reps,
-                'ease_factor': progress.ease_factor,
-                'interval_days': progress.interval_days,
-            }
-            
-            # Add vocabulary details if available
-            if progress.word:
-                card_info['vocabulary'] = {
-                    'word': progress.word.word,
-                    'language': progress.word.language,
-                    'direction': progress.word.direction,
-                    'french_translation': progress.word.french_translation,
-                    'german_translation': progress.word.german_translation,
-                    'deck_name': progress.word.deck_name,
-                }
-            
-            cards.append(card_info)
-        
-        return {
-            'cards': cards,
-            'total_count': len(cards),
-            'scheduler_type': scheduler_type,
-        }
-        
-    except Exception as exc:
-        logger.error(f"Error getting due cards for user {current_user.id}: {exc}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while retrieving due cards"
         ) from exc
 
 

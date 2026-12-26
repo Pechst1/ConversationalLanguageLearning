@@ -28,8 +28,7 @@ from app.main import create_app
 STALL_SECONDS = 60.0
 
 #: Coroutine routes that are genuinely asynchronous end to end, reviewed by hand:
-#: FastAPI's own docs pages, the liveness probe, the websocket, and a handler
-#: whose only I/O is an ``httpx.AsyncClient`` news fetch.
+#: FastAPI's own docs pages, the liveness probe and the websocket.
 REVIEWED_ASYNC_ROUTES = {
     "/openapi.json",
     "/api/v1/docs",
@@ -37,7 +36,6 @@ REVIEWED_ASYNC_ROUTES = {
     "/api/v1/redoc",
     "/health",
     "/api/v1/sessions/{session_id}/ws",
-    "/api/v1/sessions/live-stories",
 }
 
 

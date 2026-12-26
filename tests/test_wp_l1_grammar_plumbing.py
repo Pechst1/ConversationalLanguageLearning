@@ -23,7 +23,7 @@ from app.services.atelier import (
     AtelierExerciseGenerator,
     AtelierScheduler,
 )
-from app.services.grammar import GrammarService, previous_interval_days
+from app.services.grammar import GrammarService
 from app.services.grammar_catalog import FRENCH_CORE_CATALOG_VERSION
 from app.services.llm_service import LLMProviderError, LLMResult
 from tests.test_atelier import _clear_exercise_sets, _concept, _raw_llm_payload
@@ -171,7 +171,7 @@ def test_an_exhausted_band_serves_fewer_and_never_walks_up(db_session, monkeypat
 
 def test_practiced_in_context_keeps_the_previous_interval(db_session) -> None:
     """Property: for a concept with history, the (last_review, next_review)
-    pair — and so `previous_interval_days`, which SM-2 reads — is identical
+    pair — and so the interval between them — is identical
     before and after a mention; only the score moves (+0.5)."""
 
     user = _user(db_session)
@@ -202,7 +202,7 @@ def test_practiced_in_context_keeps_the_previous_interval(db_session) -> None:
     # The column may come back naive; compare the instants.
     assert row.last_review.replace(tzinfo=None) == last.replace(tzinfo=None)
     assert row.next_review.replace(tzinfo=None) == nxt.replace(tzinfo=None)
-    assert previous_interval_days(row) == 20
+    assert (row.next_review - row.last_review).days == 20
 
 
 def test_practiced_in_context_first_time_writes_a_consistent_pair(db_session) -> None:
@@ -220,7 +220,7 @@ def test_practiced_in_context_first_time_writes_a_consistent_pair(db_session) ->
     # WP-L3: a first meeting is the weakest evidence (recognise, with help): a
     # one-day stability, and a (last_review, next_review) pair that says so.
     assert row.stability == 1.0
-    assert previous_interval_days(row) == 1
+    assert (row.next_review - row.last_review).days == 1
 
 
 # ---------------------------------------------------------------------------

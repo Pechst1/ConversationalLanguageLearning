@@ -107,7 +107,6 @@ def test_vocabulary_review_uses_visible_card_text_classes() -> None:
 def test_vocabulary_review_retries_stale_auth_as_local_flow() -> None:
     source = read_page(ROOT / "web-frontend" / "services" / "api.ts")
 
-    assert "return this.atelierGet('/progress/vocabulary/recommendations', { params });" in source
     assert "async getVocabularyDueContext" in source
     assert "return this.atelierGet('/vocabulary/due-context', { params });" in source
     assert "return this.atelierGet('/vocabulary/coverage');" in source

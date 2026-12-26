@@ -227,19 +227,6 @@ def estimate_tts_cost_usd(model: str, char_count: int) -> float:
     return round(max(0, int(char_count or 0)) / 1000.0 * rate, 6)
 
 
-def estimate_image_cost_usd(model: str, images: int = 1) -> float:
-    """Declared estimate for ``images`` generated images on ``model``."""
-
-    normalized = (model or "").strip().lower()
-    rate = IMAGE_PRICES_PER_IMAGE["gpt-image"] if normalized.startswith("gpt-image") else _lookup_price(
-        IMAGE_PRICES_PER_IMAGE, normalized
-    )
-    if rate is None:
-        rate = max(IMAGE_PRICES_PER_IMAGE.values())
-        _log_unknown_price_once("image", model, rate)
-    return round(max(0, int(images or 0)) * rate, 6)
-
-
 def provider_for_model(model: str | None) -> str | None:
     """The provider that serves ``model``: a Claude model is Anthropic's, any other
     name OpenAI's (or an OpenAI-compatible gateway's). ``None`` for no model."""
@@ -1202,7 +1189,6 @@ __all__ = [
     "call_with_retries",
     "circuit_breaker_for",
     "conservative_text_price",
-    "estimate_image_cost_usd",
     "estimate_text_cost_usd",
     "estimate_tts_cost_usd",
     "provider_for_model",

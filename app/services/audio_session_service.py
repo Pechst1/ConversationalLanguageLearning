@@ -195,10 +195,6 @@ class AudioSessionService:
         self.db = db
         self.llm = llm_service or (LLMService() if initialize_llm else None)
 
-    def get_available_scenarios(self) -> list[dict]:
-        """Return list of available roleplay scenarios."""
-        return ROLEPLAY_SCENARIOS
-
     def _get_time_context(self) -> str:
         """Get appropriate context based on current time."""
         hour = datetime.now().hour

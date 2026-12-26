@@ -28,7 +28,7 @@ fi
 # '-q'»), the script then exited 1 under `set -e`, `&& source …activate` never ran,
 # and pytest fell back to the system Python without fastapi (night shift 16 Oct).
 "$VENV/bin/python" -c 'import fr_core_news_sm' 2>/dev/null \
-  || "$VENV/bin/python" -m spacy download fr_core_news_sm >/dev/null
+  || PYTHON="$VENV/bin/python" sh scripts/install_spacy_model.sh >/dev/null
 
 # A night-shift worktree shares the main checkout's node_modules when the lockfile is the
 # same: a fresh `npm ci` per worktree took minutes, and 5 fixers plus 5 verifiers run at once.

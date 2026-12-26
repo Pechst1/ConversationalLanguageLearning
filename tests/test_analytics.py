@@ -124,14 +124,6 @@ async def test_analytics_endpoints(async_client, db_session, french_vocabulary):
     assert summary["reviews_due_today"] >= 2  # two due items today
     assert summary["reviews_due_week"] >= summary["reviews_due_today"]
 
-    stats_response = await async_client.get(
-        "/api/v1/analytics/statistics", params={"days": 30}, headers=headers
-    )
-    assert stats_response.status_code == 200
-    stats = stats_response.json()
-    assert any(point["value"] > 0 for point in stats["xp_earned"])
-    assert len(stats["reviews_completed"]) >= 1
-
     streak_response = await async_client.get(
         "/api/v1/analytics/streak", params={"window_days": 30}, headers=headers
     )
@@ -143,21 +135,6 @@ async def test_analytics_endpoints(async_client, db_session, french_vocabulary):
     assert streak["current_streak"] == 0
     assert [day["state"] for day in streak["calendar"] if day["is_today"]] == ["today"]
     assert all(day["state"] in {"today", "future"} for day in streak["calendar"])
-
-    heatmap_response = await async_client.get("/api/v1/analytics/vocabulary", headers=headers)
-    assert heatmap_response.status_code == 200
-    heatmap = heatmap_response.json()
-    assert heatmap["total"] == 3
-    mastered_bucket = next(item for item in heatmap["states"] if item["state"] == "mastered")
-    assert mastered_bucket["count"] == 1
-
-    errors_response = await async_client.get(
-        "/api/v1/analytics/errors", params={"limit": 5}, headers=headers
-    )
-    assert errors_response.status_code == 200
-    errors = errors_response.json()
-    assert errors["total"] == 1
-    assert errors["items"][0]["error_type"] == "gender"
 
 
 @pytest.mark.asyncio

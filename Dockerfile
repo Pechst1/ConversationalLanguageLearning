@@ -29,7 +29,7 @@ COPY docker/entrypoint.sh /app/docker/entrypoint.sh
 # including the build backend and the spaCy model's own pip call.
 RUN export PIP_CONSTRAINT=/app/constraints.txt \
     && pip install --no-cache-dir . \
-    && python -m spacy download fr_core_news_sm \
+    && sh scripts/install_spacy_model.sh \
     && python -m app.services.compact_lemmas fr_core_news_sm \
     && chmod +x /app/docker/entrypoint.sh
 

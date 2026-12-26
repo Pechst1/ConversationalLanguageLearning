@@ -106,10 +106,9 @@ def test_check_unlocks_once(client: TestClient, db_session):
         record_practice_day(db_session, user, on_date=start + timedelta(days=offset))
     db_session.commit()
 
-    first = client.post("/api/v1/achievements/check", headers=headers).json()
-    assert [a["achievement_key"] for a in first["newly_unlocked"]] == ["session_streak_3"]
-    second = client.post("/api/v1/achievements/check", headers=headers).json()
-    assert second["total_unlocked"] == 0
+    service = AchievementService(db_session)
+    assert [a.achievement_key for a in service.check_and_unlock(user=user)] == ["session_streak_3"]
+    assert service.check_and_unlock(user=user) == []
 
     mine = client.get("/api/v1/achievements/my", headers=headers).json()
     assert [a["achievement_key"] for a in mine] == ["session_streak_3"]

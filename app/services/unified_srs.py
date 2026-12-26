@@ -7,7 +7,7 @@ Research-backed design:
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from typing import Any
@@ -277,21 +277,12 @@ def contrast_partner_refs(concept: GrammarConcept) -> list[int | str]:
     return partners
 
 
-
 class UnifiedSRSService:
     """Service for unified spaced repetition across all learning types."""
     
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    @staticmethod
-    def serialize_item(item: DueLearningItem) -> dict[str, Any]:
-        """Return an API-safe dict for a unified queue item."""
-        payload = asdict(item)
-        payload["item_type"] = item.item_type.value
-        if isinstance(item.original_id, UUID):
-            payload["original_id"] = str(item.original_id)
-        return payload
     
     def get_due_summary(self, user_id: UUID) -> DailyPracticeSummary:
         """Get summary of all due items for today."""

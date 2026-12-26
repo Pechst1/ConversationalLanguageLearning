@@ -7,14 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 
-from app.config import settings
 from app.db.models.error import UserError
 from app.db.models.graphic_novel import GraphicNovelScene
 from app.db.models.mission import RealWorldMission
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
-from app.schemas.anki import AnkiCardUpdate
 from app.services.enhanced_srs import EnhancedSRSService
 from app.services.progress import ProgressService
 from app.services.unified_srs import ItemType, UnifiedSRSService
@@ -82,21 +80,19 @@ def test_progress_detail_defaults_to_new_state(client: TestClient, review_vocabu
     assert payload["reviews_logged"] == 0
 
 
-def test_submit_review_returns_next_schedule(client: TestClient, review_vocabulary) -> None:
+def test_a_review_returns_the_next_schedule(client: TestClient, db_session, review_vocabulary) -> None:
     token = register_and_login(client, "progress-review@example.com", "verysecure")
+    user = db_session.query(User).filter(User.email == "progress-review@example.com").one()
     word_id = review_vocabulary[0].id
 
-    response = client.post(
-        "/api/v1/progress/review",
-        json={"word_id": word_id, "rating": 3},
-        headers={"Authorization": f"Bearer {token}"},
+    progress, _log, _outcome = ProgressService(db_session).record_review(
+        user=user, word=review_vocabulary[0], rating=3
     )
+    db_session.commit()
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["word_id"] == word_id
-    assert payload["scheduled_days"] >= 1
-    assert payload["state"] in {"reviewing", "learning"}
+    assert progress.word_id == word_id
+    assert progress.scheduled_days >= 1
+    assert progress.state in {"reviewing", "learning"}
 
     detail = client.get(
         f"/api/v1/progress/{word_id}", headers={"Authorization": f"Bearer {token}"}
@@ -108,17 +104,12 @@ def test_submit_review_returns_next_schedule(client: TestClient, review_vocabula
 
 
 def test_good_reviews_do_not_count_as_lapses(client: TestClient, db_session, review_vocabulary) -> None:
-    token = register_and_login(client, "progress-good@example.com", "verysecure")
+    register_and_login(client, "progress-good@example.com", "verysecure")
     user = db_session.query(User).filter(User.email == "progress-good@example.com").one()
     word_id = review_vocabulary[0].id
 
-    response = client.post(
-        "/api/v1/progress/review",
-        json={"word_id": word_id, "rating": 2},
-        headers={"Authorization": f"Bearer {token}"},
-    )
+    ProgressService(db_session).record_review(user=user, word=review_vocabulary[0], rating=2)
 
-    assert response.status_code == 200
     progress = ProgressService(db_session).get_progress(user_id=user.id, word_id=word_id)
     assert progress is not None
     assert progress.lapses == 0
@@ -157,40 +148,6 @@ def test_vocabulary_progress_is_unique_per_user_word(db_session) -> None:
     with pytest.raises(IntegrityError):
         db_session.flush()
     db_session.rollback()
-
-
-def test_anki_sync_preserves_future_due_datetime(db_session) -> None:
-    user = User(email="anki-sync-due@example.com", hashed_password="x", target_language="fr")
-    db_session.add(user)
-    db_session.flush()
-    now = datetime.now(UTC)
-    due_at = now + timedelta(days=3)
-
-    stats = ProgressService(db_session).sync_anki_progress(
-        user=user,
-        cards=[
-            AnkiCardUpdate(
-                note_id=101,
-                card_id=202,
-                deck_name="Französisch Wortschatz",
-                model_name="Basic",
-                fields={"Wort": "arriver", "Definition": "ankommen"},
-                due=int(due_at.timestamp()),
-                interval=3,
-                ease=2500,
-                reps=5,
-                lapses=0,
-                ord=0,
-            )
-        ],
-    )
-
-    assert stats["created"] == 1
-    progress = db_session.query(UserVocabularyProgress).filter(UserVocabularyProgress.user_id == user.id).one()
-    assert isinstance(progress.due_at, datetime)
-    assert progress.due_date == progress.due_at.date()
-    assert progress.next_review_date == progress.due_at
-    assert ProgressService(db_session).count_due_reviews(user.id, now=now) == 0
 
 
 def test_future_due_at_later_today_is_not_currently_due_across_srs_surfaces(db_session) -> None:
@@ -242,13 +199,6 @@ def test_future_due_at_later_today_is_not_currently_due_across_srs_surfaces(db_s
     )
     assert recommendations["summary"]["due"] == 0
     assert word.word not in {item["word"] for item in recommendations["items"] if item["bucket"] == "due"}
-
-    due_cards = EnhancedSRSService(db_session).get_due_cards(str(user.id), limit=10)
-    assert word.id not in {card.word_id for card in due_cards}
-
-    anki_summary = progress_service.anki_progress_summary(user=user)
-    assert anki_summary["due_today"] == 0
-    assert anki_summary["directions"]["fr_to_de"]["due_today"] == 0
 
     unified_session = UnifiedSRSService(db_session).get_daily_practice_queue(user_id=user.id)
     vocab_titles = {
@@ -487,24 +437,18 @@ def test_weekly_dossier_summarizes_repairs_reviews_and_threads(client: TestClien
 
 
 def test_queue_orders_due_before_new(client: TestClient, review_vocabulary, db_session) -> None:
-    token = register_and_login(client, "progress-queue@example.com", "verysecure")
-    headers = {"Authorization": f"Bearer {token}"}
+    register_and_login(client, "progress-queue@example.com", "verysecure")
+    user = db_session.query(User).filter(User.email == "progress-queue@example.com").one()
+    service = ProgressService(db_session)
     word_id = review_vocabulary[0].id
 
     # Initial queue should contain new vocabulary entries.
-    initial_queue = client.get("/api/v1/progress/queue", headers=headers, params={"limit": 2})
-    assert initial_queue.status_code == 200
-    initial_payload = initial_queue.json()
-    assert len(initial_payload) == 2
-    assert all(item["is_new"] for item in initial_payload)
+    initial_queue = service.get_learning_queue(user=user, limit=2)
+    assert len(initial_queue) == 2
+    assert all(item.is_new for item in initial_queue)
 
     # Complete a review and force the due date to today to surface in the queue.
-    client.post(
-        "/api/v1/progress/review",
-        json={"word_id": word_id, "rating": 2},
-        headers=headers,
-    )
-    user = db_session.query(User).filter(User.email == "progress-queue@example.com").one()
+    service.record_review(user=user, word=review_vocabulary[0], rating=2)
     progress = (
         db_session.query(UserVocabularyProgress)
         .filter(
@@ -518,20 +462,17 @@ def test_queue_orders_due_before_new(client: TestClient, review_vocabulary, db_s
     progress.next_review_date = None
     db_session.commit()
 
-    updated_queue = client.get("/api/v1/progress/queue", headers=headers, params={"limit": 2})
-    assert updated_queue.status_code == 200
-    queue_payload = updated_queue.json()
-    assert len(queue_payload) == 2
-    assert queue_payload[0]["word_id"] == word_id
-    assert queue_payload[0]["is_new"] is False
-    assert queue_payload[0]["state"] != "new"
+    updated_queue = service.get_learning_queue(user=user, limit=2)
+    assert len(updated_queue) == 2
+    assert updated_queue[0].word.id == word_id
+    assert updated_queue[0].is_new is False
+    assert updated_queue[0].progress.state != "new"
 
 
 def test_vocabulary_recommendations_rank_due_fragile_and_new_cards(
     client: TestClient, db_session
 ) -> None:
-    token = register_and_login(client, "progress-vocab-recs@example.com", "verysecure")
-    headers = {"Authorization": f"Bearer {token}"}
+    register_and_login(client, "progress-vocab-recs@example.com", "verysecure")
     user = db_session.query(User).filter(User.email == "progress-vocab-recs@example.com").one()
     user.target_language = "fr"
     # The summary counts every unseen fr_to_de card, and the run shares one catalogue:
@@ -624,21 +565,16 @@ def test_vocabulary_recommendations_rank_due_fragile_and_new_cards(
     )
     db_session.commit()
 
-    response = client.get(
-        "/api/v1/progress/vocabulary/recommendations",
-        headers=headers,
-        params={
-            "limit": 3,
-            "due_limit": 1,
-            "fragile_limit": 1,
-            "new_limit": 1,
-            "direction": "fr_to_de",
-            "deck_name": DECK,
-        },
+    payload = ProgressService(db_session).get_vocabulary_recommendations(
+        user=user,
+        limit=3,
+        due_limit=1,
+        fragile_limit=1,
+        new_limit=1,
+        direction="fr_to_de",
+        deck_name=DECK,
     )
 
-    assert response.status_code == 200
-    payload = response.json()
     assert payload["algorithm"] == "fsrs_retrievability_v1"
     assert payload["summary"]["due"] == 1
     assert payload["summary"]["fragile"] == 1
@@ -658,51 +594,10 @@ def test_vocabulary_recommendations_rank_due_fragile_and_new_cards(
     db_session.commit()
 
 
-def test_vocabulary_recommendations_use_local_demo_user_without_auth(
-    client: TestClient, db_session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(settings, "AUTO_CREATE_USERS_ON_LOGIN", True)
-    word = VocabularyWord(
-        language="fr",
-        word="rappel",
-        normalized_word="rappel",
-        frequency_rank=40,
-        german_translation="Erinnerung",
-        direction="fr_to_de",
-        deck_name="French 5000",
-        is_anki_card=True,
-    )
-    db_session.add(word)
-    db_session.commit()
-
-    try:
-        response = client.get(
-            "/api/v1/progress/vocabulary/recommendations",
-            params={
-                "limit": 1,
-                "due_limit": 0,
-                "fragile_limit": 0,
-                "new_limit": 1,
-                "direction": "fr_to_de",
-            },
-        )
-
-        assert response.status_code == 200
-        payload = response.json()
-        assert payload["items"][0]["word"] == "rappel"
-        demo_user = db_session.query(User).filter(User.email == "atelier-demo@local.test").one()
-        assert demo_user.target_language == "fr"
-    finally:
-        db_session.query(VocabularyWord).filter(VocabularyWord.id == word.id).delete()
-        db_session.query(User).filter(User.email == "atelier-demo@local.test").delete()
-        db_session.commit()
-
-
 def test_vocabulary_recommendations_exclude_shared_mission_phrases_by_default(
     client: TestClient, db_session
 ) -> None:
-    token = register_and_login(client, "progress-vocab-phrases@example.com", "verysecure")
-    headers = {"Authorization": f"Bearer {token}"}
+    register_and_login(client, "progress-vocab-phrases@example.com", "verysecure")
     user = db_session.query(User).filter(User.email == "progress-vocab-phrases@example.com").one()
     user.target_language = "fr"
 
@@ -744,20 +639,15 @@ def test_vocabulary_recommendations_exclude_shared_mission_phrases_by_default(
     db_session.commit()
 
     try:
-        response = client.get(
-            "/api/v1/progress/vocabulary/recommendations",
-            headers=headers,
-            params={
-                "limit": 4,
-                "due_limit": 3,
-                "fragile_limit": 0,
-                "new_limit": 1,
-                "direction": "fr_to_de",
-            },
+        payload = ProgressService(db_session).get_vocabulary_recommendations(
+            user=user,
+            limit=4,
+            due_limit=3,
+            fragile_limit=0,
+            new_limit=1,
+            direction="fr_to_de",
         )
 
-        assert response.status_code == 200
-        payload = response.json()
         words = {item["word"] for item in payload["items"]}
         assert "abaisser" in words
         assert "Bonjour, je voulais vous prevenir que..." not in words

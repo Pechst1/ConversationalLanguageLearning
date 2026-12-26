@@ -1,6 +1,5 @@
 """NPC and relationship models for the RPG feature."""
 import uuid
-from datetime import datetime
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -110,20 +109,6 @@ class NPCRelationship(Base):
     __table_args__ = (
         {"sqlite_autoincrement": True},
     )
-    
-    def update_level(self, delta: int) -> None:
-        """Update relationship level, clamping to valid range."""
-        self.level = max(0, min(10, self.level + delta))
-        self.last_interaction_at = datetime.utcnow()
-        self.total_interactions += 1
-        if delta > 0:
-            self.positive_interactions += 1
-        elif delta < 0:
-            self.negative_interactions += 1
-    
-    def update_trust(self, delta: int) -> None:
-        """Update trust level, clamping to valid range."""
-        self.trust = max(-5, min(5, self.trust + delta))
 
 
 class NPCMemory(Base):

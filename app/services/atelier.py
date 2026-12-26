@@ -30,7 +30,6 @@ from app.db.models.atelier import (
     AtelierServedItem,
     AtelierSession,
 )
-from app.db.models.error import UserError
 from app.db.models.grammar import GrammarConcept, GrammarConceptLocalization, UserGrammarProgress
 from app.db.models.pilot_event import PilotEvent
 from app.db.models.progress import UserVocabularyProgress
@@ -55,7 +54,7 @@ from app.services.atelier_correction_cost import (
 )
 from app.services.chrome_language import mother_tongue, user_mother_tongue
 from app.services.concept_titles import concept_title, concept_title_fr
-from app.services.error_memory import ErrorMemoryService, serialize_error_memory
+from app.services.error_memory import ErrorMemoryService
 from app.services.exercise_generation import (
     ExerciseGenerationService,
     ExerciseGenerationUnavailable,
@@ -322,7 +321,6 @@ ATELIER_DEFAULT_SECONDS_PER_DRILL = 25.0
 ATELIER_PACE_MAX_GAP_SECONDS = 180.0
 ATELIER_PACE_MIN_SAMPLES = 8
 ATELIER_PACE_LOOKBACK_ATTEMPTS = 120
-
 
 
 def _concept_label(concept: Any) -> str:
@@ -3156,7 +3154,6 @@ class AtelierExerciseGenerator:
         self.db.commit()
         self.db.refresh(exercise_set)
         return exercise_set
-
 
     def _record_generation_event(
         self,
@@ -9430,10 +9427,6 @@ def serialize_concept_hit(concept: GrammarConcept | None, count: int, total: int
     }
 
 
-def serialize_erratum_record(error: UserError) -> dict[str, Any]:
-    return serialize_error_memory(error)
-
-
 __all__ = [
     "ATELIER_GENERATOR_VERSION",
     "AtelierCorrectionService",
@@ -9446,7 +9439,6 @@ __all__ = [
     "fr_localizations_by_concept_id",
     "pregenerate_next_atelier_session",
     "run_atelier_ai_review",
-    "serialize_erratum_record",
     "serialize_concept",
     "session_exercise_set",
     "item_bank_exercise_set",

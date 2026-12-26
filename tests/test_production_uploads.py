@@ -43,12 +43,18 @@ def test_csv_text_limit_counts_utf8_bytes(monkeypatch):
     assert error.value.status_code == 413
 
 
-def test_both_book_upload_doors_reject_before_queueing(monkeypatch):
+def test_the_book_upload_door_rejects_before_queueing(monkeypatch):
     monkeypatch.setattr(stories, "MAX_BOOK_UPLOAD_BYTES", 10)
-    for handler in (stories.upload_book, stories.upload_library_book):
-        with pytest.raises(HTTPException) as error:
-            asyncio.run(handler(file=UploadFile(BytesIO(b"a" * 11), filename="book.txt"), db=None, current_user=None, background_tasks=None))
-        assert error.value.status_code == 413
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(
+            stories.upload_book(
+                file=UploadFile(BytesIO(b"a" * 11), filename="book.txt"),
+                db=None,
+                current_user=None,
+                background_tasks=None,
+            )
+        )
+    assert error.value.status_code == 413
 
 
 @pytest.mark.asyncio

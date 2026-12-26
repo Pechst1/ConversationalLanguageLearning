@@ -309,5 +309,3 @@ def test_the_api_serves_the_ladder_and_refuses_a_third_check(client, db_session)
     assert client.get("/api/v1/vocabulary/band-check/A2.2", headers=headers).status_code == 409
     paused = client.get("/api/v1/vocabulary/band-check/ladder", headers=headers).json()
     assert paused["status"] == "paused" and paused["resume_band"] == "A2.2"
-    # An older client without an attempt id is graded against the current attempt.
-    assert client.get("/api/v1/vocabulary/band-check", headers=headers).status_code == 200
