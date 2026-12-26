@@ -34,6 +34,7 @@ MEANING_UNITS = (
     "FR2_A11_QUESTION_WORDS", "FR2_A11_NUMBERS", "FR2_A12_NUMBERS_BIG", "FR2_A12_TIME",
     "FR2_A12_DAYS_DATES", "FR2_A12_PLACE_PREPOSITIONS", "FR2_A12_CONNECTORS", "FR2_A21_COMPARATIVE",
     "FR2_A21_TIME_PREPOSITIONS", "FR2_A21_CAUSE_CONSEQUENCE", "FR2_A22_ADVICE_CONDITIONAL",
+    "FR2_B11_CAUSE_PREPOSITIONS",
 )
 #: The keys whose text is chrome or a cue (French sentences live elsewhere).
 CUE_KEYS = ("goal_native", "instruction", "meaning_cue", "judge_question")
