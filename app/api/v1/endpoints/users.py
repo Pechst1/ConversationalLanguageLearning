@@ -1,10 +1,14 @@
 """User management endpoints."""
 from __future__ import annotations
 
+import json
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api import deps
@@ -19,7 +23,7 @@ from app.schemas import (
     UserUpdate,
 )
 from app.services.auth import AuthService, EmailAlreadyExistsError, EmailUnverifiedError
-from app.services.gdpr_export import export_learner_records
+from app.services.gdpr_export import learner_records_json
 from app.services.users import UserNotFoundError, UserService
 from app.utils.cache import build_cache_key, cache_backend
 
@@ -193,11 +197,11 @@ def read_user_by_id(
     return payload
 
 
-@router.get("/me/export")
+@router.get("/me/export", response_model=dict)
 def export_user_data(
     current_user: User = Depends(deps.get_current_user),
     db: Session = Depends(deps.get_db),
-) -> dict:
+) -> StreamingResponse:
     """Export all user data as JSON for GDPR compliance.
     
     Returns comprehensive data including:
@@ -239,7 +243,7 @@ def export_user_data(
     )
 
 
-    return {
+    account = {
         "exported_at": datetime.now(UTC).isoformat(),
         "user": {
             "id": str(current_user.id),
@@ -309,11 +313,19 @@ def export_user_data(
             }
             for unlocked, definition in achievements
         ],
+    }
+    user_id = current_user.id
+
+    def pieces() -> Iterator[str]:
+        yield json.dumps(jsonable_encoder(account), ensure_ascii=False)[:-1]
         # WP-74 — everything else the learner wrote or the app recorded about
         # them: journal, missions and the Courrier, intake artefacts, rehearsals,
-        # the living story, placement, daily journeys… (bounded, secrets omitted).
-        "learner_records": export_learner_records(db, user_id=current_user.id),
-    }
+        # the living story, placement, daily journeys… (every row, secrets omitted).
+        yield ',"learner_records":'
+        yield from learner_records_json(db, user_id=user_id)
+        yield "}"
+
+    return StreamingResponse(pieces(), media_type="application/json")
 
 
 @router.post("/me/sign-out-all", status_code=status.HTTP_204_NO_CONTENT)
