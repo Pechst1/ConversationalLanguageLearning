@@ -366,49 +366,11 @@ def _previous_recap_level(db: Session, user: User, journey: DailyJourney) -> str
 
 
 def _measure_up(db: Session, user: User) -> None:
-    """Let the CEFR engine move the estimate *up* on the day's evidence.
+    """The day's evidence may move the estimate up (:func:`app.services.cefr_progress.measure_up`)."""
 
-    The engine's own rule (``CEFRProgressService.recompute``), without its
-    commit: the finish transaction owns that. Only an upward, measured move is
-    written as a new level — a downward move keeps its own smoothing at the
-    engine's other recompute points, and the engine itself never stores a
-    level below the declared / placed floor (P2: its ``measured_below_floor``),
-    so this guard only adds the day's own no-downgrade. WP-L7: a day that leaves the level where it
-    was still refreshes the stored payload (coverage, the épreuve's state, the
-    forecast) and the band's checkpoint row, so «A1.1 · 60 %» and
-    ``checkpoint_ready`` follow the day that moved them.
-    """
+    from app.services.cefr_progress import measure_up
 
-    from app.db.models.cefr import UserCEFRProgressHistory
-    from app.services.cefr_progress import CEFRProgressService, level_index
-
-    previous = str(getattr(user, "cefr_estimate", None) or "A1.1")
-    with db.begin_nested():
-        payload = CEFRProgressService(db).recompute(user, source="daily_journey", persist=False, track=True)
-        estimate = str(payload.get("estimate") or previous)
-        if level_index(estimate) < level_index(previous):
-            return
-        if payload.get("estimate_source") != "measured" or level_index(estimate) == level_index(previous):
-            stored = user.cefr_estimate_payload if isinstance(user.cefr_estimate_payload, dict) else {}
-            # Refresh only a payload already on the coverage rule: an older one
-            # is migrated by the engine's own persisted recompute (with its
-            # history row), never silently here.
-            if estimate == previous and stored.get("version") == payload.get("version"):
-                user.cefr_estimate_payload = payload
-                db.flush()
-            return
-        user.cefr_estimate = estimate
-        user.cefr_estimate_payload = payload
-        db.add(
-            UserCEFRProgressHistory(
-                user_id=user.id,
-                estimate_level=estimate,
-                source="daily_journey",
-                signal_snapshot=dict(payload.get("signals") or {}),
-                payload={**payload, "computed_level": payload.get("computed_estimate")},
-            )
-        )
-        db.flush()
+    measure_up(db, user, source="daily_journey")
 
 
 def recap_level(

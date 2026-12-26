@@ -6,8 +6,9 @@ import React, { useState } from 'react';
 
 import { Croix } from './Jour';
 import { curly } from './Exercices';
-import { mots } from './mots';
-import type { Bilan, MotDit } from './source';
+import { Coche } from './Marques';
+import { jourDit, mots } from './mots';
+import type { Bilan, Etape, MotDit } from './source';
 import type { Lang } from './types';
 
 const SHOWN = 8;
@@ -28,7 +29,60 @@ function Liste({ title, tone, items, lang }: { title: string; tone: 'nailed' | '
   );
 }
 
-export function Stand({ bilan, lang, onLeave, last }: { bilan: Bilan | null; lang: Lang; onLeave: () => void; /** the day's last page */ last?: boolean }) {
+type Niveau = NonNullable<Bilan['level']>;
+
+/** The way to the next level: words, rules, exam, and in one sentence what is still missing. */
+function Chemin({ level, lang, onExam }: { level: Niveau; lang: Lang; onExam?: () => void }) {
+  const t = mots(lang);
+  const { words, rules, exam } = level;
+  const to = level.next ?? level.band;
+  const left = { words: Math.max(0, words.required - words.known), rules: Math.max(0, rules.required - rules.held) };
+  const open = exam?.state === 'ready';
+  const again = exam?.state === 'failed';
+  const short = rules.practised !== undefined && rules.total !== undefined && rules.practised < rules.required;
+  const steps = [
+    { done: !left.words, text: t.coverage(Math.min(words.known, words.required), words.required) },
+    { done: !left.rules, text: t.held(Math.min(rules.held, rules.required), rules.required) },
+    ...(exam ? [{ done: false, text: t.examStep(exam.tasks, exam.pass) }] : []),
+  ];
+  return (
+    <section className="jr-stand__niveau">
+      <h3>{t.toLevel(to)}<b>{Math.round(level.percent)} %</b></h3>
+      <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level.percent)} aria-label={t.toLevel(to)}><i style={{ width: `${Math.min(100, level.percent)}%` }} /></div>
+      {exam ? <p className="jr-stand__reste">{open ? t.examReady : again ? t.examAgain(exam.retry_on ? jourDit(exam.retry_on, lang) : null) : t.missingFor(left.words, left.rules)}</p> : null}
+      <ul className="jr-stand__pas">
+        {steps.map(({ done, text }) => <li key={text} data-done={done || undefined}><i aria-hidden="true">{done ? <Coche /> : null}</i>{text}</li>)}
+      </ul>
+      {short ? <p>{t.rulesShort(rules.practised ?? 0, rules.total ?? 0)}</p> : null}
+      {open && onExam ? <button type="button" className="jr-go" onClick={onExam}>{t.toExam}</button> : null}
+    </section>
+  );
+}
+
+/** The rules in work, and what each still needs before it counts. */
+function Etapes({ steps, lang }: { steps: Etape[]; lang: Lang }) {
+  const t = mots(lang);
+  const [all, setAll] = useState(false);
+  if (!steps.length) return null;
+  const shown = all ? steps : steps.slice(0, SHOWN);
+  return (
+    <section className="jr-stand__liste" data-tone="shaky">
+      <h3>{t.shakyRules}</h3>
+      <p className="jr-tr">{t.ruleHow}</p>
+      <ul>
+        {shown.map(({ id, title, needs }) => (
+          <li key={id} className="jr-stand__etape">
+            <span className="jr-stand__regle">{curly(title)}</span>
+            {needs.map(({ what, times, on }) => <small key={what}>{what === 'write' ? t.needWrite(times) : t.needPause}{on ? `, ${t.from(jourDit(on, lang))}` : ''}</small>)}
+          </li>
+        ))}
+      </ul>
+      {steps.length > shown.length ? <button type="button" className="jr-link" onClick={() => setAll(true)}>{t.more(steps.length - shown.length)}</button> : null}
+    </section>
+  );
+}
+
+export function Stand({ bilan, lang, onLeave, onExam, last }: { bilan: Bilan | null; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** the day's last page */ last?: boolean }) {
   const t = mots(lang);
   const w = bilan?.words;
   const r = bilan?.rules;
@@ -45,20 +99,14 @@ export function Stand({ bilan, lang, onLeave, last }: { bilan: Bilan | null; lan
               <p data-tone="shaky"><strong>{w.shaky}</strong>{t.wordsShaky(w.shaky)}</p>
             </div>
             <p className="jr-tr">{t.what}</p>
-            {level ? (
-              <section className="jr-stand__niveau">
-                <h3>{t.toLevel(level.next ?? level.band)}<b>{Math.round(level.percent)} %</b></h3>
-                <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level.percent)} aria-label={t.toLevel(level.next ?? level.band)}><i style={{ width: `${Math.min(100, level.percent)}%` }} /></div>
-                <p>{t.coverage(level.words.known, level.words.required)}<br />{t.held(level.rules.held, level.rules.required)}</p>
-              </section>
-            ) : null}
+            {level ? <Chemin level={level} lang={lang} onExam={onExam} /> : null}
             <section className="jr-stand__demain">
               {bilan.streak.days ? <p><strong>{bilan.streak.days}</strong> {t.days(bilan.streak.days)}</p> : null}
               {w.due_tomorrow ? <p><strong>{w.due_tomorrow}</strong> {t.back(w.due_tomorrow)}</p> : null}
               {w.due_now ? <p><strong>{w.due_now}</strong> {t.backNow(w.due_now)}</p> : null}
             </section>
             <Liste title={t.shakyWords} tone="shaky" items={w.shaky_list} lang={lang} />
-            <Liste title={t.shakyRules} tone="shaky" items={r.shaky_list} lang={lang} />
+            {r.steps ? <Etapes steps={r.steps} lang={lang} /> : <Liste title={t.shakyRules} tone="shaky" items={r.shaky_list} lang={lang} />}
             <Liste title={t.nailedWords} tone="nailed" items={w.nailed_list} lang={lang} />
             <Liste title={t.nailedRules} tone="nailed" items={r.nailed_list} lang={lang} />
             {level ? (

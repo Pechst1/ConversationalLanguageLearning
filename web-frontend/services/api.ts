@@ -2641,6 +2641,17 @@ class ApiService {
     return this.atelierGet('/jour/standing');
   }
 
+  /** The exam at the end of a level (components/jour/Examen.tsx): its questions, and its mark. */
+  async openJourExam(): Promise<unknown> {
+    const { data } = await this.api.post('/jour/exam', {}, { timeout: 20000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  async handInJourExam(id: string, answers: components['schemas']['ExamAnswer'][]): Promise<unknown> {
+    const { data } = await this.api.post(`/jour/exam/${id}`, { answers }, { timeout: 20000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
   /** The house: which doors are open, and the gold to open the next one with (components/jour/portes.ts). */
   async getJourHouse(): Promise<unknown> {
     return this.atelierGet('/jour/house');
