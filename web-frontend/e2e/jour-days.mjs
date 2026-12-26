@@ -82,6 +82,7 @@ try {
 
   const learned = new Set();
   let back = 0;
+  let reported = false;
   let run = 0;
   let asked = 0;
   for (let n = 1; n <= DAYS; n += 1) {
@@ -164,6 +165,14 @@ try {
       dire: n % 2 ? dire : null,
       onScreen: async (kind) => {
         if (/^word/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
+        if (kind === 'verdict' && !reported) {
+          // one correction is reported, the way a learner would who does not believe it
+          await page.screenshot({ path: `${OUT}/${LANG}-verdict.png` });
+          await page.locator('.jr-verdict .jr-signal button').click({ timeout: 3000 });
+          await page.locator('.jr-verdict p.jr-signal').waitFor({ timeout: 8000 });
+          await page.screenshot({ path: `${OUT}/${LANG}-reported.png` });
+          reported = true;
+        }
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
         if (wide.length) {
@@ -178,6 +187,9 @@ try {
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/${LANG}-${n}-end.png` });
     const told = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')).version);
+    const lasted = await page.evaluate((d) => JSON.parse(localStorage.getItem('atelier.jour.v1')).duree?.[d], no);
+    const real = Math.round((Date.now() - from) / 1000);
+    check(lasted > 0 && lasted <= real + 60, `day ${n}: it took ${real} s and is kept as ${lasted}`);
     check(told === VERSION, `day ${n}: a learner at ${LEVEL} is told the story at ${told}`);
     const wrong = log.filter((x) => x.wrong).length;
     const aloud = log.filter((x) => x.kind === 'dis' || x.kind === 'free-aloud').length;
@@ -194,7 +206,10 @@ try {
       // it goes on tomorrow; until then the door on Home offers Romy's story, and that is not a day
       await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
       await page.locator('a.jr-porte .jr-porte__go:not([data-tone])').waitFor({ timeout: 20000 });
-      const cups = await page.locator('.av2-home__streak-n').innerText({ timeout: 5000 }).catch(() => 'none');
+      // Home shows what it knew first; the count of today comes in with the server's answer
+      const count = page.locator('.av2-home__streak-n');
+      await count.filter({ hasText: /^2$/ }).waitFor({ timeout: 10000 }).catch(() => {});
+      const cups = await count.innerText({ timeout: 5000 }).catch(() => 'none');
       check(cups === '2', `Home counts ${cups} days after two`);
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${OUT}/${LANG}-news-home.png` });
@@ -214,6 +229,7 @@ try {
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')));
     check(kept.fins?.join() === END, `the ending is ${kept.fins}, not ${END}`);
   }
+  if (MISS > 0) check(reported, 'no correction could be reported');
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
   if (DAYS >= 5) check(asked > 0, 'no word was ever asked for in French');
 } catch (error) {

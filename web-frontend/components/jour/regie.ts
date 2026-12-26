@@ -54,6 +54,8 @@ export type View = {
   tour: number;
   dedans: string[];
   helped: boolean;
+  /** what the learner said or wrote that did not count, while they may try again */
+  incompris: string | null;
   thinking: boolean;
   again: boolean;
   progress: number;
@@ -129,7 +131,7 @@ export class Regie {
     this.cran = crew.cran ?? new Cran();
     this.view = {
       shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, ex: null, cran: this.cran.value, turn: 0,
-      verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, thinking: false, again: false, progress: 0, streak: 0, over: false,
+      verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, incompris: null, thinking: false, again: false, progress: 0, streak: 0, over: false,
     };
   }
 
@@ -279,6 +281,7 @@ export class Regie {
 
   /** what was answered last: how a story told from elsewhere learns it */
   private given = '';
+  get reponse(): string { return this.given; }
   /** … and whether it was spoken */
   private aloud = false;
   private repeated = { scene: 0, prep: 0 };
@@ -392,7 +395,7 @@ export class Regie {
   private async ask(step: Ask, asked = false): Promise<boolean> {
     if (step.do === 'nouvelle') return this.nouvelle();
     this.set({
-      ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, veiled: step.do === 'hear' || step.do === 'write',
+      ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, incompris: null, veiled: step.do === 'hear' || step.do === 'write',
       ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who } : {}),
       ...(step.do === 'find' ? { line: step.ask, speaker: step.ask.who } : {}),
     });
@@ -459,7 +462,7 @@ export class Regie {
     // typed by oneself, and it is not that: once more with the words on the table
     if (!j.ok && !this.view.helped && typed(step, this.view.cran) && step.do !== 'write') {
       this.crew.sound.wrong();
-      this.set({ helped: true, streak: 0 });
+      this.set({ helped: true, streak: 0, incompris: said });
       return this.graded(step);
     }
     const { ok } = j;
@@ -652,7 +655,7 @@ export class Regie {
         this.open = (fine && live?.help) || null;
         return true;
       }
-      this.set({ ask: step, turn: this.view.turn, helped: true });
+      this.set({ ask: step, turn: this.view.turn, helped: true, incompris: text });
     }
   }
 

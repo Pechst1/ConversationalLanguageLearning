@@ -269,7 +269,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   while (Date.now() < until) {
     if (await page.locator('.jr-fin').count()) return log;
     const on = page.locator('.jr-verdict .jr-go');
-    if (await on.count()) { await on.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }
+    if (await on.count()) { await onScreen('verdict', log.length); await on.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }
     if (await tap.count()) { await tap.click({ timeout: 300, force: true }).catch(() => {}); await page.waitForTimeout(40); continue; }
     if (!(await task.count()) || (await verdict.count())) { await page.waitForTimeout(50); continue; }
     const kind = await task.getAttribute('data-do', { timeout: 200 }).catch(() => null);
