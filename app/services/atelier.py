@@ -117,6 +117,7 @@ from app.services.progress import ProgressService
 from app.services.rule_cards import rule_card_for
 from app.services.seance_curriculum import lesson_for, lesson_panel
 from app.services.streak import StreakState, read_streak, record_practice_day
+from app.services.vocabulary import shown_to
 from app.services.vocabulary_credit import VocabularyCreditService
 
 ATELIER_GENERATOR_VERSION = "atelier-v11"
@@ -1491,6 +1492,7 @@ def _starter_vocabulary_items(db: Session, *, user: User, limit: int) -> list[di
         .filter(VocabularyWord.language == target_language)
         .filter(func.length(VocabularyWord.word) > 2)
         .filter(func.lower(VocabularyWord.word).notin_(stopwords))
+        .filter(shown_to(user.id))
     )
     # `direction` records which way an imported Anki card was written. The
     # fr_to_de decks are this project's own import, so hardcoding them served
@@ -1601,7 +1603,7 @@ def select_atelier_vocabulary(
 
     preferred_ids = _dedupe_ints(preferred_word_ids or [])
     if preferred_ids:
-        rows = db.query(VocabularyWord).filter(VocabularyWord.id.in_(preferred_ids)).all()
+        rows = db.query(VocabularyWord).filter(VocabularyWord.id.in_(preferred_ids), shown_to(user.id)).all()
         by_id = {row.id: row for row in rows}
         for word_id in preferred_ids:
             word = by_id.get(word_id)

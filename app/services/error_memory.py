@@ -1010,7 +1010,6 @@ class ErrorMemoryService:
                 word=lemma,
                 normalized_word=normalized,
                 english_translation=translation,
-                usage_notes=erratum.get("repair_hint") or erratum.get("why_wrong"),
                 topic_tags=["error_memory"],
             )
             self.db.add(word)

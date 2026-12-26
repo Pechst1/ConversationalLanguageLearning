@@ -82,7 +82,7 @@ function Etapes({ steps, lang }: { steps: Etape[]; lang: Lang }) {
   );
 }
 
-export function Stand({ bilan, lang, onLeave, onExam, last }: { bilan: Bilan | null; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** the day's last page */ last?: boolean }) {
+export function Stand({ bilan, attend, lang, onLeave, onExam, last }: { bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** the day's last page */ last?: boolean }) {
   const t = mots(lang);
   const w = bilan?.words;
   const r = bilan?.rules;
@@ -92,7 +92,7 @@ export function Stand({ bilan, lang, onLeave, onExam, last }: { bilan: Bilan | n
     <div className="jr-stand" role="dialog" aria-modal="true" aria-label={t.stand}>
       <div className="jr-stand__in">
         <header><h2>{t.stand}</h2>{last ? null : <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>}</header>
-        {!bilan ? <p className="jr-tr">{t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
+        {!bilan ? <p className="jr-tr">{attend ? t.loading : t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
           <>
             <div className="jr-stand__deux">
               <p data-tone="nailed"><strong>{w.nailed}</strong>{t.wordsNailed(w.nailed)}</p>

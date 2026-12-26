@@ -262,8 +262,8 @@ READ_MIN_SENTENCES = 3
 READ_MIN_DAYS = 3
 
 
-def read_lemmas(db: Session, user: Any) -> set[str]:
-    """Core lemmas this learner knows from reading (see :data:`READ_MIN_SENTENCES`)."""
+def read_words(db: Session, user: Any) -> list[VocabularyWord]:
+    """The words this learner knows from reading (see :data:`READ_MIN_SENTENCES`)."""
 
     from app.db.models.session import WordInteraction
     from app.services.kept_words import KEPT_INTERACTION_TYPE, SCENE_LEXICON_INTERACTION_TYPE
@@ -295,9 +295,15 @@ def read_lemmas(db: Session, user: Any) -> set[str]:
         and len(days.get(word_id, ())) >= READ_MIN_DAYS
     ]
     if not read_ids:
-        return set()
+        return []
+    return db.query(VocabularyWord).filter(VocabularyWord.id.in_(read_ids)).order_by(VocabularyWord.id).all()
+
+
+def read_lemmas(db: Session, user: Any) -> set[str]:
+    """Core lemmas this learner knows from reading."""
+
     known: set[str] = set()
-    for word in db.query(VocabularyWord).filter(VocabularyWord.id.in_(read_ids)).all():
+    for word in read_words(db, user):
         known |= lemmas_of_card(word)
     return known
 

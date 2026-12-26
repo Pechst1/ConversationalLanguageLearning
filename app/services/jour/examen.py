@@ -178,8 +178,10 @@ def _tasks(db: Session, *, user: User, band: str) -> list[dict[str, Any]]:
 
     native = native_of(user)
     rng = random.Random(uuid4().int)  # noqa: S311 - another exam next time, not a secret
-    rules = _rules(db, user=user, band=band, native=native, rng=rng)
+    rules = _rules(db, user=user, band=band, native=native, count=RULES, rng=rng)
     words = _words(db, user=user, band=band, native=native, count=TASKS - len(rules), rng=rng)
+    if len(rules) + len(words) < TASKS:  # too few words with a sentence of their own: more rules, so that the level never stays shut
+        rules = _rules(db, user=user, band=band, native=native, count=TASKS - len(words), rng=rng)
     out: list[dict[str, Any]] = []
     while rules or words:  # one after the other
         out.extend([*words[:1], *rules[:1]])
@@ -190,7 +192,7 @@ def _tasks(db: Session, *, user: User, band: str) -> list[dict[str, Any]]:
 def _words(db: Session, *, user: User, band: str, native: str, count: int, rng: random.Random) -> list[dict[str, Any]]:
     from app.services.glosses import resolve_gloss
     from app.services.jour.practice import _line_of
-    from app.services.level_coverage import band_words, is_word_known, lemmas_of_card
+    from app.services.level_coverage import band_words, is_word_known, lemmas_of_card, read_words
     from app.services.word_examples import example_of
 
     now, wanted = datetime.now(UTC), band_words(band)
@@ -203,8 +205,12 @@ def _words(db: Session, *, user: User, band: str, native: str, count: int, rng: 
     )
     known = [word for progress, word in rows if lemmas_of_card(word) & wanted and is_word_known(progress, now=now)]
     rng.shuffle(known)
+    # words met often enough in reading count for the level as well; they are asked where the practised ones run out
+    asked = {word.id for word in known}
+    read = [word for word in read_words(db, user) if word.id not in asked and lemmas_of_card(word) & wanted]
+    rng.shuffle(read)
     out: list[dict[str, Any]] = []
-    for word in known:
+    for word in [*known, *read]:
         if len(out) >= count:
             break
         gloss, line = resolve_gloss(word, native)[0], _line_of(example_of(word, native), str(word.word))
@@ -231,7 +237,7 @@ def _one_answer(item: dict[str, Any]) -> bool:
     return bool(item["verb"]) and len(words) <= 3 and not {"ils", "elles", "on", "nous"} & set(words)
 
 
-def _rules(db: Session, *, user: User, band: str, native: str, rng: random.Random) -> list[dict[str, Any]]:
+def _rules(db: Session, *, user: User, band: str, native: str, count: int, rng: random.Random) -> list[dict[str, Any]]:
     from app.services.atelier import served_fingerprints
     from app.services.concept_life import held_concept_ids
     from app.services.jour.practice import _bank_items, _practised
@@ -243,7 +249,7 @@ def _rules(db: Session, *, user: User, band: str, native: str, rng: random.Rando
     blocked = set(served_fingerprints(db, user))
     out: list[dict[str, Any]] = []
     for concept in concepts:
-        if len(out) >= RULES:
+        if len(out) >= count:
             break
         items = _bank_items(db, user=user, concept=concept, count=4, blocked=blocked, native=native, seed=f"examen:{rng.random()}")
         fair = [item for item in items if item["wrong"] or _one_answer(item)]
