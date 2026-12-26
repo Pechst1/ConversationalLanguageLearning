@@ -15,14 +15,14 @@
      "de": "Ich bin dafür. Die Schulsachen kosten zu viel. Die Hilfe kommt im August, zum Glück."
     },
     "a2": {
-     "fr": "Voyons donc, l'aide est utile : 426,87 euros pour un enfant de 6 à 10 ans. Les fournitures et la cantine coûtent cher.",
-     "en": "Come on, the help is useful: 426.87 euros for a child aged 6 to 10. Supplies and canteen cost a lot.",
-     "de": "Ach komm, die Hilfe ist nützlich: 426,87 Euro für ein Kind von 6 bis 10 Jahren. Schulsachen und Kantine kosten viel."
+     "fr": "Voyons donc, l'aide est utile : en 2026, 426,87 euros pour un enfant de 6 à 10 ans. Les fournitures et la cantine coûtent cher.",
+     "en": "Come on, the help is useful: in 2026, 426.87 euros for a child aged 6 to 10. Supplies and canteen cost a lot.",
+     "de": "Ach komm, die Hilfe ist nützlich: 2026 waren es 426,87 Euro für ein Kind von 6 bis 10 Jahren. Schulsachen und Kantine kosten viel."
     },
     "b1": {
-     "fr": "Je suis pour, parce que les familles paient les cahiers, la cantine et les vêtements. Avec 426,87 euros pour un enfant de 6 à 10 ans, le budget respire. Gus, tu ne vas pas me contredire, hein ?",
-     "en": "I'm for it, because families pay for notebooks, the canteen and clothes. With 426.87 euros for a child aged 6 to 10, the budget can breathe. Gus, you're not going to contradict me, are you?",
-     "de": "Ich bin dafür, weil Familien für Hefte, Kantine und Kleidung zahlen. Mit 426,87 Euro für ein Kind von 6 bis 10 Jahren kann das Budget durchatmen. Gus, du wirst mir doch nicht widersprechen, oder?"
+     "fr": "Je suis pour, parce que les familles paient les cahiers, la cantine et les vêtements. Avec 426,87 euros en 2026 pour un enfant de 6 à 10 ans, le budget respire. Gus, tu ne vas pas me contredire, hein ?",
+     "en": "I'm for it, because families pay for notebooks, the canteen and clothes. With 426.87 euros in 2026 for a child aged 6 to 10, the budget can breathe. Gus, you're not going to contradict me, are you?",
+     "de": "Ich bin dafür, weil Familien für Hefte, Kantine und Kleidung zahlen. Mit 426,87 Euro im Jahr 2026 für ein Kind von 6 bis 10 Jahren kann das Budget durchatmen. Gus, du wirst mir doch nicht widersprechen, oder?"
     }
    },
    "quote": {
@@ -89,7 +89,7 @@
   "wrong_fr": "de 6 à 16 ans",
   "right_fr": "de 6 à 18 ans",
   "claim_id": "c2",
-  "distractor_fr": "le 3 septembre en Corse",
+  "distractor_fr": "le 2 septembre en 2027",
   "ask": {
    "fr": "De quel âge à quel âge, en vrai ?",
    "en": "Which ages, really?",
