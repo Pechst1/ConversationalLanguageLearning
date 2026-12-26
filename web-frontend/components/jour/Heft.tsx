@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 
 import { Croix } from './Jour';
-import { Coche, OuTuEnEs } from './Marques';
+import { Coche, OuTuEnEs, connus } from './Marques';
 import { mots } from './mots';
 import { Objet } from './objets';
 import type { Bilan } from './source';
@@ -46,7 +46,7 @@ export function Heft({ days, bilan, lang, onStand, onLeave }: { days: Day[]; bil
   const found = useMemo(() => trouvailles(days), [days]);
   return (
     <Feuille title={t.book} lang={lang} onLeave={onLeave}>
-      {bilan && onStand && bilan.words.nailed + bilan.words.shaky > 0 ? <button type="button" className="jr-ou jr-heft__ou" onClick={onStand}><OuTuEnEs bilan={bilan} lang={lang} /></button> : null}
+      {bilan && onStand && connus(bilan) > 0 ? <button type="button" className="jr-ou jr-heft__ou" onClick={onStand}><OuTuEnEs bilan={bilan} lang={lang} /></button> : null}
       {found.length ? (
         <ul>{found.map(({ obj, name }, i) => <li key={i}><span><Objet id={obj} width={84} /></span><div><strong lang="fr">{name.fr}</strong><p>{name[lang]}</p></div></li>)}</ul>
       ) : <p className="jr-tr">{t.bookEmpty}</p>}

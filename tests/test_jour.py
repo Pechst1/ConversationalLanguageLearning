@@ -64,6 +64,15 @@ def _progress(db, user, word, *, days_ago: float, stability: float, reps: int = 
     return row
 
 
+def _nailed(db, progress: UserVocabularyProgress) -> None:
+    """Written right on three days (app/services/jour/preuve.py)."""
+
+    for days in (12, 7, 2):
+        db.add(ReviewLog(progress_id=progress.id, review_date=datetime.now(UTC) - timedelta(days=days), rating=2, format="typed"))
+    db.flush()
+    db.expire(progress)
+
+
 def _learner(db) -> User:
     user = _user(db)
     user.native_language, user.cefr_estimate, user.proficiency_level = "de", "A2.1", "A2"
@@ -212,10 +221,10 @@ def test_the_day_is_one_deck_and_the_check_takes_its_place_in_it(catalog):
     for i in range(20):
         _progress(db, user, _word(db, f"dû{i}", f"fällig {i}", rank=100 + i), days_ago=9, stability=4)
     for i in range(12):
-        _progress(db, user, _word(db, f"su{i}", f"gekonnt {i}", rank=300 + i), days_ago=2, stability=60, due_in=30)
+        _nailed(db, _progress(db, user, _word(db, f"su{i}", f"gekonnt {i}", rank=300 + i), days_ago=2, stability=60, due_in=30))
     db.commit()
     opened, _session = _open(db, user)
-    assert len(opened["words"]) + len(opened["check"]) == practice.DECK and len(opened["check"]) == practice.CHECK_WORDS
+    assert len(opened["words"]) <= practice.DECK and len(opened["check"]) == practice.CHECK_WORDS
     assert [card["kind"] for card in opened["words"][:3]] == ["story"] * 3
 
 
@@ -316,7 +325,7 @@ def test_once_a_week_the_app_checks_its_own_claim(catalog):
     db, user = catalog, _learner(catalog)
     words = [_word(db, f"su{i}", f"gekonnt {i}", rank=300 + i) for i in range(12)]
     for word in words:
-        _progress(db, user, word, days_ago=2, stability=60, due_in=30)
+        _nailed(db, _progress(db, user, word, days_ago=2, stability=60, due_in=30))
     db.commit()
     opened, session = _open(db, user)
     assert len(opened["check"]) == practice.CHECK_WORDS
@@ -337,7 +346,7 @@ def test_standing_counts_nailed_shaky_and_tomorrow(catalog):
                   days_ago=days, stability=stability, due_in=due_in)
     db.commit()
     where = standing(db, user=user)
-    assert where["words"]["nailed"] + where["words"]["shaky"] == 3 and where["words"]["due_now"] == 1
+    assert (where["words"]["nailed"], where["words"]["understood"], where["words"]["shaky"]) == (0, 2, 1) and where["words"]["due_now"] == 1
     assert where["words"]["due_tomorrow"] >= 1
     assert where["words"]["shaky_list"][0]["fr"] == "mot1" and where["words"]["shaky_list"][0]["tr"] == "Wort 1"
     assert where["check"] is None and where["level"]["band"] and where["rules"]["ahead"] > 0

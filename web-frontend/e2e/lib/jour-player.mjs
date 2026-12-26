@@ -103,6 +103,17 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       } else await press(page.locator(`.jr-paire [data-cote=${wrong ? 'no' : 'yes'}]`));
       return { kind: 'card', wrong };
     }
+    // a word asked for in French: into its sentence, or alone
+    if (await page.locator('.jr-tache .jr-paquet__n').count() && !(await page.locator('.jr-carte--phrase').count())) {
+      const gloss = await page.locator('.jr-tache .jr-consigne h2').innerText();
+      const mot = [...round.words, ...round.check].find((w) => w.ask && plain(w.tr) === plain(gloss));
+      const wrong = miss('word', n);
+      await onScreen(mot.line && mot.ask === 'line' ? 'word-line' : 'word', n);
+      if (wrong) await press(page.locator('.jr-tache .jr-foot .jr-link'));
+      else if (dire && n % 2) { await dire(mot.fr); await press(go); }
+      else { await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first().fill(mot.fr); await press(go); }
+      return { kind: 'word', wrong };
+    }
     const phrase = round.rules.flatMap((r) => r.items).find((i) => text.includes(plain(i.tr)));
     if (await page.locator('.jr-carte--phrase').count()) {
       const wrong = miss('judge', n);

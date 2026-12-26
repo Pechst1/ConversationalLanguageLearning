@@ -1,6 +1,6 @@
 """«Le jour» — the way to the next level: what a rule still needs, and where it gets it.
 
-A level is reached with three things (owner, 25 December 2026): eight words in ten of the level are nailed,
+A level is reached with three things (owner, 25 December 2026): eight words in ten of the level are understood,
 about seventeen of its rules are held, and the short exam is passed (:mod:`app.services.jour.examen`). The
 counting is the app's own (:mod:`app.services.level_coverage`, :mod:`app.services.concept_life`). What lives
 here is the evidence only this session can give:

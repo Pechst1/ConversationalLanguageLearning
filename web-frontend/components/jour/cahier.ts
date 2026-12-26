@@ -22,12 +22,16 @@ const RULES = Object.keys(DRILLS);
 
 /** Days until a word is asked again, after so many days on which it was right. */
 const WAITS = [1, 1, 3, 7, 14, 30];
-const NAILED = 2;
+/** So many days in a row known on the cards: understood. */
+const COMPRIS = 2;
+/** Written or said on so many days: nailed (`app/services/jour/preuve.py`). So many are asked for a day, two days apart. */
+const PREUVES = 3;
+const DEMANDES = 5;
 const DUE = 8;
 /** How many sentences today's rule gets, and an older one. */
 const PHRASES = { today: 4, due: 2 };
 
-type Mot = { box: number; due: string; last: string };
+type Mot = { box: number; due: string; last: string; /** the days on which it was written or said right */ prouve?: string[] };
 type Rule = { rung: number; due: string; right: number; used: string[] };
 /** Gold leaf as the server counts it (`app/services/jour/maison.py`): for what is known or said, once each a day. */
 type Bourse = { leaves: number; date: string; today: number; paid: Record<string, number>; open: PorteId[] };
@@ -63,13 +67,17 @@ const histoire = () => {
 const everyOf = (b: Livre): Appris[] => [...histoire().words, ...(b.mots ?? [])];
 const KEPT = 80;
 
+const preuves = (m?: Mot): number => m?.prouve?.length ?? 0;
+const nu = (fr: string): string => fr.replace(/^(l’|les |le |la |une |un )/, '');
 function lineOf(w: Appris, lang: Lang): Carte['line'] {
-  const found = hole(w.line, w.form ?? w.fr.replace(/^(l’|les |le |la |une |un )/, ''));
+  const found = hole(w.line, w.form ?? nu(w.fr));
   const said = w.dit ?? histoire().lines.get(w.line);
   return found && said ? { ...found, accept: [found.w], tr: said[lang] } : null;
 }
-const card = (w: Appris, lang: Lang, kind: 'story' | 'due', is_new: boolean): Carte => ({
+const card = (w: Appris, lang: Lang, kind: 'story' | 'due', is_new: boolean, asked = false): Carte => ({
   id: `l:${w.fr}`, word_id: null, kind, is_new, front: is_new ? 'fr' : 'tr', fr: w.fr, tr: w[lang], accept: [w.fr], line: lineOf(w, lang),
+  // into its line only where it stands there as it is learned
+  ...(asked ? { ask: (w.form ?? nu(w.fr)) === nu(w.fr) ? 'line' as const : 'type' as const } : {}),
   gender: /^(la|une) /.test(w.fr) ? 'f' : /^(le|un) /.test(w.fr) ? 'm' : null,
 });
 
@@ -116,17 +124,19 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
     const today = iso(now());
     const every = everyOf(b);
     const words = Object.entries(b.words).flatMap(([fr, w]) => { const known = every.find((x) => x.fr === fr); return known ? [{ fr, tr: known[lang], ...w }] : []; });
-    const nailed = words.filter((w) => w.box >= NAILED && w.due >= today);
-    const shaky = words.filter((w) => !nailed.includes(w)).sort((x, y) => x.box - y.box);
+    const there = words.filter((w) => w.box >= COMPRIS && w.due >= today);
+    const nailed = there.filter((w) => preuves(w) >= PREUVES);
+    const understood = there.filter((w) => preuves(w) < PREUVES).sort((x, y) => preuves(y) - preuves(x));
+    const shaky = words.filter((w) => !there.includes(w)).sort((x, y) => x.box - y.box);
     const rules = Object.entries(b.rules).filter(([u]) => DRILLS[u]).map(([u, r]) => ({ title: DRILLS[u].title[lang], held: r.rung >= 3 && r.right >= 4 }));
     let days = 0;
     while (b.days.includes(inDays(-days - (b.days.includes(today) ? 0 : 1)))) days += 1;
-    const plain = ({ fr, tr }: MotDit): MotDit => ({ fr, tr });
+    const plain = (w: MotDit & Mot): MotDit => ({ fr: w.fr, tr: w.tr, days: preuves(w) });
     return {
       level: null, check: null, streak: { days, today: b.days.includes(today) },
       words: {
-        nailed: nailed.length, shaky: shaky.length, due_now: words.filter((w) => w.due <= today).length, due_tomorrow: words.filter((w) => w.due === inDays(1)).length,
-        nailed_list: nailed.map(plain), shaky_list: shaky.map(plain),
+        nailed: nailed.length, understood: understood.length, shaky: shaky.length, due_now: words.filter((w) => w.due <= today).length, due_tomorrow: words.filter((w) => w.due === inDays(1)).length,
+        nailed_list: nailed.map(plain), understood_list: understood.map(plain), shaky_list: shaky.map(plain),
       },
       rules: { nailed: rules.filter((r) => r.held).length, shaky: rules.filter((r) => !r.held).length, nailed_list: rules.filter((r) => r.held).map((r) => r.title), shaky_list: rules.filter((r) => !r.held).map((r) => r.title) },
     };
@@ -143,15 +153,19 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const every = everyOf(b);
       // the second round of a day has the words of its own story and nothing else
       const short = b.fait?.date === date && b.fait.day !== (day.voix ?? day.n);
-      const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < NAILED).map((w) => card(w, lang, 'story', !b.words[w.fr]));
-      const due = every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
+      const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < COMPRIS).map((w) => card(w, lang, 'story', !b.words[w.fr]));
+      const old = Array.from(new Map(every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].last < date).map((w) => [w.fr, w])).values());
+      // on top of the cards; whichever needs the fewest more days comes first, and what is not understood yet is only turned
+      const asked = old.filter((w) => { const m = b.words[w.fr]; return m.box >= COMPRIS && preuves(m) < PREUVES && (m.due <= date || m.last <= inDays(-2)); })
+        .sort((x, y) => preuves(b.words[y.fr]) - preuves(b.words[x.fr]) || b.words[x.fr].due.localeCompare(b.words[y.fr].due)).slice(0, DEMANDES);
+      const due = old.filter((w) => !asked.includes(w) && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
       const today = day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u])
         // after the story: the next one not met yet, then whichever is weakest
         ?? RULES.find((u) => !b.rules[u]) ?? RULES.reduce((x, y) => (b.rules[y].rung < b.rules[x].rung ? y : x));
       const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right)[0]?.[0];
       const ronde: Ronde = {
         id: null, check: [], answers: {},
-        words: short ? story : [...story, ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
+        words: short ? story : [...story, ...asked.map((w) => card(w, lang, 'due', false, true)), ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
         rules: short ? [] : [...(today ? [rule(b, today, 'today', lang)] : []), ...(back ? [rule(b, back, 'due', lang)] : [])],
       };
       write({ ...b, open: { day: day.voix ?? day.n, date, lang, ronde } });
@@ -163,13 +177,16 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       if (reponse.id.startsWith('l:')) {
         const fr = reponse.id.slice(2);
         const box = verite.ok ? Math.min((b.words[fr]?.box ?? 0) + 1, WAITS.length - 1) : 0;
-        b.words[fr] = { box, due: inDays(WAITS[box]), last: date };
+        const days = b.words[fr]?.prouve ?? [];
+        // after a miss one more day is needed, however many there were
+        const prouve = !verite.ok ? days.slice(0, PREUVES - 1) : reponse.format === 'card' || days.includes(date) ? days : [...days, date].slice(-PREUVES);
+        b.words[fr] = { box, due: inDays(WAITS[box]), last: date, prouve };
       }
       const regle = ronde.rules.find((r) => r.items.some((i) => i.id === reponse.id));
       if (regle && !verite.open) {
         const unit = RULES[regle.concept_id - 1];
         const was = b.rules[unit] ?? { rung: 0, right: 0, due: date, used: [] };
-        const proves = { card: 0, judge: 1, choose: 1, tiles: 2, type: 3, fix: 4, write: 4 }[reponse.format];
+        const proves = { card: 0, line: 0, judge: 1, choose: 1, tiles: 2, type: 3, fix: 4, write: 4 }[reponse.format];
         if (verite.ok && proves) pay(b, unit, proves > 2 ? 2 : 1);
         b.rules[unit] = {
           rung: verite.ok ? Math.max(was.rung, proves) : Math.max(0, was.rung - 1), right: verite.ok ? was.right + 1 : Math.max(0, was.right - 1),

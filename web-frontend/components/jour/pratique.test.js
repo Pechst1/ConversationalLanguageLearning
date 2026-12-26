@@ -18,8 +18,9 @@ const { Cran, ENCORE, FAUX, JUSTE, Pratique, SU, ecart, hole, sentenceOf } = req
 const { cahier } = require('./cahier.ts');
 const { JOURS } = require('./script/index.ts');
 
-const right = ({ kind, format, phrase }) => {
+const right = ({ kind, format, phrase, carte }) => {
   if (kind === 'note') return 'ok';
+  if (kind === 'mot') return carte.fr;
   if (kind === 'carte') return SU;
   if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
   return format === 'choose' || format === 'type' ? phrase.w : phrase.fr;
@@ -82,12 +83,35 @@ test('the second thing played on a day has a short round: the words of its own s
   assert.deepEqual([nothing.log, nothing.p.progress], [[], 0], 'a round may be empty');
 });
 
-test('a word that is known is turned once; nobody ever types a word on its own', () => {
+test('a word that is known is turned once', () => {
   const { log, filed } = run(round(['maison', 'jardin', 'cheval', 'route'].map((w) => word(w))));
   assert.equal(log.length, 4);
   assert.deepEqual(log.map((q) => q.left), [4, 3, 2, 1]);
   assert.ok(log.every((q) => q.kind === 'carte'));
   assert.deepEqual(new Set(filed.map((f) => `${f.format}:${f.answer}`)), new Set(['card:knew']));
+});
+
+test('the words to write lie in small groups between the cards, and one that went wrong comes back as a card', () => {
+  const turned = ['maison', 'jardin', 'cheval', 'route', 'arbre', 'pierre', 'chaise', 'fenêtre', 'livre'].map((w) => word(w));
+  const line = { a: 'Voici le', w: 'pont', b: '.', accept: ['pont'], tr: 'Hier ist die Brücke.' };
+  const asked = [word('pont', { ask: 'line', line, gender: 'm' }), ...['mer', 'pain', 'clé', 'gare'].map((w) => word(w, { ask: 'type', gender: 'f' }))];
+  const ronde = round([...turned, ...asked]);
+  const { log, filed, p } = run(ronde);
+  const kinds = log.map((q) => q.kind);
+  assert.deepEqual([kinds.length, kinds.filter((k) => k === 'mot').length, kinds[0]], [14, 5, 'carte']);
+  assert.ok(!/(mot,){4}/.test(`${kinds.join()},`), kinds.join());
+  assert.deepEqual(filed.filter((f) => f.format !== 'card').map((f) => f.format).sort(), ['line', 'type', 'type', 'type', 'type']);
+  assert.deepEqual(p.cartes, { su: 14, vu: 14 });
+  assert.deepEqual(p.first, { right: 0, asked: 0 }, 'the rule’s questions are counted apart');
+
+  const missed = run(ronde, { knows: (q) => q.kind !== 'mot' });
+  const back = missed.log.filter((q) => q.again);
+  assert.deepEqual([back.length, new Set(back.map((q) => q.kind))], [5, new Set(['carte'])]);
+  assert.ok(missed.filed.filter((f) => f.format !== 'card').every((f) => !f.ok && f.answer === ''));
+  assert.equal(missed.filed.length, 14, 'only the first answer is evidence');
+
+  const say = (given) => { const one = new Pratique(round([asked[0]]), { cran: new Cran() }); one.next(); const v = one.answer(given); return [v.ok, v.note, v.fr]; };
+  assert.deepEqual(['pont', 'Le pont.', 'la pont', 'port'].map(say), [[true, undefined, 'pont'], [true, undefined, 'pont'], [false, 'gender', 'pont'], [false, undefined, 'pont']]);
 });
 
 test('a card not known comes back four cards later until it is, and three times at most', () => {
@@ -190,23 +214,40 @@ test('a sentence of one’s own is neither right nor wrong, unless it holds the 
   assert.deepEqual([trap.ok, trap.open], [false, undefined]);
 });
 
-test('the notebook on the phone: today, tomorrow, and nailed after two days', async () => {
+test('the notebook on the phone: understood after two days, nailed once written on three', async () => {
   const { source, clock } = book();
   const play = async (n) => { const ronde = await source.open(JOURS[n - 1], 'de'); const out = run(ronde, { file: (r, v) => source.file(ronde, r, v) }); await source.finish(ronde); return { ronde, ...out }; };
   await play(1);
   let b = await source.standing('de');
-  assert.deepEqual([b.words.nailed, b.words.shaky, b.streak.days, b.streak.today], [0, 6, 1, true], 'once is not nailed');
+  assert.deepEqual([b.words.understood, b.words.shaky, b.streak.days, b.streak.today], [0, 6, 1, true], 'once is not understood');
   assert.equal(b.words.due_tomorrow, 6);
   clock.now = new Date(2026, 11, 23, 9);
   const second = await play(2);
   assert.equal(second.ronde.words.filter((w) => w.kind === 'due').length, 6, 'yesterday’s words come back');
   b = await source.standing('de');
-  assert.deepEqual([b.words.nailed, b.words.shaky, b.streak.days], [6, 6, 2]);
+  assert.deepEqual([b.words.nailed, b.words.understood, b.words.shaky, b.streak.days], [0, 6, 6, 2]);
   assert.equal(b.level, null, 'the phone does not pretend to know the level');
   clock.now = new Date(2026, 11, 25, 9);
   assert.ok((await source.open(JOURS[2], 'de')).rules.some((r) => r.role === 'due'), 'a rule comes back too');
   clock.now = new Date(2026, 11, 26, 9);
   assert.equal((await source.standing('de')).streak.days, 0, 'a gap is a gap');
+  // from here on some are asked for: five a day, two days apart at least
+  const asks = [];
+  for (const [i, date] of [26, 28, 30].entries()) {
+    clock.now = new Date(2026, 11, date, 9);
+    const { ronde } = await play(i + 3);
+    asks.push(ronde.words.filter((w) => w.ask).map((w) => w.fr));
+    b = await source.standing('de');
+    assert.equal(b.words.nailed, i === 2 ? 5 : 0);
+  }
+  assert.deepEqual(asks.map((a) => a.length), [5, 5, 5]);
+  assert.deepEqual(new Set(asks.flat()), new Set(asks[0]), 'what was begun is finished first');
+  const [lost] = b.words.nailed_list;
+  const ronde = await source.open(JOURS[0], 'de');
+  source.file(ronde, { id: `l:${lost.fr}`, format: 'card', answer: 'again' }, { ok: false, fr: '', tr: '' });
+  for (const ok of ['card', 'card']) source.file(ronde, { id: `l:${lost.fr}`, format: ok, answer: 'knew' }, { ok: true, fr: '', tr: '' });
+  b = await source.standing('de');
+  assert.deepEqual([b.words.nailed, b.words.understood_list.find((w) => w.fr === lost.fr).days], [4, 2], 'after a miss it is written once more');
 });
 
 test('a hole is where the word is, and the sentence closes again', () => {

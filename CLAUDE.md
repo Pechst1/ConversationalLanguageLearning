@@ -19,7 +19,8 @@ Change one only when the owner says so.
 
 - **Learning:** what is learnt must be true and visible. Right answers are 80 to 85 % at the first try. Only the
   first try moves a word. Remembering takes effort; tapping words is the help, not the way.
-- **Length:** about 15 minutes a day. Grammar is short and mostly tapped or swiped. Words come as cards to swipe.
+- **Length:** about 15 minutes a day. Grammar is short and mostly tapped or swiped. Words come as cards to swipe;
+  five a day are written or said instead, and only that nails a word (right on three separate days).
 - **Variety:** no exercise that can be solved by trying every answer, no long row of the same kind.
 - **Pace:** nothing expires, nothing counts down, nobody is hounded. Five episodes, then two free days.
 - **Two places:** the main story and the themes are kept apart. Each has its own start, order and bookmark, and neither needs or gives
