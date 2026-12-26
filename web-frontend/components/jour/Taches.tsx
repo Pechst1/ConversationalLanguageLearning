@@ -43,10 +43,13 @@ export type TacheProps = {
 /** As the learner knows them: one table for the whole app. */
 
 export function Consigne({ label, children }: { label: string; children?: React.ReactNode }) {
+  // what somebody said first stands on a line of its own (`rule_item`); only the rest is the learner's to say
+  const [avant, reste] = typeof children === 'string' && children.includes('\n') ? children.split('\n') : [null, children];
   return (
     <header className="jr-consigne">
       <p className="jr-label">{label}</p>
-      {children ? <h2>{children}</h2> : null}
+      {avant ? <p className="jr-tr jr-avant">{avant}</p> : null}
+      {reste ? <h2>{reste}</h2> : null}
     </header>
   );
 }
