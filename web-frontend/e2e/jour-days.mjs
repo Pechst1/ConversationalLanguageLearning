@@ -11,6 +11,7 @@
 //     --level A2     or A1, B1: the story is told another way
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
+//     --clavier on   write with the keyboard of the house, chosen in the settings; the last day is back on the phone's
 //     --end bus      which ending: bus, lettre or cafes
 //     --out DIR      pictures and server logs (default e2e/out/jour)
 //     --film         a picture of every question
@@ -37,6 +38,7 @@ const OUT = opt('out', 'e2e/out/jour');
 const MINE = VERSION === 'A1' ? 'news-build' : 'news-write';
 const FILM = argv.includes('--film');
 const END = opt('end', 'bus');
+const CLAVIER = opt('clavier', 'off') === 'on';
 const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher', attente: 'garder', croissant: 'couper', portrait: 'attendre' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire', attente: 'dire', croissant: 'donner', portrait: 'lila' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre', attente: 'garder', croissant: 'couper', portrait: 'attendre' } }[END];
 // what the episodes of this walk bring to wear, the piece of its decision last (app/services/achievement.py)
 const WEARS = { 1: ['pins_atelier', PICK.secret === 'dire' ? 'bulle' : 'cadenas'], 2: [PICK.promesse === 'oui' ? 'pochette' : 'cravate'], 3: ['montre', PICK.page === 'lire' ? 'demi_lune' : 'noeud'], 5: ['collier_cle', { bus: 'kepi_46', lettre: 'chapeau_papier', cafes: 'feutre' }[END]], 6: [PICK.attente === 'dire' ? 'enveloppe' : 'sablier'], 8: [PICK.croissant === 'donner' ? 'croissant' : 'croissants'], 10: [PICK.portrait === 'lila' ? 'pinceau' : 'cadre'] };
@@ -97,11 +99,21 @@ try {
     if (/\/(finish|standing)$/.test(r.url()) && body) standing = body;
   });
 
+  // the switch is where a learner finds it, and it holds from the next question on
+  const clavier = async (on) => {
+    await page.goto(`${stack.web}/settings`, { waitUntil: 'domcontentloaded' });
+    const choice = page.getByRole('radiogroup', { name: LANG === 'de' ? 'Tastatur' : 'Keyboard' }).getByRole('radio').nth(on ? 1 : 0);
+    await choice.click({ timeout: 40000 });
+    check(await choice.getAttribute('aria-checked') === 'true', 'the keyboard cannot be chosen');
+    await choice.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}/${LANG}-clavier-${on ? 'on' : 'off'}.png` });
+  };
   const learned = new Set();
   let back = 0;
   let reported = false;
   let run = 0;
   let asked = 0;
+  let fields = 0;
   for (let n = 1; n <= DAYS; n += 1) {
     const no = plan[n - 1];
     const day = no ? jourDe(no, VERSION) : null;
@@ -142,6 +154,7 @@ try {
       await page.goto(`${stack.web}/atelier?start=today`, { waitUntil: 'domcontentloaded' });
       await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
     }
+    if (CLAVIER && (n === 1 || n === DAYS)) await clavier(n < DAYS || DAYS === 1);
     // the older front page still leads into the day by its one red button
     await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
     await page.locator('a.jr-porte').waitFor({ timeout: 40000 });
@@ -181,6 +194,13 @@ try {
       // aloud on every other day; on the others the learner is somewhere they cannot speak
       dire: n % 2 ? dire : null,
       onScreen: async (kind, i) => {
+        const field = page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first();
+        if (await field.count()) {
+          const ours = await page.locator('.jr-tache .jr-cl').count() === 1;
+          check(ours === (await field.getAttribute('inputmode') === 'none') && ours === (CLAVIER && (n < DAYS || DAYS === 1)), `day ${n}: the wrong keyboard at a «${kind}»`);
+          fields += 1;
+          if (CLAVIER) await page.screenshot({ path: `${OUT}/${LANG}-${n}-champ-${fields}-${kind}.png` });
+        }
         if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
         if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
         if (/^word/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
@@ -192,7 +212,7 @@ try {
           await page.screenshot({ path: `${OUT}/${LANG}-reported.png` });
           reported = true;
         }
-        const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
+        const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc, .jr-cl button')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
         if (wide.length) {
           // a panel still sliding in is not one that does not fit
@@ -291,6 +311,7 @@ try {
     await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
   }
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
+  if (CLAVIER) check(fields > 0, 'nothing was ever written');
   if (DAYS >= 5) check(asked > 0, 'no word was ever asked for in French');
 } catch (error) {
   failures.push(String(error?.stack || error));

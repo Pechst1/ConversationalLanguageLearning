@@ -19,6 +19,7 @@
  */
 
 import { setArtSet, useArtSet } from '@/lib/art-set';
+import { setClavier, useClavier } from '@/lib/clavier';
 import { useLeJour } from '@/lib/use-le-jour';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
@@ -543,6 +544,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
         }
     };
     const castArt = useArtSet();
+    const clavier = useClavier();
     const legalLanguage = resolveLegalLanguage(copyLanguage);
     const legalCopy = SETTINGS_LEGAL_COPY[legalLanguage];
 
@@ -1669,6 +1671,20 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                     onChange={(value) => setArtSet(value)}
                                 />
                             </Row>
+                            {/* Only Le jour has a keyboard of its own; device-local and instant as well. */}
+                            {leJour ? (
+                                <Row label={copy.row_keyboard} hint={copy.row_keyboard_hint} stacked>
+                                    <Segmented
+                                        label={copy.row_keyboard}
+                                        options={[
+                                            { value: 'off' as const, label: copy.keyboard_phone },
+                                            { value: 'on' as const, label: copy.keyboard_own },
+                                        ]}
+                                        value={clavier ? 'on' : 'off'}
+                                        onChange={(value) => setClavier(value === 'on')}
+                                    />
+                                </Row>
+                            ) : null}
                         </div>
                     </section>
 
