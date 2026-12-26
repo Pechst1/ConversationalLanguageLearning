@@ -512,7 +512,7 @@ def _review_queue(db: Session, user: Any, *, now: datetime) -> tuple[list[int], 
     try:
         # The whole queue: the block's own budget is the composer's business;
         # here only the ranking matters.
-        items = UnifiedSRSService(db).plan_review_items(user.id, budget_seconds=3600, now=now)
+        items = UnifiedSRSService(db).plan_review_items(user.id, budget_seconds=3600, now=now, language=_language(user))
     except Exception:  # pragma: no cover - a broken queue costs the due rules, never the forge
         return [], [], []
     errata: list[int] = []
