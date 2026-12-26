@@ -190,15 +190,16 @@
 
 /* a rule acted out (Numero.tsx): no small face, the stage has the people */
 .jr-app .jr-montage[data-joue] .rm { min-height: 316px; }
-.jr-part { transition: opacity 0.16s; }
+.jr-part { transition: opacity 0.3s; }
+.jr-scene[data-joue] .jr-person { transition: left 1.3s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.25s; }
 .jr-part[data-parti] { opacity: 0; }
-.jr-feuille { transform-box: fill-box; transform-origin: 50% 0; animation: jr-feuille 0.42s cubic-bezier(0.3, 1.35, 0.5, 1); }
+.jr-feuille { transform-box: fill-box; transform-origin: 50% 0; animation: jr-feuille 0.7s cubic-bezier(0.3, 1.35, 0.5, 1); }
 @keyframes jr-feuille { from { opacity: 0; transform: translateY(-16px) rotate(-7deg); } }
-.jr-coche { transform-box: fill-box; transform-origin: center; animation: jr-coche 0.4s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.jr-coche { transform-box: fill-box; transform-origin: center; animation: jr-coche 0.6s 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 @keyframes jr-coche { from { opacity: 0; transform: scale(0.3); } }
-.jr-train { animation: jr-train 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.jr-train { animation: jr-train 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
 @keyframes jr-train { from { transform: translateX(-760px); } }
-.jr-scene[data-court] .jr-person__in { animation: jr-court 1.7s ease-in-out infinite; }
+.jr-scene[data-court] .jr-person__in { animation: jr-court 2.4s ease-in-out infinite; }
 @keyframes jr-court { 0%, 100% { transform: translateX(-34px) rotate(4deg); } 12%, 36% { transform: translate(14px, -9px) rotate(5deg); } 24% { transform: translate(-10px, 0) rotate(5deg); } 50% { transform: translateX(118px) rotate(-4deg); } 62%, 86% { transform: translate(58px, -9px) rotate(-5deg); } 74% { transform: translate(82px, 0) rotate(-5deg); } }
 
 .jr-tri { display: flex; flex: 1; flex-direction: column; gap: 14px; }

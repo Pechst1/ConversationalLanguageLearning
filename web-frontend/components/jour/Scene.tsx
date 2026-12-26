@@ -130,7 +130,7 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
 
   const { Back, Front } = decor;
   return (
-    <div className="jr-scene" ref={ref} data-set={shot.set} data-frame={frame} data-court={court || undefined}>
+    <div className="jr-scene" ref={ref} data-set={shot.set} data-frame={frame} data-court={court || undefined} data-joue={devant ? '' : undefined}>
       <div className="jr-world" style={{ width: WORLD.w, height: WORLD.h, transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.zoom})` }}>
         <svg className="jr-set" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true">
           <rect x={-20} y={-900} width={WORLD.w + 40} height={901} fill={decor.sky(shot.night)} />

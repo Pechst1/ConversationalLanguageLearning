@@ -14,7 +14,7 @@ import { C, L, R } from './decors/kit';
 import { sound } from './sounds';
 import { SERIF, Text } from './traits';
 import type { Lang } from './types';
-import { dire, hush, prepare, readingTime } from './voice';
+import { dire, hush, prepare } from './voice';
 
 const MISE_TABLE = { x: 232, y: 300 };
 
@@ -33,7 +33,7 @@ const Pizza = ({ vide }: { vide: boolean }) => {
       <ellipse cx={0} cy={2} rx={84} ry={19} fill="#ffffff" /><ellipse cx={0} cy={1} rx={72} ry={15} fill="#e9e4d8" />
       {[[-34, 2], [12, 8], [30, -4], [-8, -6]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.6} fill="#c98434" />)}
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <g key={i} className="jr-part" data-parti={vide || undefined} style={{ transitionDelay: `${vide ? i * 170 : 0}ms` }}>
+        <g key={i} className="jr-part" data-parti={vide || undefined} style={{ transitionDelay: `${vide ? 300 + i * 380 : 0}ms` }}>
           <path d={`M0,-7 L${at(i * 60, 70, 15)} A70,15 0 0 1 ${at(i * 60 + 60, 70, 15)} Z`} transform="translate(0 -3)" fill="#c98434" />
           <path d={`M0,-7 L${at(i * 60 + 3, 61, 12)} A61,12 0 0 1 ${at(i * 60 + 57, 61, 12)} Z`} transform="translate(0 -5)" fill="#f3c318" />
           <ellipse cx={Number(at(i * 60 + 30, 40, 8).split(',')[0])} cy={Number(at(i * 60 + 30, 40, 8).split(',')[1]) - 6} rx={8} ry={3.4} fill={C.red} />
@@ -128,7 +128,7 @@ export function Tri({ numero, lang, onMise, onShow, onDone, onSkip, onAgain }: {
     const is = el.getBoundingClientRect();
     const [dx, dy] = [was.left + was.width / 2 - is.left - is.width / 2, was.top + was.height / 2 - is.top - is.height / 2];
     const hop = etat === 'dit' && Boolean(carte.saute) && choix !== carte.cote;
-    el.animate([{ transform: `translate(${dx}px,${dy}px)` }, ...(hop ? [{ transform: `translate(${dx / 2}px,${dy / 2 - 46}px) scale(1.15)` }] : []), { transform: 'none' }], { duration: hop ? 620 : 320, easing: hop ? 'ease-in-out' : EASE_OVER, fill: 'backwards' });
+    el.animate([{ transform: `translate(${dx}px,${dy}px)` }, ...(hop ? [{ transform: `translate(${dx / 2}px,${dy / 2 - 46}px) scale(1.15)` }] : []), { transform: 'none' }], { duration: hop ? 1050 : 520, easing: hop ? 'ease-in-out' : EASE_OVER, fill: 'backwards' });
   }, [etat, pris, carte, choix]);
 
   const poser = async (cote: Cote) => {
@@ -145,7 +145,7 @@ export function Tri({ numero, lang, onMise, onShow, onDone, onSkip, onAgain }: {
     }
     if (cote !== carte.cote) {
       setEtat('saute');
-      await pause(620);
+      await pause(1000);
       if (!alive.current) return;
       from.current = root.current?.querySelector('[data-arrive]')?.getBoundingClientRect() ?? null;
     }
@@ -155,11 +155,12 @@ export function Tri({ numero, lang, onMise, onShow, onDone, onSkip, onAgain }: {
     const dit = cote === carte.cote ? carte.dit : carte.saute ?? carte.dit;
     const voix = dire(plain(carte.fr), { good: true });
     let cut = false;
-    const lu = pause(Math.max(2400, readingTime(dit[lang])));
+    const lu = pause(Math.max(3600, 1800 + dit[lang].length * 60));
     const fin = wake.current;
     wake.current = () => { cut = true; fin(); };
     await lu;
     if (!cut) await Promise.race([voix, pause(4000)]);
+    if (!cut) await pause(500);
     if (!alive.current) return;
     setChoix(null);
     if (i + 1 < cartes.length) { onMise(cartes[i + 1].avant); setI(i + 1); setEtat('demande'); } else { sound.right(5); setEtat('fini'); }

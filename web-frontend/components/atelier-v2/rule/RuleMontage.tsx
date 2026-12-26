@@ -82,7 +82,9 @@ export function RuleMontage({
   const sentenceRef = useRef<HTMLParagraphElement | null>(null);
   const trayRef = useRef<HTMLDivElement | null>(null);
   const portraitRef = useRef<HTMLSpanElement | null>(null);
+  // on a stage there are two things to look at: everything takes longer
   const scene = useScene();
+  scene.slow(live ? 1.7 : 1);
   /** Each playthrough's id: a replay or a skip leaves an older one with nothing to do. */
   const runRef = useRef(0);
   /** Ends the wait for a voice, as a tap ends every other wait. */
@@ -281,7 +283,8 @@ export function RuleMontage({
     const spoken = live && !beat.then.some((token) => token.off || token.gap)
       ? live.said(montageSentence(beat.then.map((token) => (token.k === prints?.k ? { ...token, text: prints.text } : token))))
       : null;
-    await Promise.all([scene.wait(beat.hold), spoken && Promise.race([spoken, new Promise<void>((cut) => { cutRef.current = cut; })])]);
+    const read = !live ? beat.hold : beat.say ? Math.max(3400, 1800 + say(beat.say).length * 60) : 2600;
+    await Promise.all([scene.wait(read), spoken && Promise.race([spoken, new Promise<void>((cut) => { cutRef.current = cut; })])]);
     if (stale()) return;
     const index = script.beats.indexOf(beat);
     if (index + 1 < script.beats.length) {
