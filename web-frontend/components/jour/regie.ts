@@ -10,6 +10,8 @@ import { juger } from './jugement';
 import { Cran } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question } from './pratique';
+import { lieux, pareille } from './reprise';
+import type { Lieu, Mieux } from './reprise';
 import { gloss, key } from './script/glossary';
 import { ROMY } from './script/presse';
 import type { Day, Marque, Native, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
@@ -20,7 +22,9 @@ export type Verdict = {
   answer?: Partial<T> | null;
   tip?: Tip | null;
   /** a better way to put the learner's own sentence */
-  better?: { fr: string; why: string } | null;
+  better?: Mieux | null;
+  /** the learner has tried to put it right: what they wrote first, and whether they found it alone */
+  repris?: { was: string; seul: boolean };
   /** right but for an accent or a slip of the finger; or the reason it was wrong */
   note?: { kind: 'accent' | 'typo' | 'gender'; word?: string } | null;
   /** the reason, which is worth reading either way («Vrai ou Gus ?») */
@@ -670,7 +674,10 @@ export class Regie {
       const { live } = heard;
       const hit = step.hears.find((h) => h.id === heard.id) ?? (live?.on ? step.hears.find((h) => h.ok) : undefined);
       const fine = live ? live.on : Boolean(hit?.ok);
-      if (heard.better) {
+      // a slip in a sentence that was understood is the learner's to mend, once the other one has answered it;
+      // on a first day nothing is typed, so there the better sentence is shown at once
+      const marks = heard.better && fine && !this.view.doux ? lieux(text, heard.better) : null;
+      if (heard.better && !marks) {
         this.set({ ask: step, verdict: { ok: Boolean(hit) || fine, better: heard.better } });
         this.crew.sound.right(0);
         await this.tapped();
@@ -683,12 +690,34 @@ export class Regie {
         if (step.keep) this.crew.keep?.(step.keep, heard.better?.fr ?? text);
       }
       for (const l of live?.say ? [live.say] : live && !fine ? step.other : hit?.lines ?? step.other) await this.line(l);
+      if (heard.better && marks) await this.reprise(step, text, heard.better, marks);
       if (fine || i > 0) {
         this.open = (fine && live?.help) || null;
         return true;
       }
       this.set({ ask: step, turn: this.view.turn, helped: true, incompris: text });
     }
+  }
+
+  /**
+   * The learner's sentence once more, with the places underlined and no answer. One try; then both versions
+   * stand side by side, and the right one is said aloud where that is possible. It counts for nothing else.
+   */
+  private async reprise(step: StepOf<'free'>, was: string, better: Mieux, marks: Lieu[]): Promise<void> {
+    if (this.closed) return;
+    // what was said to the learner may be a question, and that is still open afterwards
+    const { line, speaker } = this.view;
+    const again: StepOf<'free'> = { ...step, lines: undefined, debut: undefined, draft: was, marks };
+    this.set({ ask: again, turn: this.view.turn + 1, verdict: null, helped: false });
+    const text = await this.wanted();
+    if (this.closed) return;
+    const seul = pareille(text, better.fr);
+    this.crew.sound.right(0);
+    this.set({ verdict: { ok: true, open: !seul, better, repris: { was, seul } } });
+    await this.tapped();
+    if (this.closed) return;
+    await this.repeat({ fr: better.fr, de: '', en: '' }, 'scene');
+    if (!this.closed) this.set({ line, speaker, ask: null, verdict: null });
   }
 
   /** A sentence for the paper: Romy shows where to look again, and it is printed when she is content. */

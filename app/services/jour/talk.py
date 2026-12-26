@@ -39,6 +39,8 @@ TIMEOUT_SECONDS = 9.0
 
 _TU = re.compile(r"\b(tu|te|toi|ton|ta|tes)\b|\bt['’]", re.IGNORECASE)
 _VOUS = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
+#: The formal German a hint slips into although the rules say «du».
+_SIE = re.compile(r"\b(Sie|Ihnen|Ihr|Ihre[mnrs]?)\b")
 
 
 @lru_cache(maxsize=1)
@@ -122,9 +124,12 @@ def checked(raw: Any, *, key: str, turn: int, text: str, again: bool = False) ->
     if not better or len(better) > 300 or _bare(better) == _bare(text):
         better, why = None, None
     # A reason that is not one («null») or that is broken off is worse than none.
-    if why and (len(why) < 8 or len(why) > MAX_TRANSLATION or not why.endswith((".", "!", "?", "»", "“", ")"))):
+    if why and (len(why) < 8 or len(why) > MAX_TRANSLATION or not why.endswith((".", "!", "?", "»", "“", "”", ")"))):
         why = None
-    mended = {"better": _typeset(better) if better else None, "why": why}
+    hint = _with_du(_line(raw.get("hint"))) if better else None
+    if hint and (not 8 <= len(hint) <= MAX_TRANSLATION or _gives_away(hint, better=better, text=text)):
+        hint = None
+    mended = {"better": _typeset(better) if better else None, "why": why, "hint": hint}
     if step["next"] == "judge" and (on or again):
         return {"on": on, "fr": None, "tr": None, "face": None, "help": None, **mended}
     fr, tr = _line(raw.get("fr")), _line(raw.get("tr"))
@@ -165,13 +170,26 @@ def _typeset(text: str) -> str:
     return text.replace("'", "’")
 
 
+def _with_du(hint: str | None) -> str | None:
+    """The app says «du». The model's two formal openings are put right, a hint with any other «Sie» is dropped."""
+
+    hint = re.sub(r"\b(Prüf|Acht)en Sie\b", r"\1e", hint or "")
+    return None if not hint or _SIE.search(hint) else hint
+
+
+def _gives_away(hint: str, *, better: str, text: str) -> bool:
+    """The learner tries first: a hint that names a word of the right sentence they did not write is an answer."""
+
+    return bool((set(_bare(better).split()) - set(_bare(text).split())) & set(_bare(hint).split()))
+
+
 def _bare(text: str) -> str:
-    """Letters only, without accents: a correction has to correct something."""
+    """Letters and apostrophes only, without accents: a correction has to correct something."""
 
     import unicodedata
 
     flat = unicodedata.normalize("NFD", text.lower())
-    return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in flat if not unicodedata.combining(c))))
+    return " ".join(re.findall(r"[a-z0-9']+", re.sub("[’‘`´]", "'", "".join(c for c in flat if not unicodedata.combining(c)))))
 
 
 # -- one turn --------------------------------------------------------------------
@@ -200,7 +218,7 @@ def respond(
     place = {"user": user, "round_id": round_id, "key": key, "turn": turn, "text": text.strip(), "again": again}
     if reply_is_not_french(text) and step["next"] != "judge":
         line = book()["characters"][book()["talks"][key]["who"]]["french_please"]
-        said = {"on": False, "fr": line["fr"], "tr": line[native_of(user)], "face": "surprise", "help": None, "better": None, "why": None}
+        said = {"on": False, "fr": line["fr"], "tr": line[native_of(user)], "face": "surprise", "help": None, "better": None, "why": None, "hint": None}
         return None if again else _keep(db, answer=said, **place)
     if _budget_reached(db, user):
         return None

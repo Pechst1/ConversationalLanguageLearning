@@ -14,6 +14,7 @@ import { mots, nameOf, spotName } from './mots';
 import { Objet } from './objets';
 import { typed } from './regie';
 import type { View } from './regie';
+import type { Lieu } from './reprise';
 import { Exercice, Saisie } from './Exercices';
 import { Recette, Vrai } from './Jeux';
 import type { Mise } from './numeros';
@@ -246,7 +247,8 @@ function Souligne({ text, marks }: { text: string; marks: Marque[] }) {
   const parts: React.ReactNode[] = [];
   let rest = text;
   for (const m of marks) {
-    const at = rest.indexOf(m.fr);
+    const from = (m as Partial<Lieu>).at;
+    const at = from === undefined ? rest.indexOf(m.fr) : from - (text.length - rest.length);
     if (at < 0 || !m.fr) continue;
     parts.push(rest.slice(0, at), <u key={parts.length}>{m.fr}</u>);
     rest = rest.slice(at + m.fr.length);
@@ -258,7 +260,7 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
   const t = mots(lang);
   const [text, setText] = useState(step.draft ?? '');
   // a sentence for the paper is written; anything one says to somebody is said
-  const [how, setHow] = useState<'voix' | 'ecrit' | 'mots'>(view.helped ? 'mots' : oral && !step.lire ? 'voix' : 'ecrit');
+  const [how, setHow] = useState<'voix' | 'ecrit' | 'mots'>(view.helped ? 'mots' : oral && !step.lire && !step.marks ? 'voix' : 'ecrit');
   const [heard, setHeard] = useState(false);
   const help = how === 'mots';
   const voix = how === 'voix' && oral;
@@ -276,7 +278,7 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
     <>
       <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
       {step.marks?.some((m) => m.why) ? <ul className="jr-marques">{step.marks.filter((m) => m.why).map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null}
-      {step.talk?.[1] === 0 ? <p className="jr-ia">{t.ai(nameOf(step.other[0].who))}</p> : null}
+      {step.talk?.[1] === 0 && !step.marks ? <p className="jr-ia">{t.ai(nameOf(step.other[0].who))}</p> : null}
       {step.debut && !step.marks ? <p className="jr-debut" lang="fr">{step.debut} …</p> : null}
       {voix ? (
         <>

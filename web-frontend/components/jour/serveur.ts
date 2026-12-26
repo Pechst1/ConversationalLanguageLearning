@@ -15,7 +15,7 @@ import { fetched } from './voice';
 import type { Maison } from './portes';
 import type { Day, Lang, Native, T } from './types';
 
-type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; clip: string | null; help: { fr: string; tr: string } | null };
+type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; hint?: string | null; clip: string | null; help: { fr: string; tr: string } | null };
 type Attente = { ronde: string; reponse: Reponse };
 const KEY = 'atelier.jour.attente.v1';
 const waiting = {
@@ -107,7 +107,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       void fetched(live);
       const who = step.other[0].who;
       return {
-        id: null, better: r.better ? { fr: r.better, why: r.why ?? '' } : null,
+        id: null, better: r.better ? { fr: r.better, why: r.why ?? '', hint: r.hint ?? '' } : null,
         live: { on: r.on, say: r.fr ? { who, fr: r.fr, ...both(r.tr ?? ''), face: r.face ?? 'neutre', live } : null, help: r.help ? { fr: r.help.fr, ...both(r.help.tr) } : null },
       };
     },

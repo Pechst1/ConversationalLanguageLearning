@@ -577,6 +577,47 @@ def test_a_character_answers_the_sentence_and_remembers_it_another_day(catalog):
     assert talk.book()["choices"]["secret"]["dire"] not in asked["facts"], "nobody told him"
 
 
+def test_a_correction_comes_with_a_hint_that_is_not_the_answer():
+    def said(text, **more):
+        return talk.checked({"on": True, "fr": "Bon.", "tr": "x", **more}, key="marchand-2", turn=1, text=text)
+
+    better = "J'habite ici et personne ne me parle."
+    out = said("j habite ici et personne me parle", better=better, hint="Bei der Verneinung fehlt noch etwas.")
+    assert out["better"] == better.replace("'", "’") and out["hint"] == "Bei der Verneinung fehlt noch etwas."
+    assert said("personne me parle", better="Personne ne me parle.", hint="Vor «me» fehlt «ne».")["hint"] is None, "that is the answer"
+    assert said("j habite ici", better="J'habite ici.")["better"] == "J’habite ici.", "a missing apostrophe is put right"
+    assert said("J’habite ici", better="J'habite ici.")["better"] is None, "another kind of apostrophe is not"
+    assert said("Ma mere est la", better="Ma mère est là.", hint="Schau auf die Akzente.")["hint"] is None
+    assert "hint — " in talk.rules_for("marchand-2") and "personne me parle" in talk.rules_for("marchand-2")
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("Prüfen Sie die Verneinung: Was fehlt?", "Prüfe die Verneinung: Was fehlt?"),
+        ("Achten Sie auf das Geschlecht des Nomens.", "Achte auf das Geschlecht des Nomens."),
+        ("Achte auf die Endung: Wie viele sind sie?", "Achte auf die Endung: Wie viele sind sie?"),
+        ("Welche Verbform brauchen Sie hier?", None),
+        ("Prüfen Sie Ihre Verneinung.", None),
+        ("Check the verb: one person or several?", "Check the verb: one person or several?"),
+    ],
+)
+def test_a_hint_says_du_to_the_learner(written, shown):
+    raw = {"on": True, "fr": "Bon.", "tr": "x", "better": "Personne ne me parle.", "hint": written}
+    out = talk.checked(raw, key="marchand-2", turn=1, text="personne me parle")
+    assert out["hint"] == shown and out["better"], "the correction stays, whatever becomes of the hint"
+
+
+def test_a_reason_may_end_in_a_closing_quotation_mark():
+    def why(text):
+        raw = {"on": True, "fr": "Bon.", "tr": "x", "better": "Les gens habitent ici.", "why": text}
+        return talk.checked(raw, key="marchand-2", turn=1, text="Les gens habite ici")["why"]
+
+    for ending in ("“Les gens” is plural, so use “habitent.”", "Bei «les gens» heißt es „habitent“", "After « les gens » use « habitent »"):
+        assert why(ending) == ending
+    assert why("Bei «les gens» heißt es") is None, "a broken off reason is still none"
+
+
 @pytest.mark.parametrize(
     ("key", "turn", "answer"),
     [
@@ -612,7 +653,7 @@ def test_missing_the_point_is_asked_once_more_and_then_let_be(catalog):
     assert please["on"] is False and please["fr"].startswith("Pardon") and llm.calls == 2
     # Where the answer decides the story the model only judges.
     judge = _Voice({"on": True, "fr": "Je signe quand même."}, {"on": False, "fr": "Elle a répondu quoi ?"}, {"on": False, "fr": "x"})
-    assert _say(db, user, session, judge, "elle a dit oui", key="marchand-5", turn=0) == {"on": True, "fr": None, "tr": None, "face": None, "help": None, "better": None, "why": None, "clip": None}
+    assert _say(db, user, session, judge, "elle a dit oui", key="marchand-5", turn=0) == {"on": True, "fr": None, "tr": None, "face": None, "help": None, "better": None, "why": None, "hint": None, "clip": None}
     assert _say(db, user, session, judge, "je sais pas", key="marchand-5", turn=0)["fr"] == "Elle a répondu quoi ?"
     assert _say(db, user, session, judge, "je sais pas", key="marchand-5", turn=0, again=True)["on"] is False
 

@@ -508,6 +508,58 @@ test('a character answers what was really said, and their own question takes the
   assert.equal(log.kept.journee, 'J’ai mangé une pizza.');
 });
 
+test('a slip in one’s own sentence is shown, not solved: the learner tries first, and then both versions stand side by side', async () => {
+  const { lieux, compare, pareille } = require('./reprise.ts');
+  const at = (text, fr) => lieux(text, { fr, why: '', hint: 'Une femme.' })?.map((m) => m.fr) ?? null;
+  assert.deepEqual(at('Ma sœur est grand.', 'Ma sœur est grande.'), ['grand']);
+  assert.deepEqual(at('Ma sœur a le chat, il a un ans.', 'Ma sœur a le chat, il a un an.'), ['ans']);
+  assert.deepEqual(at('j habite ici et personne me parle', 'J’habite ici et personne ne me parle.'), ['j habite', 'personne me'], 'a missing word is between two');
+  assert.equal(lieux('Je manque mon frère', { fr: 'Mon frère me manque.', why: '' }), null, 'where half of it changes, places alone are no help');
+  assert.equal(at('Je manque mon frère', 'Mon frère me manque.')[0], 'Je manque', 'with a hint they are');
+  assert.equal(at('Moi fatigué', 'Je dors mal.'), null);
+  assert.equal(at('Ma mere est la.', 'Ma mère est là.'), null, 'accents are not mistakes');
+  const one = lieux('Ma sœur a a mangé.', { fr: 'Ma sœur a mangé.', why: '' });
+  assert.equal('Ma sœur a a mangé.'.slice(one[0].at, one[0].at + 1), 'a', 'the word, not a letter of another one');
+  assert.deepEqual(compare('Ma sœur est grande.', 'Ma sœur est grand.'), [['Ma sœur est ', false], ['grande.', true]]);
+  assert.ok(pareille('ma soeur est grande'.replace('oe', 'œ'), 'Ma sœur est grande.'));
+
+  const better = { fr: 'Ma sœur est grande.', why: '«grand» wird zu «grande».', hint: 'Mann oder Frau?' };
+  for (const [then, seul] of [['Ma sœur est grande', true], ['Ma sœur est grands.', false]]) {
+    const own = { 'margaux-3:0': 'Ma sœur est grand.' };
+    const judge = async (step) => (step.talk[1] === 0 ? { ...live('Et elle habite où ?', { help: { fr: 'Elle habite à Lyon.', de: 'x', en: 'x' } }), better } : live('Hm.'));
+    const p = player(JOURS[2], { judge, own });
+    const seen = [];
+    let last = null;
+    p.regie.watch(() => {
+      const v = p.regie.view;
+      if (v.ask?.marks && v.ask !== last) {
+        last = v.ask;
+        assert.equal(v.verdict, null, 'no solution before the try');
+        assert.equal(v.line.fr, 'Et elle habite où ?', 'the answer to what was meant comes first');
+        own['margaux-3:0'] = then;
+      }
+      if (v.verdict?.repris) seen.push(v.verdict);
+      if (v.ask?.do === 'free' && v.ask.talk[1] === 1 && !v.verdict) assert.equal(v.line.fr, 'Et elle habite où ?', 'the question is still open afterwards');
+    });
+    await inTime(p.done);
+    assert.ok(seen.length >= 1);
+    assert.deepEqual([seen[0].repris, Boolean(seen[0].open), seen[0].ok], [{ was: 'Ma sœur est grand.', seul }, !seul, true], 'nobody is told off');
+    assert.equal(p.log.kept.journee, 'Ma sœur est grande.');
+    assert.equal(p.regie.tally.phrases.filter((x) => x.startsWith('Ma sœur')).length, 1, 'the second go is no second sentence');
+  }
+});
+
+test('on a first day a slip is put right at once: nothing is typed there, so nothing is mended either', async () => {
+  // the first episode asks nobody outside; a later one may
+  const step = { ...engine.flat(LIVRE.A1[0].steps, {}).find((s) => s.do === 'free'), talk: ['margaux-3', 0] };
+  const better = { fr: 'Je suis un voisin.', why: 'x', hint: 'y' };
+  const p = player({ ...LIVRE.A1[0], steps: [step] }, { judge: async () => ({ ...live('Ah bon.'), better }), own: { 'margaux-3:0': 'Je suis une voisin.' } });
+  const shown = [];
+  p.regie.watch(() => { const v = p.regie.view; assert.ok(!v.ask?.marks, 'no field to type in'); if (v.verdict?.better) shown.push(v.verdict.better.fr); });
+  await inTime(p.done);
+  assert.ok(shown.includes(better.fr));
+});
+
 test('a sentence that misses the point is asked for once more, and then the scene goes on', async () => {
   let n = 0;
   const judge = async (step, text, again) => { n += 1; assert.equal(again, n === 2); return { ...live('Et pour la vente ?', { on: false }) }; };
