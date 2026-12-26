@@ -55,6 +55,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | «Where you stand» | `Stand.tsx`, numbers from `app/services/jour/standing.py` |
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
+| The keyboard of the house | `Clavier.tsx`, what its keys do in `frappe.ts`, looks in `styles/clavier.css`; whether it is on in `lib/clavier.ts` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
 | Voices | `web-frontend/public/jour/audio/`, from episode 6 on `app/data/jour/voix/`; recorded by `scripts/art/jour_voices.py` |
@@ -146,6 +147,27 @@ silence, counts as nothing heard. A round has 3 cents for this (about ten minute
 budget. `ATELIER_SPOKEN_REPLY_ENABLED` turns it off everywhere: the round then says `aloud: false`.
 
 At the end the day says how many sentences were said aloud and, separately, how many were written.
+
+## The keyboard of the house
+
+Everything typed in French during a day, a journey or the exam can be written on the app's own keyboard instead of the
+phone's. It is **off** in a build (`clavier` in `web-frontend/launch-flags.json`); a learner turns it on under Réglages ›
+Darstellung › Tastatur, for this device and at once (`localStorage['atelier.clavier']` = `on` or `off`). It becomes the default
+only once people have been measured to type on it at least as fast as on the phone's.
+
+- **It helps with typing, never with knowing.** No suggestions, no correction, and it is never told the answer. Between two
+  keys (never in the middle of one) the letter that is likelier in French at large wins: `voisins.json`, `viser()`.
+- **The accent is drawn the way it leans**: e ↗ é, ↖ è, ↑ ê; c ↓ ç. A consonant pulled up writes l’ d’ j’ n’, q writes qu’.
+  è é à have keys of their own, where a German keyboard has ü ö ä. English speakers get the same on QWERTY.
+- Sliding on the space bar moves the caret, a swipe to the left on ⌫ takes a word. The space before ? ! : ; comes by itself, and
+  so does the capital at the start of a sentence.
+- **Red** is the one button (Check, Say it). **Blue** is what the question listens with or speaks with: hear it again, or the
+  microphone. Without the keyboard these stay where they were.
+- The field is a real one with `inputmode="none"`: caret, selection, paste and a keyboard on a cable belong to the system. What
+  is written in one's own language, and every sign-in, keeps the phone's keyboard.
+
+`Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
+the script and the exercises expect can be written with its keys.
 
 ## The story and the themes
 
@@ -250,7 +272,8 @@ one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` i
 
 `npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own; on day 6 the story rests. The older
 walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`). `--end bus`, `lettre` or `cafes`
-picks the decisions. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
+picks the decisions. `--clavier on` chooses the keyboard of the house in the settings, writes everything on its keys by touch, and is back on
+the phone's for the last day. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
 test microphone is really recorded, and `mouth()` swaps the sound for the words the server's own fake reads out of it. On the other days the first line to be said is declined.
 
 ## What it does not do yet

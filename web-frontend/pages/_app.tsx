@@ -40,6 +40,7 @@ import '@/styles/cameo.css';
 import '@/styles/cast-vivant.css';
 // Le jour: the daily session on a stage (/jour)
 import '@/styles/jour.css';
+import '@/styles/clavier.css';
 // WP-119: La Revue de Romy (components/revue), scoped under `.av2`.
 import '@/styles/revue.css';
 import '@/styles/revue-comptoir.css';

@@ -204,6 +204,10 @@ export type SettingsCopyKey =
   | 'row_cast_art_hint'
   | 'cast_art_drawn'
   | 'cast_art_painted'
+  | 'row_keyboard'
+  | 'row_keyboard_hint'
+  | 'keyboard_phone'
+  | 'keyboard_own'
   | 'font_small'
   | 'font_medium'
   | 'font_large'
@@ -446,6 +450,10 @@ const EN: SettingsCopy = {
   row_cast_art_hint: 'Drawn or painted. On this device only, right away.',
   cast_art_drawn: 'Drawn',
   cast_art_painted: 'Painted',
+  row_keyboard: 'Keyboard',
+  row_keyboard_hint: 'For writing French in the daily session. On this device only, right away.',
+  keyboard_phone: 'Phone',
+  keyboard_own: 'L’Atelier',
   font_small: 'Small',
   font_medium: 'Medium',
   font_large: 'Large',
@@ -685,6 +693,10 @@ const DE: SettingsCopy = {
   row_cast_art_hint: 'Gezeichnet oder gemalt. Nur auf diesem Gerät, sofort.',
   cast_art_drawn: 'Gezeichnet',
   cast_art_painted: 'Gemalt',
+  row_keyboard: 'Tastatur',
+  row_keyboard_hint: 'Für alles, was du in den Folgen auf Französisch schreibst. Nur auf diesem Gerät, sofort.',
+  keyboard_phone: 'Handy',
+  keyboard_own: 'L’Atelier',
   font_small: 'Klein',
   font_medium: 'Mittel',
   font_large: 'Groß',
@@ -929,6 +941,10 @@ const FR: SettingsCopy = {
   row_cast_art_hint: 'Dessinés ou peints. Sur cet appareil, tout de suite.',
   cast_art_drawn: 'Dessinés',
   cast_art_painted: 'Peints',
+  row_keyboard: 'Clavier',
+  row_keyboard_hint: 'Pour écrire en français pendant la séance. Sur cet appareil, tout de suite.',
+  keyboard_phone: 'Téléphone',
+  keyboard_own: 'L’Atelier',
   font_small: 'Petit',
   font_medium: 'Moyen',
   font_large: 'Grand',

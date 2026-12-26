@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
+import { useClavier } from '@/lib/clavier';
 
 import { Acteur } from './Acteur';
 import { Speaker, serre } from './Bulle';
@@ -14,9 +15,10 @@ import { mots, nameOf, spotName } from './mots';
 import { Objet } from './objets';
 import { typed } from './regie';
 import type { View } from './regie';
+import { Clavier, placer } from './Clavier';
 import { Exercice, Saisie } from './Exercices';
 import { Recette, Vrai } from './Jeux';
-import { Dis, Micro } from './Parler';
+import { Dis, IconeMicro, Micro } from './Parler';
 import type { Oral } from './Parler';
 import { choisir } from './oral';
 import { Papier } from './Papier';
@@ -261,6 +263,10 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
   const voix = how === 'voix' && oral;
   const [sent, setSent] = useState(false);
   const [empty, setEmpty] = useState(false);
+  const maison = useClavier();
+  const champ = useRef<HTMLTextAreaElement>(null);
+  const pret = maison && !voix && !help;
+  useEffect(() => { if (pret) placer(champ.current); }, [pret]);
   const send = (said: string) => {
     if (sent) return;
     if (!said.trim()) { setEmpty(true); return; }
@@ -269,6 +275,7 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
   };
   const link = (to: typeof how, words: string) => <button type="button" className="jr-link" onClick={() => setHow(to)}>{words}</button>;
   const words = step.help.fr && !step.marks ? link('mots', t.words) : null;
+  const montre = step.lache ? <button type="button" className="jr-link" onClick={() => { setSent(true); answer(''); }}>{t.showIt}</button> : heard ? null : words;
   return (
     <>
       <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
@@ -287,16 +294,26 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
         </>
       ) : (
         <>
-          <textarea className="jr-champ" lang="fr" rows={2} value={text} placeholder={t.placeholder} aria-label={t.free} autoCapitalize="sentences" spellCheck={false} maxLength={240} disabled={sent}
+          <textarea ref={champ} inputMode={maison ? 'none' : undefined} className="jr-champ" lang="fr" rows={2} value={text} placeholder={t.placeholder} aria-label={t.free} autoCapitalize="sentences" spellCheck={false} maxLength={240} disabled={sent}
             onChange={(e) => { setText(e.target.value); setEmpty(false); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); } }} />
           {empty ? <p className="jr-tr" role="status">{t.empty}</p> : heard ? <p className="jr-tr" role="status">{t.heardThis}</p> : null}
-          {sent ? null : (
-            <div className="jr-liens">
-              {oral && !step.marks ? link('voix', heard ? t.disEncore : t.speak) : null}
-              {step.lache ? <button type="button" className="jr-link" onClick={() => { setSent(true); answer(''); }}>{t.showIt}</button> : heard ? null : words}
-            </div>
+          {maison ? (
+            <>
+              {sent || !montre ? null : <div className="jr-saisie__aide">{montre}</div>}
+              <Clavier lang={lang} field={champ} text={text} phrase off={sent} go={t.send} canGo={Boolean(text.trim())} onGo={() => send(text)} onText={(x) => { setText(x); setEmpty(false); }}
+                extra={oral && !step.marks ? { label: heard ? t.disEncore : t.speak, icon: <IconeMicro on={false} />, onTap: () => setHow('voix') } : undefined} />
+            </>
+          ) : (
+            <>
+              {sent ? null : (
+                <div className="jr-liens">
+                  {oral && !step.marks ? link('voix', heard ? t.disEncore : t.speak) : null}
+                  {montre}
+                </div>
+              )}
+              <div className="jr-foot"><button type="button" className="jr-go" disabled={sent} onClick={() => send(text)}>{t.send}</button></div>
+            </>
           )}
-          <div className="jr-foot"><button type="button" className="jr-go" disabled={sent} onClick={() => send(text)}>{t.send}</button></div>
         </>
       )}
     </>
@@ -355,7 +372,7 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onHelp, f
       return (
         <>
           <Consigne label={write ? t.writeType : t.write} />
-          {write ? <Saisie lang={lang} rows={2} over={over} mark={view.verdict} answer={answer} help={onHelp} />
+          {write ? <Saisie lang={lang} rows={2} over={over} mark={view.verdict} answer={answer} help={onHelp} ecoute={() => speak(step.line)} />
             : <Atelier fr={step.line.fr} extra={step.extra} off={over} mark={over ? (view.verdict?.ok ? 'ok' : 'no') : undefined} onDone={answer} button={t.check} />}
         </>
       );
