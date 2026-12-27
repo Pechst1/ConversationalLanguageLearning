@@ -68,7 +68,7 @@ from app.services.letter_voice import (
     tense_way_out,
     voice_problems,
 )
-from app.services.llm_service import LLMProviderError, LLMService
+from app.services.llm_service import LLMProviderError, LLMService, fast_reply_effort
 from app.services.news_service import NewsService
 from app.services.pragmatics import address_markers, address_register
 from app.services.progress import ProgressService
@@ -7522,6 +7522,7 @@ class MissionConversationService:
                         temperature=0.7,
                         max_tokens=220,
                         model=settings.OPENAI_MISSION_FAST_MODEL,
+                        **fast_reply_effort(settings.OPENAI_MISSION_FAST_MODEL),
                         request_timeout=settings.MISSION_CHAT_TIMEOUT_SECONDS,
                     ),
                 )
@@ -7534,6 +7535,7 @@ class MissionConversationService:
                         temperature=0.7,
                         max_tokens=220,
                         model=settings.OPENAI_MISSION_FAST_MODEL,
+                        **fast_reply_effort(settings.OPENAI_MISSION_FAST_MODEL),
                         request_timeout=settings.MISSION_CHAT_TIMEOUT_SECONDS,
                     )
                 except MODEL_CALL_FAILED as exc:
@@ -7742,6 +7744,7 @@ class MissionConversationService:
                 temperature=0.7,
                 max_tokens=180,
                 model=settings.OPENAI_MISSION_FAST_MODEL,
+                **fast_reply_effort(settings.OPENAI_MISSION_FAST_MODEL),
                 request_timeout=settings.MISSION_CHAT_TIMEOUT_SECONDS,
             )
             _record_mission_llm_cost(self.db, user_id=user_id, result=result, purpose="atelier_character_reply")
@@ -7946,6 +7949,7 @@ class MissionConversationService:
                     temperature=0.65,
                     max_tokens=260,
                     model=settings.OPENAI_MISSION_FAST_MODEL,
+                    **fast_reply_effort(settings.OPENAI_MISSION_FAST_MODEL),
                     request_timeout=settings.MISSION_CHAT_TIMEOUT_SECONDS,
                 )
                 _record_mission_llm_cost(

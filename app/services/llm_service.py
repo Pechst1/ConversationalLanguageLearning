@@ -250,6 +250,13 @@ def takes_reasoning_effort(model: Any) -> bool:
     return str(model or "").startswith(("gpt-5", _GPT6_PREFIX))
 
 
+def fast_reply_effort(model: Any) -> dict[str, str]:
+    """The call argument that keeps a short, quick reply from being spent on reasoning:
+    the lowest effort for a reasoning model, nothing for a model that takes none."""
+
+    return {"reasoning_effort": "minimal"} if takes_reasoning_effort(model) else {}
+
+
 def openai_reasoning_effort(model: str, effort: str | None) -> str | None:
     if effort == "minimal" and str(model).startswith(_GPT6_PREFIX):
         return "none"
@@ -1192,6 +1199,7 @@ __all__ = [
     "conservative_text_price",
     "estimate_text_cost_usd",
     "estimate_tts_cost_usd",
+    "fast_reply_effort",
     "provider_for_model",
     "reset_circuit_breakers",
     "text_price_for",

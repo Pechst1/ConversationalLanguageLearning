@@ -79,7 +79,7 @@ from app.db.models.vocabulary import VocabularyWord
 from app.services.chrome_language import chrome_language, pick, user_mother_tongue
 from app.services.glosses import normalize_language, resolve_gloss
 from app.services.journey_content import learner_level_band
-from app.services.llm_service import LLMProviderError, LLMService
+from app.services.llm_service import LLMProviderError, LLMService, takes_reasoning_effort
 from app.services.pilot_events import PilotEventService
 
 INTAKE_VERSION = "intake-v1"
@@ -953,6 +953,7 @@ class IntakeService:
                 model=model,
                 temperature=0.2,
                 max_tokens=int(settings.ATELIER_INTAKE_MAX_TOKENS),
+                **({"reasoning_effort": "low"} if takes_reasoning_effort(model) else {}),
                 response_format={"type": "json_object"},
                 request_timeout=float(settings.ATELIER_INTAKE_TIMEOUT_SECONDS),
                 # One call per artefact. A second provider attempt would be a

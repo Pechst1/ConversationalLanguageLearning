@@ -72,7 +72,7 @@ class Settings(BaseSettings):
         description="OpenAI model for exercise correction and error detection",
     )
     OPENAI_MISSION_FAST_MODEL: str = Field(
-        "gpt-4o-mini",
+        "gpt-6-luna",
         description="Fast OpenAI model for near-real-time mission chat replies",
     )
     MISSION_CHAT_TIMEOUT_SECONDS: float = Field(
@@ -455,11 +455,11 @@ class Settings(BaseSettings):
     OPENAI_IMAGE_SIZE: str = Field("1024x1024", description="Default OpenAI image generation size")
     OPENAI_IMAGE_TIMEOUT_SECONDS: float = Field(240.0, description="Timeout for OpenAI image generation calls")
     OPENAI_GRAPHIC_NOVEL_SCRIPT_MODEL: str = Field(
-        "gpt-5-mini",
+        "gpt-5.4-mini",
         description="OpenAI model for standard Feuilleton story/script generation",
     )
     OPENAI_GRAPHIC_NOVEL_PREMIUM_SCRIPT_MODEL: str = Field(
-        "gpt-4o",
+        "gpt-5.5",
         description="OpenAI model for premium Feuilleton story/script generation",
     )
     GRAPHIC_NOVEL_DEFAULT_PANEL_COUNT: int = Field(6, description="Default Feuilleton panel count")
@@ -645,7 +645,7 @@ class Settings(BaseSettings):
         0.012,
         description=(
             "WP-158: the cost ceiling of one story turn's transcriptions, estimated as "
-            "WP-27 prices them (about four 30 s recordings at whisper-1 rates). Above it "
+            "WP-27 prices them (four to five 30 s recordings). Above it "
             "the upload is refused before any provider call and the turn stays typed."
         ),
     )
@@ -1337,7 +1337,7 @@ class Settings(BaseSettings):
         ),
     )
     ATELIER_INTAKE_VISION_MODEL: str = Field(
-        "gpt-4o-mini",
+        "gpt-6-luna",
         description=(
             "The vision-capable model a photographed artefact is read with. It must accept "
             "OpenAI-shaped image_url content blocks; an Anthropic-primary deployment needs "
@@ -1345,7 +1345,7 @@ class Settings(BaseSettings):
         ),
     )
     ATELIER_INTAKE_TEXT_MODEL: str = Field(
-        "gpt-4o-mini",
+        "gpt-6-luna",
         description="The model a pasted (already textual) artefact is structured with.",
     )
     ATELIER_INTAKE_MAX_IMAGE_BYTES: int = Field(
@@ -1358,10 +1358,10 @@ class Settings(BaseSettings):
         ),
     )
     ATELIER_INTAKE_MAX_TOKENS: int = Field(
-        1600,
+        4000,
         ge=400,
         le=8000,
-        description="Completion budget for the one intake call. Low values starve gpt-5 reasoning models of content.",
+        description="Completion budget for the one intake call, reasoning included. Low values starve reasoning models (gpt-5, gpt-6) of content.",
     )
     ATELIER_INTAKE_TIMEOUT_SECONDS: float = Field(
         45.0,

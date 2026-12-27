@@ -262,6 +262,9 @@ def test_a_photograph_goes_to_the_vision_model_as_one_image_block(db_session, en
     assert blocks == ["text", "image_url"]
     assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert provider.calls[0]["kwargs"]["model"] == settings.ATELIER_INTAKE_VISION_MODEL
+    # A reasoning model: light effort, and room left for the reading itself.
+    assert provider.calls[0]["kwargs"]["reasoning_effort"] == "low"
+    assert provider.calls[0]["kwargs"]["max_tokens"] >= 4000
 
 
 def test_an_oversized_or_unsupported_photo_is_refused_before_the_call(db_session, enabled_intake, monkeypatch):
