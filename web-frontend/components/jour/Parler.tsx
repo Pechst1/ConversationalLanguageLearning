@@ -21,7 +21,7 @@ export type Oral = {
   taire: () => void;
 };
 
-const Icone = ({ on }: { on: boolean }) => (
+export const IconeMicro = ({ on }: { on: boolean }) => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
     {on ? <rect x="6.5" y="6.5" width="11" height="11" rx="2.6" fill="currentColor" /> : (
       <>
@@ -33,8 +33,9 @@ const Icone = ({ on }: { on: boolean }) => (
 );
 
 type Etat = 'pret' | 'ouvre' | 'ecoute' | 'lit';
-/** `onTexte` may answer with something to say about it, and the button is there again. */
-export function Micro({ oral, lang, lignes = [], max, row, idle, onTexte }: { oral: Oral; lang: Lang; lignes?: string[]; max?: number; /** beside its words, not above them */ row?: boolean; idle?: string; onTexte: (text: string, take: Blob) => string | void }) {
+type Ecoute = { oral?: Oral; lang: Lang; lignes?: string[]; max?: number; /** may answer with something to say about it, and the button is there again */ onTexte: (text: string, take: Blob) => string | void };
+/** The microphone behind a button, whatever the button looks like: `mots` is what there is to say about it, `null` while it waits. */
+export function useMicro({ oral, lang, lignes = [], max, onTexte }: Ecoute) {
   const t = mots(lang);
   const [etat, setEtat] = useState<Etat>('pret');
   const [note, setNote] = useState<string | null>(null);
@@ -43,6 +44,7 @@ export function Micro({ oral, lang, lignes = [], max, row, idle, onTexte }: { or
   // leaving the question closes the microphone
   useEffect(() => () => { prise.current?.drop(); prise.current = null; }, []);
   const tap = async () => {
+    if (!oral) return;
     if (etat === 'ecoute') { prise.current?.stop(); return; }
     if (etat !== 'pret') return;
     const mine = new Prise(max);
@@ -69,13 +71,17 @@ export function Micro({ oral, lang, lignes = [], max, row, idle, onTexte }: { or
     setNote(said || null);
     setEtat('pret');
   };
-  const words = etat === 'ecoute' ? t.microEcoute : etat === 'lit' ? t.microLit : note ?? idle ?? t.microPret;
+  return { etat, note, tap: () => void tap(), button, mots: etat === 'ecoute' ? t.microEcoute : etat === 'lit' ? t.microLit : note, nom: etat === 'ecoute' ? t.microFini : t.microPret };
+}
+
+export function Micro({ row, idle, ...ecoute }: Ecoute & { oral: Oral; /** beside its words, not above them */ row?: boolean; idle?: string }) {
+  const { etat, note, tap, button, mots: dit, nom } = useMicro(ecoute);
   return (
     <div className="jr-micro" data-etat={etat} data-row={row || undefined}>
-      <button ref={button} type="button" className="jr-micro__b" aria-label={etat === 'ecoute' ? t.microFini : t.microPret} aria-pressed={etat === 'ecoute'} disabled={etat === 'ouvre' || etat === 'lit'} onClick={() => void tap()}>
-        {etat === 'lit' ? <span className="jr-micro__lit"><i /><i /><i /></span> : <Icone on={etat === 'ecoute'} />}
+      <button ref={button} type="button" className="jr-micro__b" aria-label={nom} aria-pressed={etat === 'ecoute'} disabled={etat === 'ouvre' || etat === 'lit'} onClick={tap}>
+        {etat === 'lit' ? <span className="jr-micro__lit"><i /><i /><i /></span> : <IconeMicro on={etat === 'ecoute'} />}
       </button>
-      <p className="jr-micro__mots" role="status" data-note={(etat === 'pret' && note) || undefined}>{words}</p>
+      <p className="jr-micro__mots" role="status" data-note={(etat === 'pret' && note) || undefined}>{dit ?? idle ?? mots(ecoute.lang).microPret}</p>
     </div>
   );
 }

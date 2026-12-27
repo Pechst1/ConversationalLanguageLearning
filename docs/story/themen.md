@@ -62,6 +62,10 @@ person give one large keepsake on top of the cabinet.
 
 **An empty place is shown as empty.** Only a journey that is written has a parcel, a price and a button. No «coming soon».
 
+**A journey told above the learner's level is marked, not hidden** (*decided by the owner on 26 December 2026*, until Marin's and Gus's
+journeys exist in A2, part 4): its parcel says from which level on it is told, nothing offers it by itself, and whoever wants it anyway
+reads before paying that there is no easier version yet.
+
 **Later, when several people play:** a street in which friends see three keepsakes in one another's window. By invitation
 only, gestures instead of chat, no ranking. They see nothing of the story, so that nobody gives anything away. A sentence
 is visible only if its writer releases it.

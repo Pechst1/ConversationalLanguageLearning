@@ -10,7 +10,7 @@ import React from 'react';
 import { Avatar } from '@/components/avatar/Avatar';
 import { GESTURES } from '@/components/cast/vivant/kit';
 import type { AvatarConfig, AvatarSlot } from '@/lib/avatar';
-import { DEFAULT_AVATAR, SLOT_OPTIONS, randomAvatar } from '@/lib/avatar';
+import { DEFAULT_AVATAR, REWARDS, SLOT_OPTIONS, randomAvatar } from '@/lib/avatar';
 
 export async function getStaticProps() {
   if (process.env.NODE_ENV === 'production') {
@@ -28,7 +28,7 @@ function dice(seed: number): () => number {
   };
 }
 
-const EVERYTHING = ['pins_atelier', 'montre', 'soleil', 'canotier', 'crayon', 'foulard', 'bracelet', 'boucles_or', 'mariniere', 'collier_cle', 'badge_presse'];
+const EVERYTHING = Object.keys(REWARDS);
 
 const SHOWN: Array<{ slot: AvatarSlot; crop: 'head' | 'bust' | 'full'; base?: Partial<AvatarConfig> }> = [
   { slot: 'skin', crop: 'head' },

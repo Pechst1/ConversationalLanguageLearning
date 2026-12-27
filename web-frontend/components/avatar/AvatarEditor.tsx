@@ -31,7 +31,8 @@ import {
 import type { AvatarRewardState } from '@/services/api';
 
 import { Avatar } from './Avatar';
-import { fill, type AvatarCopy } from './avatar-copy';
+import { cited, fill, type AvatarCopy } from './avatar-copy';
+import { Rarete, RareteMot, tierOf } from './Rarete';
 
 /** A square of the figure's 200×420 frame to zoom on — `[x, y, side]` — or one of its crops. */
 export type AvatarView = RigCrop | [number, number, number];
@@ -267,7 +268,8 @@ export function AvatarEditor({
   const countFor = useCallback(
     (item: string): { current: number; target: number } | null => {
       const reward = rewards.find((entry) => entry.item === item);
-      return reward ? { current: Math.min(reward.current, reward.target), target: reward.target } : null;
+      // one step is no count: a decision or a stroke of luck is there or it is not
+      return reward && reward.target > 1 ? { current: Math.min(reward.current, reward.target), target: reward.target } : null;
     },
     [rewards],
   );
@@ -291,7 +293,9 @@ export function AvatarEditor({
       react('emu', 'oups');
       return;
     }
-    setHint(null);
+    // a piece that remembers something says so when it is touched
+    const quote = REWARDS[value]?.slot === slot ? rewards.find((entry) => entry.item === value)?.quote : null;
+    setHint(quote ? `${fill(copy.said_to, { who: quote.who })} ${cited(quote.fr)}` : null);
     setError(null);
     if (config[slot] === value) return;
     setConfig({ ...config, [slot]: value });
@@ -409,18 +413,22 @@ export function AvatarEditor({
               const count = locked ? countFor(value) : null;
               const progress = count ? fill(copy.progress, count) : null;
               const name = partName(copy, slot, value);
+              // what everybody has is not rare or common: only what is won has a frame
+              const won = REWARDS[value]?.slot === slot ? rewards.find((entry) => entry.item === value) : undefined;
+              const tier = won ? tierOf(won.tier) : null;
+              const portrait = <AvatarPortrait config={{ ...config, [slot]: value }} view={SLOT_VIEW[slot]} size={72} />;
               return (
                 <button
                   key={value}
                   type="button"
                   className={['pe-tile', locked ? 'pe-tile--locked' : ''].filter(Boolean).join(' ')}
                   aria-pressed={config[slot] === value}
-                  aria-label={locked ? `${name} · ${copy.locked}${progress ? ` · ${progress}` : ''}` : name}
+                  aria-label={[name, tier && copy.tiers[tier], locked && copy.locked, progress].filter(Boolean).join(' · ')}
                   data-value={value}
                   onClick={() => choose(slot, value)}
                 >
                   <span className="pe-tile__art">
-                    <AvatarPortrait config={{ ...config, [slot]: value }} view={SLOT_VIEW[slot]} size={72} />
+                    {tier ? <Rarete tier={tier} vif={!locked}>{portrait}</Rarete> : portrait}
                   </span>
                   {locked ? (
                     <span className="pe-tile__lock" aria-hidden="true">
@@ -431,6 +439,7 @@ export function AvatarEditor({
                   <span className="pe-tile__name" aria-hidden="true">
                     {name}
                   </span>
+                  {tier ? <span className="pe-tile__tier" aria-hidden="true"><RareteMot tier={tier} copy={copy} /></span> : null}
                 </button>
               );
             })}

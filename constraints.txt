@@ -6,7 +6,7 @@
 # broke sign-up once by raising past 72 bytes where bcrypt 4 truncated.
 #
 # Used by the Dockerfile as a pip constraints file (PIP_CONSTRAINT), which also
-# covers `spacy download`. It is the full transitive closure of
+# covers the spaCy model's install. It is the full transitive closure of
 # [project].dependencies for CPython 3.11 on linux/x86_64 (the image's
 # python:3.11-slim-bookworm); every pin has a cp311 manylinux wheel.
 #

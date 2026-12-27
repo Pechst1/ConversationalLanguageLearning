@@ -114,7 +114,9 @@ jobs:
           # world, prompts, word lists), and every `python scripts/…` imports
           # that copy, not this one.
           pip install -c constraints.txt -e .[dev]
-          sh scripts/install_spacy_model.sh
+
+      - name: Install spaCy's French model
+        uses: ./.github/actions/spacy-model
 
       - uses: actions/setup-node@v4
         with:
