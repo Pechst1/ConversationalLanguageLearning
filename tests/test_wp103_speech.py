@@ -221,7 +221,11 @@ def test_the_instructions_carry_the_pace_of_the_band() -> None:
 
 
 def test_the_live_model_gets_a_pace_cue_and_the_backup_the_full_instructions() -> None:
-    assert [speech_spec("marin", band, model=MODEL).instructions for band in ("A1", "A2", "B1")] == [SLOWLY, None, None]
+    assert [speech_spec("narrator", band, model=MODEL).instructions for band in ("A1", "A2", "B1")] == [SLOWLY, None, None]
+    # A person's own manner comes on top of the pace, and a voice-only id has it too.
+    assert speech_spec("marin", "A1", model=MODEL).instructions == f"{SLOWLY} [warm, slow]"
+    assert speech_spec("voice:onyx", "B1", model=MODEL).instructions == "[warm, slow]"
+    assert set(cast_voices._ELEVEN_CUES) == set(ELEVEN_VOICES) - {cast_voices.NARRATOR_VOICE, cast_voices.LEARNER_VOICE}
     backup = speech_spec("romy_tremblay", "A1", model=FALLBACK_SPEECH_MODEL)
     assert backup.instructions == speech_instructions("romy_tremblay", "A1")
 
@@ -249,10 +253,10 @@ def test_the_live_model_is_told_the_line_the_pace_and_whose_voice() -> None:
     assert spoken.audio == b"mp3:eleven" and spoken.fell_back is False
     (sent,) = _Recorder.posts
     assert sent["url"].startswith(f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICES['alloy']}")
-    assert sent["json"]["text"] == "[slowly] Je ferme quand Marin a fini de pleurer."
+    assert sent["json"]["text"] == "[slowly] [ironic] Je ferme quand Marin a fini de pleurer."
     assert sent["json"]["model_id"] == MODEL and sent["json"]["language_code"] == "fr"
     _say(_service(), band="B1")
-    assert _Recorder.posts[-1]["json"]["text"] == "Je ferme quand Marin a fini de pleurer."
+    assert _Recorder.posts[-1]["json"]["text"] == "[ironic] Je ferme quand Marin a fini de pleurer."
 
 
 @pytest.mark.parametrize("status", [401, 402, 404, 429, 500])
@@ -456,7 +460,7 @@ def test_the_live_call_carries_the_characters_voice() -> None:
     assert len(fake.specs) == 1
     call = fake.specs[0]
     assert call["model"] == MODEL and call["voice"] == "shimmer"
-    assert call["instructions"] is None
+    assert call["instructions"] == "[excited]"
     assert spoken.model == MODEL and spoken.fell_back is False
     assert spoken.spec.cache_key == _key("lila_bonnet", "A2")
 
@@ -524,7 +528,8 @@ def test_the_radio_speaks_each_line_as_its_character_at_the_learners_pace(
     by_text = {call["text"]: call for call in fake.specs}
     narrator = by_text["Le marché est presque vide."]
     landlord = by_text["Bien sûr, elles sont d’aujourd’hui."]
-    assert narrator["instructions"] == landlord["instructions"] == SLOWLY
+    assert narrator["instructions"] == SLOWLY
+    assert landlord["instructions"] == f"{SLOWLY} [grumpy, deadpan]"
     assert (narrator["voice"], landlord["voice"]) == ("sage", "echo")
     assert all(call["model"] == MODEL for call in fake.specs)
     rows = cost_rows(db_session, learner)
@@ -553,7 +558,7 @@ def test_a_learner_who_reaches_a_new_pace_hears_a_new_episode_not_the_old_record
     result = episode_audio.synthesize_episode_audio(db_session, scene=scene, synthesizer=second)
     assert result.status == "ready" and result.revision != a1_revision
     assert len(second.calls) == 3
-    assert all(call["instructions"] is None for call in second.specs)
+    assert not any(SLOWLY in (call["instructions"] or "") for call in second.specs)
 
 
 def test_a_reworded_instruction_never_serves_the_old_recording(
@@ -621,7 +626,7 @@ def test_a_spoken_line_is_stored_under_its_speech_spec(db_session: Session, lear
     assert clip.model == _key("romy_tremblay", "A1", MODEL)
     assert clip.clip_id == cast_voices.clip_id_for("nova", LINE), "the id itself is unchanged"
     call = fake.specs[0]
-    assert call["instructions"] == SLOWLY and call["model"] == MODEL
+    assert call["instructions"] == f"{SLOWLY} [amused, sceptical]" and call["model"] == MODEL
 
     # A replay at the same pace is free; smart quotes are the same line.
     replay = FakeSynthesizer()
@@ -637,7 +642,7 @@ def test_a_learner_at_another_pace_is_spoken_to_again(db_session: Session, learn
     fake = FakeSynthesizer()
     outcome = _speak_line(db_session, learner, fake)
     assert outcome.cached is False and len(fake.calls) == 1
-    assert fake.specs[0]["instructions"] is None
+    assert fake.specs[0]["instructions"] == "[amused, sceptical]"
     keys = {clip.model for clip in _clips(db_session, learner)}
     assert keys == {_key(band="A1"), _key(band="B1")}
     # The explicit band wins over the estimate.

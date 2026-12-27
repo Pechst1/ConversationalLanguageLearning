@@ -735,13 +735,13 @@ class ElevenLabsProvider:
         instructions: str | None = None,
     ) -> bytes:
         """One line (mp3). ``voice`` is an ElevenLabs voice id, ``instructions`` a cue in
-        brackets («[slowly]»), which is acted on and not read out."""
+        brackets («[slowly] [ironic]»), which is acted on and not read out."""
 
         payload = {
             "text": f"{instructions} {text}" if instructions else text,
             "model_id": model,
             "language_code": "fr",
-            "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+            "voice_settings": {"stability": 0.4, "similarity_boost": 0.75},
         }
 
         def attempt(timeout: float) -> bytes:

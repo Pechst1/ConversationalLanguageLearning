@@ -150,7 +150,7 @@ def voice_for_character(character_id: str | None) -> str:
 #: purpose: it is part of every clip's cache key, so the old audio is never
 #: served again. (The key also carries a digest of the exact text sent, so a
 #: change that forgot the bump still cannot serve stale audio.)
-SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.1"
+SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.2"
 
 #: What the characters speak with. Chosen on 27 December 2026 (owner) after a listening
 #: sample: a word was heard wrong in 1 of 35 takes (the old model: 6 of 35), and a whole
@@ -170,21 +170,36 @@ _STEERABLE_PREFIXES = ("gpt-audio",)
 #: changed nothing.
 _ELEVEN_PACE_CUE: dict[str, str | None] = {"a1": "[slowly]", "a2": None, "b1": None}
 
-#: Whose voice (the names above) → the ElevenLabs voice id. French voices from the voice
-#: library, with a year's notice or more and no extra charge. A voice's first call ever takes
-#: 5 to 10 s, while ElevenLabs loads it into the account; after that about 0.8 s. So speak one
-#: line with a new voice before the app uses it.
+#: Whose voice (the names above) → the ElevenLabs voice id. The owner's choice of 27 December
+#: 2026, after a second round: old people sound old, and everybody a little too much.
+#: «Designed» voices were made for the person and live only in our account (ten places);
+#: the others come from the voice library, with a year's notice or more and no extra charge.
+#: A library voice's first call ever takes 5 to 10 s, while ElevenLabs loads it into the
+#: account; after that about 0.8 s. So speak one line with a new voice before the app uses it.
 ELEVEN_VOICES: dict[str, str] = {
-    "nova": "UJCi4DDncuo0VJDSIegj",  # Romy: Amélie
-    "onyx": "YV28ox2c5Cuh5rim0LrW",  # Marin: Marcel
-    "shimmer": "Ka6yOFdNGhzFuCVW6VyO",  # Lila: Emma
-    "fable": "AgCKJTfnUgOEB18JJpqg",  # Gus: Benoît
-    "alloy": "JgQlYGzpXIS8wtMbmdFv",  # Margaux: Valy
-    "echo": "fEtpdogpDkBrq53KdupV",  # M. Marchand: David
-    "cedar": "59dhv4BKONM60oDSKECM",  # Lucien: HenryD
-    "ash": "8vlw0Bgs143KuIIuBaBi",  # Camille: Byron
+    "nova": "o2GB94CVAB1IKvoIGiCC",  # Romy: designed, Montréal accent
+    "onyx": "25BD09CxFqywKwFJziN6",  # Marin: designed, a bear
+    "shimmer": "ZYOBieLaunTiQrTrvNQq",  # Lila: Morgane
+    "fable": "KOQTLR6SdbyD10bIjGnU",  # Gus: designed, a would-be aristocrat
+    "alloy": "yAx91dNOYOuNNoNBew7P",  # Margaux: designed, smoky and dry
+    "echo": "8PVuV6XmhKIq8kB1DRTf",  # M. Marchand: designed, old and gravelly
+    "cedar": "59dhv4BKONM60oDSKECM",  # Lucien: HenryD, until his designed voice has a place
+    "ash": "8vlw0Bgs143KuIIuBaBi",  # Camille: Byron, until the designed voice has a place
     "sage": "tKaoyJLW05zqV0tIH9FD",  # Narrator: Gaëlle
     "coral": "boKEAcZl0fpZf1TN18O6",  # The learner: Yara
+}
+
+#: How each person says everything at ElevenLabs. A cue that is too strong eats words (a
+#: giggling Lila lost one in nine), so a new one is transcribed on a dozen lines first.
+_ELEVEN_CUES: dict[str, str] = {
+    "nova": "[amused, sceptical]",
+    "onyx": "[warm, slow]",
+    "shimmer": "[excited]",
+    "fable": "[arrogant, smug]",
+    "alloy": "[ironic]",
+    "echo": "[grumpy, deadpan]",
+    "cedar": "[charmed, theatrical]",
+    "ash": "[worried, precise]",
 }
 
 #: The backup has no nova, onyx or fable; everybody else keeps their name there.
@@ -339,8 +354,8 @@ def speech_instructions(character_id: str | None, band: str | None) -> str:
 class SpeechSpec:
     """Everything that decides how one line sounds, and so what its clip is.
 
-    ``instructions`` is the full text for a model that reads one, the pace cue (or
-    ``None``) for ElevenLabs. ``voice`` is the provider's own voice.
+    ``instructions`` is the full text for a model that reads one, the cues for pace and
+    person (or ``None``) for ElevenLabs. ``voice`` is the provider's own voice.
     """
 
     model: str
@@ -368,15 +383,15 @@ def speech_spec(character_id: str | None, band: str | None, *, model: str) -> Sp
     """How this person speaks at this band on this model."""
 
     pace = pace_for_band(band)
-    if is_steerable_model(model):
-        instructions: str | None = speech_instructions(character_id, band)
-    elif speech_provider_for(model) == "elevenlabs":
-        instructions = _ELEVEN_PACE_CUE[pace]
-    else:
-        instructions = None
     raw = str(character_id or "").strip().lower()
     # A planned listening clip only knows its voice.
     voice = raw.split(":", 1)[1] if raw.startswith("voice:") else voice_for_character(raw)
+    if is_steerable_model(model):
+        instructions: str | None = speech_instructions(character_id, band)
+    elif speech_provider_for(model) == "elevenlabs":
+        instructions = " ".join(filter(None, (_ELEVEN_PACE_CUE[pace], _ELEVEN_CUES.get(voice)))) or None
+    else:
+        instructions = None
     return SpeechSpec(model=str(model), pace=pace, instructions=instructions, voice=provider_voice(voice, model))
 
 
