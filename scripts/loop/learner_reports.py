@@ -78,6 +78,7 @@ def issue_for(report: dict[str, Any]) -> dict[str, Any]:
         f"- Surface: `{surface}`",
         f"- Step kind: `{step or 'unknown'}`",
         f"- Verdict: `{outcome or 'unknown'}`",
+        *([f"- Day of «Le jour»: `{day}` ({context.get('version')}), step `{context.get('step')}`"] if isinstance(day := context.get("day"), int) else []),
         f"- Correction kind: `{kind or 'none'}`",
         f"- Learner added a note: {'yes' if report.get('message') else 'no'}",
         "",

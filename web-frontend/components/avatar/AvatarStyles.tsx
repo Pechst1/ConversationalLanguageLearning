@@ -185,6 +185,11 @@ export function AvatarStyles() {
         white-space: nowrap;
         color: var(--av2-ink-2);
       }
+      .av2 .pe-tile__art:has(.rarete) { width: 78px; height: 78px; overflow: visible; background: none; }
+      .av2 .pe-tile__art .rarete__art { background: var(--av-set); }
+      .av2 .pe-tile__tier { font-size: 0.6875rem; line-height: 1.2; color: var(--av2-ink-2); }
+      .av2 .pe-tile--locked .pe-tile__art:has(.rarete) { opacity: 1; filter: none; }
+      .av2 .pe-tile--locked .rarete__art > * { opacity: 0.42; filter: grayscale(0.6); }
       .av2 .pe-tile--locked .pe-tile__art { opacity: 0.42; filter: grayscale(0.6); }
       .av2 .pe-tile__lock {
         position: absolute;

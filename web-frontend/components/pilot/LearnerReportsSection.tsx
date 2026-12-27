@@ -14,12 +14,19 @@ type LooksWrongContext = {
     notes_native?: string[];
   } | null;
   slip_note_native?: string | null;
+  /** «Le jour» (components/jour/signal.ts): where it was, and what was asked. */
+  day?: number;
+  version?: string;
+  step?: number | null;
+  item?: string | null;
+  asked?: string | null;
 };
 
 function shownText(report: FeedbackReport): string {
   const context = (report.context_payload || {}) as LooksWrongContext;
   const parts: string[] = [];
   const correction = context.correction;
+  if (context.asked) parts.push(`Asked: ${context.asked}`);
   if (correction?.span_fr || correction?.corrected_fr) {
     parts.push(`${correction.span_fr ?? '…'} → ${correction.corrected_fr ?? '…'}`);
   }
@@ -71,7 +78,8 @@ export function LearnerReportsSection() {
               <li key={report.id} className="p-4 text-sm">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--app-ink-3)]">
                   {report.created_at.slice(0, 16).replace('T', ' ')} · {context.surface ?? report.screen ?? report.route}
-                  {context.step_kind ? ` · ${context.step_kind}` : ''}
+                  {context.day ? ` · day ${context.day} ${context.version ?? ''}, step ${context.step ?? '?'}` : ''}
+                  {context.step_kind ? ` · ${context.step_kind}` : ''}{context.item ? ` · ${context.item}` : ''}
                   {context.outcome ? ` · ${context.outcome}` : ''} · {report.id.slice(0, 8)}
                 </div>
                 <p className="mt-1 leading-6">{shownText(report)}</p>

@@ -59,6 +59,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | «Where you stand» | `Stand.tsx`, numbers from `app/services/jour/standing.py` |
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
+| The keyboard of the house | `Clavier.tsx`, what its keys do in `frappe.ts`, looks in `styles/clavier.css`; whether it is on in `lib/clavier.ts` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
 | Voices | `web-frontend/public/jour/audio/`, from episode 6 on `app/data/jour/voix/`; recorded by `scripts/art/jour_voices.py` |
@@ -67,7 +68,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 
 `POST /jour/practice` opens the round of a day: words that are due in the learner's own review plan first, then the
 story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
-as nailed. Only the first try at an answer moves a word in the review plan.
+as nailed. Only the first try at an answer moves a word in the review plan. A word is due from the beginning of the learner's
+own day on which its time comes, whatever the hour (`day_end` in `preuve.py`; owner, 26 December 2026).
 
 Today's rule, on a fast day each of the two new ones, is explained before it is asked. For the rules in
 `lib/rule-montage.ts` it builds itself the first time, in four or five taps on one sentence; afterwards, and for every other
@@ -168,6 +170,12 @@ Three places ask for the voice, on every day:
   line that was said, or none.
 - **One's own sentence** (`free`): the microphone comes first, writing and ready-made words are one tap away. What was
   understood is shown in the text field and can be changed before it is sent.
+  A slip in a sentence that was understood is the learner's own to mend (`reprise.ts`): the character answers what was
+  meant, then the place is underlined with a hint and **without the solution**. After one try both versions stand side
+  by side, only the changed words marked, and the right one is said aloud (one of the three below). It counts neither as
+  a second sentence nor as a wrong answer. A hint that contains the answer is thrown away by the server, and so is one
+  that says «Sie» to the learner (the usual «Prüfen Sie» is turned into «Prüfe»); where nearly
+  everything would have to change, the better sentence is shown at once.
 - **Saying it after somebody** (`dis`): never written in a script. The director puts it after a sentence the learner has
   just put together correctly, up to three times in the scenes and three among the exercises. `compris()` shows
   the words that came across; the others can be tapped and heard. Two tries at most, and it never moves a word in the review plan.
@@ -183,6 +191,27 @@ budget. `ATELIER_SPOKEN_REPLY_ENABLED` turns it off everywhere: the round then s
 
 At the end the day says how many sentences were said aloud and, separately, how many were written.
 
+## The keyboard of the house
+
+Everything typed in French during a day, a journey or the exam can be written on the app's own keyboard instead of the
+phone's. It is **off** in a build (`clavier` in `web-frontend/launch-flags.json`); a learner turns it on under Réglages ›
+Darstellung › Tastatur, for this device and at once (`localStorage['atelier.clavier']` = `on` or `off`). It becomes the default
+only once people have been measured to type on it at least as fast as on the phone's.
+
+- **It helps with typing, never with knowing.** No suggestions, no correction, and it is never told the answer. Between two
+  keys (never in the middle of one) the letter that is likelier in French at large wins: `voisins.json`, `viser()`.
+- **The accent is drawn the way it leans**: e ↗ é, ↖ è, ↑ ê; c ↓ ç. A consonant pulled up writes l’ d’ j’ n’, q writes qu’.
+  è é à have keys of their own, where a German keyboard has ü ö ä. English speakers get the same on QWERTY.
+- Sliding on the space bar moves the caret, a swipe to the left on ⌫ takes a word. The space before ? ! : ; comes by itself, and
+  so does the capital at the start of a sentence.
+- **Red** is the one button (Check, Say it). **Blue** is what the question listens with or speaks with: hear it again, or the
+  microphone. Without the keyboard these stay where they were.
+- The field is a real one with `inputmode="none"`: caret, selection, paste and a keyboard on a cable belong to the system. What
+  is written in one's own language, and every sign-in, keeps the phone's keyboard.
+
+`Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
+the script and the exercises expect can be written with its keys.
+
 ## The story and the themes
 
 Two places at the foot of the screen (`docs/story/themen.md` has the whole idea); it opens where one was last on this phone.
@@ -192,6 +221,10 @@ Neither says anything about the other.
   itself and «go on anyway» is a quiet link; when everything written is told, the days without an episode. No gold, no price.
 - **The themes** (`voyage()`): the journey chosen last, else the next one that is unwrapped and not told; one chapter a day,
   whichever journey it is, on any day and without a single episode played.
+- **Above the learner's level** (`tropHaut()` in `portes.ts`): the two journeys exist at B1 only. Below B1 their parcel says «ab B1»
+  in place of the price, the red button never offers them (it offers Romy's story of today, else there is none), and the sheet says
+  that there is no easier version before it offers «Trotzdem auspacken» on a quiet button. Whoever has the story told at B1 by choice sees
+  them as usual, and what is unwrapped stays as it is. A journey that gets an easier version says so in `niveau`.
 - **Bookmarks**: `at` is the story's, `la` has one for each journey, each with the time it was put there. Of two phones the
   one that was in a place last knows the page.
 - **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
@@ -261,6 +294,18 @@ see it printed. A story left in the middle goes on where it was.
   the last two weeks the learner has not played, else a story of the season (`_spares` in `encounter.py`).
 - No story at all, or a desk that does not answer: a training day simply ends without it, and her story alone says so.
 
+## What is measured
+
+`/pilot-ops` counts a day of «Le jour» like any other day: begun, finished, minutes, and where it was left.
+
+- **Minutes:** `chrono.ts` counts on the phone from one sign of life to the next (a line, a tap, a key), a minute at most for each,
+  and nothing while the app is out of sight. The seconds stay with the bookmark (`s`), then with the day (`duree`).
+- **Events:** the server makes them from the story the phone keeps with the account (`_tell` in `etat.py`): `jour_begun`, `jour_day_done`
+  with its seconds, `jour_left` with the step. Whoever never comes back is read from the bookmark (`cohorts.py`).
+- **Not measured yet:** French read and written.
+- **«Something here looks wrong»** stands under every correction that waits for a tap, and under a sentence nobody understood. What the
+  screen showed goes to «What looked wrong?» on `/pilot-ops` (`signal.ts`).
+
 ## The way to the next level
 
 Whoever plays only this session can move up (owner, 25 December 2026). A level needs three things:
@@ -321,13 +366,13 @@ one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` i
 
 `npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own; on day 6 the story rests. The older
 walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`). `--end bus`, `lettre` or `cafes`
-picks the decisions. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
+picks the decisions. `--clavier on` chooses the keyboard of the house in the settings, writes everything on its keys by touch, and is back on
+the phone's for the last day. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
 test microphone is really recorded, and `mouth()` swaps the sound for the words the server's own fake reads out of it. On the other days the first line to be said is declined.
 
 ## What it does not do yet
 
-- Rules have exercises up to A2.2. On B1.1 only 12 of 21 have some, on B1.2 3 of 20, above that none: such a level cannot be
-  finished by playing yet, and «Where you stand» says how many rules there are exercises for.
+- Rules have exercises up to B1.2, above that none: such a level cannot be finished by playing yet, and «Where you stand» says how many rules there are exercises for.
 - The separate page has no server, so nobody can speak there.
 - The journeys are told on B1 only and have five chapters; six of the eight compartments hold none yet.
 - A day of rest ends the row of days in a row: the count knows only days played.

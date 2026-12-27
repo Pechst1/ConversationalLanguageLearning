@@ -45,6 +45,8 @@ const STRAW = '#d9bf84';
 const YELLOW = '#f3c318';
 const GREEN = '#2c6a5d';
 const COBALT = '#1d3a8a';
+const CROUTE = '#d8742a';
+const SHEET = '#e6dfcf';
 
 /**
  * How round the pieces are up close: lighter than the troupe's own, since a street holds a crowd
@@ -453,6 +455,17 @@ function neckpiece(b: Build, d: Dress) {
       }
       break;
     }
+    case 'noeud': {
+      // the bow tie: a band, two wings, the knot
+      const red = cfg.topColor === 'rouge' || cfg.topColor === 'bordeaux';
+      const cloth = k(red ? INK : RED, PLATE.prop);
+      loop(0.052, [0.009, 0.007], k(red ? '#6f6857' : deeper(RED, 0.3), PLATE.under));
+      const y = sy - 0.012;
+      const z = frontZ(bands, 0, y) + 0.014;
+      for (const s of [-1, 1]) S.ball(v(s * 0.025, y, z), v(0.022, 0.018, 0.008), cloth, B.chest, { seg: lod(q, 8), rings: lod(q, 5) });
+      S.ball(v(0, y, z + 0.004), v(0.008, 0.01, 0.008), k(red ? '#6f6857' : deeper(RED, 0.3), PLATE.under), B.chest, { seg: 7, rings: 4 });
+      break;
+    }
     default:
       break;
   }
@@ -478,6 +491,28 @@ function pin(b: Build, d: Dress) {
     button(b, v(x, y, z), 0.019, k(GOLD, PLATE.prop), B.chest);
     button(b, v(x, y, z + 0.004), 0.015, k(RED, PLATE.under), B.chest);
     S.ball(v(x, y, z + 0.009), v(0.006, 0.006, 0.003), k(PAPER, PLATE.prop), B.chest, { seg: 4, rings: 2, flat: true });
+  } else if (cfg.pin === 'cadenas') {
+    S.tube([v(x - 0.009, y + 0.004, z + 0.003), v(x - 0.008, y + 0.017, z + 0.003), v(x, y + 0.022, z + 0.003), v(x + 0.008, y + 0.017, z + 0.003), v(x + 0.009, y + 0.004, z + 0.003)], 0.0028, k('#a59e8f', PLATE.under), B.chest, { seg: 5 });
+    S.box(v(x, y - 0.006, z + 0.003), v(0.032, 0.024, 0.008), k(GOLD, PLATE.prop), B.chest);
+    S.ball(v(x, y - 0.006, z + 0.008), v(0.004, 0.0055, 0.002), k(INK, PLATE.under), B.chest, { seg: 6, rings: 3 });
+  } else if (cfg.pin === 'bulle') {
+    const red = cfg.topColor === 'rouge' || cfg.topColor === 'bordeaux';
+    const talk = k(red ? COBALT : RED, PLATE.prop);
+    S.ball(v(x, y + 0.002, z + 0.002), v(0.021, 0.015, 0.005), talk, B.chest, { seg: 12, rings: 4 });
+    S.tube([v(x - 0.007, y - 0.008, z + 0.002), v(x - 0.013, y - 0.022, z + 0.002)], [0.005, 0.0008], talk, B.chest, { seg: 5 });
+    for (const dx of [-0.009, 0, 0.009]) S.ball(v(x + dx, y + 0.002, z + 0.007), 0.003, k(PAPER, PLATE.under), B.chest, { seg: 6, rings: 3 });
+  } else if (cfg.pin === 'croissant') {
+    button(b, v(x, y, z), 0.024, k(GOLD, PLATE.prop), B.chest);
+    button(b, v(x, y, z + 0.004), 0.021, k(PAPER, PLATE.under), B.chest);
+    const curve: Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const a = (i / 8) * Math.PI;
+      curve.push(v(x - Math.cos(a) * 0.014, y - 0.006 + Math.sin(a) * 0.011, z + 0.009));
+    }
+    S.tube(curve, curve.map((_, i) => 0.0015 + 0.0045 * Math.sin((i / 8) * Math.PI)), k(CROUTE, PLATE.prop), B.chest, { seg: 6 });
+  } else if (cfg.pin === 'cadre') {
+    S.box(v(x, y, z + 0.002), v(0.032, 0.038, 0.006), k(GOLD, PLATE.prop), B.chest);
+    S.box(v(x, y, z + 0.005), v(0.022, 0.028, 0.004), k(PAPER, PLATE.under), B.chest);
   }
 }
 
@@ -842,6 +877,65 @@ function hat(b: Build, d: Dress, clear: number) {
       S.lathe([[rc - 0.004, yb + 0.004], [rb, yb], [rb, yb - 0.008], [rc - 0.004, yb - 0.006]], lod(q, 32), m, k(deeper(STRAW, 0.18), PLATE.bottom), B.head);
       break;
     }
+    case 'kepi_46':
+    case 'chapeau_papier':
+    case 'feutre': {
+      // the three hats of the endings sit on the same round as the boater
+      const yb = hc.y + (head.y0 + 44) * head.s + clear * 0.5;
+      const rc = head.wide * head.s * 0.98 + clear + 0.012;
+      const m = new Matrix4().makeTranslation(hc.x, 0, hc.z - 0.012);
+      const front = hc.z - 0.012 + rc;
+      if (cfg.hat === 'kepi_46') {
+        // whoever drives the 46: wider at the top, a peak, the number's round plate
+        const yt = yb + 0.092;
+        S.lathe([[0, yt + 0.006], [rc + 0.02, yt]], lod(q, 24), m, felt, B.head, { flat: true });
+        S.lathe([[rc + 0.02, yt], [rc, yb + 0.034]], lod(q, 24), m, felt, B.head);
+        S.lathe([[rc + 0.001, yb + 0.034], [rc + 0.001, yb]], lod(q, 24), m, band, B.head);
+        S.lathe([[rc + 0.004, yb + 0.037], [rc + 0.004, yb + 0.031]], lod(q, 24), m, k(GOLD, PLATE.under), B.head);
+        const peak: Array<[number, number]> = [];
+        for (let i = 0; i <= 10; i++) {
+          const a = (i / 10) * Math.PI;
+          peak.push([Math.cos(a) * 0.088, Math.sin(a) * 0.056]);
+        }
+        peak.push([-0.07, -0.03], [0.07, -0.03]);
+        S.slab(peak, 0.006, new Matrix4().compose(v(hc.x, yb + 0.002, front - 0.012), new Quaternion().setFromAxisAngle(v(1, 0, 0), Math.PI / 2 + 0.3), v(1, 1, 1)), k(INK, PLATE.prop), B.head);
+        if (q.trinkets) {
+          S.ball(v(hc.x, yb + 0.062, front + 0.008), v(0.02, 0.02, 0.005), k(GOLD, PLATE.prop), B.head, { seg: 12, rings: 4 });
+          S.ball(v(hc.x, yb + 0.062, front + 0.011), v(0.016, 0.016, 0.004), k(PAPER, PLATE.under), B.head, { seg: 12, rings: 4 });
+        }
+      } else if (cfg.hat === 'chapeau_papier') {
+        // folded from a sheet of paper: a ridge from ear to ear, the turned-up edge round it
+        const paper = k(SHEET, PLATE.prop);
+        const yt = yb + 0.15;
+        const [x0, z0] = [hc.x, hc.z - 0.012];
+        const n = lod(q, 20);
+        const pts: Vector3[] = [v(x0 - 0.012, yt, z0), v(x0 + 0.012, yt, z0)];
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU;
+          pts.push(v(x0 + Math.sin(a) * (rc + 0.012), yb + 0.02, z0 + Math.cos(a) * rc));
+        }
+        const tris: Array<[number, number, number]> = [];
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const [a, c1] = [2 + i, 2 + j];
+          // the end of the ridge on this side
+          const [near, far] = [i, j].map((at) => (at * 2 > n ? 0 : 1));
+          tris.push([near, a, c1]);
+          if (near !== far) tris.push([near, c1, far]);
+        }
+        S.mesh(pts, tris, paper, B.head);
+        S.lathe([[rc + 0.004, yb + 0.05], [rc + 0.024, yb - 0.004], [rc + 0.002, yb + 0.002]], lod(q, 24), m, k(PAPER, PLATE.under), B.head);
+        if (q.trinkets) S.ball(v(hc.x + 0.05, yb + 0.024, front + 0.004), v(0.009, 0.009, 0.004), k(RED, PLATE.under), B.head, { seg: 8, rings: 4 });
+      } else {
+        // the felt hat: the crown pinched in front, a ribbon, the brim dipping
+        const yt = yb + 0.105;
+        S.lathe([[0, yt - 0.012], [rc * 0.5, yt], [rc * 0.86, yt - 0.014], [rc, yb]], lod(q, 24), m, felt, B.head);
+        S.lathe([[rc + 0.003, yb + 0.034], [rc + 0.004, yb + 0.002]], lod(q, 24), m, band, B.head);
+        S.lathe([[rc - 0.004, yb + 0.005], [rc + 0.05, yb - 0.004], [rc + 0.068, yb + 0.003], [rc + 0.066, yb - 0.004], [rc + 0.05, yb - 0.011], [rc - 0.004, yb - 0.004]], lod(q, 32), m, felt, B.head);
+        if (q.trinkets) S.ball(v(hc.x + rc * 0.62, yb + 0.02, hc.z - 0.012 + rc * 0.79), v(0.01, 0.014, 0.005), k(isPale(c) ? RED : GOLD, PLATE.under), B.head, { seg: 7, rings: 4 });
+      }
+      break;
+    }
     default:
       break;
   }
@@ -853,7 +947,7 @@ function glasses(b: Build, d: Dress) {
   const { S, head, hc } = b;
   const kind = d.cfg.glasses;
   if (kind === 'aucunes' || !d.q.trinkets) return;
-  const frame = k(kind === 'rondes' ? GOLD : kind === 'grandes' ? RED : INK, PLATE.prop);
+  const frame = k(kind === 'rondes' ? GOLD : kind === 'grandes' || kind === 'demi_lune' ? RED : INK, PLATE.prop);
   const tube = kind === 'rondes' ? 0.0026 : 0.0032;
   const out = 0.015;
   /** a head-frame point on the plane of the lens about the eye (ex, ey), turned with the face */
@@ -888,6 +982,12 @@ function glasses(b: Build, d: Dress) {
             ring.push(at(s * (cx + Math.cos(a) * r), cy + Math.sin(a) * r));
           }
         }
+      } else if (kind === 'demi_lune') {
+        // half a round, straight along the top, low on the nose
+        for (let i = 0; i <= 10; i++) {
+          const a = (i / 10) * Math.PI;
+          ring.push(at(ex + s * 1 + Math.cos(a) * 12, 3 + Math.sin(a) * 10));
+        }
       } else {
         const r = kind === 'grandes' ? 16 : 13.5;
         for (let i = 0; i < 20; i++) {
@@ -899,15 +999,16 @@ function glasses(b: Build, d: Dress) {
     }
     // the arm back to the ear
     const edge = kind === 'grandes' ? 31 : kind === 'soleil' ? 32 : 28.5;
-    const f0 = at(s * edge, -7);
+    const f0 = at(s * edge, kind === 'demi_lune' ? 3 : -7);
     const ear = head.at(head.x0 + s * (head.width(-3) + 1), -3, -0.006).add(hc);
     const mid = f0.clone().lerp(ear, 0.5).add(v(s * 0.008, 0, 0));
     S.tube([f0, mid, ear], tube * 0.85, frame, B.head, { seg: 4 });
   }
   if (kind !== 'grandes') {
     const at = lensPoint(0, -6);
-    const y = kind === 'carrees' ? -9 : -7;
-    S.tube([at(-2.5, y), at(0, y - 3), at(2.5, y)], tube, frame, B.head, { seg: 4 });
+    const y = kind === 'carrees' ? -9 : kind === 'demi_lune' ? 4 : -7;
+    const half = kind === 'demi_lune' ? 4 : 2.5;
+    S.tube([at(-half, y), at(0, y - 3), at(half, y)], tube, frame, B.head, { seg: 4 });
   }
 }
 
@@ -934,6 +1035,18 @@ function earpieces(b: Build, d: Dress) {
       const drop = lobe(22, 1.5);
       S.ball(drop, v(3 * head.s, 6 * head.s, 2.4 * head.s), gold, B.head, { seg: 8, rings: 5 });
       S.ball(drop.clone().add(v(s * 0.003, 0.004, 0.006)), 2 * head.s, k(RED, PLATE.under), B.head, { seg: 6, rings: 4 });
+    } else if (kind === 'croissants') {
+      // half a croissant on each side
+      S.ball(lobe(13, 1), 2 * head.s, gold, B.head, { seg: 6, rings: 4 });
+      S.tube([lobe(17, -3), lobe(20, 3), lobe(27, 5), lobe(35, 1)], [5 * head.s, 5 * head.s, 4 * head.s, 0.8 * head.s], k(CROUTE, PLATE.prop), B.head, { seg: 7, caps: true });
+    } else if (kind === 'pinceau' && s > 0) {
+      // Lucien's brush, the blue still on it
+      const p0 = lobe(12, 3, -0.016);
+      const p1 = lobe(-28, 7, -0.022);
+      const dir = p1.clone().sub(p0).normalize();
+      S.tube([p0, p1], [0.0028, 0.0045], k('#b07a4e', PLATE.prop), B.head, { seg: 6 });
+      S.tube([p1, p1.clone().addScaledVector(dir, 0.012)], 0.0055, k('#a59e8f', PLATE.under), B.head, { seg: 6 });
+      S.tube([p1.clone().addScaledVector(dir, 0.012), p1.clone().addScaledVector(dir, 0.022), p1.clone().addScaledVector(dir, 0.036)], [0.0055, 0.0065, 0.0008], k(COBALT, PLATE.prop), B.head, { seg: 6 });
     } else if (kind === 'crayon' && s > 0) {
       // the pencil tucked behind the left ear, its point up
       const p0 = lobe(10, 3, -0.016);

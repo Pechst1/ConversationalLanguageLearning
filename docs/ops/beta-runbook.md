@@ -69,6 +69,8 @@ English:
   for one row per learner. Under five learners a cell shows counts, not a percentage.
   Walk and test accounts (`users.is_synthetic`) are left out; mark yours with
   `scripts/mark_synthetic_accounts.py` so they never count.
+- **«Le jour» in the same table:** an unfinished day names the episode and the step it was left at
+  («episode 4 · at write»). Words read and written are not measured there yet.
 - **What looked wrong?** every «Something here looks wrong» tap with what the screen showed.
 
 **The queue.** `python scripts/loop/learner_reports.py --file` (with `ATELIER_API_URL`,

@@ -1,0 +1,69 @@
+/* Le clavier: the letters are French, so they are set like French everywhere else in the house. */
+.jr-app .jr-cl { margin: 6px -16px 0; padding: 10px 6px max(8px, env(safe-area-inset-bottom)); display: grid; gap: 8px; box-sizing: border-box; width: calc(100% + 32px); max-width: none; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: opacity 0.2s; }
+.jr-app .jr-cl[data-off] { opacity: 0.45; }
+.jr-cl__r { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); column-gap: 0; }
+.jr-cl__r > * { grid-column: span 2; margin: 0 2.5px !important; }
+.jr-app .jr-cl button { position: relative; height: 45px; border-radius: 10px; box-shadow: 0 3px 0 var(--av2-line-2); touch-action: none; }
+.jr-app .jr-cl__t { background: var(--av2-card); color: var(--av2-ink); }
+.jr-app .jr-cl__t > span:first-child { display: block; font-family: var(--av2-serif); font-style: italic; font-weight: 500; font-size: 26px; line-height: 43px; }
+.jr-app .jr-cl[data-haut] .jr-cl__t > span:first-child { font-size: 21px; line-height: 46px; }
+.jr-app .jr-cl__t[data-fr] { color: var(--av2-blue); }
+.jr-app .jr-cl button[data-on] { transform: translateY(3px); box-shadow: none; }
+.jr-app .jr-cl__t[data-on] { background: var(--av2-yellow); color: var(--av2-on-yellow); z-index: 3; }
+.jr-app .jr-cl__f { background: var(--av2-line); color: var(--av2-ink-2); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
+.jr-cl__r > .jr-cl__f { grid-column: span 3; }
+.jr-cl__f svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.jr-cl__f[data-lit] svg { fill: var(--av2-ink); stroke: var(--av2-ink); }
+.jr-app .jr-cl__f[data-bleu] { background: var(--av2-blue); color: var(--av2-on-blue); box-shadow: 0 3px 0 var(--av2-blue-deep); }
+.jr-cl__r > .jr-cl__espace { grid-column: auto / span 8; }
+.jr-cl__r > .jr-cl__f[data-bleu] ~ .jr-cl__espace { grid-column: auto / span 6; }
+.jr-cl__r > .jr-cl__f[data-bleu] { grid-column: span 3; }
+.jr-cl__espace i { display: block; width: 34px; height: 3px; margin: 24px auto 0; border-radius: 3px; background: var(--av2-line-2); transition: width 0.15s, background 0.15s; }
+.jr-cl__espace i[data-moved] { width: 74px; background: var(--av2-ink); }
+.jr-app .jr-cl__espace[data-on] { background: var(--av2-card); }
+.jr-cl__r:last-child > .jr-cl__t:not(.jr-cl__espace) { grid-column: span 3; }
+.jr-cl__r:last-child > .jr-cl__f[data-bleu] ~ .jr-cl__t:not(.jr-cl__espace) { grid-column: span 2; }
+.jr-app .jr-cl__go { background: var(--av2-red); color: var(--av2-on-red); font-weight: 700; font-size: 16px; transition: background 0.2s; }
+.jr-cl__r > .jr-cl__go { grid-column: span 8; }
+.jr-app .jr-cl .jr-cl__go { box-shadow: 0 4px 0 var(--av2-red-deep); }
+.jr-app .jr-cl .jr-cl__go:disabled { background: var(--av2-line); color: var(--av2-muted); box-shadow: 0 3px 0 var(--av2-line-2); }
+/* the microphone behind the blue key: it swells with the voice */
+.jr-cl__f[data-etat]::before { --voix: 0; content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--av2-blue); opacity: 0; pointer-events: none; }
+.jr-cl__f[data-etat='ecoute']::before { opacity: 0.24; transform: scale(calc(1.12 + var(--voix) * 0.7)); transition: transform 0.09s linear; }
+.jr-app .jr-cl__f[data-etat='ouvre'], .jr-app .jr-cl__f[data-etat='lit'] { opacity: 0.55; }
+.jr-cl__f[data-etat] svg { position: relative; stroke: none; width: 25px; height: 25px; }
+/* where the finger goes */
+.jr-cl__trait { position: absolute; width: 7px; height: 7px; fill: none; stroke: var(--av2-muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.jr-cl__trait[data-s='droite'] { right: 3px; top: 6px; } .jr-cl__trait[data-s='haut'] { left: calc(50% - 3.5px); top: 2px; } .jr-cl__trait[data-s='gauche'] { left: 3px; top: 6px; } .jr-cl__trait[data-s='bas'] { left: calc(50% - 4px); bottom: 1px; }
+.jr-app .jr-cl__signe { position: absolute; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 13px; line-height: 1; color: var(--av2-muted); }
+.jr-cl__signe[data-s='haut'] { right: 5px; top: 3px; } .jr-cl__signe[data-s='gauche'] { left: 7px; top: 2px; } .jr-cl__signe[data-s='droite'] { right: 7px; top: 2px; }
+.jr-cl__r:last-child .jr-cl__signe[data-s='haut'] { right: auto; left: calc(50% - 2px); top: 0; font-size: 12px; }
+[data-on] > .jr-cl__trait, [data-on] > .jr-cl__signe { opacity: 0; }
+/* what is about to be written, above the finger */
+.jr-app .jr-cl__bulle { position: absolute; z-index: 9; left: 50%; bottom: 52px; box-sizing: border-box; width: 54px; max-width: none; height: 58px; margin-left: -27px; border-radius: 16px; background: var(--av2-yellow); color: var(--av2-on-yellow); display: grid; place-items: center; pointer-events: none; font-family: var(--av2-serif); font-style: italic; box-shadow: 0 4px 0 var(--av2-yellow-deep); animation: av2-pop 0.09s; }
+.jr-cl__bulle b { font-weight: 500; font-size: 36px; line-height: 1; white-space: nowrap; }
+.jr-cl__bulle i { position: absolute; max-width: none; display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; box-sizing: border-box; border-radius: 16px; background: var(--av2-card); color: var(--av2-ink); font-size: 21px; line-height: 1; white-space: nowrap; box-shadow: 0 2px 0 var(--av2-line-2); transition: transform 0.08s; }
+.jr-cl__bulle i[data-s='droite'] { left: 46px; top: -20px; } .jr-cl__bulle i[data-s='haut'] { left: 50%; top: -38px; transform: translateX(-50%); } .jr-cl__bulle i[data-s='gauche'] { right: 46px; top: -20px; }
+.jr-cl__bulle i[data-on] { background: var(--av2-red); color: var(--av2-on-red); box-shadow: 0 2px 0 var(--av2-red-deep); }
+/* at the edges the bubble leans in */
+.jr-cl__r > :first-child .jr-cl__bulle { margin-left: -15px; } .jr-cl__r > :last-child .jr-cl__bulle { margin-left: -39px; }
+/* the exercise with the keyboard under it: as high as it needs, and what does not fit scrolls behind the keys */
+.jr-app .jr-tache:has(.jr-cl) { position: relative; flex: none; margin-top: auto; padding-bottom: 0; }
+.jr-defile:has(.jr-cl) { display: flex; flex-direction: column; }
+.jr-app .jr-cl { position: sticky; z-index: 4; bottom: 0; background: var(--av2-paper); }
+.jr-app .jr-tache:has(.jr-cl) :is(.jr-champ, .jr-blanc) { scroll-margin: 60px 0 232px; }
+.jr-app .jr-saisie__aide { position: absolute; z-index: 2; right: 8px; top: 6px; margin: 0; }
+.jr-app .jr-saisie__aide .jr-link { margin: 0; }
+.jr-app .jr-tache:has(.jr-cl) .jr-consigne { margin-bottom: 10px; }
+.jr-app :is(.jr-tache, .jr-examen__tache):has(.jr-cl) .jr-consigne .jr-label { padding-right: 116px; }
+.jr-app .jr-tache:has(.jr-cl) .jr-marques { margin-bottom: 10px; }
+.jr-app .jr-tache:has(.jr-cl) .jr-paquet__n { padding-right: 116px; margin-bottom: 4px; }
+.jr-app .jr-tache:has(.jr-cl) .jr-paquet__n > :last-child { margin-left: 0; }
+.jr-app .jr-saisie:has(.jr-cl) .jr-tr { margin-bottom: 8px; }
+/* the exam is a page, not a panel: the keys stand at its foot */
+.jr-examen__tache:has(.jr-cl) { position: relative; }
+.jr-examen__tache .jr-saisie__aide { top: -8px; right: -8px; }
+.jr-app .jr-examen__tache .jr-cl { bottom: -26px; width: calc(100% + 40px); margin: auto -20px -26px; }
+@media (max-height: 600px) { .jr-app .jr-cl { gap: 6px; padding-top: 6px; } .jr-app .jr-cl button { height: 40px; } .jr-app .jr-cl__t > span:first-child { line-height: 38px; } .jr-app .jr-cl[data-haut] .jr-cl__t > span:first-child { line-height: 41px; } .jr-cl__espace i { margin-top: 21px; } }
+@media (max-width: 350px) { .jr-app .jr-cl__t > span:first-child { font-size: 23px; } .jr-cl__r > * { margin: 0 2px !important; } }
+@media (prefers-reduced-motion: reduce) { .jr-app .jr-cl__bulle { animation: none; } }

@@ -1764,6 +1764,31 @@ def name_the_subject(
     return replace(item, en=named, de=german), kept
 
 
+#: English contractions after a pronoun; «'d» is «had» before «better» and «been».
+_CONTRACTIONS: tuple[tuple[str, str], ...] = (
+    (r"['’]re\b", " are"),
+    (r"['’]ve\b", " have"),
+    (r"['’]ll\b", " will"),
+    (r"['’]d\b(?=\s+(?:better|been)\b)", " had"),
+    (r"['’]d\b", " would"),
+)
+
+
+def _spell_out(english: str, pattern: str) -> str:
+    """``english`` with the contraction on its first ``pattern`` written out: the name of
+    the person goes between the two, and «You (informal)'ll» is not English."""
+
+    first = re.search(pattern, english, re.IGNORECASE)
+    if first is None:
+        return english
+    head, rest = english[: first.end()], english[first.end():]
+    for contraction, words in _CONTRACTIONS:
+        spelled, count = re.subn(rf"^{contraction}", words, rest)
+        if count:
+            return head + spelled
+    return english
+
+
 def name_the_person(english: str, sentence: str, accepted: Iterable[str]) -> str:
     """#295: ``english`` with its first «you» / «they» told apart («you (informal)»)
     when the French sentence has a second-person or third-person plural subject and
@@ -1781,6 +1806,7 @@ def name_the_person(english: str, sentence: str, accepted: Iterable[str]) -> str
         first = re.search(pattern, english, re.IGNORECASE)
         if first and re.match(r"\s*\(", english[first.end():]):
             return english  # #926: already named («You (a woman) arrived»)
+        english = _spell_out(english, pattern)
         named, count = re.subn(pattern, label, english, count=1, flags=re.IGNORECASE)
         if count:
             first = re.search(pattern, english, re.IGNORECASE)

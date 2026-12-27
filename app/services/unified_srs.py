@@ -423,6 +423,7 @@ class UnifiedSRSService:
         *,
         budget_seconds: int,
         now: datetime | None = None,
+        language: str | None = None,
     ) -> list[DueLearningItem]:
         """The day's Rappel: an ordered, interleaved list of review items.
 
@@ -433,11 +434,12 @@ class UnifiedSRSService:
         introduced and the partner has not been seen for
         `CONTRAST_WINDOW_DAYS`; then `interleave_review_items` within
         ``budget_seconds`` (sized in `RAPPEL_ITEM_SECONDS`). Read-only.
+        ``language``: whose words and rules; the account's own when it is not said.
         """
 
         now = now or datetime.now(UTC)
         today = now.date()
-        target_language = self._target_language(user_id)
+        target_language = language or self._target_language(user_id)
         items: list[DueLearningItem] = []
         items.extend(self._fetch_due_vocab(user_id, today, now, target_language))
         items.extend(self._fetch_due_grammar(user_id, now, target_language))

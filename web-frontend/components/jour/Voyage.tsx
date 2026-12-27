@@ -25,6 +25,8 @@ export type VoyageProps = {
   rayon: Rayon;
   open: PorteId[];
   soirs: Record<PorteId, number>;
+  /** the journeys told above the learner's level */
+  hauts: PorteId[];
   /** this is the journey that is on */
   now: boolean;
   /** today's chapter is played */
@@ -43,13 +45,14 @@ export type VoyageProps = {
   onLeave: () => void;
 };
 
-export function Voyage({ rayon, open: all, soirs: played, now, waiting, price, or, affiche, lang, avatar, onOpen, onSuit, onAgain, onNews, onLeave }: VoyageProps) {
+export function Voyage({ rayon, open: all, soirs: played, hauts, now, waiting, price, or, affiche, lang, avatar, onOpen, onSuit, onAgain, onNews, onLeave }: VoyageProps) {
   const t = mots(lang);
   const [state, setState] = useState<'ready' | 'opening' | 'stuck'>('ready');
   const id = rayon.voyages[0] ?? null;
   const porte = id ? PORTES[id] : null;
   const open = id ? all.includes(id) : false;
   const soirs = id ? played[id] : 0;
+  const haut = id !== null && hauts.includes(id);
   const short = Math.max(0, price - (or ?? 0));
   const cover = id ? HISTOIRES[id][Math.min(soirs, SOIRS - 1)].cover : jourDe(0).cover;
   const who = rayon.who ?? cover.line.who;
@@ -78,7 +81,7 @@ export function Voyage({ rayon, open: all, soirs: played, now, waiting, price, o
               <>
                 <p className="jr-seuil__pitch">{porte.pitch[lang]}</p>
                 <ul className="jr-seuil__quoi">
-                  <li><Point d={ICONS.soirs} />{t.chapters} · {porte.niveau}</li>
+                  {haut ? null : <li><Point d={ICONS.soirs} />{t.chapters} · {porte.niveau}</li>}
                   <li><Point d={ICONS.jeu} /><span><em lang="fr">{porte.jeu.fr}</em> {porte.jeu[lang]}</span></li>
                   <li><Point d={ICONS.pour} />{porte.pour[lang]}</li>
                 </ul>
@@ -86,10 +89,12 @@ export function Voyage({ rayon, open: all, soirs: played, now, waiting, price, o
             )}
             {!open ? (
               <>
-                {price ? (
+                {/* read on the smallest phone, too, with the button under it: the row with the level and the bar make room */}
+                {haut ? <p className="jr-seuil__haut">{t.tooHigh(porte.niveau)}</p> : null}
+                {price && !(haut && !short) ? (
                   <p className="jr-seuil__or"><span className="jr-seuil__barre" aria-hidden="true"><i style={{ width: `${Math.min(100, ((or ?? 0) / price) * 100)}%` }} /></span><GoldGlyph size={17} /> <b>{Math.min(or ?? 0, 9999)}</b> / {price}</p>
                 ) : null}
-                {short ? <p className="jr-tr">{t.missing(short)}. {t.earn}</p> : <button type="button" className="jr-go" disabled={state === 'opening'} onClick={() => void act()}>{state === 'opening' ? t.unpacking : t.openTrip}{price ? <small>{t.leavesOf(price)}</small> : null}</button>}
+                {short ? <p className="jr-tr">{t.missing(short)}. {t.earn}</p> : <button type="button" className="jr-go" data-tone={haut ? 'calme' : undefined} disabled={state === 'opening'} onClick={() => void act()}>{state === 'opening' ? t.unpacking : haut ? t.openAnyway : t.openTrip}{price ? <small>{t.leavesOf(price)}</small> : null}</button>}
                 {state === 'stuck' ? <p className="jr-tr" role="alert">{t.stuck}</p> : null}
               </>
             ) : soirs >= SOIRS ? (

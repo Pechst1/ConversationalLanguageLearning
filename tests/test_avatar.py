@@ -87,6 +87,33 @@ def test_every_reward_is_one_item_in_one_slot() -> None:
         "helps_100": "boucles_or",
         "words_kept_50": "mariniere",
         "first_chapter": "collier_cle",
+        "secret_garder": "cadenas",
+        "secret_dire": "bulle",
+        "page_rendre": "noeud",
+        "page_lire": "demi_lune",
+        "fin_bus": "kepi_46",
+        "fin_lettre": "chapeau_papier",
+        "fin_cafes": "feutre",
+        "croissant_couper": "croissants",
+        "croissant_donner": "croissant",
+        "portrait_attendre": "cadre",
+        "portrait_lila": "pinceau",
+        "promesse_oui": "pochette",
+        "promesse_non": "cravate",
+        "attente_garder": "sablier",
+        "attente_dire": "enveloppe",
+        "serment_cafe": "tasse",
+        "serment_un": "moustache",
+        "sel_doux": "fourchettes",
+        "sel_vrai": "saliere",
+        "longue_1": "echarpe_longue",
+        "directe_5": "eponge",
+        "longue_10": "panache",
+        "trouvaille_bouton": "bouton",
+        "trouvaille_ticket": "ticket",
+        "trouvaille_plume": "plume",
+        "trouvaille_monocle": "monocle",
+        "trouvaille_couronne": "couronne",
     }
 
 
@@ -96,9 +123,9 @@ def test_the_entraide_achievements_follow_the_first_letter() -> None:
     assert keys[at + 1 : at + 4] == ["helps_10", "helps_50", "helps_100"]
     by_key = {item.key: item for item in CATALOGUE}
     assert [(by_key[k].tier, by_key[k].target) for k in ("helps_10", "helps_50", "helps_100")] == [
-        ("bronze", 10),
-        ("silver", 50),
-        ("gold", 100),
+        ("rare", 10),
+        ("epique", 50),
+        ("legendaire", 100),
     ]
     for key in ("helps_10", "helps_50", "helps_100"):
         assert (by_key[key].category, by_key[key].measure) == ("entraide", "helps")

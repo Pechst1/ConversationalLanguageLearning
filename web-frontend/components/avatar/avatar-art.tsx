@@ -25,6 +25,8 @@ export const NAVY = '#14285f';
 const RED = '#d8321a';
 const WINE = '#9c2411';
 const STRAW = '#d6c4a0';
+/** Baked: a croissant. */
+const CROUTE = '#d8742a';
 
 /** Everything a part needs, resolved once per record. */
 export interface Look {
@@ -398,6 +400,37 @@ export function Glasses({ look }: { look: Look }) {
           <path d="M-24,-10 L-17,-3 M-20,-11 L-12,-3 M10,-10 L17,-3 M14,-11 L22,-3" fill="none" stroke={PAPER} strokeWidth={1.8} strokeLinecap="round" opacity={0.75} />
         </>
       );
+    case 'moustache':
+      // the oldest disguise there is: Gus would swear it is his own
+      return (
+        <>
+          <path d="M-33,-15 C-27,-22 -13,-22 -6,-15 L-8,-11 C-15,-15 -25,-15 -31,-10 Z M33,-15 C27,-22 13,-22 6,-15 L8,-11 C15,-15 25,-15 31,-10 Z" fill={INK} />
+          <path d="M-5,2 C-9,12 -13,24 0,25 C13,24 9,12 5,2 Z" fill="#f07f86" />
+          <path d="M-7,17 Q-4,21 0,21" fill="none" stroke={PAPER} strokeWidth={1.8} strokeLinecap="round" opacity={0.7} />
+          <circle cx="-16" cy="1" r="13" fill={PAPER} fillOpacity={0.25} stroke={INK} strokeWidth={4} />
+          <circle cx="16" cy="1" r="13" fill={PAPER} fillOpacity={0.25} stroke={INK} strokeWidth={4} />
+          <path d="M-4,0 Q0,-4 4,0 M-29,-1 L-38,-4 M29,-1 L38,-4" fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" />
+          <path d="M0,24 C-9,20 -23,23 -29,34 C-18,36 -7,35 0,29 C7,35 18,36 29,34 C23,23 9,20 0,24 Z" fill={INK} />
+        </>
+      );
+    case 'monocle':
+      // on one eye only, its cord hanging down
+      return (
+        <>
+          <path d="M29,6 C37,16 36,34 41,50" fill="none" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+          <circle cx="16" cy="0" r="14" fill={PAPER} fillOpacity={0.3} stroke={GOLD} strokeWidth={3.4} />
+          <path d="M8,-3 Q11,-8 16,-9" fill="none" stroke={PAPER} strokeWidth={2.2} strokeLinecap="round" />
+          <circle cx="29.4" cy="5.4" r="2.6" fill={GOLD} />
+        </>
+      );
+    case 'demi_lune':
+      // reading glasses, low on the nose: one looks over them
+      return (
+        <>
+          <path d="M-28,3 L-4,3 C-4,16 -28,16 -28,3 Z M4,3 L28,3 C28,16 4,16 4,3 Z" fill={PAPER} fillOpacity={0.35} stroke={RED} strokeWidth={2.6} strokeLinejoin="round" />
+          <path d="M-4,4 Q0,0.5 4,4 M-28,3 L-38,-3 M28,3 L38,-3" fill="none" stroke={RED} strokeWidth={2.6} strokeLinecap="round" />
+        </>
+      );
     default:
       return null;
   }
@@ -452,15 +485,107 @@ export function Hat({ look }: { look: Look }) {
           <path d="M-26,-80 L-26,-70 M-12,-82 L-12,-72 M2,-83 L2,-73 M16,-82 L16,-72 M28,-80 L28,-70" fill="none" stroke={deeper(STRAW, 0.12)} strokeWidth={1.4} />
         </>
       );
+    case 'kepi_46':
+      // the cap of whoever drives the 46: a stiff crown, wider at the top, and the line's number
+      return (
+        <>
+          <path d="M-50,-84 C-34,-98 34,-98 50,-84 L41,-58 Q0,-67 -41,-58 Z" fill={c} />
+          <path d="M-41,-59 Q0,-68 41,-59 L42,-44 Q0,-53 -42,-44 Z" fill={dark} />
+          <path d="M-41,-57.5 Q0,-66.5 41,-57.5" fill="none" stroke={GOLD} strokeWidth={2.2} />
+          <path d="M-41,-46 Q0,-55 41,-46 C39,-33 19,-31 0,-31 C-19,-31 -39,-33 -41,-46 Z" fill={INK} />
+          <path d="M-28,-38 C-18,-35.5 -8,-35 2,-35.4" fill="none" stroke={PAPER} strokeWidth={1.8} strokeLinecap="round" opacity={0.6} />
+          <circle cx="0" cy="-74" r="11.5" fill={GOLD} />
+          <circle cx="0" cy="-74" r="9.6" fill={PAPER} />
+          {/* drawn, not set: a font would change it from one phone to the next */}
+          <path d="M-2.6,-69.6 L-2.6,-78.4 L-7,-72 L-1,-72 M6.2,-77.6 C3,-79.4 1.2,-76 1.4,-72.6 M1.4,-72.4 a2.6,2.6 0 1 0 5.2,0 a2.6,2.6 0 1 0 -5.2,0" fill="none" stroke={INK} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+    case 'chapeau_papier': {
+      // folded from a sheet of writing paper, the lines of the letter still on it
+      const sheet = '#e6dfcf';
+      return (
+        <>
+          <path d="M2,-114 L48,-54 L-46,-54 Z" fill={sheet} />
+          <path d="M2,-114 L48,-54 L2,-54 Z" fill={deeper(sheet, 0.16)} />
+          <path d="M-9,-92 L-3,-92 M-17,-83 L-3,-83 M-25,-74 L-3,-74" fill="none" stroke="#1d3a8a" strokeWidth={2.4} strokeLinecap="round" />
+          <path d="M-62,-38 Q0,-54 62,-38 L49,-62 Q0,-74 -49,-62 Z" fill="#ffffff" />
+          <path d="M-49,-62 Q0,-74 49,-62 M-62,-38 Q0,-54 62,-38" fill="none" stroke={deeper(sheet, 0.22)} strokeWidth={2} strokeLinecap="round" />
+          <path d="M-36,-54 Q-14,-60 4,-60 M12,-60 Q20,-59.6 27,-58.4" fill="none" stroke="#1d3a8a" strokeWidth={2.4} strokeLinecap="round" />
+          <circle cx="41" cy="-53" r="5" fill={RED} />
+        </>
+      );
+    }
+    case 'tasse':
+      // a coffee for every lie: this is the first one, and it must not spill
+      return (
+        <>
+          <ellipse cx="0" cy="-73" rx="42" ry="8" fill={deeper(PAPER, 0.16)} />
+          <ellipse cx="0" cy="-75.5" rx="42" ry="7.6" fill={PAPER} />
+          <ellipse cx="0" cy="-75.5" rx="33" ry="5" fill="none" stroke={RED} strokeWidth={1.8} />
+          <path d="M24,-99 C40,-104 42,-84 19,-84" fill="none" stroke={PAPER} strokeWidth={5} strokeLinecap="round" />
+          <path d="M-27,-106 L27,-106 C27,-88 18,-76 0,-76 C-18,-76 -27,-88 -27,-106 Z" fill={PAPER} />
+          <path d="M8,-77 C20,-80 27,-90 27,-106 L17,-106 C17,-92 15,-82 8,-77 Z" fill={deeper(PAPER, 0.14)} />
+          <path d="M-26.4,-98 Q0,-92 26.4,-98 L25.4,-93 Q0,-87 -25.4,-93 Z" fill={RED} />
+          <ellipse cx="0" cy="-106" rx="27" ry="5.4" fill={deeper(PAPER, 0.1)} />
+          <ellipse cx="0" cy="-105.4" rx="22.6" ry="3.8" fill="#6b4428" />
+        </>
+      );
+    case 'panache': {
+      // the hat of whoever is never short of words, with a feather that says so
+      const plume = isPale(c) ? RED : '#f3c318';
+      const vein = isPale(c) ? WINE : GOLD;
+      return (
+        <>
+          <path d="M-37,-52 C-40,-80 -28,-90 0,-90 C28,-90 40,-80 37,-52 Q0,-62 -37,-52 Z" fill={c} />
+          <path d="M-38,-64 Q0,-75 38,-64 L37,-52 Q0,-62 -37,-52 Z" fill={dark} />
+          <path d="M-74,-58 C-62,-74 -48,-66 -38,-56 C-16,-62 16,-62 38,-54 C54,-50 66,-46 76,-50 C74,-36 54,-34 38,-40 C16,-47 -16,-47 -38,-40 C-54,-36 -72,-42 -74,-58 Z" fill={c} />
+          <path d="M-38,-40 C-16,-47 16,-47 38,-40" fill="none" stroke={dark} strokeWidth={2.6} strokeLinecap="round" />
+          <path d="M-24,-60 C-44,-78 -40,-104 -12,-109 C22,-115 52,-100 70,-72 C74,-64 70,-60 64,-65 C60,-58 54,-60 52,-66 C46,-62 42,-66 42,-72 C34,-70 30,-76 30,-81 C16,-86 -2,-86 -10,-78 C-16,-72 -16,-66 -18,-60 Z" fill={plume} />
+          <path d="M-21,-62 C-32,-80 -22,-96 -2,-98 C24,-100 48,-88 64,-68" fill="none" stroke={vein} strokeWidth={2.2} strokeLinecap="round" />
+          <circle cx="-21" cy="-59" r="6.4" fill={GOLD} />
+          <circle cx="-21" cy="-59" r="2.8" fill={RED} />
+        </>
+      );
+    }
+    case 'couronne': {
+      // the gilt paper crown of the galette: whoever finds the bean is king or queen of the day
+      const gilt = '#f3c318';
+      const shade = deeper(gilt, 0.24);
+      return (
+        <>
+          <path d="M-46,-46 L-52,-92 L-31,-70 L-19,-103 L0,-74 L19,-103 L31,-70 L52,-92 L46,-46 Q0,-58 -46,-46 Z" fill={gilt} />
+          <path d="M0,-74 L19,-103 L31,-70 L52,-92 L46,-46 Q24,-52 0,-52 Z" fill={shade} opacity={0.45} />
+          <path d="M-46,-46 Q0,-58 46,-46 L47.4,-56 Q0,-68 -47.4,-56 Z" fill={shade} />
+          <path d={circles([[-52, -93, 4], [-19, -104, 4.4], [19, -104, 4.4], [52, -93, 4]])} fill={RED} />
+          <path d={circles([[-27, -60, 3.4], [27, -60, 3.4]])} fill="#1d3a8a" />
+          <path d="M0,-70 L5,-62.5 L0,-55 L-5,-62.5 Z" fill={RED} />
+        </>
+      );
+    }
+    case 'feutre':
+      // a felt hat like Monsieur Marchand's: the crown pinched in front, the brim down on one side
+      return (
+        <>
+          <path d="M-40,-54 C-42,-84 -34,-99 -20,-98 C-10,-97 -8,-91 0,-91 C8,-91 10,-97 20,-98 C34,-99 42,-84 40,-54 Q0,-64 -40,-54 Z" fill={c} />
+          <path d="M-9,-90 C-5,-84 -4,-78 -5,-72 M9,-90 C5,-84 4,-78 5,-72" fill="none" stroke={dark} strokeWidth={2} strokeLinecap="round" />
+          <path d="M-40.6,-68 Q0,-78 40.6,-68 L40,-54 Q0,-64 -40,-54 Z" fill={dark} />
+          <path d="M24,-72 L34,-70 L33,-57 L24,-59 Z" fill={isPale(c) ? RED : GOLD} />
+          <path d="M-62,-48 C-40,-60 -18,-62 0,-62 C18,-62 40,-60 62,-52 C64,-46 52,-41 40,-43 C18,-49 -18,-49 -40,-41 C-52,-38 -64,-42 -62,-48 Z" fill={c} />
+          <path d="M-40,-41 C-18,-49 18,-49 40,-43" fill="none" stroke={dark} strokeWidth={2.4} strokeLinecap="round" />
+        </>
+      );
     default:
       return null;
   }
 }
 
-/** Ear pieces: hoops, pearls, a pencil, gold drops. */
+/** What is tucked behind the ear, not worn on it. */
+const TUCKED = ['crayon', 'pinceau', 'plume'];
+
+/** Ear pieces: hoops, pearls, a pencil, gold drops, half a croissant or a cake fork each, Lucien's brush. */
 export function Earpieces({ look, layer = 'front' }: { look: Look; layer?: 'behind' | 'front' }) {
-  // the pencil is tucked behind the ear: drawn before the ear and the face, it peeks out above
-  if ((look.cfg.ears === 'crayon') !== (layer === 'behind')) return null;
+  // a pencil is tucked behind the ear: drawn before the ear and the face, it peeks out above
+  if (TUCKED.includes(look.cfg.ears) !== (layer === 'behind')) return null;
   switch (look.cfg.ears) {
     case 'anneaux':
       return (
@@ -500,6 +625,51 @@ export function Earpieces({ look, layer = 'front' }: { look: Look; layer?: 'behi
             </g>
           ))}
         </>
+      );
+    case 'croissants':
+      // one croissant, cut in two: a half on each side, the cut towards the face
+      return (
+        <>
+          {[-1, 1].map((side) => (
+            <g key={side} transform={`translate(${side * 40} 14) scale(${side} 1)`}>
+              <circle r="2.2" fill={GOLD} />
+              <path d="M-6,5 C-1,2 8,5 10,13 C11,18 9,23 5,25 C6,19 2,15 -6,15 Z" fill={CROUTE} />
+              <path d="M-6,5 L-3.4,4.4 L-3.4,15 L-6,15 Z" fill={PAPER} />
+              <path d="M1,5.6 L0.4,14.8 M6.2,8.6 L3.6,16.6 M9.8,14 L5.8,19.4" fill="none" stroke={deeper(CROUTE, 0.32)} strokeWidth={1.5} strokeLinecap="round" />
+            </g>
+          ))}
+        </>
+      );
+    case 'fourchettes':
+      // two cake forks: nothing was left over
+      return (
+        <>
+          {[-1, 1].map((side) => (
+            <g key={side} transform={`translate(${side * 40} 14)`}>
+              <circle r="2.4" fill={GOLD} />
+              <path d="M-1.5,2 L1.5,2 L2,13 C6,14 6.6,17 6.6,20 L6.6,29 L4,29 L4,20.5 L1.4,20.5 L1.4,29 L-1.4,29 L-1.4,20.5 L-4,20.5 L-4,29 L-6.6,29 L-6.6,20 C-6.6,17 -6,14 -2,13 Z" fill="#c9c2b2" stroke="#6f6857" strokeWidth={0.9} strokeLinejoin="round" />
+            </g>
+          ))}
+        </>
+      );
+    case 'plume':
+      // a long grey-blue feather of the heron on the canal
+      return (
+        <g transform="translate(46 -16) rotate(-66)">
+          <path d="M-24,0 C-10,-3 -2,-10 14,-11 C32,-12 46,-6 54,2 C42,8 26,11 10,8 C0,6 -10,2 -24,0 Z" fill="#7f9bd0" />
+          <path d="M14,-11 C32,-12 46,-6 54,2 C40,0 24,-1 -4,0 C2,-4 6,-10 14,-11 Z" fill="#1d3a8a" />
+          <path d="M-30,0.6 C-6,0 20,-1.4 48,1.4" fill="none" stroke={PAPER} strokeWidth={1.8} strokeLinecap="round" />
+          <path d="M12,8 L16,1 M26,9.6 L29,1.6" fill="none" stroke={PAPER} strokeWidth={1.6} strokeLinecap="round" />
+        </g>
+      );
+    case 'pinceau':
+      return (
+        <g transform="translate(47 -16) rotate(-68)">
+          <path d="M-30,-1.6 L8,-2.6 L8,2.6 L-30,1.6 Q-32,0 -30,-1.6 Z" fill="#b07a4e" />
+          <path d="M8,-3 L15,-3.4 L15,3.4 L8,3 Z" fill="#a59e8f" />
+          <path d="M15,-3.4 C20,-5.6 26,-3.4 32,0.6 C26,4 20,5.4 15,3.4 Z" fill="#1d3a8a" />
+          <path d="M17,-2 C21,-3.2 24,-2.2 27,-0.4" fill="none" stroke="#7f9bd0" strokeWidth={1.4} strokeLinecap="round" />
+        </g>
       );
     default:
       return null;
@@ -671,7 +841,7 @@ export function Legs({ long }: { long?: boolean }) {
   );
 }
 
-/** Around the neck: a scarf, a silk foulard, Margaux's key on a cord, a press card. */
+/** Around the neck: a scarf, a silk foulard, Margaux's key on a cord, a press card, a bow tie. */
 export function Neckpiece({ look }: { look: Look }) {
   switch (look.cfg.neck) {
     case 'echarpe': {
@@ -717,12 +887,66 @@ export function Neckpiece({ look }: { look: Look }) {
           <path d="M101,278 L112,278 M101,283 L110,283 M101,288 L108,288" fill="none" stroke={INK} strokeWidth={1.4} strokeLinecap="round" />
         </>
       );
+    case 'cravate': {
+      // as straight as Monsieur Marchand: with a collar, whatever is under it
+      const c = look.cfg.topColor === 'rouge' || look.cfg.topColor === 'bordeaux' ? INK : RED;
+      const fold = c === INK ? '#6f6857' : deeper(c, 0.3);
+      return (
+        <>
+          <path d="M94,226 L106,226 L112,288 L100,302 L88,288 Z" fill={c} />
+          <path d="M92.6,241 L107.6,250 L108.2,256 L92,246.4 Z M90.6,262 L109.8,273 L110.4,279 L90,267.6 Z" fill={fold} />
+          <path d="M82,204 L100,220 L90,236 L74,214 Z M118,204 L100,220 L110,236 L126,214 Z" fill={PAPER} stroke={deeper(PAPER, 0.2)} strokeWidth={1.2} strokeLinejoin="round" />
+          <path d="M92.6,216 L107.4,216 L105.4,229 L94.6,229 Z" fill={fold} />
+        </>
+      );
+    }
+    case 'sablier':
+      // for somebody whose second trade is waiting
+      return (
+        <>
+          <path d="M84,214 Q100,268 116,214" fill="none" stroke={isPale(look.top) ? INK : '#c9c2b2'} strokeWidth={1.8} />
+          <g transform="translate(100 263)">
+            <path d="M-9,-16 L9,-16 C9,-7 2.4,-4 2.4,0 C2.4,4 9,7 9,16 L-9,16 C-9,7 -2.4,4 -2.4,0 C-2.4,-4 -9,-7 -9,-16 Z" fill={PAPER} stroke={deeper(PAPER, 0.3)} strokeWidth={1} />
+            <path d="M-6.4,-9.6 L6.4,-9.6 C5,-5.6 1.4,-4 1.2,0 L0.8,8 C4,9 7,12 7.4,15 L-7.4,15 C-7,12 -4,9 -0.8,8 L-1.2,0 C-1.4,-4 -5,-5.6 -6.4,-9.6 Z" fill={CROUTE} />
+            <path d="M-11.4,-19.6 L11.4,-19.6 L11.4,-15.4 L-11.4,-15.4 Z M-11.4,15.4 L11.4,15.4 L11.4,19.6 L-11.4,19.6 Z" fill={GOLD} />
+          </g>
+        </>
+      );
+    case 'echarpe_longue': {
+      // somebody had a lot to say, and knitted the while
+      const c = look.cfg.topColor === 'rouge' || look.cfg.topColor === 'bordeaux' ? '#1d3a8a' : RED;
+      return (
+        <>
+          <path d="M104,226 L119,222 L129,309 L113,313 Z" fill={c} />
+          <path d="M106,242 L121,238.6 L122,247 L107,250.6 Z M108.4,264 L123.6,260.4 L124.6,269 L109.4,272.6 Z M111,287 L126.2,283.4 L127.2,292 L112,295.6 Z" fill="#f3c318" />
+          <path d="M80,222 L96,226 L90,334 L73,331 Z" fill={c} />
+          <path d="M79,241 L95.2,244 L94.7,253 L78.4,250 Z M77.6,266 L93.8,269 L93.3,278 L77,275 Z M76,291 L92.4,294 L91.9,303 L75.4,300 Z M74.6,314 L91,317 L90.7,323 L74.2,320 Z" fill="#f3c318" />
+          <path d="M74,334 L73,342 M79,334.6 L78.4,343 M84.4,335.4 L84,344 M89,336 L88.8,344 M114.6,314 L115.6,322 M119.6,313 L120.8,321 M124.8,312 L126,320" fill="none" stroke={c} strokeWidth={2.2} strokeLinecap="round" />
+          <path d="M72,203 Q100,224 128,203 L131,216 Q100,240 69,216 Z" fill={c} />
+          <path d="M70,215 Q100,238 130,215 L128,227 Q100,248 72,227 Z" fill={deeper(c, 0.22)} />
+          <path d="M84,211 L86,224 M95,215 L96,229 M106,215 L105,229 M117,211 L115,224" fill="none" stroke="#f3c318" strokeWidth={3} strokeLinecap="round" />
+        </>
+      );
+    }
+    case 'noeud': {
+      // the bow tie of a burglar with manners; ink on a pale top, or it would be lost on a red one
+      const c = look.cfg.topColor === 'rouge' || look.cfg.topColor === 'bordeaux' ? INK : RED;
+      const fold = c === INK ? '#6f6857' : deeper(c, 0.3);
+      return (
+        <>
+          <path d="M84,211 Q100,222 116,211 L116,215 Q100,226 84,215 Z" fill={fold} />
+          <path d="M100,221 C93,212 84,211 78,213 C76,219 76,227 78,233 C84,235 93,232 100,223 Z M100,221 C107,212 116,211 122,213 C124,219 124,227 122,233 C116,235 107,232 100,223 Z" fill={c} />
+          <path d="M94,221 L83,218 M94,224 L83,227 M106,221 L117,218 M106,224 L117,227" fill="none" stroke={fold} strokeWidth={1.6} strokeLinecap="round" />
+          <path d="M96,217.5 Q100,216 104,217.5 L104,227.5 Q100,229 96,227.5 Z" fill={fold} />
+        </>
+      );
+    }
     default:
       return null;
   }
 }
 
-/** On the chest: a flower, the Atelier's enamel pin. */
+/** On the chest: a flower, the Atelier's enamel pin, and what was decided in the story. */
 export function Pin({ look }: { look: Look }) {
   switch (look.cfg.pin) {
     case 'fleur':
@@ -739,6 +963,98 @@ export function Pin({ look }: { look: Look }) {
           <circle r="8" fill={GOLD} />
           <circle r="6.4" fill={RED} />
           <path d="M0,-4.2 Q0.7,-0.7 4.2,0 Q0.7,0.7 0,4.2 Q-0.7,0.7 -4.2,0 Q-0.7,-0.7 0,-4.2 Z" fill={PAPER} />
+        </g>
+      );
+    case 'pochette': {
+      // a knot in the handkerchief, so as not to forget what was promised
+      const c = isPale(look.top) ? RED : PAPER;
+      const fold = deeper(c, 0.2);
+      return (
+        <g transform="translate(80 249)">
+          <path d="M-8,6 C-9,1 -6,-2 -2.4,-4 L2.4,-4 C6,-2 9,1 8,6 Z" fill={c} />
+          <path d="M-1,-6 C-5,-16 -13,-17 -14,-12 C-14.6,-7 -8,-4.4 -1,-4 Z M1,-6 C4,-17 12,-19 14,-14 C15.6,-8.6 8,-4.4 1,-4 Z" fill={c} stroke={fold} strokeWidth={0.8} />
+          <path d="M-3.6,-8.4 Q0,-10.4 3.6,-8.4 L3.4,-2.6 Q0,-0.8 -3.4,-2.6 Z" fill={fold} />
+          <path d="M-12,3 L12,3 L12,13 Q12,16 9,16 L-9,16 Q-12,16 -12,13 Z" fill={look.top} />
+          <path d="M-12,3 L12,3 L12,13 Q12,16 9,16 L-9,16 Q-12,16 -12,13 Z" fill="none" stroke={deeper(look.top, 0.35)} strokeWidth={1.4} />
+          <path d="M-12,6.4 L12,6.4" fill="none" stroke={deeper(look.top, 0.35)} strokeWidth={1.2} />
+        </g>
+      );
+    }
+    case 'enveloppe':
+      return (
+        <g transform="translate(80 249) rotate(-9)">
+          <path d="M-14,-9.4 L14,-9.4 L14,9.4 L-14,9.4 Z" fill={PAPER} stroke={INK} strokeWidth={0.9} strokeLinejoin="round" />
+          <path d="M-14,9.4 L-3.4,0.6 M14,9.4 L3.4,0.6" fill="none" stroke="#a59e8f" strokeWidth={1.2} />
+          <path d="M-14,-9.4 L0,3.6 L14,-9.4" fill={deeper(PAPER, 0.08)} stroke={INK} strokeWidth={0.9} strokeLinejoin="round" />
+          <circle cy="2.6" r="4.6" fill={RED} />
+          <circle cy="2.6" r="2.2" fill={WINE} />
+        </g>
+      );
+    case 'saliere':
+      // what was missing, and what a friend says out loud
+      return (
+        <g transform="translate(80 249) rotate(14)">
+          <path d="M-6.4,-5 L6.4,-5 L9,11 Q9,13.6 6.4,13.6 L-6.4,13.6 Q-9,13.6 -9,11 Z" fill={PAPER} stroke={INK} strokeWidth={0.9} strokeLinejoin="round" />
+          <path d="M-7.6,3.4 L7.6,3.4 L8.8,11 Q8.8,13.2 6.4,13.2 L-6.4,13.2 Q-8.8,13.2 -8.8,11 Z" fill="#7f9bd0" />
+          <path d="M-7.4,-5 C-7.4,-14 7.4,-14 7.4,-5 Z" fill="#a59e8f" stroke={INK} strokeWidth={0.9} strokeLinejoin="round" />
+          <path d={circles([[-3, -8, 1], [0, -9.4, 1], [3, -8, 1]])} fill={INK} />
+        </g>
+      );
+    case 'cadenas':
+      return (
+        <g transform="translate(80 251)">
+          <path d="M-5,-1 L-5,-5.4 A5,5 0 0 1 5,-5.4 L5,-1" fill="none" stroke={isPale(look.top) ? '#6f6857' : '#c9c2b2'} strokeWidth={2.8} />
+          <path d="M-7.4,-2.6 L7.4,-2.6 Q9,-2.6 9,-1 L9,8 Q9,9.6 7.4,9.6 L-7.4,9.6 Q-9,9.6 -9,8 L-9,-1 Q-9,-2.6 -7.4,-2.6 Z" fill={GOLD} />
+          <path d="M-1.1,3.2 L1.1,3.2 L1.7,7.2 L-1.7,7.2 Z" fill={INK} />
+          <circle cy="2" r="2.3" fill={INK} />
+        </g>
+      );
+    case 'bulle':
+      return (
+        <g transform="translate(80 249)">
+          <path d="M-8,-8 L8,-8 Q11,-8 11,-5 L11,3 Q11,6 8,6 L-1,6 L-6.4,11.4 L-5.4,6 L-8,6 Q-11,6 -11,3 L-11,-5 Q-11,-8 -8,-8 Z" fill={look.cfg.topColor === 'rouge' || look.cfg.topColor === 'bordeaux' ? '#1d3a8a' : RED} />
+          <circle cx="-5" cy="-1" r="1.8" fill={PAPER} />
+          <circle cx="0" cy="-1" r="1.8" fill={PAPER} />
+          <circle cx="5" cy="-1" r="1.8" fill={PAPER} />
+        </g>
+      );
+    case 'croissant':
+      return (
+        <g transform="translate(80 249)">
+          <circle r="13" fill={GOLD} />
+          <circle r="11.4" fill={PAPER} />
+          <path d="M-10,4.6 C-9.6,-3.6 -5,-7.4 0,-7.4 C5,-7.4 9.6,-3.6 10,4.6 C8,6.4 6,5.4 5,3.4 C3.8,1.6 2,1.2 0,1.2 C-2,1.2 -3.8,1.6 -5,3.4 C-6,5.4 -8,6.4 -10,4.6 Z" fill={CROUTE} />
+          <path d="M-2.4,-7 L-1.8,1 M2.4,-7 L1.8,1 M-6.8,-4.6 L-4.4,2.2 M6.8,-4.6 L4.4,2.2" fill="none" stroke={deeper(CROUTE, 0.32)} strokeWidth={1.3} strokeLinecap="round" />
+        </g>
+      );
+    case 'bouton':
+      return (
+        <g transform="translate(80 249)">
+          <circle r="11.4" fill={deeper('#2c6a5d', 0.3)} />
+          <circle r="10" cy="-0.8" fill="#2c6a5d" />
+          <circle r="6.8" cy="-0.8" fill="none" stroke={lighter('#2c6a5d', 0.35)} strokeWidth={1.2} />
+          <path d={circles([[-2.4, -3.2, 1.3], [2.4, -3.2, 1.3], [-2.4, 1.6, 1.3], [2.4, 1.6, 1.3]])} fill={INK} />
+          <path d="M-2.4,-3.2 L2.4,1.6 M2.4,-3.2 L-2.4,1.6" fill="none" stroke={GOLD} strokeWidth={1.5} strokeLinecap="round" />
+        </g>
+      );
+    case 'ticket':
+      // an old ticket of the métro, punched
+      return (
+        <g transform="translate(80 249) rotate(-14)">
+          <path d="M-13,-7 L13,-7 L13,7 L-13,7 Z" fill="#e8c9a0" stroke={INK} strokeWidth={0.8} />
+          <path d="M-13,-2.6 L13,-2.6 L13,1.2 L-13,1.2 Z" fill="#9c5a34" />
+          <path d="M-10,4.2 L1,4.2 M-10,-5 L-4,-5" fill="none" stroke={INK} strokeWidth={1.2} strokeLinecap="round" />
+          <circle cx="7.6" cy="-0.4" r="3" fill={look.top} stroke={INK} strokeWidth={0.8} />
+        </g>
+      );
+    case 'cadre':
+      // a small gilt frame with nobody in it yet
+      return (
+        <g transform="translate(80 250)">
+          <path d="M-9,-10.4 L9,-10.4 L9,10.4 L-9,10.4 Z" fill={GOLD} />
+          <path d="M-9,-10.4 L9,-10.4 L6.2,-7.6 L-6.2,-7.6 Z M-9,-10.4 L-6.2,-7.6 L-6.2,7.6 L-9,10.4 Z" fill={lighter(GOLD, 0.4)} />
+          <path d="M-6.2,-7.6 L6.2,-7.6 L6.2,7.6 L-6.2,7.6 Z" fill={PAPER} />
+          <path d="M-3.4,4.4 Q-3.4,0.6 0,0.6 Q3.4,0.6 3.4,4.4 M-1.9,-2.8 A1.9,1.9 0 1 0 1.9,-2.8 A1.9,1.9 0 1 0 -1.9,-2.8 Z" fill="none" stroke="#a59e8f" strokeWidth={1.1} strokeLinecap="round" strokeDasharray="1.6 1.6" />
         </g>
       );
     default:
@@ -769,6 +1085,14 @@ export function Wristpiece({ look, side }: { look: Look; side: 'L' | 'R' }) {
           <circle r="4.6" fill={GOLD} />
           <circle r="3.4" fill={PAPER} />
           <path d="M0,0 L0,-2.4 M0,0 L1.6,0.6" fill="none" stroke={INK} strokeWidth={0.9} strokeLinecap="round" />
+        </g>
+      );
+    case 'eponge':
+      return (
+        <g transform={t}>
+          <path d="M-10.4,-7 Q0,-8.8 10.4,-7 L10.4,7 Q0,8.8 -10.4,7 Z" fill={PAPER} stroke={deeper(PAPER, 0.22)} strokeWidth={0.8} />
+          <path d="M-10.4,-4 Q0,-5.6 10.4,-4 L10.4,-0.8 Q0,-2.4 -10.4,-0.8 Z" fill={RED} />
+          <path d="M-10.4,1.4 Q0,-0.2 10.4,1.4 L10.4,4.6 Q0,3 -10.4,4.6 Z" fill="#1d3a8a" />
         </g>
       );
     case 'bracelet':
