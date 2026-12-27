@@ -14,7 +14,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
   return originalResolve.call(this, request, ...rest);
 };
-const { JEUX, Sac, combien, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, jouable, nu, porteDe, valiseDe } = require('./salle/matiere.ts');
+const { JEUX, Sac, combien, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, jouable, nu, porteDe, seVoit, valiseDe } = require('./salle/matiere.ts');
 const { Allure, MULTI, Partie } = require('./salle/partie.ts');
 const { AUCUN, OUVERTES, apres, avecCoquilles, combienDe, fondreJeux, mures } = require('./salle/memoire.ts');
 const { TABLEAU, ardoise, derriere, devant, gagnes, place } = require('./salle/tableau.ts');
@@ -55,10 +55,25 @@ test('a misprint is one stretch of words, and put right it gives the sentence', 
     assert.ok(!e.options.includes(e.mots.slice(e.faux[0], e.faux[1] + 1).join(' ')), `${p.fr}: the mistake is no choice`);
     assert.equal([...e.mots.slice(0, e.faux[0]), e.juste, ...e.mots.slice(e.faux[1] + 1)].join(' '), e.fr);
   }
-  assert.ok(made > phrases.length * 0.8, `${made} of ${phrases.length} can be printed with their mistake`);
+  const visible = phrases.filter((p) => seVoit(p.unit)).length;
+  assert.ok(made > visible * 0.85, `${made} of ${visible} can be printed with their mistake`);
   const good = epreuveDe(phrases[0], REGLE, false);
   assert.equal(good.faux, null);
   assert.equal(good.vu, imprime(phrases[0].fr));
+});
+
+test('good French is never called a misprint, only because something else was meant', () => {
+  const p = (unit, a, w, b, traps, wrong) => ({ id: 'x', unit, a, w, b, traps, wrong, fr: `${a} ${w} ${b}`.trim(), tr: 'x' });
+  const mais = p('FR2_A12_CONNECTORS', 'J’écoute Lila', 'mais je suis', 'malade.', ['parce que je suis'], 'J’écoute Lila parce que je suis malade.');
+  assert.equal(epreuveDe(mais, REGLE, true), null);
+  assert.equal(epreuveDe(mais, REGLE, false).faux, null);
+  assert.ok(porteDe(mais, REGLE), 'at the helm the translation says what is meant');
+  const vu = epreuveDe(p('FR2_A12_PC_CHUNKS', 'Ce matin,', 'tu as vu', 'le canal.', ['tu vois', 'tu as voir'], 'Ce matin, tu vois le canal.'), REGLE, true);
+  assert.equal(vu.vu, 'Ce matin, tu as voir le canal.');
+  const futur = epreuveDe(p('FR2_A22_FUTUR_SIMPLE', 'Cet été,', 'je dînerai', 'avec Gus.', ['je dînerais', 'je dîneras'], 'Cet été, je dînerais avec Gus.'), REGLE, true);
+  assert.equal(futur.vu, 'Cet été, je dîneras avec Gus.');
+  const only = { words: [], mine: [], rules: [{ unit: 'FR2_A12_CONNECTORS', title: '', card: null, items: [{ ...mais, missed: true }] }] };
+  assert.equal(combien(only).coquilles, 0);
 });
 
 test('a sentence of the learner’s own is printed the way it was said', () => {
@@ -136,6 +151,10 @@ test('a mistake costs the row and no time, and only the first try is told', () =
   assert.deepEqual([p.temps, p.points, p.multi, p.longue], [temps, points, 1, 3]);
   p.juste('d');
   assert.deepEqual(p.essais.at(-1), { id: 'd', ok: false });
+  const [serie, many] = [p.serie, p.essais.length];
+  p.aide('e');
+  p.juste('e');
+  assert.deepEqual([p.serie, p.essais.length], [serie + 1, many], 'where somebody helped nothing is told, not even the next time');
 });
 
 test('the speed settles where about four in five are right', () => {
@@ -148,6 +167,14 @@ test('the speed settles where about four in five are right', () => {
 
 const memo = (fr, more = {}) => ({ fr, faux: `x ${fr}`, tr: 'tr', ...more });
 const le = (d) => new Date(`2026-12-${d}T10:00:00Z`);
+
+test('a sentence of one’s own that was right can still be asked on the next days', () => {
+  const [was, fr] = ['Ma sœur est grand.', 'Ma sœur est grande.'];
+  const { jeux } = apres(AUCUN, 'coquilles', 10, [{ id: 's:1', ok: true }], [{ id: 's:1', coquille: { fr, faux: was, tr: '', who: 'Margaux' }, manquee: true }], '2026-12-20', le(20));
+  const m = avecCoquilles({ words: [], rules: [], mine: [] }, jeux, '2026-12-21');
+  assert.equal(combien(m).coquilles, 1);
+  assert.equal(epreuveAMoi(m.mine[0]).vu, was);
+});
 const joue = (jeux, day, id, ok, more = {}) => apres(jeux, 'canal', 10, [{ id, ok }], [{ id, coquille: memo(id), ...more }], `2026-12-${day}`, le(day));
 
 test('a mistake is a shell, and after three right days a pearl', () => {

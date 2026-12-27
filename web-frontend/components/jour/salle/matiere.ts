@@ -85,6 +85,23 @@ function milieu(fr: string, a: number, b: number, like: string[]): string | null
   return words.slice(a, words.length - b).join(' ');
 }
 
+/** Mistakes of meaning only: «Il chante mais il est malade» is good French, whatever was meant. At the helm the
+ * translation says which one is wanted; as a misprint it would call something wrong that is not. `true`: all of the
+ * rule's are like that; else what tells such a trap from a real mistake. */
+const conditionnel = (_w: string, trap: string) => /r(ais|ait|ions|iez|aient)$/.test(trap);
+const debut = (x: string) => x.split(' ').slice(0, -1).join(' ');
+const SENS: Record<string, true | ((w: string, trap: string) => boolean)> = {
+  FR2_A11_QUESTION_WORDS: true, FR2_A12_CONNECTORS: true, FR2_A21_CAUSE_CONSEQUENCE: true, FR2_A22_IMP_VS_PC: true, FR2_B11_NE_QUE: true,
+  FR2_A21_POLITE_CONDITIONAL: true, FR2_A22_ADVICE_CONDITIONAL: true, FR2_B11_CONDITIONAL: true, FR2_B11_TEMPORAL_FUTURE: true, FR2_B12_ADJ_MEANING: true,
+  // «Elle travaille à la rédaction pendant deux ans» can be said as well
+  FR2_A21_TIME_PREPOSITIONS: (_w, trap) => trap.startsWith('pendant '),
+  FR2_A22_FUTUR_SIMPLE: conditionnel, FR2_A22_FUTUR_IRREGULAR: conditionnel,
+  // «Ce matin, tu vois le canal» can be said; «tu as voir» cannot
+  FR2_A12_PC_CHUNKS: (w, trap) => debut(w) !== debut(trap),
+};
+/** Whether a rule's mistakes can be seen without knowing what was meant: only those are printed. */
+export const seVoit = (unit: string): boolean => SENS[unit] !== true;
+
 /** A sentence on the press. With `faute` it has the rule's mistake in it. */
 export function epreuveDe(phrase: PhraseDue, regle: Regle, faute: boolean, alea: () => number = Math.random): Epreuve | null {
   const fr = imprime(phrase.fr);
@@ -92,14 +109,18 @@ export function epreuveDe(phrase: PhraseDue, regle: Regle, faute: boolean, alea:
   const base = { id: phrase.id, fr, tr: sens(phrase.tr), regle, phrase };
   if (!faute) return { ...base, mots: fr.split(' '), faux: null, options: [], juste: '', vu: fr };
   const avec = (w: string) => imprime(phrase.a ? sentenceOf({ a: phrase.a, w, b: phrase.b }) : grand(sentenceOf({ a: '', w, b: phrase.b })));
-  const vus = Array.from(new Set([...(phrase.wrong ? [imprime(phrase.wrong)] : []), ...phrase.traps.map(avec)])).filter((x) => x !== fr);
+  const seulement = SENS[phrase.unit ?? ''];
+  if (seulement === true) return null;
+  const bien = new Set(seulement ? phrase.traps.filter((x) => seulement(phrase.w, x)).map(avec) : []);
+  const tous = Array.from(new Set([...(phrase.wrong ? [imprime(phrase.wrong)] : []), ...phrase.traps.map(avec)])).filter((x) => x !== fr);
+  const vus = tous.filter((x) => !bien.has(x));
   for (const vu of vus) {
     const e = ecart(vu, fr);
     if (!e.faux || !e.juste) continue;
     const mots = vu.split(' ');
     const before = e.a ? e.a.split(' ').length : 0;
     const after = e.b ? e.b.split(' ').length : 0;
-    const more = vus.filter((x) => x !== vu).map((x) => milieu(x, before, after, mots)).filter((x): x is string => Boolean(x) && x !== e.juste && x !== e.faux);
+    const more = tous.filter((x) => x !== vu).map((x) => milieu(x, before, after, mots)).filter((x): x is string => Boolean(x) && x !== e.juste && x !== e.faux);
     return { ...base, mots, faux: [before, mots.length - after - 1], juste: e.juste, vu, options: melee(Array.from(new Set([e.juste, ...more])).slice(0, 3), alea) };
   }
   return null;
@@ -143,7 +164,7 @@ export function enOrdre(rules: RegleDue[], seed: string): Array<{ phrase: Phrase
     for (const p of piles) {
       // the weakest rule comes a little more often than the last one
       const take = at < 3 && p === piles[0] ? 2 : 1;
-      out.push(...p.items.splice(0, take).map((phrase) => ({ phrase, regle: { title: p.r.title, card: p.r.card } })));
+      out.push(...p.items.splice(0, take).map((phrase) => ({ phrase: { ...phrase, unit: phrase.unit ?? p.r.unit }, regle: { title: p.r.title, card: p.r.card } })));
     }
   }
   return out;
@@ -189,10 +210,10 @@ export class Sac<X extends { id: string }> {
 export function combien(m: Matiere): Record<JeuId, number> {
   return {
     canal: m.rules.filter((r) => r.items.length).length,
-    coquilles: m.mine.length + m.rules.reduce((n, r) => n + r.items.filter((i) => i.missed).length, 0),
+    coquilles: m.mine.filter((r) => epreuveAMoi(r)).length + m.rules.reduce((n, r) => n + (seVoit(r.unit) ? r.items.filter((i) => i.missed).length : 0), 0),
     valises: m.words.filter((w) => valiseDe(w)).length,
   };
 }
 
 /** Whether there is anything to play with: misprints can be hunted by somebody who has not made one yet. */
-export const jouable = (m: Matiere, jeu: JeuId): boolean => (jeu === 'valises' ? m.words.some((w) => valiseDe(w)) : m.rules.some((r) => r.items.length) || (jeu === 'coquilles' && m.mine.length > 0));
+export const jouable = (m: Matiere, jeu: JeuId): boolean => (jeu === 'valises' ? m.words.some((w) => valiseDe(w)) : m.rules.some((r) => r.items.length) || (jeu === 'coquilles' && m.mine.some((r) => epreuveAMoi(r))));

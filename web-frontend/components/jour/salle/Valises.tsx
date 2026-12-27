@@ -1,7 +1,7 @@
 /**
  * Le jour · «Les valises perdues»: the words one has to learn, at Marin's lost property office. On the tag stands
  * what the word means; the lock wants its letters, drawn with one finger through the ring. A noun has a second lock:
- * un or une. Nobody is stuck: after a while Marin gives a letter, and then it simply does not count as known.
+ * un or une. Nobody is stuck: after a while Marin gives a letter, and then it says nothing about the word.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -9,7 +9,7 @@ import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 import { shuffled } from '../engine';
 
 import { Acteur } from '../Acteur';
-import { dire, prepare } from '../voice';
+import { dire } from '../voice';
 import { bruit } from './bruits';
 import { Cadre, useJeu } from './Cadre';
 import type { Chose, JeuProps } from './Cadre';
@@ -112,7 +112,6 @@ export function Valises(props: JeuProps) {
     w.current = { v: next, etape: 'lettres', aide: false, depuis: 0, essais: 0, montre: next.montre, path: [], ring: next.lettres };
     setV(next); setRing(next.lettres); setPath([]); setMontre(next.montre); setEtape('lettres'); setRate(false); setGenre(null); setN((x) => x + 1);
     tracer([]);
-    prepare(next.show);
   }, [sac]);
 
   const chose = (x: Valise): Chose => ({ id: x.id, memo: { fr: x.show, faux: '', tr: x.tr, mot: x.mot, genre: x.genre } });
@@ -132,14 +131,16 @@ export function Valises(props: JeuProps) {
     const g = w.current;
     const j = jeuRef.current;
     if (!g.v || !j) return;
-    const known = ok && !g.aide;
-    allure.note(known);
+    const known = ok && !g.aide && !g.essais;
+    const wrong = !ok || g.essais > 0;
+    if (known || wrong) allure.note(known);
     const c = chose(g.v);
     if (known) {
       j.juste(c, 0.62 + g.v.mot.length * 0.075);
       bruit.juste(Math.max(0, j.partie.serie - 1));
     } else {
-      j.faux(c, { faux: '', fr: g.v.show, tr: g.v.tr, regle: null, mot: true });
+      if (wrong) j.faux(c, { faux: '', fr: g.v.show, tr: g.v.tr, regle: null, mot: true });
+      else j.aide(c);
       j.partie.plus(1.5);
       sac.encore({ id: g.v.id, fr: g.v.mot, show: g.v.show, gender: g.v.genre, tr: g.v.tr, missed: true });
       if (!ok) bruit.faux(); else bruit.loquet();
@@ -150,7 +151,7 @@ export function Valises(props: JeuProps) {
     setEtape('ouvre');
     setMarin((r) => (known ? { face: 'joie', act: j.partie.serie % 4 === 0 ? 'bravo' : null, take: r.take + 1 } : { face: 'surprise', act: null, take: r.take + 1 }));
     j.tenir();
-    if (!props.muet) void dire(g.v.show, { good: true });
+    if (!props.muet) void dire(g.v.show);
     suite.current = setTimeout(() => { setEtape('part'); suite.current = setTimeout(() => { suivante(); jeuRef.current?.lacher(); }, 260); }, known ? 1050 : 1900);
   }, [allure, sac, suivante, props.muet]);
 
@@ -192,22 +193,43 @@ export function Valises(props: JeuProps) {
     ouvrir(g === x.genre, g);
   }, [court, ouvrir]);
 
-  // one finger through the ring
-  const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  // one finger through the ring, or letter after letter: what is tapped stays, a line that is let go too early does not
+  const finger = useRef<{ id: number; x: number; y: number; /** the letter it came down on, when that one lies in the word already */ sur: number | null; tire: boolean } | null>(null);
+  const doigt = useRef(false);
   const place = (e: React.PointerEvent): [number, number] => { const b = (anneau.current as HTMLDivElement).getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * 100, ((e.clientY - b.top) / b.height) * 100]; };
-  const toucher = (x: number, y: number) => {
+  const sous = (x: number, y: number): number => {
     const g = w.current;
     // on a full ring the way from one letter to the next but one runs close by the one between them
     const near = Math.min(9.4, R * (1 - Math.cos((2 * Math.PI) / g.ring.length)) * 0.8);
-    const i = g.ring.findIndex((_, k) => { const [lx, ly] = surAnneau(k, g.ring.length); return Math.hypot(lx - x, ly - y) < near; });
-    if (i < 0) return;
-    const list = g.path;
-    if (list[list.length - 2] === i) { poser(list.slice(0, -1)); return; }
-    if (list.includes(i)) return;
-    const next = [...list, i];
+    return g.ring.findIndex((_, k) => { const [lx, ly] = surAnneau(k, g.ring.length); return Math.hypot(lx - x, ly - y) < near; });
+  };
+  const ajouter = (i: number, fini: boolean) => {
+    const next = [...w.current.path, i];
     poser(next);
     bruit.miette(next.length);
-    essayer(next, false);
+    essayer(next, fini && next.length >= (w.current.v?.mot.length ?? 0));
+  };
+  const toucher = (x: number, y: number) => {
+    const f = finger.current;
+    const i = sous(x, y);
+    if (i < 0 || !f || w.current.etape !== 'lettres') return;
+    if (f.sur !== null) {
+      if (i === f.sur) return;
+      // it was the start of a line after all
+      poser(w.current.path.slice(0, w.current.path.indexOf(f.sur) + 1));
+      f.sur = null;
+    }
+    const list = w.current.path;
+    if (list[list.length - 1] === i) return;
+    f.tire = true;
+    if (list[list.length - 2] === i) { poser(list.slice(0, -1)); return; }
+    if (!list.includes(i)) ajouter(i, false);
+  };
+  /** Tapped, or pressed with a key: it joins the word, and a letter that is in it already leaves it again. */
+  const taper = (i: number) => {
+    if (!court || w.current.etape !== 'lettres') return;
+    const at = w.current.path.indexOf(i);
+    if (at >= 0) { poser(w.current.path.slice(0, at)); bruit.voie(); } else ajouter(i, true);
   };
   const bouger = (e: React.PointerEvent) => {
     const f = finger.current;
@@ -220,7 +242,26 @@ export function Valises(props: JeuProps) {
     f.x = x; f.y = y;
     tracer(w.current.path, [x, y]);
   };
-  const lever = () => { if (!finger.current) return; finger.current = null; tracer(w.current.path); essayer(w.current.path, true); };
+  const poserDoigt = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!court || w.current.etape !== 'lettres' || (e.target as HTMLElement).closest('.jx-milieu')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    doigt.current = true;
+    const [x, y] = place(e);
+    const i = sous(x, y);
+    const la = i >= 0 && w.current.path.includes(i);
+    finger.current = { id: e.pointerId, x, y, sur: la ? i : null, tire: false };
+    if (i >= 0 && !la) ajouter(i, true);
+  };
+  const lever = () => {
+    const f = finger.current;
+    finger.current = null;
+    // the click that comes after it has been dealt with
+    setTimeout(() => { doigt.current = false; }, 60);
+    if (!f) return;
+    if (f.sur !== null) taper(f.sur);
+    tracer(w.current.path);
+    if (f.tire) essayer(w.current.path, true);
+  };
   const melanger = useCallback(() => { const g = w.current; if (!g.v) return; g.ring = shuffled(g.ring, `${g.ring.join('')}${g.depuis}`); setRing(g.ring); poser([]); bruit.voie(); }, [poser]);
 
   useEffect(() => {
@@ -230,7 +271,11 @@ export function Valises(props: JeuProps) {
       if (g.etape === 'genre') { if (e.key === 'ArrowLeft') fermoir('m'); if (e.key === 'ArrowRight') fermoir('f'); return; }
       if (e.key === 'Backspace') { poser(g.path.slice(0, -1)); return; }
       if (e.key.length !== 1 || e.ctrlKey || e.metaKey) return;
-      const i = g.ring.findIndex((l, k) => l === e.key.toLowerCase() && !g.path.includes(k));
+      const typed = e.key.toLowerCase();
+      const libre = (same: (l: string) => boolean) => g.ring.findIndex((l, k) => same(l) && !g.path.includes(k));
+      // a keyboard without é, ç or œ writes them with the letter under them
+      const exact = libre((l) => l === typed);
+      const i = exact >= 0 ? exact : libre((l) => l.normalize('NFD').charAt(0) === typed || (l === 'œ' && typed === 'o'));
       if (i < 0) return;
       e.preventDefault();
       const next = [...g.path, i];
@@ -258,7 +303,7 @@ export function Valises(props: JeuProps) {
               {Array.from(v.mot).map((l, i) => <i key={i} data-la={solved || said[i] !== undefined || undefined} data-aide={(!solved && said[i] === undefined && i < montre) || undefined}>{solved ? l : said[i] ?? (i < montre ? l : '')}</i>)}
             </div>
             {etape === 'ouvre' ? <p className="jx-dit" lang="fr">{v.show}</p> : null}
-            {etape === 'ouvre' && !w.current.aide && !(genre && !genre.ok) ? <div className="jx-fete" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--a': `${i * 30 + (i % 2) * 9}deg`, '--d': `${90 + (i % 3) * 26}px` } as React.CSSProperties} data-c={i % 4} />)}</div> : null}
+            {etape === 'ouvre' && !w.current.aide && !w.current.essais && !(genre && !genre.ok) ? <div className="jx-fete" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--a': `${i * 30 + (i % 2) * 9}deg`, '--d': `${90 + (i % 3) * 26}px` } as React.CSSProperties} data-c={i % 4} />)}</div> : null}
           </div>
         ) : null}
       </div>
@@ -270,17 +315,9 @@ export function Valises(props: JeuProps) {
           </div>
         ) : (
           <div className="jx-anneau" ref={anneau} data-off={etape !== 'lettres' || undefined}
-            onPointerDown={(e) => {
-              if (!court || w.current.etape !== 'lettres' || (e.target as HTMLElement).closest('.jx-milieu')) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              const [x, y] = place(e);
-              finger.current = { id: e.pointerId, x, y };
-              poser([]);
-              toucher(x, y);
-            }}
-            onPointerMove={bouger} onPointerUp={lever} onPointerCancel={() => { finger.current = null; poser([]); }}>
+            onPointerDown={poserDoigt} onPointerMove={bouger} onPointerUp={lever} onPointerCancel={() => { finger.current = null; doigt.current = false; poser([]); }}>
             <svg viewBox="0 0 100 100" aria-hidden="true"><polyline ref={fil} fill="none" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></svg>
-            {ring.map((l, i) => { const [x, y] = surAnneau(i, ring.length); return <span key={`${l}${i}`} lang="fr" data-on={path.includes(i) || undefined} style={{ left: `${x}%`, top: `${y}%` }}>{l}</span>; })}
+            {ring.map((l, i) => { const [x, y] = surAnneau(i, ring.length); return <button key={`${l}${i}`} type="button" lang="fr" aria-pressed={path.includes(i)} data-on={path.includes(i) || undefined} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => { if (!doigt.current) taper(i); }}>{l}</button>; })}
             <div className="jx-milieu">
               <button type="button" aria-label={t.melanger} onClick={melanger}><svg width={26} height={26} viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h4l10 12h6M3 19h4l3.4-4M13.6 11 17 7h6M20 4l3 3-3 3M20 16l3 3-3 3" /></svg></button>
               <button type="button" onClick={donner} disabled={!court || montre >= (v?.mot.length ?? 0) - 1}><svg width={26} height={26} viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx={8.5} cy={8.5} r={5} /><path d="m12.2 12.2 9.3 9.3M17.5 17.5l3-3" /></svg><small>{t.aide}</small></button>

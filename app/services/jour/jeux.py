@@ -56,9 +56,11 @@ def _missed(rounds: Iterable[AtelierSession]) -> tuple[list[dict[str, Any]], set
         asked += [(card, card.get("word_id")) for card in [*(meta.get("words") or []), *(meta.get("check") or [])]]
         for one, word_id in asked:
             answer = answers.get(one["id"])
-            if answer is None or one["id"] in seen:
+            # a word has one card in the day and another in the weekly check: the latest answer to either counts
+            key = one["id"] if word_id is None else f"w:{int(word_id)}"
+            if answer is None or key in seen:
                 continue
-            seen.add(one["id"])
+            seen.add(key)
             if answer.get("result") != WRONG:
                 continue
             if word_id is not None:

@@ -69,7 +69,9 @@ export function apres(j: Jeux, jeu: JeuId, points: number, essais: Essai[], aske
       } else coquilles[id] = { ...old, jours, le };
     } else if (!old && known.get(id)?.manquee && !j.perles.some((p) => p.id === id)) {
       // wrong the other day and right now: that is the first of its three days
-      coquilles[id] = { ...(known.get(id) as Demande).coquille, faux: '', jours: [jour], le };
+      const { coquille } = known.get(id) as Demande;
+      // a sentence of one's own is asked again with the mistake that was in it
+      coquilles[id] = { ...coquille, faux: coquille.who ? coquille.faux : '', jours: [jour], le };
     }
   }
   const record = points > (j.best[jeu] ?? 0);

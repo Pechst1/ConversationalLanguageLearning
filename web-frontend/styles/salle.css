@@ -171,8 +171,8 @@
 .jx-anneau[data-off] { opacity: 0.5; }
 .jx-anneau svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .jx-anneau polyline { stroke: #f3c318; }
-.jx-anneau > span { position: absolute; z-index: 2; display: grid; place-items: center; width: 19%; height: 19%; margin: -9.5% 0 0 -9.5%; padding-bottom: 5px; box-sizing: border-box; border-radius: 50%; background: #f8f3e8; color: #14110d; font-family: var(--av2-serif); font-weight: 600; font-size: 1.86rem; line-height: 1; box-shadow: 0 4px 0 rgba(20, 17, 13, 0.32); transition: transform 0.08s, background 0.08s; }
-.jx-anneau > span[data-on] { background: #f3c318; transform: scale(1.12); }
+.jx-anneau > button { position: absolute; z-index: 2; display: grid; place-items: center; width: 19%; height: 19%; margin: -9.5% 0 0 -9.5%; padding: 0 0 5px; border: 0; touch-action: none; cursor: pointer; box-sizing: border-box; border-radius: 50%; background: #f8f3e8; color: #14110d; font-family: var(--av2-serif); font-weight: 600; font-size: 1.86rem; line-height: 1; box-shadow: 0 4px 0 rgba(20, 17, 13, 0.32); transition: transform 0.08s, background 0.08s; }
+.jx-anneau > button[data-on] { background: #f3c318; transform: scale(1.12); }
 .jx-milieu { position: absolute; z-index: 1; left: 50%; top: 50%; display: flex; gap: 8px; transform: translate(-50%, -50%); }
 .jr-app .jx-milieu button { display: grid; place-items: center; align-content: center; width: 54px; height: 58px; border-radius: 16px; color: #ecd9b4; background: rgba(20, 17, 13, 0.22); }
 .jx-anneau .jx-milieu svg { position: static; width: 24px; height: 24px; }
@@ -203,7 +203,7 @@
   .jr-app .jx-etiquette { font-size: 1.06rem; padding-block: 6px 8px; }
   .jr-app .jx-dit { font-size: 1.9rem; }
   .jx-tapis { height: 44px; }
-  .jx-anneau > span { font-size: 1.6rem; }
+  .jx-anneau > button { font-size: 1.6rem; }
   .jr-app .jx-milieu button { width: 46px; height: 50px; }
 }
 

@@ -214,7 +214,8 @@ export function Canal(props: JeuProps) {
   }, []);
   const foncer = useCallback(() => {
     const w = m.current;
-    if (w.jugee || w.elan || !w.ecluse || w.ecluse.z < ICI + 6) return;
+    // the way through the last gate gives him the momentum: dashing blindly gets nobody far
+    if (w.jugee || w.elan || !w.ecluse || w.ecluse.z < ICI + 6 || !jeuRef.current?.partie.serie) return;
     w.elan = true;
     bruit.coin();
   }, []);
@@ -225,7 +226,7 @@ export function Canal(props: JeuProps) {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') choisir(m.current.voie - 1);
       else if (e.key === 'ArrowRight') choisir(m.current.voie + 1);
-      else if (e.key === 'ArrowUp' || e.key === ' ') foncer();
+      else if (e.key === 'ArrowUp' || (e.key === ' ' && !(e.target as HTMLElement | null)?.closest?.('button'))) foncer();
       else return;
       e.preventDefault();
     };

@@ -86,6 +86,18 @@ def test_words_that_are_not_safe_come_and_a_missed_one_first(catalog):  # noqa: 
     assert words[0] == {"id": f"w:{missed.id}", "fr": "clé", "gender": "f", "number": None, "tr": "der Schlüssel", "missed": True}
 
 
+def test_a_word_that_is_right_now_is_not_missed_because_of_an_older_check(catalog):  # noqa: F811
+    from app.services.jour.jeux import _missed
+
+    def day(ago: int, result: str, **cards) -> AtelierSession:
+        [card] = [card for some in cards.values() for card in some]
+        return AtelierSession(started_at=NOW - timedelta(days=ago), quote_payload={KEY: {**cards, "answers": {card["id"]: {"format": "type", "result": result}}}})
+
+    check, card = {"id": "c:7", "word_id": 7}, {"id": "w:7", "word_id": 7}
+    assert _missed([day(1, "right", words=[card]), day(4, "wrong", check=[check])]) == ([], set())
+    assert _missed([day(1, "wrong", check=[check]), day(4, "right", words=[card])]) == ([], {7})
+
+
 def test_the_learners_own_mistakes_come_from_tomorrow_on_and_never_a_disputed_one(catalog):  # noqa: F811
     user, other = _learner(catalog), _learner(catalog)
     _said(catalog, user, _entry(), ago=0)

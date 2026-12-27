@@ -38,7 +38,7 @@ export const TABLEAU: Record<JeuId, Rival[]> = {
     { who: 'gus', points: 1000, pretend: '1 000 000', objet: 'couronne', dit: t('Une faute ? Non. Une liberté de style.', 'Ein Fehler? Nein. Dichterische Freiheit.', 'A mistake? No. A matter of style.') },
     { who: 'marchand', points: 1700, objet: 'tampon', dit: t('J’ai relu le journal trois fois. Vous avez encore trouvé quelque chose.', 'Ich habe die Zeitung dreimal gelesen. Sie haben trotzdem noch etwas gefunden.', 'I read the paper three times. You still found something.', 'surprise') },
     { who: 'margaux', points: 2400, objet: 'tirebouchon', dit: t('Tu lis vite. Ça peut servir.', 'Du liest schnell. Das kann nützlich sein.', 'You read fast. That could be useful.', 'neutre') },
-    { who: 'lila', points: 3200, objet: 'pinceau', dit: t('Dix-huit sur vingt. Ça m’énerve un peu.', 'Achtzehn von zwanzig. Das ärgert mich ein bisschen.', 'Eighteen out of twenty. That annoys me a little.') },
+    { who: 'lila', points: 3200, objet: 'pinceau', dit: t('Dix-huit sur vingt. Je ne donne jamais dix-huit.', 'Achtzehn von zwanzig. Achtzehn gebe ich nie.', 'Eighteen out of twenty. I never give eighteen.') },
     { who: 'camille', points: 4200, objet: 'regle', dit: t('Vous avez quatre lignes d’avance. J’ai recompté.', 'Sie sind vier Zeilen voraus. Ich habe nachgezählt.', 'You are four lines ahead. I counted again.', 'surprise') },
     { who: 'romy', points: 5500, objet: 'machine', dit: t('Et demain, qui relit le journal ? Toi ?', 'Und wer liest morgen die Zeitung gegen? Du?', 'And who proofreads the paper tomorrow? You?', 'joie') },
   ],

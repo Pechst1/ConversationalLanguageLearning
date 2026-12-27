@@ -128,6 +128,8 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
       eclat(`+${Math.max(1, Math.round(won))}\u00a0s`, 'temps');
       return won;
     }, [partie, eclat]),
+    /** right, but not alone: it counts neither way */
+    aide: useCallback((c: Chose) => partie.aide(c.id), [partie]),
     faux: useCallback((c: Chose, m: Omit<Manque, 'id'>) => {
       asked.current.set(c.id, { id: c.id, coquille: c.memo });
       partie.faux(c.id);

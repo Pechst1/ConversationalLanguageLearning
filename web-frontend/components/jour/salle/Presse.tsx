@@ -11,7 +11,7 @@ import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 import { bruit } from './bruits';
 import { Cadre, Explication, memoDe, useJeu } from './Cadre';
 import type { Chose, JeuProps } from './Cadre';
-import { Sac, enOrdre, epreuveAMoi, epreuveDe } from './matiere';
+import { Sac, enOrdre, epreuveAMoi, epreuveDe, seVoit } from './matiere';
 import type { Epreuve } from './matiere';
 import { Allure } from './partie';
 import type { Partie, Reglage } from './partie';
@@ -57,7 +57,9 @@ export function Presse(props: JeuProps) {
   const t = textes(lang);
   const alea = Math.random;
   const sac = useMemo(() => {
-    const list = enOrdre(matiere.rules, String(Date.now())).flatMap(({ phrase, regle }) => { const e = (alea() < FAUTES ? epreuveDe(phrase, regle, true, alea) : null) ?? epreuveDe(phrase, regle, false, alea); return e ? [e] : []; });
+    const visibles = matiere.rules.filter((r) => seVoit(r.unit) && r.items.length);
+    // what was missed is printed with its mistake: only then it says something when it is found
+    const list = enOrdre(visibles.length ? visibles : matiere.rules, String(Date.now())).flatMap(({ phrase, regle }) => { const e = (phrase.missed || alea() < FAUTES ? epreuveDe(phrase, regle, true, alea) : null) ?? epreuveDe(phrase, regle, false, alea); return e ? [e] : []; });
     // the learner's own sentences come early, and one at a time
     matiere.mine.flatMap((r) => { const e = epreuveAMoi(r); return e ? [e] : []; }).slice(0, 6).forEach((e, i) => list.splice(1 + i * 4, 0, e));
     return new Sac(list);

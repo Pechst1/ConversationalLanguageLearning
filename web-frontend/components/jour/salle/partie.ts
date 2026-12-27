@@ -21,6 +21,7 @@ export class Partie {
   /** how long it has been going on */
   duree = 0;
   readonly premiers = new Map<string, boolean>();
+  private readonly aides = new Set<string>();
 
   constructor(readonly reglage: Reglage) {
     this.temps = reglage.depart;
@@ -61,6 +62,11 @@ export class Partie {
     this.serie = 0;
   }
 
+  /** Somebody helped: that says neither that it is known nor that it is not, and the row stays as it was. */
+  aide(id: string): void {
+    this.aides.add(id);
+  }
+
   /** A present: a little time, a few points. */
   plus(seconds: number): void {
     this.temps = Math.min(this.reglage.plein, this.temps + seconds);
@@ -73,7 +79,7 @@ export class Partie {
   }
 
   private premier(id: string, ok: boolean): void {
-    if (!this.premiers.has(id)) this.premiers.set(id, ok);
+    if (!this.premiers.has(id) && !this.aides.has(id)) this.premiers.set(id, ok);
   }
 
   get essais(): Essai[] {

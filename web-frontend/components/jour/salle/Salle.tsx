@@ -149,10 +149,12 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
     const manquees = new Set([...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
     const avant = jeux.best[j] ?? 0;
     const known = new Map(Object.entries(jeux.coquilles).map(([id, c]) => [id, c.jours.length]));
-    const { jeux: next, news } = apres(jeux, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, now());
-    const won = gagnes(j, fin.points, jeux.objets);
+    const at = now();
+    const compter = (from: Jeux) => ({ ...apres(from, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, at), won: gagnes(j, fin.points, from.objets) });
+    const { jeux: next, news, won } = compter(jeux);
     const avance = Object.entries(next.coquilles).filter(([id, c]) => known.has(id) && c.jours.length > (known.get(id) ?? 0)).length;
-    onJeux(() => ({ ...next, objets: [...next.objets, ...won.map((r) => r.objet)] }));
+    // counted again on what is there now: another phone may have sent something in the meantime
+    onJeux((current) => { const x = compter(current); return { ...x.jeux, objets: [...x.jeux.objets, ...x.won.map((r) => r.objet)] }; });
     setVue({ quoi: 'bilan', jeu: j, tour, fin, avant, news: { ...news, avance }, gagne: won });
   };
 

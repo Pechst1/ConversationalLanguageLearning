@@ -7,9 +7,9 @@
 
 | Game | What it trains | The hand | Whose |
 | --- | --- | --- | --- |
-| **Napoléon sur le canal** | the form that belongs in the sentence | steer to one of the gates, swipe up to race | Napoléon, the duck |
+| **Napoléon sur le canal** | the form that belongs in the sentence | steer to one of the gates; after a right answer, swipe up to race | Napoléon, the duck |
 | **La chasse aux coquilles** | seeing a mistake, in printed sentences and in one's own | strike the wrong word out, or stamp «Bon à tirer», before the roller has it | Romy |
-| **Les valises perdues** | the words one has to learn, with spelling and gender | draw the word through a ring of letters, then the lock: un or une | Marin |
+| **Les valises perdues** | the words one has to learn, with spelling and gender | draw or tap the word on a ring of letters, then the lock: un or une | Marin |
 
 ## What they are played with
 
@@ -17,6 +17,10 @@
 weakest rules, shaky words, and corrections from the learner's own conversations (from the day after, never a disputed
 one). Whoever has hardly begun gets the season's words and the easiest rules on top. Without a connection the notebook
 on the phone does the same.
+
+At the press only mistakes are printed that can be seen without knowing what was meant. «J’écoute Lila parce que je suis
+malade» is good French, whatever was asked for: such rules (`SENS` in `matiere.ts`) are for the canal, where the
+translation decides.
 
 ## What keeps one coming back
 
@@ -33,7 +37,7 @@ on the phone does the same.
 1. Nothing in a game moves a word, a rule, the level or gold. It is practice, not evidence.
 2. Nothing tells the plot, and nobody on the slate is Odile or Lucien.
 3. Nobody is angry or sad about a mistake. Nothing is lost, nothing expires, nobody is called back.
-4. Only the first try counts, and trying every answer never pays.
+4. Only the first try counts, and trying every answer never pays. A word Marin helped with counts neither way.
 5. Everything can also be tapped or done from the keyboard; with reduced motion nothing shakes or flies.
 
 ## What the owner decided differently here
