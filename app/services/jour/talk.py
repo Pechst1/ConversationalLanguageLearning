@@ -277,14 +277,22 @@ def _keep(
     return {**answer, "clip": clip}
 
 
-def _ask(ask: dict[str, Any], *, rules: str, llm: Any = None) -> Any:
+def _model() -> str | None:
+    """The model of these answers; the story's live one where it has none of its own or its key is missing."""
+
     from app.config import settings
 
+    own = settings.JOUR_TALK_MODEL
+    served = own and (settings.ANTHROPIC_API_KEY if own.startswith("claude") else settings.OPENAI_API_KEY)
+    return own if served else settings.STORY_LIVE_MODEL
+
+
+def _ask(ask: dict[str, Any], *, rules: str, llm: Any = None) -> Any:
     if llm is None:
         from app.services.llm_service import LLMService
 
         llm = LLMService()
-    model = settings.STORY_LIVE_MODEL
+    model = _model()
     return llm.generate_chat_completion(
         [{"role": "user", "content": json.dumps(ask, ensure_ascii=False)}],
         system_prompt=rules,
