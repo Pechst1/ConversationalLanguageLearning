@@ -9,11 +9,16 @@
  *  2. one rule in four moves: two sentences to judge, one gap, one sentence to put together. For the
  *     rules that need it for the level that last sentence is written by hand: one a day, more at a faster speed.
  *
+ *  3. at the end, on some days, a sentence of the learner's own from two days ago (`retour`), with its mistake
+ *     in it. It is asked once and counts for nothing.
+ *
  * Pure: no screen, no clock, no network. What counts as evidence goes to `file` once per item.
  */
 import { shuffled } from './engine';
 import { fold, juger } from './jugement';
 import type { Jugement } from './jugement';
+import { lieux, pareille } from './reprise';
+import type { Lieu } from './reprise';
 
 /** A word on the table (`app/services/jour/practice.py`). */
 export type Carte = {
@@ -65,8 +70,10 @@ export type Note = { fr: string; tr: string; rule: string; wrong: string; right:
 export type Forme = { fr: string; parts: number; met: number; held: number; /** parts of a level below the learner's own, never met here */ avant?: number; /** a first taste of it was met */ seed?: boolean };
 export type Famille = { id: string; title: string; /** its forms are tenses */ tense?: boolean; formes: Forme[]; at: number; /** 0: a first taste, none of its parts */ part: number; new: boolean };
 export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** none: it stands alone, or the phone is on its own */ famille?: Famille | null; /** its name in the grammar plan; from the server it is on each sentence */ unit?: string; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; items: Phrase[] };
+/** A sentence of the learner's own (app/services/jour/retour.py): `was` has one mistake in it, `fr` has none; `on` is the day it was said, 2026-12-25. */
+export type Retour = { id: string; who: string; on: string; was: string; fr: string; hint: string | null; why: string | null };
 export type Resultat = 'right' | 'wrong' | 'open';
-export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
+export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; /** one sentence of one's own to mend */ retour?: Retour | null; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
 
 export type FormatMot = 'type' | 'line';
 export type FormatRegle = 'judge' | 'choose' | 'tiles' | 'type' | 'fix' | 'write';
@@ -84,6 +91,7 @@ export type Question = { again: boolean } & (
   /** a word of the deck, to be written or said */
   | { kind: 'mot'; format: FormatMot; carte: Carte; left: number }
   | { kind: 'regle'; format: FormatRegle; phrase: Phrase; regle: Regle; options: string[] }
+  | { kind: 'retour'; retour: Retour; marks: Lieu[] }
 );
 
 export type Verite = {
@@ -116,6 +124,7 @@ type Tache = { id: string; misses: number } & (
   | { is: 'carte'; carte: Carte }
   | { is: 'regle'; phrase: Phrase; regle: Regle; format: FormatRegle }
   | { is: 'note'; regle: Regle }
+  | { is: 'retour'; retour: Retour; marks: Lieu[] }
 );
 
 /** So many others come first when something has gone wrong, and so often is it asked in all. */
@@ -164,12 +173,16 @@ export class Pratique {
         this.queue.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, format: write ? 'write' : last ? 'tiles' : at < (today ? 2 : 1) ? 'judge' : 'choose' });
       }
     }
+    // the last thing before somebody is to be answered again
+    const { retour } = ronde;
+    const marks = retour && !this.filed.has(retour.id) ? lieux(retour.was, { fr: retour.fr, why: '', hint: retour.hint ?? '' }) : null;
+    if (retour && marks) this.queue.push({ is: 'retour', id: retour.id, misses: 0, retour, marks });
   }
 
   /** A day of first words (`Day.doux`): nothing is typed, and the only new words are the episode's own. The others stay new for another day. */
   doucement(): void {
     this.doux = true;
-    this.queue = this.queue.filter((t) => t.is !== 'carte' || t.carte.kind !== 'new');
+    this.queue = this.queue.filter((t) => t.is !== 'retour' && (t.is !== 'carte' || t.carte.kind !== 'new'));
   }
 
   get progress(): number {
@@ -212,6 +225,12 @@ export class Pratique {
       if (!verite.ok) this.again(tache);
       return verite;
     }
+    if (q.kind === 'retour') {
+      const ok = pareille(given, q.retour.fr);
+      const verite: Verite = { ok, open: !ok, fr: q.retour.fr, tr: '' };
+      this.report({ id: tache.id, format: 'fix', answer: given, ms }, verite);
+      return verite;
+    }
     const verite = readRule(q, given);
     if (tache.misses === 0 && !verite.open) {
       this.options.cran.note(verite.ok);
@@ -231,9 +250,9 @@ export class Pratique {
 
   private again(tache: Tache) {
     const misses = tache.misses + 1;
-    if (tache.is === 'note' || misses >= TRIES[tache.is]) return;
+    if (tache.is === 'note' || tache.is === 'retour' || misses >= TRIES[tache.is]) return;
     // a card stays in the deck: it never turns up among the sentences
-    const room = tache.is === 'carte' ? this.queue.filter((t) => t.is === 'carte').length : this.queue.length;
+    const room = tache.is === 'carte' ? this.queue.filter((t) => t.is === 'carte').length : this.queue.filter((t) => t.is !== 'retour').length;
     const easier = tache.is === 'regle' ? { ...tache, format: EASIER[tache.format] } : tache;
     this.queue.splice(Math.min(COMES_BACK[tache.is], room), 0, { ...easier, misses });
   }
@@ -241,6 +260,7 @@ export class Pratique {
   private pose(tache: Tache): Question {
     const again = tache.misses > 0;
     if (tache.is === 'note') return { kind: 'note', regle: tache.regle, again };
+    if (tache.is === 'retour') return { kind: 'retour', retour: tache.retour, marks: tache.marks, again };
     if (tache.is === 'carte') {
       const { carte } = tache;
       const left = 1 + this.queue.filter((t) => t.is === 'carte').length;

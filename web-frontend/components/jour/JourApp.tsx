@@ -248,8 +248,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
 
   if (!etat) return <div className="jr-app" />;
   // the app's server answers; on the private page Claude does (juge.ts)
-  const answers: Crew['judge'] = async (step, text, again, helped) => {
-    const how = { chosen: latest.current.chosen, again, helped };
+  const answers: Crew['judge'] = async (step, text, again, helped, spoken) => {
+    const how = { chosen: latest.current.chosen, again, helped, spoken };
     if (judge) {
       const heard = await judge(step, text, how);
       if (heard?.live?.on && !again) source.payer?.(step, text, helped);
@@ -257,6 +257,10 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     }
     const ronde = await round.current?.ronde;
     return ronde && source.parler ? source.parler(ronde, step, text, how, lang) : null;
+  };
+  // the server files it with the sentence it belongs to (app/services/jour/retour.py)
+  const mended: Crew['mended'] = (step, text, ok) => {
+    void round.current?.ronde.then((r) => { if (r?.id && step.talk) source.file(r, { id: `t:${step.talk.join(':')}`, format: 'fix', answer: text }, { ok, open: !ok, fr: '', tr: '' }); });
   };
   const play = async (n: number, how?: 'neuf' | 'revoir') => {
     unlock();
@@ -331,7 +335,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     <div className="jr-app" style={visible}>
       {day && playing ? (
         <Jour
-          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
+          key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} mended={mended} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
           leaves={leaves} cadeaux={cadeaux}
           after={day.n ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} sammlung={source.sammlung} last /> : null}
           onVie={vie} signaler={source.signaler ? (shown) => source.signaler!({ ...shown, day: day.n, version: playing.version, step: pas.current }) : undefined}

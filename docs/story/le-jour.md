@@ -176,6 +176,7 @@ Three places ask for the voice, on every day:
   a second sentence nor as a wrong answer. A hint that contains the answer is thrown away by the server, and so is one
   that says «Sie» to the learner (the usual «Prüfen Sie» is turned into «Prüfe»); where nearly
   everything would have to change, the better sentence is shown at once.
+  What became of it is filed with the sentence (`mended`), and the sentence comes back another day (below).
 - **Saying it after somebody** (`dis`): never written in a script. The director puts it after a sentence the learner has
   just put together correctly, up to three times in the scenes and three among the exercises. `compris()` shows
   the words that came across; the others can be tapped and heard. Two tries at most, and it never moves a word in the review plan.
@@ -190,6 +191,24 @@ silence, counts as nothing heard. A round has 3 cents for this (about ten minute
 budget. `ATELIER_SPOKEN_REPLY_ENABLED` turns it off everywhere: the round then says `aloud: false`.
 
 At the end the day says how many sentences were said aloud and, separately, how many were written.
+
+## One's own sentence comes back
+
+At the end of «Getting ready», on some days, a sentence of the learner's own from a conversation stands there with its
+mistake in it: whom it was said to, the place underlined, the hint if there is one, and no answer (`app/services/jour/retour.py`,
+`Retrouve` in `Exercices.tsx`). After one try both versions stand side by side. No model is asked.
+
+- **When**: two days after it was said, at most two weeks. Mended alone, once more a week later; else after two days; four times in all.
+  At most one a day, in the place of four cards, and none on a first day or in the second round of a day.
+- **Which**: the one already on its way, then the latest that was not mended on the evening itself.
+- **Never**: an answer that was helped; a correction in which a third of the sentence changed (then the app was guessing); accents; a dropped
+  «ne»; a mistake nobody could hear in a sentence that was spoken; a correction somebody has reported; and anything outside
+  `QUOTABLE` (`causeries.py`), the list of answers that are not about whom somebody misses or what makes them sad.
+- **Of several mistakes** one is left in, the one the reason names. Where it names none or several, no hint is shown.
+- It counts for nothing: no word, no rule, no level, no gold, and a miss is no wrong answer.
+
+For this the round keeps, with every answer of a conversation, `why`, `hint`, `helped`, `spoken` and `mended` beside `said` and `better`.
+The round of the day it comes back in holds it as `retour`; the answers to it are the only memory of when it is due again.
 
 ## The keyboard of the house
 

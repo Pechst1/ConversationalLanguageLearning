@@ -179,6 +179,14 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       else { await ecrire(mot.fr); await press(go); }
       return { kind: 'word', wrong };
     }
+    // a sentence of one's own from the other day: mended, or sent back as it is
+    if (await page.locator('.jr-tache .jr-souligne').count()) {
+      const wrong = miss('mine', n);
+      await onScreen('mine', n);
+      if (!wrong) await ecrire(round.retour.fr);
+      await press(go);
+      return { kind: 'mine', wrong };
+    }
     const phrase = round.rules.flatMap((r) => r.items).find((i) => text.includes(plain(i.tr)));
     if (await page.locator('.jr-carte--phrase').count()) {
       const wrong = miss('judge', n);

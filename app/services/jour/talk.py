@@ -205,6 +205,8 @@ def respond(
     text: str,
     chosen: dict[str, str],
     again: bool = False,
+    helped: bool = False,
+    spoken: bool | None = None,
     llm: Any = None,
 ) -> dict[str, Any] | None:
     """The character's answer to one sentence, or ``None``: then the written one is played."""
@@ -215,7 +217,7 @@ def respond(
         return None
     if int(_meta(session).get("answers_given") or 0) >= MAX_ANSWERS:
         return None
-    place = {"user": user, "round_id": round_id, "key": key, "turn": turn, "text": text.strip(), "again": again}
+    place = {"user": user, "round_id": round_id, "key": key, "turn": turn, "text": text.strip(), "again": again, "helped": helped, "spoken": spoken}
     if reply_is_not_french(text) and step["next"] != "judge":
         line = book()["characters"][book()["talks"][key]["who"]]["french_please"]
         said = {"on": False, "fr": line["fr"], "tr": line[native_of(user)], "face": "surprise", "help": None, "better": None, "why": None, "hint": None}
@@ -259,7 +261,8 @@ def _so_far(session: AtelierSession, key: str, turn: int, again: bool) -> list[d
 
 
 def _keep(
-    db: Session, *, user: User, round_id: UUID, key: str, turn: int, text: str, again: bool, answer: dict[str, Any]
+    db: Session, *, user: User, round_id: UUID, key: str, turn: int, text: str, again: bool, answer: dict[str, Any],
+    helped: bool = False, spoken: bool | None = None,
 ) -> dict[str, Any] | None:
     """Files what was said, and gives the answer the name of its voice."""
 
@@ -269,7 +272,11 @@ def _keep(
     db.refresh(locked)
     meta = _meta(locked)
     clip = _clip(key, answer["fr"]) if answer["fr"] else None
-    entry = {"turn": turn, "said": text[:300], "better": answer["better"], "on": answer["on"], "fr": answer["fr"], "clip": clip}
+    entry = {
+        "turn": turn, "said": text[:300], "better": answer["better"], "on": answer["on"], "fr": answer["fr"], "clip": clip,
+        # what the sentence needs to come back one day (app/services/jour/retour.py)
+        "why": answer["why"], "hint": answer["hint"], "helped": helped, "spoken": spoken,
+    }
     talks = {**(meta.get("talks") or {}), key: [*_so_far(locked, key, turn, again), entry]}
     given = int(meta.get("answers_given") or 0) + 1
     locked.quote_payload = {**(locked.quote_payload or {}), KEY: {**meta, "talks": talks, "answers_given": given}}

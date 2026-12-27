@@ -9,7 +9,7 @@ import type { Ask, StepOf } from './engine';
 import { juger } from './jugement';
 import { Cran } from './pratique';
 import type { Nouvelle } from './nouvelle';
-import type { Pratique, Question } from './pratique';
+import type { Pratique, Question, Retour } from './pratique';
 import { lieux, pareille } from './reprise';
 import type { Lieu, Mieux } from './reprise';
 import { gloss, key } from './script/glossary';
@@ -90,7 +90,9 @@ export type Crew = {
   wait: (ms: number) => Promise<void>;
   sound: { right: (streak: number) => void; wrong: () => void; found: () => void; end: () => void };
   /** what a typed sentence means, and what is said to it; without it the written patterns and lines do */
-  judge?: (step: StepOf<'free'>, text: string, again: boolean, helped: boolean) => Promise<Heard | null>;
+  judge?: (step: StepOf<'free'>, text: string, again: boolean, helped: boolean, spoken: boolean) => Promise<Heard | null>;
+  /** what they made of their own sentence at the second try */
+  mended?: (step: StepOf<'free'>, text: string, alone: boolean) => void;
   /** sentences of the learner's own that somebody comes back to */
   said?: Record<string, string>;
   keep?: (key: string, text: string) => void;
@@ -388,6 +390,10 @@ export class Regie {
       this.tally.cartes = { ...table.cartes };
       // a rule read, a card turned: nothing to be right about
       if (!truth) continue;
+      if (ex.kind === 'retour') {
+        await this.retrouve(ex.retour, truth.ok);
+        continue;
+      }
       const { ok, open, fr, tr } = truth;
       const note = truth.note ? { kind: truth.note, word: truth.word } : null;
       const heard = this.crew.utter?.(fr) ?? Promise.resolve();
@@ -401,6 +407,14 @@ export class Regie {
     }
     this.set({ ex: null, again: false });
     return true;
+  }
+
+  /** A sentence of one's own has come back and was mended, or not: both versions, and the right one said aloud. It counts for nothing. */
+  private async retrouve({ was, fr, why }: Retour, seul: boolean): Promise<void> {
+    this.crew.sound.right(0);
+    this.set({ verdict: { ok: true, open: !seul, better: { fr, why: why ?? '' }, repris: { was, seul } } });
+    await this.tapped();
+    if (!this.closed) await this.repeat({ fr, de: '', en: '' }, 'prep');
   }
 
   /** Romy's story: it is told step by step, and every answer decides what comes next. */
@@ -661,7 +675,7 @@ export class Regie {
       if (this.closed) return true;
       const own = sentence({ fr: step.help.fr }, text);
       const written = (): Heard => ({ id: meaning(step, text) });
-      const reading: Promise<Heard> = own && !asked ? Promise.resolve(written()) : (this.crew.judge?.(step, text, i > 0, this.view.helped || words(text.toLowerCase().replace(/'/g, '’')).every((w) => bank.has(w))) ?? Promise.resolve(null)).catch(() => null).then((h) => h ?? written());
+      const reading: Promise<Heard> = own && !asked ? Promise.resolve(written()) : (this.crew.judge?.(step, text, i > 0, this.view.helped || words(text.toLowerCase().replace(/'/g, '’')).every((w) => bank.has(w)), this.aloud) ?? Promise.resolve(null)).catch(() => null).then((h) => h ?? written());
       // while it is being read the sentence is said, so nobody waits for nothing
       let there = false;
       void reading.then(() => { there = true; });
@@ -712,6 +726,7 @@ export class Regie {
     const text = await this.wanted();
     if (this.closed) return;
     const seul = pareille(text, better.fr);
+    this.crew.mended?.(step, text, seul);
     this.crew.sound.right(0);
     this.set({ verdict: { ok: true, open: !seul, better, repris: { was, seul } } });
     await this.tapped();
