@@ -115,6 +115,15 @@ test('the words to write lie in small groups between the cards, and one that wen
   assert.deepEqual(['pont', 'Le pont.', 'la pont', 'port'].map(say), [[true, undefined, 'pont'], [true, undefined, 'pont'], [false, 'gender', 'pont'], [false, undefined, 'pont']]);
 });
 
+test('on a day of first words only the episode brings new ones, and nothing is typed', () => {
+  const ronde = round([word('maison', { kind: 'story', is_new: true }), word('page', { kind: 'story', is_new: true }), word('mer', { kind: 'due', ask: 'type' }), word('oui', { kind: 'new', is_new: true })]);
+  const p = new Pratique(ronde, { cran: new Cran(4) });
+  p.doucement();
+  const seen = [];
+  for (let q = p.next(); q; q = p.next()) { seen.push(`${q.kind} ${q.carte.fr}`); p.answer(SU); }
+  assert.deepEqual(seen.sort(), ['carte maison', 'carte mer', 'carte page']);
+});
+
 test('a card not known comes back four cards later until it is, and three times at most', () => {
   const ronde = round(['maison', 'jardin', 'cheval', 'route', 'arbre', 'pierre'].map((w) => word(w)));
   const first = new Pratique(ronde, { cran: new Cran() }).next().carte.fr;
@@ -324,7 +333,7 @@ test('the verbs choose their side: two places to tap, and nothing given away bef
 test('the bar counts what is there: begun is half, only what holds is full, and today’s rule fills after it was seen', () => {
   const { dite } = require('./Famille.tsx');
   const forme = (fr, parts, met = 0, held = 0) => ({ fr, parts, met, held });
-  const passe = (over = {}) => ({ id: 'passe', title: 'Vergangenheit', at: 0, part: 1, new: true, formes: [forme('Passé composé', 4), forme('Passé récent', 1), forme('Imparfait', 2), forme('Plus-que-parfait', 1), forme('Passé simple', 2)], ...over });
+  const passe = (over = {}) => ({ id: 'passe', title: 'Vergangenheit', tense: true, at: 0, part: 1, new: true, formes: [forme('Passé composé', 4), forme('Passé récent', 1), forme('Imparfait', 2), forme('Plus-que-parfait', 1), forme('Passé simple', 2)], ...over });
   assert.deepEqual(dite(passe(), false, 'de'), { fields: ['', '', '', '', ''], right: 'deine 1. von 5 Formen', form: 'Passé composé', under: 'Teil 1 von 4' });
   assert.deepEqual(dite(passe(), true, 'de'), { fields: ['half', '', '', '', ''], right: '1 von 5 angefangen', form: 'Passé composé', under: 'Teil 1 von 4 geschafft' });
   const later = passe({ at: 1, formes: [forme('Passé composé', 4, 4, 4), forme('Passé récent', 1), ...passe().formes.slice(2)] });
@@ -334,6 +343,12 @@ test('the bar counts what is there: begun is half, only what holds is full, and 
   assert.deepEqual([dite(nearly, false, 'de').fields[0], dite(nearly, true, 'de').right], ['half', '1 von 5 angefangen']);
   // the number is that of the marked field, also for somebody who starts at B1
   assert.equal(dite(passe({ at: 3 }), false, 'de').right, 'Form 4 von 5');
+  // a level below the learner's own is known, not learned here; only tenses are «Formen»
+  const b1 = passe({ at: 3, tense: false, formes: [...passe().formes.slice(0, 3).map((f) => ({ ...f, avant: f.parts })), ...passe().formes.slice(3)] });
+  assert.deepEqual(dite(b1, false, 'de'), { fields: ['avant', 'avant', 'avant', '', ''], right: 'Nummer 4 von 5', form: 'Plus-que-parfait', under: '' });
+  assert.equal(dite(b1, true, 'de').right, '1 von 5 angefangen');
+  // a first taste begins a form and is none of its parts
+  assert.deepEqual([dite(passe({ part: 0 }), true, 'de').fields[0], dite(passe({ part: 0 }), true, 'de').under], ['half', '']);
 });
 
 test('the end of the acted-out rule is one card: the rule, a sentence to hear, both sides, and the bar if there is one', () => {

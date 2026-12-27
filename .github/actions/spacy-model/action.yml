@@ -1,0 +1,15 @@
+name: spaCy's French model
+description: Install the model from the cache, or download it with a few tries. Needs the checkout and spaCy's Python.
+runs:
+  using: composite
+  steps:
+    # The script names the model's version, so a new version is a new key.
+    - name: Cache the model
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/spacy-model
+        key: spacy-model-${{ hashFiles('scripts/install_spacy_model.sh') }}
+
+    - name: Install the model
+      shell: bash
+      run: SPACY_MODEL_DIR="$HOME/.cache/spacy-model" sh scripts/install_spacy_model.sh

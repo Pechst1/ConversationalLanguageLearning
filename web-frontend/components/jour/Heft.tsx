@@ -4,6 +4,7 @@
  */
 import React, { useMemo, useState } from 'react';
 
+import { Garderobe } from './Garderobe';
 import { Croix } from './Jour';
 import { Coche, OuTuEnEs, connus } from './Marques';
 import { mots } from './mots';
@@ -47,6 +48,7 @@ export function Heft({ days, bilan, lang, onStand, onLeave }: { days: Day[]; bil
   return (
     <Feuille title={t.book} lang={lang} onLeave={onLeave}>
       {bilan && onStand && connus(bilan) > 0 ? <button type="button" className="jr-ou jr-heft__ou" onClick={onStand}><OuTuEnEs bilan={bilan} lang={lang} /></button> : null}
+      <Garderobe lang={lang} />
       {found.length ? (
         <ul>{found.map(({ obj, name }, i) => <li key={i}><span><Objet id={obj} width={84} /></span><div><strong lang="fr">{name.fr}</strong><p>{name[lang]}</p></div></li>)}</ul>
       ) : <p className="jr-tr">{t.bookEmpty}</p>}

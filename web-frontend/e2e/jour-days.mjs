@@ -2,17 +2,19 @@
 // «Le jour» against a real API: a new learner plays the season in a row, a day apart, with
 // the exercises the server chose, and gets some of them wrong; Romy's story on its own after the
 // second day, from her compartment in the themes, and inside the day that comes after the story. Fails when a day cannot be finished,
-// an answer is refused, a learned word never comes back, the news is not played to its page or
-// the streak does not count.
+// an answer is refused, a learned word never comes back, the news is not played to its page,
+// the streak does not count, or what was decided brings nothing to wear.
 //
 //   npm run walk:jour                      (from web-frontend/)
 //     --days 6       how many days (on the sixth and seventh the story rests: nothing starts by itself)
 //     --lang de      de or en
-//     --level A2     or B1: the story is told the other way
+//     --level A2     or A1, B1: the story is told another way
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
+//     --clavier on   write with the keyboard of the house, chosen in the settings; the last day is back on the phone's
 //     --end bus      which ending: bus, lettre or cafes
 //     --out DIR      pictures and server logs (default e2e/out/jour)
+//     --film         a picture of every question
 //     --stack FILE   a running stack ({web, api, secret}) instead of a new one
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -28,12 +30,18 @@ const opt = (name, dflt) => { const i = argv.lastIndexOf(`--${name}`); return i 
 const DAYS = Number(opt('days', 6));
 const LANG = opt('lang', 'de');
 const LEVEL = opt('level', 'A2');
-const VERSION = LEVEL.startsWith('B') ? 'B1' : 'A2';
+const VERSION = LEVEL.startsWith('B') ? 'B1' : LEVEL.startsWith('A1') ? 'A1' : 'A2';
 const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = opt('out', 'e2e/out/jour');
+// the learner's own sentence in the news: put together from its words at A1, written from A2 on
+const MINE = VERSION === 'A1' ? 'news-build' : 'news-write';
+const FILM = argv.includes('--film');
 const END = opt('end', 'bus');
-const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre' } }[END];
+const CLAVIER = opt('clavier', 'off') === 'on';
+const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher', attente: 'garder', croissant: 'couper', portrait: 'attendre' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire', attente: 'dire', croissant: 'donner', portrait: 'lila' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre', attente: 'garder', croissant: 'couper', portrait: 'attendre' } }[END];
+// what the episodes of this walk bring to wear, the piece of its decision last (app/services/achievement.py)
+const WEARS = { 1: ['pins_atelier', PICK.secret === 'dire' ? 'bulle' : 'cadenas'], 2: [PICK.promesse === 'oui' ? 'pochette' : 'cravate'], 3: ['montre', PICK.page === 'lire' ? 'demi_lune' : 'noeud'], 5: ['collier_cle', { bus: 'kepi_46', lettre: 'chapeau_papier', cafes: 'feutre' }[END]], 6: [PICK.attente === 'dire' ? 'enveloppe' : 'sablier'], 8: [PICK.croissant === 'donner' ? 'croissant' : 'croissants'], 10: [PICK.portrait === 'lila' ? 'pinceau' : 'cadre'] };
 // sentences nobody has written an answer for; a walk reaches no model, so the written answer is played
 const OWN = { 'margaux-1:1': 'J’ai entendu Odile chanter une fois.', 'marchand-2:1': 'Mon chat aime votre escalier.', 'marchand-2:2': 'Je manque mon frère.', 'margaux-3:0': 'J’ai cherché mon chat dans l’escalier.', 'margaux-3:1': 'Il était chez Marin, avec un poisson.', 'margaux-3:2': 'Oui, il dort dans mon lit maintenant.', 'camille-4:1': 'Il met deux tasses sur la table chaque jour.', 'marchand-5:1': 'Un croissant chaud, c’est un bon début.' };
 // the same scenes at B1 have names of their own
@@ -54,7 +62,7 @@ const post = async (path, body) => {
 
 let browser;
 try {
-  const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE } = await readScript();
+  const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE, DEFAULT_AVATAR, AVATAR_NAMES } = await readScript();
   // five episodes, two days on which the story rests (null), five episodes …; after the last one days of practice
   const plan = [];
   for (let e = 1, free = 1; plan.length < DAYS;) {
@@ -65,8 +73,19 @@ try {
   }
   browser = await chromium.launch({ args: EARS, ...(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {}) });
   const learner = await registerLearner({ api: stack.api, secret, native: LANG, level: LEVEL, tag: 'jour' });
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
+  // a character of their own, to put things on
+  const dressed = await fetch(`${stack.api}/avatar`, { method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${learner.accessToken}` }, body: JSON.stringify({ avatar: DEFAULT_AVATAR }) });
+  check(dressed.ok, `the character is not kept: ${dressed.status}`);
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(FILM ? { deviceScaleFactor: 2 } : {}), hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
   const page = await ctx.newPage();
+  // a walk reaches no model, so nothing it says is kept: the pieces that remember a sentence are lent a long one
+  await page.route('**/api/v1/avatar', async (route) => {
+    if (route.request().method() !== 'GET') { await route.fallback(); return; }
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const piece of body.rewards ?? []) if (piece.unlocked && /^(promesse|attente)_/.test(piece.achievement_key)) piece.quote = { who: 'Monsieur Marchand', fr: 'Votre maison est pleine de souvenirs, et Odile connaît encore chaque marche de l’escalier.' };
+    await route.fulfill({ response, json: body });
+  });
   const dire = await mouth(page);
   let round = null;
   let standing = null;
@@ -80,10 +99,21 @@ try {
     if (/\/(finish|standing)$/.test(r.url()) && body) standing = body;
   });
 
+  // the switch is where a learner finds it, and it holds from the next question on
+  const clavier = async (on) => {
+    await page.goto(`${stack.web}/settings`, { waitUntil: 'domcontentloaded' });
+    const choice = page.getByRole('radiogroup', { name: LANG === 'de' ? 'Tastatur' : 'Keyboard' }).getByRole('radio').nth(on ? 1 : 0);
+    await choice.click({ timeout: 40000 });
+    check(await choice.getAttribute('aria-checked') === 'true', 'the keyboard cannot be chosen');
+    await choice.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${OUT}/${LANG}-clavier-${on ? 'on' : 'off'}.png` });
+  };
   const learned = new Set();
   let back = 0;
+  let reported = false;
   let run = 0;
   let asked = 0;
+  let fields = 0;
   for (let n = 1; n <= DAYS; n += 1) {
     const no = plan[n - 1];
     const day = no ? jourDe(no, VERSION) : null;
@@ -124,6 +154,7 @@ try {
       await page.goto(`${stack.web}/atelier?start=today`, { waitUntil: 'domcontentloaded' });
       await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
     }
+    if (CLAVIER && (n === 1 || n === DAYS)) await clavier(n < DAYS || DAYS === 1);
     // the older front page still leads into the day by its one red button
     await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
     await page.locator('a.jr-porte').waitFor({ timeout: 40000 });
@@ -162,9 +193,26 @@ try {
       day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
       // aloud on every other day; on the others the learner is somewhere they cannot speak
       dire: n % 2 ? dire : null,
-      onScreen: async (kind) => {
+      onScreen: async (kind, i) => {
+        const field = page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first();
+        if (await field.count()) {
+          const ours = await page.locator('.jr-tache .jr-cl').count() === 1;
+          check(ours === (await field.getAttribute('inputmode') === 'none') && ours === (CLAVIER && (n < DAYS || DAYS === 1)), `day ${n}: the wrong keyboard at a «${kind}»`);
+          fields += 1;
+          if (CLAVIER) await page.screenshot({ path: `${OUT}/${LANG}-${n}-champ-${fields}-${kind}.png` });
+        }
+        if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
+        if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
         if (/^word/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
-        const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc')]
+        if (kind === 'verdict' && !reported) {
+          // one correction is reported, the way a learner would who does not believe it
+          await page.screenshot({ path: `${OUT}/${LANG}-verdict.png` });
+          await page.locator('.jr-verdict .jr-signal button').click({ timeout: 3000 });
+          await page.locator('.jr-verdict p.jr-signal').waitFor({ timeout: 8000 });
+          await page.screenshot({ path: `${OUT}/${LANG}-reported.png` });
+          reported = true;
+        }
+        const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .jr-phrase, .jr-champ, .jr-blanc, .jr-cl button')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
         if (wide.length) {
           // a panel still sliding in is not one that does not fit
@@ -177,7 +225,29 @@ try {
     for (let i = 0; i < 60 && standing?.streak?.days !== run; i += 1) await page.waitForTimeout(100);
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/${LANG}-${n}-end.png` });
+    if (WEARS[no]) {
+      await page.locator('.jr-cadeaux').waitFor({ timeout: 8000 }).catch(() => {});
+      const held = await page.evaluate(() => JSON.parse(localStorage.getItem('pilot:avatar:v1')));
+      for (const item of WEARS[no]) check(held.unlocked.includes(item), `day ${n}: no ${item} in the wardrobe: ${held.unlocked}`);
+      // the piece of the story is the one shown, unless luck has brought a rarer one
+      const luck = ['bouton', 'ticket', 'plume', 'monocle', 'couronne'].map((item) => AVATAR_NAMES[item]);
+      const named = (await page.locator('.jr-cadeaux strong').innerText({ timeout: 2000 }).catch(() => 'nothing')).trim();
+      check(named === AVATAR_NAMES[WEARS[no].at(-1)] || luck.includes(named), `day ${n}: the last card shows ${named}, not ${AVATAR_NAMES[WEARS[no].at(-1)]}`);
+      const fits = await page.evaluate(() => { const go = document.querySelector('.jr-fin > .jr-go').getBoundingClientRect(); const last = document.querySelector('.jr-cadeaux')?.getBoundingClientRect(); return go.bottom <= window.innerHeight - 10 && (!last || last.bottom <= go.top); });
+      check(fits, `day ${n}: the last card does not fit`);
+      if (no === 2) check((await page.locator('.jr-cadeaux__dit q').innerText({ timeout: 2000 }).catch(() => '')).includes('Votre maison'), `day ${n}: the piece does not say what it remembers`);
+      if (held.avatar) {
+        const wear = page.locator('.jr-cadeaux button');
+        await wear.click();
+        await page.locator('.jr-cadeaux button[aria-pressed=true]').waitFor({ timeout: 8000 }).catch(() => check(false, `day ${n}: the new piece cannot be put on`));
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${OUT}/${LANG}-${n}-worn.png` });
+      }
+    }
     const told = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')).version);
+    const lasted = await page.evaluate((d) => JSON.parse(localStorage.getItem('atelier.jour.v1')).duree?.[d], no);
+    const real = Math.round((Date.now() - from) / 1000);
+    check(lasted > 0 && lasted <= real + 60, `day ${n}: it took ${real} s and is kept as ${lasted}`);
     check(told === VERSION, `day ${n}: a learner at ${LEVEL} is told the story at ${told}`);
     const wrong = log.filter((x) => x.wrong).length;
     const aloud = log.filter((x) => x.kind === 'dis' || x.kind === 'free-aloud').length;
@@ -186,7 +256,7 @@ try {
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
     asked += log.filter((x) => x.kind === 'word').length;
     check(standing?.words.nailed + standing?.words.understood + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
-    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === 'news-write');
+    const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));
     if (no > ENTRE && offered) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);
@@ -194,7 +264,10 @@ try {
       // it goes on tomorrow; until then the door on Home offers Romy's story, and that is not a day
       await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
       await page.locator('a.jr-porte .jr-porte__go:not([data-tone])').waitFor({ timeout: 20000 });
-      const cups = await page.locator('.av2-home__streak-n').innerText({ timeout: 5000 }).catch(() => 'none');
+      // Home shows what it knew first; the count of today comes in with the server's answer
+      const count = page.locator('.av2-home__streak-n');
+      await count.filter({ hasText: /^2$/ }).waitFor({ timeout: 10000 }).catch(() => {});
+      const cups = await count.innerText({ timeout: 5000 }).catch(() => 'none');
       check(cups === '2', `Home counts ${cups} days after two`);
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${OUT}/${LANG}-news-home.png` });
@@ -214,7 +287,31 @@ try {
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')));
     check(kept.fins?.join() === END, `the ending is ${kept.fins}, not ${END}`);
   }
+  if (MISS > 0) check(reported, 'no correction could be reported');
+  if (DAYS >= 5) {
+    // all of it is one tap away from the notebook, and the way back leads here
+    await page.goto(`${stack.web}/jour`, { waitUntil: 'domcontentloaded' });
+    await page.locator('.jr-accueil[data-lieu]').waitFor({ timeout: 40000 });
+    await page.locator('.jr-heft').first().click();
+    await page.locator('.jr-garderobe').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/${LANG}-notebook.png` });
+    await page.locator('.jr-garderobe').click();
+    await page.waitForURL(/\/personnage/, { timeout: 40000 });
+    await page.locator('.pe-tile[data-value]').first().waitFor({ timeout: 40000 });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${OUT}/${LANG}-wardrobe.png` });
+    if (DAYS >= 2) {
+      // touched, a piece says which of the learner's own sentences it remembers
+      await page.locator(`.pe-tile[data-value=${WEARS[2][0]}]`).click();
+      check((await page.locator('.pe-foot__msg').innerText()).includes('Votre maison est pleine'), 'the wardrobe does not say what a piece remembers');
+      await page.screenshot({ path: `${OUT}/${LANG}-remembers.png` });
+    }
+    await page.locator('.pe-page header button, .pe-close').first().click();
+    await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
+  }
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
+  if (CLAVIER) check(fields > 0, 'nothing was ever written');
   if (DAYS >= 5) check(asked > 0, 'no word was ever asked for in French');
 } catch (error) {
   failures.push(String(error?.stack || error));

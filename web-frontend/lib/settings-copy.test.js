@@ -75,7 +75,7 @@ test('the three headlines differ — the table is translated, not copied', () =>
 test('German and English share no sentence with French beyond proper nouns', () => {
   // A key whose French and German values are identical is almost always an
   // untranslated paste. The allowed ones are names and abbreviations.
-  const allowed = new Set(['language_es', 'address_neutral', 'theme_system', 'row_theme']);
+  const allowed = new Set(['language_es', 'address_neutral', 'theme_system', 'row_theme', 'keyboard_own']);
   const fr = settingsCopy('fr');
   const de = settingsCopy('de');
   for (const [key, value] of Object.entries(fr)) {

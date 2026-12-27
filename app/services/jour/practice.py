@@ -6,12 +6,16 @@ the words it has just used, inside the day's new-word dose. Every answer is grad
 server and goes straight back into those records.
 
 A round is an ``AtelierSession`` with a status of its own (:data:`OPEN` → :data:`DONE`), so
-nothing that counts séances sees it. There is one round per story day and local date: opening it
-again returns the same round with the answers already given, so a reload never repeats a word and
+nothing that counts séances sees it. There is one round per house, story day and local date: opening
+it again returns the same round with the answers already given, so a reload never repeats a word and
 never counts it twice.
 
 Most cards are turned and swiped. :data:`ASKED_WORDS` a day are asked for in French instead, typed or
 spoken (``ask`` on the card): only that makes a word *nailed* (:mod:`app.services.jour.preuve`).
+
+A round belongs to one house (:mod:`app.services.jour.cours`) and holds only the words, rules and
+checked claims of its language. The day's dose of new words and new rules is the person's, whatever
+house they play in.
 
 Once a week the round also carries a *check* (:data:`CHECK_EVERY_DAYS`): a random handful of the
 nailed words that are not due, asked cold and answered the same way. The result is shown beside the
@@ -35,10 +39,11 @@ from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.cours import FRENCH, at_home, rounds_of, words_of
 from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
-from app.services.jour.niveau import WRITES_FROM, band_of, owes_sentence, owing
-from app.services.jour.preuve import is_word_nailed, may_ask, recall_of, zone_of
+from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
+from app.services.jour.preuve import day_end, is_word_nailed, may_ask, recall_of, zone_of
 from app.services.jour.tempo import tempo_of
 from app.services.word_examples import Example, example_of
 
@@ -87,12 +92,14 @@ def open_round(
     day: int,
     rules: Iterable[str] = (),
     words: Iterable[StoryWord] = (),
+    language: str = FRENCH,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Today's round of a day of the story or of a journey; asked for again, the same one.
 
     Whoever plays in both places on one day practises in full once: the second round has the words of
-    its own story and nothing else, neither words that are due nor a rule.
+    its own story and nothing else, neither words that are due nor a rule. The first episode of two
+    houses has the same number, so a round is looked for in its own house only.
     """
 
     from app.services.pilot_events import PilotEventService
@@ -100,7 +107,8 @@ def open_round(
 
     now = now or datetime.now(UTC)
     today = local_today(user, now)
-    rounds = recent_rounds(db, user)
+    learner = at_home(user, language)
+    rounds = recent_rounds(db, user, language=language)
     for session in rounds:
         meta = _meta(session)
         if meta.get("day") == day and meta.get("date") == today.isoformat():
@@ -112,14 +120,14 @@ def open_round(
     short = _practised_today(rounds, day=day, today=today)
     native = native_of(user)
     seed = f"{user.id}:jour:{day}:{today.isoformat()}"
-    cards = _word_cards(db, user=user, words=list(words), native=native, now=now)
+    cards = _word_cards(db, user=learner, words=list(words), native=native, now=now)
     if short:
         cards = _own_words(cards)
         rule_sets, state, fingerprints, check = [], ForgeState.seance([], length=1), [], []
     else:
-        rule_sets, state, fingerprints = _rule_sets(db, user=user, rules=list(rules), native=native, seed=seed, now=now)
+        rule_sets, state, fingerprints = _rule_sets(db, user=learner, rules=list(rules), native=native, seed=seed, now=now)
         taken = {card["word_id"] for card in cards if card["word_id"]}
-        check = _check_cards(db, user=user, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
+        check = _check_cards(db, user=learner, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
         if check:
             cards = [card for card in cards if "ask" not in card]
     cards = cards[: tempo_of(user).deck + sum("ask" in card for card in cards)]
@@ -129,6 +137,7 @@ def open_round(
         selected_concept_ids=[rule["concept_id"] for rule in rule_sets],
         quote_payload={
             KEY: {
+                "language": language,
                 "day": day,
                 "date": today.isoformat(),
                 "words": cards,
@@ -202,10 +211,16 @@ def native_of(user: User) -> str:
     return "de" if user_mother_tongue(user) == "de" else "en"
 
 
-def recent_rounds(db: Session, user: User, *, limit: int = 60) -> list[AtelierSession]:
+def recent_rounds(db: Session, user: User, *, language: str = FRENCH, limit: int = 60) -> list[AtelierSession]:
+    """The learner's rounds in one house, newest first."""
+
     return (
         db.query(AtelierSession)
-        .filter(AtelierSession.user_id == user.id, AtelierSession.status.in_([OPENED, DONE]))
+        .filter(
+            AtelierSession.user_id == user.id,
+            AtelierSession.status.in_([OPENED, DONE]),
+            rounds_of(language, key=KEY),
+        )
         .order_by(AtelierSession.started_at.desc(), AtelierSession.id.desc())
         .limit(limit)
         .all()
@@ -223,6 +238,12 @@ def round_of(db: Session, *, user: User, round_id: UUID, lock: bool = True) -> A
     return (query.with_for_update() if lock else query).one_or_none()
 
 
+def language_of(session: AtelierSession) -> str:
+    """The language of the house this round was played in."""
+
+    return str(_meta(session).get("language") or FRENCH)
+
+
 def _meta(session: AtelierSession) -> dict[str, Any]:
     payload = session.quote_payload if isinstance(session.quote_payload, dict) else {}
     return dict(payload.get(KEY) or {})
@@ -237,10 +258,11 @@ def _word_cards(
     from app.services.kept_words import catalogue_row_for
     from app.services.level_coverage import WORD_KNOWN_RETRIEVABILITY, is_word_known
     from app.services.progress import ProgressService
+    from app.services.streak import local_today
     from app.services.vocabulary_pace import journey_new_word_room, journey_reservation
 
     service = ProgressService(db)
-    language = (getattr(user, "target_language", None) or "fr").strip() or "fr"
+    language = _language(user)
     room = journey_new_word_room(db, user, now=now)
     tempo = tempo_of(user)
 
@@ -249,7 +271,7 @@ def _word_cards(
     for spoken in words:
         if len(story) >= STORY_WORDS:
             break
-        row = catalogue_row_for(db, term=_bare(spoken.fr), language=language, native=native)
+        row = catalogue_row_for(db, term=_bare(spoken.fr), language=language, native=native, among=words_of(language))
         progress = service.get_progress(user_id=user.id, word_id=row.id) if row is not None else None
         if progress is not None and is_word_known(progress, now=now):
             continue
@@ -271,6 +293,7 @@ def _word_cards(
         linked_limit=0,
         now=now,
         exclude_new_word_ids=reserved,
+        due_by=day_end(local_today(user, now), zone_of(user)),
     )
     out = _asked_cards(db, service, user=user, language=language, without=story_ids, now=now)
     asked = {card["word_id"] for card in out}
@@ -301,7 +324,10 @@ def _asked_cards(
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
-        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, VocabularyWord.language == language)
+        .filter(
+            UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1,
+            VocabularyWord.language == language, words_of(language),
+        )
         .all()
     )
     waiting = [
@@ -329,6 +355,12 @@ def _asked(card: dict[str, Any], word: VocabularyWord) -> dict[str, Any]:
     line = card.get("line")
     fits = bool(line) and not is_inflected(line["w"], str(word.word))
     return {**card, "front": "tr", "ask": "line" if fits else "type", "accept": list(dict.fromkeys([str(word.word), *card_french(word)]))}
+
+
+def _language(learner: User) -> str:
+    """The language of the house somebody is in (:func:`app.services.jour.cours.at_home`)."""
+
+    return str(learner.target_language or FRENCH).strip() or FRENCH
 
 
 def _bare(term: str) -> str:
@@ -454,7 +486,9 @@ def _check_cards(
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
-        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 2)
+        .filter(
+            UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 2, words_of(_language(user))
+        )
         .order_by(UserVocabularyProgress.word_id)
         .all()
     )
@@ -462,7 +496,7 @@ def _check_cards(
         (word, gloss)
         for progress, word in rows
         if int(word.id) not in taken
-        and not vocabulary_progress_is_due(progress, now)
+        and not vocabulary_progress_is_due(progress, day_end(today, zone))
         and is_word_nailed(progress, now=now, zone=zone)
         and (gloss := resolve_gloss(word, native)[0])
     ]
@@ -529,6 +563,7 @@ def _rule_sets(
     writers.sort(key=lambda u: begun[u.concept_id].free_use_first_at is None)
     written = {unit.concept_id for unit in writers[: tempo_of(user).written]}
     stages = _stages_beside(db, concepts.values(), begun=begun)
+    below = below_level(db, band=band_of(db, user)) if stages else set()
     sets: list[dict[str, Any]] = []
     fingerprints: list[tuple[str, str]] = []
     for unit in units:
@@ -542,7 +577,7 @@ def _rule_sets(
         if not items:
             continue
         fingerprints.extend((item["id"][2:], item["unit"]) for item in items)
-        famille = famille_de(concept.external_id, stages=stages, native=native)
+        famille = famille_de(concept.external_id, stages=stages, native=native, below=below)
         if unit.is_new:
             # a second new rule of the same round finds this one read
             stages[str(concept.external_id)] = STAGE_INTRODUCED
@@ -644,7 +679,7 @@ def _towards_the_level(
     from app.services.forge import PickedUnit
     from app.services.forge_picker import ROLE_DUE, ROLE_TODAY
 
-    due = owing(db, user, band=band_of(db, user), now=now)
+    due = owing(db, user, band=band_of(db, user), language=_language(user), now=now)
     concepts = {c.id: c for c in db.query(GrammarConcept).filter(GrammarConcept.id.in_(due or [-1]))}
     fixed = {u.concept_id for u in picked if u.concept_id not in begun or u.concept_id == story or u.concept_id in due}
     waiting = [concept_id for concept_id in due if concept_id not in fixed and _practised(concepts[concept_id])]
@@ -673,7 +708,9 @@ def _story_rule(db: Session, user: User, rules: list[str], *, now: datetime) -> 
         return None
     by_id = {
         concept.external_id: concept
-        for concept in db.query(GrammarConcept).filter(GrammarConcept.external_id.in_(rules), GrammarConcept.active.is_(True))
+        for concept in db.query(GrammarConcept).filter(
+            GrammarConcept.external_id.in_(rules), GrammarConcept.active.is_(True), GrammarConcept.language == _language(user)
+        )
     }
     begun = {
         progress.concept_id: progress
@@ -720,7 +757,7 @@ def _practised(concept: GrammarConcept) -> bool:
 def _next_new_rule(db: Session, user: User, *, without: set[int]) -> int | None:
     from app.services.atelier import AtelierScheduler
 
-    concepts = AtelierScheduler(db).next_new_concepts(user, limit=40, exclude_ids=without)
+    concepts = AtelierScheduler(db).next_new_concepts(user, limit=40, exclude_ids=without, language=_language(user))
     return next((int(concept.id) for concept in concepts if _practised(concept)), None)
 
 
@@ -734,7 +771,10 @@ def _another_rule(db: Session, user: User, *, without: set[int], now: datetime) 
     rows = (
         db.query(UserGrammarProgress, GrammarConcept)
         .join(GrammarConcept, GrammarConcept.id == UserGrammarProgress.concept_id)
-        .filter(UserGrammarProgress.user_id == user.id, GrammarConcept.active.is_(True), GrammarConcept.id.notin_(without or {-1}))
+        .filter(
+            UserGrammarProgress.user_id == user.id, GrammarConcept.active.is_(True), GrammarConcept.id.notin_(without or {-1}),
+            GrammarConcept.language == _language(user),
+        )
         .order_by(UserGrammarProgress.next_review.asc().nulls_last(), GrammarConcept.id.asc())
         .all()
     )
@@ -979,6 +1019,7 @@ __all__ = [
     "check_results",
     "finish_round",
     "gold_of",
+    "language_of",
     "native_of",
     "noun_fields",
     "open_round",

@@ -17,7 +17,12 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.db.models.user import User
-from app.services.achievement import REWARD_SLOTS, AchievementProgress, AchievementService
+from app.services.achievement import (
+    REWARD_SLOTS,
+    AchievementProgress,
+    AchievementService,
+    quotes_for,
+)
 
 AVATAR_VERSION = 1
 MAX_AVATAR_KEYS = 32
@@ -91,6 +96,8 @@ class AvatarReward:
     target: int
     unlocked: bool
     unlocked_at: datetime | None
+    #: What the learner said to somebody (``who``, ``fr``), on a piece that remembers it.
+    quote: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -113,8 +120,8 @@ class AvatarService:
         self.achievements.check_and_unlock(user=user)
         return self.achievements.get_user_achievements(user.id, include_locked=True)
 
-    @staticmethod
-    def _state(user: User, progress: list[AchievementProgress]) -> AvatarStateData:
+    def _state(self, user: User, progress: list[AchievementProgress]) -> AvatarStateData:
+        quotes = quotes_for(self.db, user, [item.achievement_key for item in progress if item.completed])
         rewards = [
             AvatarReward(
                 item=item.reward_item,
@@ -127,6 +134,7 @@ class AvatarService:
                 target=item.target_progress,
                 unlocked=item.completed,
                 unlocked_at=item.unlocked_at,
+                quote=quotes.get(item.achievement_key),
             )
             for item in progress
             if item.reward_item and item.reward_item in REWARD_SLOTS

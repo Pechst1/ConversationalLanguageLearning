@@ -310,8 +310,8 @@ def test_v2_catalogue_concepts_are_served_by_their_own_templates(db_session, mon
 
 
 def test_concepts_without_templates_keep_the_old_path(db_session, monkeypatch) -> None:
-    # P6: FR_B1_COND_001 (si + présent) has templates now; the gérondif has none yet.
-    concept = _v1(db_session, "FR_B1_VERB_002")
+    # Every rule of B1 has templates now; the first of B2 have none yet.
+    concept = _v1(db_session, "FR_B2_COND_001")
     user = _user(db_session)
     session = _session(db_session, user, [concept])
     assert item_bank_exercise_set(db_session, user=user, session=session, concept=concept) is None

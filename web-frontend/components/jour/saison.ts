@@ -6,7 +6,7 @@
  */
 import apiService from '@/services/api';
 
-import { JOURS_ECRITS } from './carnet';
+import { JOURS_ECRITS, dite } from './carnet';
 import { reserve } from './reserve';
 import type { Reserve } from './reserve';
 import { episodeDe, installer } from './script';
@@ -65,7 +65,8 @@ export function saison({ api = apiService, tiroir = reserve }: { api?: Api; tiro
     void tiroir.ranger(key, data);
     return data;
   };
-  const chercher = async (n: number, version: Version): Promise<boolean> => {
+  const chercher = async (n: number, voulue: Version): Promise<boolean> => {
+    const version = dite(n, voulue);
     const entry = (await liste())?.episodes.find((e) => e.n === n);
     const text = entry?.[version];
     if (!entry || !text || entry.moteur > MOTEUR) return Boolean(episodeDe(n, version));
@@ -86,11 +87,13 @@ export function saison({ api = apiService, tiroir = reserve }: { api?: Api; tiro
 
   return {
     liste,
-    sonner: async (n, version) => {
+    sonner: async (n, voulue) => {
+      const version = dite(n, voulue);
       const entry = (await liste())?.episodes.find((e) => e.n === n);
       if (entry?.[version] && entry.moteur <= MOTEUR) await Promise.all(Array.from(packsOf(entry, version)).map(([pack, son]) => voix(pack, son).catch(() => null)));
     },
-    amener: (n, version) => {
+    amener: (n, voulue) => {
+      const version = dite(n, voulue);
       if (n <= JOURS_ECRITS && !list?.episodes.find((e) => e.n === n)?.[version]) return Promise.resolve(true);
       const key = `${n}-${version}`;
       if (!here.has(key)) here.set(key, chercher(n, version).catch(() => false).then((ok) => { if (!ok) here.delete(key); return ok; }));

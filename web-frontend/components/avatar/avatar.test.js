@@ -197,8 +197,8 @@ test('the editor draws the character, its tabs, and a padlock with the way to wi
       initial: DEFAULT_AVATAR,
       unlocked: ['montre'],
       rewards: [
-        { item: 'bracelet', slot: 'wrist', achievement_key: 'helps_50', name: 'L’entraide', description: null, tier: 'silver', current: 23, target: 50, unlocked: false, unlocked_at: null },
-        { item: 'montre', slot: 'wrist', achievement_key: 'session_streak_3', name: 'Trois jours', description: null, tier: 'bronze', current: 3, target: 3, unlocked: true, unlocked_at: null },
+        { item: 'bracelet', slot: 'wrist', achievement_key: 'helps_50', name: 'L’entraide', description: null, tier: 'epique', current: 23, target: 50, unlocked: false, unlocked_at: null },
+        { item: 'montre', slot: 'wrist', achievement_key: 'session_streak_3', name: 'Trois jours', description: null, tier: 'commun', current: 3, target: 3, unlocked: true, unlocked_at: null },
       ],
       initialTab: 'extras',
       onSave: async () => ({ error: null }),
@@ -209,10 +209,14 @@ test('the editor draws the character, its tabs, and a padlock with the way to wi
   assert.match(html, /C’est moi !/);
   assert.match(html, /Au hasard/);
   // the bracelet is locked, with how far the learner is; the watch, won, is not
-  assert.match(html, /aria-label="Bracelet brésilien · À gagner · 23 sur 50"/);
+  assert.match(html, /aria-label="Bracelet brésilien · Épique · À gagner · 23 sur 50"/);
   assert.match(html, /23\/50/);
-  assert.match(html, /aria-label="Montre"/);
-  assert.ok(!html.includes('aria-label="Montre · À gagner'));
+  assert.match(html, /aria-label="Montre · Commun"/);
+  assert.ok(!html.includes('Montre · Commun · À gagner'));
+  // what is won has a frame in the colour of its rarity, and only what the learner has moves; what everybody has has none
+  assert.match(html, /data-tier="epique" aria-hidden/);
+  assert.match(html, /data-tier="commun" data-vif="true"/);
+  assert.equal(html.match(/class="rarete"/g).length, 2);
   // the close button only outside onboarding (no onClose given here)
   assert.ok(!html.includes('aria-label="Fermer"'));
   const first = renderToStaticMarkup(

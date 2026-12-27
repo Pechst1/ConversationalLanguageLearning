@@ -19,6 +19,13 @@ AVATAR_CONFIG_JSON_SCHEMA: dict[str, Any] = {
 AvatarConfig = dict[str, bool | int | str]
 
 
+class AvatarQuoteRead(BaseModel):
+    """What the learner said to a character, as a piece remembers it."""
+
+    who: str
+    fr: str
+
+
 class AvatarRewardRead(BaseModel):
     """One avatar item an achievement unlocks, and how close the learner is."""
 
@@ -32,6 +39,7 @@ class AvatarRewardRead(BaseModel):
     target: int
     unlocked: bool
     unlocked_at: datetime | None
+    quote: AvatarQuoteRead | None = None
 
 
 class AvatarState(BaseModel):

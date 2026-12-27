@@ -5,6 +5,7 @@ meaning. ``fr_examples.json`` holds one short sentence per word of the base list
 the app's model for exactly the meaning the card asks for, then proof-read by rule and by a second
 reading (``scripts/lexical/word_examples.py``). A sentence of the word's own (from the learner's
 import, from the story) always comes first, unless it has no translation the learner can read.
+The file is French: a word of another language that is spelled the same («table») gets nothing from it.
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, NamedTuple
+
+from app.services.jour.cours import FRENCH, is_word_of
 
 PATH = Path(__file__).resolve().parents[1] / "data" / "lexical" / "fr_examples.json"
 _ARTICLE = re.compile(r"^(?:(?:le|la|les|un|une|des)\s+|l['’])", re.IGNORECASE)
@@ -56,7 +59,8 @@ def example_of(word: Any, native: Any) -> Example | None:
     tr = str(getattr(word, "example_translation", "") or "").strip() if _german(native) else ""
     if own and tr:
         return Example(own, tr)
-    return written(str(getattr(word, "word", "") or ""), native) or (Example(own, tr) if own else None)
+    on_file = written(str(getattr(word, "word", "") or ""), native) if is_word_of(FRENCH, word) else None
+    return on_file or (Example(own, tr) if own else None)
 
 
 def _german(native: Any) -> bool:

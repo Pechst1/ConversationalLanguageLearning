@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.forge import Rung
 from app.db.models.grammar import GrammarConcept, UserGrammarProgress
 from app.db.models.user import User
+from app.services.jour.cours import FRENCH
 
 #: From how many words on an answer in a conversation is a sentence.
 SENTENCE = 4
@@ -35,6 +36,16 @@ def band_of(db: Session, user: User) -> str:
     return str(CEFRProgressService(db).current(user, recompute_if_missing=False).get("estimate") or "A1.1")
 
 
+def below_level(db: Session, *, band: str) -> set[str]:
+    """The rules of the levels below this one: whoever started here is taken to know them."""
+
+    from app.services.level_coverage import band_index, unit_bands
+
+    ids = [unit_id for unit_id, own in unit_bands(db).items() if band_index(own) < band_index(band)]
+    rows = db.query(GrammarConcept.external_id).filter(GrammarConcept.id.in_(ids or [-1]))
+    return {external_id for (external_id,) in rows if external_id}
+
+
 def owes_sentence(progress: Any, *, now: datetime) -> bool:
     """Would a sentence of the learner's own move this rule today? The second one counts a week after the first."""
 
@@ -46,7 +57,7 @@ def owes_sentence(progress: Any, *, now: datetime) -> bool:
     return first is None or (now.date() - first.date()).days >= HELD_FREE_USE_GAP_DAYS
 
 
-def owing(db: Session, user: User, *, band: str, now: datetime) -> list[int]:
+def owing(db: Session, user: User, *, band: str, now: datetime, language: str = FRENCH) -> list[int]:
     """The rules of the level that something can be done for today, the one longest untouched first."""
 
     from app.services.concept_life import spaced_item_owed
@@ -54,7 +65,11 @@ def owing(db: Session, user: User, *, band: str, now: datetime) -> list[int]:
 
     rows = (
         db.query(UserGrammarProgress)
-        .filter(UserGrammarProgress.user_id == user.id, UserGrammarProgress.concept_id.in_(band_unit_ids(db, band) or [-1]))
+        .join(GrammarConcept, GrammarConcept.id == UserGrammarProgress.concept_id)
+        .filter(
+            UserGrammarProgress.user_id == user.id, UserGrammarProgress.concept_id.in_(band_unit_ids(db, band) or [-1]),
+            GrammarConcept.language == language,
+        )
         .all()
     )
     found = [
@@ -71,7 +86,9 @@ def owing(db: Session, user: User, *, band: str, now: datetime) -> list[int]:
     return [int(row.concept_id) for row in sorted(found, key=lambda row: (touched(row), row.concept_id))]
 
 
-def note_sentence(db: Session, *, user: User, text: str, better: str | None, now: datetime | None = None) -> list[int]:
+def note_sentence(
+    db: Session, *, user: User, text: str, better: str | None, language: str = FRENCH, now: datetime | None = None
+) -> list[int]:
     """A sentence of the learner's own, understood in a conversation: which rules in work it uses rightly.
 
     Only what stands is counted: where the sentence was corrected, the form has to be there in the corrected one
@@ -91,7 +108,7 @@ def note_sentence(db: Session, *, user: User, text: str, better: str | None, now
         .join(GrammarConcept, GrammarConcept.id == UserGrammarProgress.concept_id)
         .filter(
             UserGrammarProgress.user_id == user.id, UserGrammarProgress.held_at.is_(None), UserGrammarProgress.reps > 0,
-            GrammarConcept.active.is_(True),
+            GrammarConcept.active.is_(True), GrammarConcept.language == language,
         )
         .all()
     )

@@ -9,7 +9,17 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -80,7 +90,7 @@ class EpisodeResult(BaseModel):
     """How an episode went, for the comparison at the end of the season."""
 
     day: int = Field(..., ge=1, le=500)
-    version: Literal["A2", "B1"]
+    version: Literal["A1", "A2", "B1"]
     #: What was understood by ear alone, and what was asked in all, at the first try.
     heard: Share = Field(default_factory=Share)
     first: Share = Field(default_factory=Share)
@@ -163,8 +173,10 @@ def talk(
     """A character answers the learner's own sentence; ``reply: null`` when the written answer has to do."""
 
     from app.db.savepoint import run_best_effort
+    from app.services.jour.cours import FRENCH
     from app.services.jour.maison import pay_reply
     from app.services.jour.niveau import note_sentence
+    from app.services.jour.practice import language_of, round_of
     from app.services.jour.talk import respond
 
     reply = respond(
@@ -175,10 +187,13 @@ def talk(
         # the second time anything is let be, so it proves nothing
         if reply["on"] and not payload.again:
             if not payload.helped:
+                def note() -> list[int]:
+                    session = round_of(db, user=current_user, round_id=practice_id, lock=False)
+                    language = language_of(session) if session is not None else FRENCH
+                    return note_sentence(db, user=current_user, text=payload.text, better=reply["better"], language=language)
+
                 # what it proves must never cost the learner the answer
-                run_best_effort(
-                    db, "jour: sentence", lambda: note_sentence(db, user=current_user, text=payload.text, better=reply["better"]), default=[]
-                )
+                run_best_effort(db, "jour: sentence", note, default=[])
             reply["gold"] = pay_reply(
                 db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, helped=payload.helped
             )
@@ -352,6 +367,33 @@ def read_standing(
     from app.services.jour.standing import standing
 
     return standing(db, user=current_user)
+
+
+@router.get("/collection/grammar")
+def read_grammar(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The rules by topic, over every level, and how far this learner is with each."""
+
+    from app.services.jour.collection import grammar
+
+    return grammar(db, user=current_user)
+
+
+@router.get("/collection/words")
+def read_words(
+    group: Literal["nailed", "understood", "shaky"] = "understood",
+    q: str = Query(default="", max_length=60),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """A page of the learner's words, or what a search finds among all of them."""
+
+    from app.services.jour.collection import words
+
+    return words(db, user=current_user, group=group, q=q, offset=offset)
 
 
 @router.post("/exam", responses={409: {"description": "Words and rules are not there yet, or the last try is less than a week ago"}})

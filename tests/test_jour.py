@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -125,23 +126,69 @@ def test_the_days_rule_says_which_form_of_the_past_it_is_and_how_much_is_there(c
         ("Passé composé", 4, 0, 0),
         ("Passé récent", 1, 0, 0),
         ("Imparfait", 2, 0, 0),
-        ("Plus-que-parfait", 1, 0, 0),
-        ("Passé simple", 2, 0, 0),
+        ("Plus-que-parfait", 2, 0, 0),
+        ("Passé simple", 1, 0, 0),
     ]
 
 
-def test_a_family_counts_a_form_by_its_rules_and_every_rule_in_it_exists(catalog):
-    from app.services.jour.familles import FAMILLES, famille_de, units_beside
+def test_every_rule_up_to_b1_stands_in_one_form_and_a_form_counts_its_rules(catalog):
+    from app.services.jour.familles import famille_de, familles, units_beside, units_of
+    from app.services.level_coverage import unit_bands
 
-    assert units_beside(["FR2_A21_COD"]) == set() and famille_de("FR2_A21_COD", stages={}, native="de") is None
-    units = [unit for famille in FAMILLES for _fr, parts in famille["formes"] for unit in parts]
-    assert len(units) == len(set(units)) and units_beside([RULE]) == set(units)
-    known = {row for (row,) in catalog.query(GrammarConcept.external_id).filter(GrammarConcept.active.is_(True))}
-    assert set(units) <= known
-    stages = {RULE: "held", "FR2_A21_PC_ETRE": "practising", "FR2_A21_PASSE_RECENT": "held"}
+    units = [unit for famille in familles() for forme in famille["formes"] for unit in units_of(forme)]
+    bands = unit_bands(catalog)
+    active = catalog.query(GrammarConcept).filter(GrammarConcept.active.is_(True)).all()
+    assert len(units) == len(set(units))
+    assert set(units) == {c.external_id for c in active if bands.get(c.id, "C2")[:2] in {"A1", "A2", "B1"}}
+    for famille in familles():
+        assert famille["de"] and famille["en"] and all(f["fr"] and f["de"] and f["en"] and f["units"] for f in famille["formes"])
+
+    assert RULE in units_beside(["FR2_A22_IMPARFAIT"]) and "FR2_A21_COD" not in units_beside([RULE])
+    stages = {RULE: "held", "FR2_A21_PC_ETRE": "practising", "FR2_A21_PASSE_RECENT": "held", "FR2_A12_PC_CHUNKS": "introduced"}
     seen = famille_de("FR2_A21_PC_ETRE", stages=stages, native="fr")
-    assert (seen["title"], seen["part"], seen["new"]) == ("The past", 2, False)
-    assert [(f["met"], f["held"]) for f in seen["formes"]] == [(2, 1), (1, 1), (0, 0), (0, 0), (0, 0)]
+    assert (seen["title"], seen["part"], seen["new"], seen["tense"]) == ("The past", 2, False, True)
+    assert [(f["met"], f["held"], f["seed"]) for f in seen["formes"]] == [(2, 1, True), (1, 1, False), (0, 0, False), (0, 0, False), (0, 0, False)]
+    # the first taste of a form is none of its parts
+    assert famille_de("FR2_A12_PC_CHUNKS", stages={}, native="de")["part"] == 0
+    # what lies below the learner's level is taken as known, unless it was met here
+    asked = famille_de("FR2_A21_INVERSION", stages={"FR2_A11_QUESTIONS": "held"}, native="de", below={"FR2_A11_QUESTIONS", "FR2_A11_QUESTION_WORDS"})
+    assert [(f["held"], f["avant"]) for f in asked["formes"]] == [(1, 0), (0, 1), (0, 0), (0, 0)]
+
+
+def test_the_collection_keeps_every_level_and_finds_every_word(client: TestClient, catalog):
+    db = catalog
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+    user = db.query(User).filter(User.id == UUID(client.get("/api/v1/users/me", headers=headers).json()["id"])).one()
+
+    def concept(unit: str) -> GrammarConcept:
+        return db.query(GrammarConcept).filter(GrammarConcept.external_id == unit).one()
+
+    now = datetime.now(UTC)
+    for unit, held in ((RULE, now), ("FR2_A21_PC_ETRE", None), ("FR2_B21_COMME_SI", now)):
+        db.add(UserGrammarProgress(user_id=user.id, concept_id=concept(unit).id, reps=3, introduced_at=now, held_at=held))
+    for i in range(45):
+        _progress(db, user, _word(db, f"mot{i:02d}", f"Ding {i}", rank=300 + i, gender="m"), days_ago=1, stability=40)
+    _progress(db, user, _word(db, "élève", "der Schüler", rank=400, gender="m"), days_ago=60, stability=1)
+    db.commit()
+
+    got = client.get("/api/v1/jour/collection/grammar", headers=headers).json()
+    passe = got["familles"][0]
+    assert passe["id"] == "passe" and [f["level"] for f in passe["formes"]] == ["A2", "A2", "A2", "B1", "B1"]
+    assert (passe["formes"][0]["met"], passe["formes"][0]["held"], passe["formes"][0]["parts"]) == (2, 1, 4)
+    assert len(got["others"]) == 1 and got["others"][0]["held"], "a rule from beyond B1 stays too"
+
+    def words(**params) -> dict:
+        return client.get("/api/v1/jour/collection/words", headers=headers, params=params).json()
+
+    first, rest = words(), words(offset=40)
+    assert first["counts"] == {"nailed": 0, "understood": 45, "shaky": 1} and first["total"] == 45
+    assert len(first["words"]) == 40 and len(rest["words"]) == 5
+    assert len({w["fr"] for w in [*first["words"], *rest["words"]]}) == 45
+    # without accents, in either language, whatever the group
+    assert [(w["fr"], w["group"]) for w in words(q="eleve")["words"]] == [("élève", "shaky")]
+    assert [w["fr"] for w in words(q="schüler")["words"]] == ["élève"]
+    assert words(q="gibt es nicht")["total"] == 0
+    assert client.get("/api/v1/jour/collection/words", headers=headers, params={"group": "all"}).status_code == 422
 
 
 def test_opening_again_returns_the_same_round_and_tomorrow_a_new_one(catalog):
@@ -375,7 +422,7 @@ def test_once_a_week_the_app_checks_its_own_claim(catalog):
 
 def test_standing_counts_nailed_shaky_and_tomorrow(catalog):
     db, user = catalog, _learner(catalog)
-    for index, (days, stability, due_in) in enumerate([(1, 60, 30), (9, 4, -3), (1, 2, 0.9)]):
+    for index, (days, stability, due_in) in enumerate([(1, 60, 30), (9, 4, -3), (1, 2, 1)]):
         _progress(db, user, _word(db, f"mot{index}", f"Wort {index}", rank=400 + index, gender="m"),
                   days_ago=days, stability=stability, due_in=due_in)
     db.commit()
@@ -385,6 +432,27 @@ def test_standing_counts_nailed_shaky_and_tomorrow(catalog):
     assert where["words"]["shaky_list"][0]["fr"] == "mot1" and where["words"]["shaky_list"][0]["tr"] == "Wort 1"
     assert where["check"] is None and where["level"]["band"] and where["rules"]["ahead"] > 0
     assert len(where["rules"]["ahead_list"]) == where["rules"]["ahead"]
+
+
+@pytest.mark.parametrize("zone", ["Europe/Paris", "America/Los_Angeles", "Asia/Tokyo"])
+def test_a_word_is_due_from_the_beginning_of_the_learners_day(catalog, zone):
+    """Learned at eight in the evening, played at six: the word used to wait for the next day's round."""
+
+    db, user = catalog, _learner(catalog)
+    user.timezone, here = zone, ZoneInfo(zone)
+    evening = datetime(2026, 12, 26, 18, tzinfo=here)
+    times = {"soir": evening.replace(hour=20), "minuit": evening.replace(hour=23, minute=59), "demain": evening.replace(day=27, hour=0, minute=1)}
+    ids = {}
+    for index, (name, due_at) in enumerate(times.items()):
+        row = _progress(db, user, _word(db, name, f"Wort {index}", rank=400 + index), days_ago=0, stability=4, reps=1)
+        row.last_review_date = evening - timedelta(days=5)
+        row.due_at = row.next_review_date = due_at.astimezone(UTC)
+        ids[name] = row.word_id
+    db.commit()
+    counted = standing(db, user=user, now=evening)["words"]
+    assert (counted["due_now"], counted["due_tomorrow"]) == (2, 1)
+    opened, _session = _open(db, user, now=evening)
+    assert {card["word_id"] for card in opened["words"] if card["kind"] == "due"} == {ids["soir"], ids["minuit"]}
 
 
 def test_the_api_opens_answers_and_finishes_a_day_once(client: TestClient, catalog):
@@ -509,6 +577,47 @@ def test_a_character_answers_the_sentence_and_remembers_it_another_day(catalog):
     assert talk.book()["choices"]["secret"]["dire"] not in asked["facts"], "nobody told him"
 
 
+def test_a_correction_comes_with_a_hint_that_is_not_the_answer():
+    def said(text, **more):
+        return talk.checked({"on": True, "fr": "Bon.", "tr": "x", **more}, key="marchand-2", turn=1, text=text)
+
+    better = "J'habite ici et personne ne me parle."
+    out = said("j habite ici et personne me parle", better=better, hint="Bei der Verneinung fehlt noch etwas.")
+    assert out["better"] == better.replace("'", "’") and out["hint"] == "Bei der Verneinung fehlt noch etwas."
+    assert said("personne me parle", better="Personne ne me parle.", hint="Vor «me» fehlt «ne».")["hint"] is None, "that is the answer"
+    assert said("j habite ici", better="J'habite ici.")["better"] == "J’habite ici.", "a missing apostrophe is put right"
+    assert said("J’habite ici", better="J'habite ici.")["better"] is None, "another kind of apostrophe is not"
+    assert said("Ma mere est la", better="Ma mère est là.", hint="Schau auf die Akzente.")["hint"] is None
+    assert "hint — " in talk.rules_for("marchand-2") and "personne me parle" in talk.rules_for("marchand-2")
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("Prüfen Sie die Verneinung: Was fehlt?", "Prüfe die Verneinung: Was fehlt?"),
+        ("Achten Sie auf das Geschlecht des Nomens.", "Achte auf das Geschlecht des Nomens."),
+        ("Achte auf die Endung: Wie viele sind sie?", "Achte auf die Endung: Wie viele sind sie?"),
+        ("Welche Verbform brauchen Sie hier?", None),
+        ("Prüfen Sie Ihre Verneinung.", None),
+        ("Check the verb: one person or several?", "Check the verb: one person or several?"),
+    ],
+)
+def test_a_hint_says_du_to_the_learner(written, shown):
+    raw = {"on": True, "fr": "Bon.", "tr": "x", "better": "Personne ne me parle.", "hint": written}
+    out = talk.checked(raw, key="marchand-2", turn=1, text="personne me parle")
+    assert out["hint"] == shown and out["better"], "the correction stays, whatever becomes of the hint"
+
+
+def test_a_reason_may_end_in_a_closing_quotation_mark():
+    def why(text):
+        raw = {"on": True, "fr": "Bon.", "tr": "x", "better": "Les gens habitent ici.", "why": text}
+        return talk.checked(raw, key="marchand-2", turn=1, text="Les gens habite ici")["why"]
+
+    for ending in ("“Les gens” is plural, so use “habitent.”", "Bei «les gens» heißt es „habitent“", "After « les gens » use « habitent »"):
+        assert why(ending) == ending
+    assert why("Bei «les gens» heißt es") is None, "a broken off reason is still none"
+
+
 @pytest.mark.parametrize(
     ("key", "turn", "answer"),
     [
@@ -532,6 +641,24 @@ def test_an_answer_that_breaks_the_scene_is_never_seen(catalog, key, turn, answe
     assert not (session.quote_payload["jour"].get("talks") or {})
 
 
+@pytest.mark.parametrize(
+    ("own", "key", "used"),
+    [(None, "k", "gpt-6-luna"), ("claude-sonnet-5-6", "k", "claude-sonnet-5-6"), ("claude-sonnet-5-6", None, "gpt-6-luna")],
+)
+def test_the_answers_have_a_model_of_their_own(monkeypatch, own, key, used):
+    from app.config import settings
+    from app.services.llm_service import text_price_for
+
+    monkeypatch.setattr(settings, "STORY_LIVE_MODEL", "gpt-6-luna")
+    monkeypatch.setattr(settings, "JOUR_TALK_MODEL", own)
+    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", key)
+    asked = []
+    llm = SimpleNamespace(generate_chat_completion=lambda _messages, **how: asked.append(how["model"]))
+    talk._ask({}, rules="x", llm=llm)
+    assert asked == [used]
+    assert text_price_for(used)[1], "a model without a price is booked at the dearest rate"
+
+
 def test_missing_the_point_is_asked_once_more_and_then_let_be(catalog):
     db, user = catalog, _learner(catalog)
     _opened, session = _open(db, user)
@@ -544,7 +671,7 @@ def test_missing_the_point_is_asked_once_more_and_then_let_be(catalog):
     assert please["on"] is False and please["fr"].startswith("Pardon") and llm.calls == 2
     # Where the answer decides the story the model only judges.
     judge = _Voice({"on": True, "fr": "Je signe quand même."}, {"on": False, "fr": "Elle a répondu quoi ?"}, {"on": False, "fr": "x"})
-    assert _say(db, user, session, judge, "elle a dit oui", key="marchand-5", turn=0) == {"on": True, "fr": None, "tr": None, "face": None, "help": None, "better": None, "why": None, "clip": None}
+    assert _say(db, user, session, judge, "elle a dit oui", key="marchand-5", turn=0) == {"on": True, "fr": None, "tr": None, "face": None, "help": None, "better": None, "why": None, "hint": None, "clip": None}
     assert _say(db, user, session, judge, "je sais pas", key="marchand-5", turn=0)["fr"] == "Elle a répondu quoi ?"
     assert _say(db, user, session, judge, "je sais pas", key="marchand-5", turn=0, again=True)["on"] is False
 

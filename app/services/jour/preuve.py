@@ -12,7 +12,7 @@ Nothing new is stored: every review already says how it was answered (``ReviewLo
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from app.db.models.progress import UserVocabularyProgress
@@ -32,6 +32,13 @@ def zone_of(user: User) -> ZoneInfo:
     from app.services.streak import user_timezone
 
     return ZoneInfo(user_timezone(user))
+
+
+def day_end(day: date, zone: ZoneInfo) -> datetime:
+    """The last moment of a local day. A word whose time comes at eight in the evening is due from the morning on:
+    there is one full round a day, and whoever plays it at six would wait another day for the word."""
+
+    return datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone).astimezone(UTC) - timedelta(microseconds=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,7 +90,7 @@ def may_ask(progress: UserVocabularyProgress, *, now: datetime, today: date, zon
     if int(progress.reps or 0) < WORD_KNOWN_MIN_REPS or not settled(progress):
         return False
     since = today - last.astimezone(zone).date()
-    if since < timedelta(days=1) or (since < timedelta(days=APART) and not vocabulary_progress_is_due(progress, now)):
+    if since < timedelta(days=1) or (since < timedelta(days=APART) and not vocabulary_progress_is_due(progress, day_end(today, zone))):
         return False
     return not recall_of(progress, zone=zone).proven
 
@@ -92,4 +99,4 @@ def _aware(at: datetime | None) -> datetime | None:
     return at.replace(tzinfo=UTC) if at is not None and at.tzinfo is None else at
 
 
-__all__ = ["APART", "DAYS", "RECALLED", "Recall", "is_word_nailed", "may_ask", "recall_of", "zone_of"]
+__all__ = ["APART", "DAYS", "RECALLED", "Recall", "day_end", "is_word_nailed", "may_ask", "recall_of", "zone_of"]

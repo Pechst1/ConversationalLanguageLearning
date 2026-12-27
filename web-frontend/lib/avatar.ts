@@ -158,13 +158,13 @@ export const HAIR_STYLES = [
 export const EYE_SHAPES = ['ronds', 'amande', 'petits'] as const;
 export const BROW_STYLES = ['fins', 'naturels', 'epais'] as const;
 export const BEARDS = ['aucune', 'trois_jours', 'moustache', 'bouc', 'courte', 'pleine'] as const;
-export const GLASSES = ['aucunes', 'rondes', 'carrees', 'grandes', 'soleil'] as const;
-export const HATS = ['aucun', 'beret', 'bonnet', 'casquette', 'bob', 'canotier'] as const;
+export const GLASSES = ['aucunes', 'rondes', 'carrees', 'grandes', 'soleil', 'demi_lune', 'monocle', 'moustache'] as const;
+export const HATS = ['aucun', 'beret', 'bonnet', 'casquette', 'bob', 'canotier', 'kepi_46', 'chapeau_papier', 'feutre', 'couronne', 'tasse', 'panache'] as const;
 export const TOPS = ['pull', 'tshirt', 'chemise', 'veste', 'sweat', 'manteau', 'mariniere'] as const;
-export const NECKS = ['aucun', 'echarpe', 'foulard', 'collier_cle', 'badge_presse'] as const;
-export const WRISTS = ['aucun', 'jonc', 'montre', 'bracelet'] as const;
-export const EARS = ['aucunes', 'anneaux', 'perles', 'crayon', 'boucles_or'] as const;
-export const PINS = ['aucun', 'fleur', 'pins_atelier'] as const;
+export const NECKS = ['aucun', 'echarpe', 'foulard', 'collier_cle', 'badge_presse', 'noeud', 'cravate', 'sablier', 'echarpe_longue'] as const;
+export const WRISTS = ['aucun', 'jonc', 'montre', 'bracelet', 'eponge'] as const;
+export const EARS = ['aucunes', 'anneaux', 'perles', 'crayon', 'boucles_or', 'croissants', 'pinceau', 'plume', 'fourchettes'] as const;
+export const PINS = ['aucun', 'fleur', 'pins_atelier', 'cadenas', 'bulle', 'croissant', 'cadre', 'bouton', 'ticket', 'pochette', 'enveloppe', 'saliere'] as const;
 
 /** Every choice a slot offers, in the editor's order. */
 export const SLOT_OPTIONS: Record<AvatarSlot, readonly string[]> = {
@@ -212,6 +212,37 @@ export const REWARDS: Record<string, Reward> = {
   mariniere: { slot: 'top', achievement: 'words_kept_50' },
   collier_cle: { slot: 'neck', achievement: 'first_chapter' },
   badge_presse: { slot: 'neck', achievement: 'scenes_10' },
+  // Le jour: whatever is decided brings a piece, and each ending a hat
+  cadenas: { slot: 'pin', achievement: 'secret_garder' },
+  bulle: { slot: 'pin', achievement: 'secret_dire' },
+  noeud: { slot: 'neck', achievement: 'page_rendre' },
+  demi_lune: { slot: 'glasses', achievement: 'page_lire' },
+  kepi_46: { slot: 'hat', achievement: 'fin_bus' },
+  chapeau_papier: { slot: 'hat', achievement: 'fin_lettre' },
+  feutre: { slot: 'hat', achievement: 'fin_cafes' },
+  croissants: { slot: 'ears', achievement: 'croissant_couper' },
+  croissant: { slot: 'pin', achievement: 'croissant_donner' },
+  cadre: { slot: 'pin', achievement: 'portrait_attendre' },
+  pinceau: { slot: 'ears', achievement: 'portrait_lila' },
+  // how somebody in the story is treated, gently or plainly
+  pochette: { slot: 'pin', achievement: 'promesse_oui' },
+  cravate: { slot: 'neck', achievement: 'promesse_non' },
+  sablier: { slot: 'neck', achievement: 'attente_garder' },
+  enveloppe: { slot: 'pin', achievement: 'attente_dire' },
+  tasse: { slot: 'hat', achievement: 'serment_cafe' },
+  moustache: { slot: 'glasses', achievement: 'serment_un' },
+  fourchettes: { slot: 'ears', achievement: 'sel_doux' },
+  saliere: { slot: 'pin', achievement: 'sel_vrai' },
+  // effort in the conversations
+  echarpe_longue: { slot: 'neck', achievement: 'longue_1' },
+  eponge: { slot: 'wrist', achievement: 'directe_5' },
+  panache: { slot: 'hat', achievement: 'longue_10' },
+  // luck, on a day played
+  bouton: { slot: 'pin', achievement: 'trouvaille_bouton' },
+  ticket: { slot: 'pin', achievement: 'trouvaille_ticket' },
+  plume: { slot: 'ears', achievement: 'trouvaille_plume' },
+  monocle: { slot: 'glasses', achievement: 'trouvaille_monocle' },
+  couronne: { slot: 'hat', achievement: 'trouvaille_couronne' },
 };
 
 /** Whether `value` in `slot` is an earned piece the learner does not have yet. */

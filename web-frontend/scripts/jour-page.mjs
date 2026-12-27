@@ -16,7 +16,7 @@ await build({
 });
 
 const fonts = new Map();
-const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'avatar', 'jour']
+const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'avatar', 'jour', 'clavier']
   .map((name) => path.join(root, 'styles', `${name}.css`)).filter(existsSync).map((file) => readFileSync(file, 'utf8')).join('\n')
   .replace(/url\((['"]?)(\/[^'")]+\.woff2)\1\)/g, (_, _q, file) => {
     const name = path.basename(file);

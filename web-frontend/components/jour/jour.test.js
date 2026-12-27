@@ -30,12 +30,15 @@ const { ajouterMots, gloss, key } = require('./script/glossary.ts');
 const SOIREES = Object.values(HISTOIRES).flat();
 // the first week and the ones the phone fetches
 const BOTH = [...LIVRE.A2, ...LIVRE.B1, ...SOIREES];
-const nom = (d) => (d.porte ? `${d.porte}, evening ${d.soir}` : `day ${d.n}${LIVRE.B1.includes(d) ? ' at B1' : ''}`);
+// the same story in its first words: it has promises of its own, and keeps all the others
+const ALLE = [...BOTH, ...LIVRE.A1];
+const nom = (d) => (d.porte ? `${d.porte}, evening ${d.soir}` : `day ${d.n}${LIVRE.B1.includes(d) ? ' at B1' : LIVRE.A1.includes(d) ? ' at A1' : ''}`);
 const { DIT, EXTRA, PAROLES, ROMY } = require('./script/presse.ts');
 const { kiosque, nouvelleDe } = require('./nouvelle.ts');
 const { LIGNES, poche } = require('./poche.ts');
 ajouterMots(require('./script/words-saison.json'));
-const { VIDE, encore, programme, reprise, semaine, versionOf } = require('./carnet.ts');
+const { A1_ECRITS, VIDE, dite, encore, programme, reprise, semaine, versionOf } = require('./carnet.ts');
+const { dessine } = require('./vignettes.tsx');
 const { clipId } = require('./voice.ts');
 const juge = require('./juge.ts');
 const { Silence, choisir, compris, enLettres, nombre } = require('./oral.ts');
@@ -47,8 +50,8 @@ const { spotName } = require('./mots.ts');
 const { nameOf } = require('./mots.ts');
 
 const all = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...all(s.then), ...all(s.else)] : [s]));
-const steps = BOTH.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
-const lines = [...BOTH, ...ORDINAIRES].flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]).concat(PAROLES);
+const steps = ALLE.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
+const lines = [...ALLE, ...ORDINAIRES].flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]).concat(PAROLES);
 
 /** A learner without a screen: what they do when asked. */
 function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {}, oral = false } = {}) {
@@ -138,6 +141,98 @@ for (const day of BOTH) {
   });
 }
 
+for (const day of LIVRE.A1) {
+  const { hole } = require('./pratique.ts');
+  const drills = require('./script/drills.json');
+  const main = LIVRE.A2[day.n - 1];
+  const kind = (d, k) => all(d.steps).filter((s) => s.do === k);
+  const long = (fr) => engine.words(fr).length;
+
+  test(`${nom(day)} plays to its end, for somebody who has never typed a word of French`, async () => {
+    // even whoever comes with a high stair from elsewhere has nothing to type
+    for (const level of [0, 4]) {
+      const { regie, log, done } = player(day, { level });
+      await inTime(done);
+      assert.ok(regie.view.over);
+      assert.equal(regie.tally.right, regie.tally.asked);
+      assert.equal(log.said.at(-1), day.hook);
+      assert.equal(log.typed.length, 0, 'nothing is typed');
+      assert.ok(log.asked.length >= 13 && log.asked.length <= 26, `${log.asked.length} questions`);
+      assert.ok(new Set(log.asked).size >= 9, 'never the same exercise all day');
+      assert.ok(regie.tally.said >= 3, `the learner says ${regie.tally.said} sentences of their own hand`);
+      assert.ok(log.drilled.filter((q) => q.kind === 'carte').length >= 5);
+    }
+    const { regie, done } = player(day, { wrongFirst: true });
+    await inTime(done);
+    assert.ok(regie.view.over, 'wrong the first time every time, it ends too');
+  });
+
+  test(`${nom(day)}: the words come before the scene, the rule later, and each exercise once`, async () => {
+    const flat = engine.flat(day.steps, {});
+    assert.deepEqual(kind(day, 'prep').map((s) => s.part), ['mots', 'regle']);
+    assert.ok(flat.findIndex((s) => s.do === 'prep') < 2, 'nothing but a hello comes before the words');
+    assert.ok(flat.findIndex((s) => s.part === 'regle') < flat.findIndex((s) => s.do === 'free'));
+    const { log, done } = player(day);
+    await inTime(done);
+    const kinds = log.drilled.map((q) => q.kind === 'carte');
+    assert.equal(kinds.lastIndexOf(true) + 1, kinds.indexOf(false), 'all the cards, then the rule');
+    const ids = log.drilled.map((q) => q.carte?.id ?? q.phrase?.id ?? 'note');
+    assert.equal(new Set(ids).size, ids.length);
+    for (const w of day.learn.words) {
+      assert.ok(dessine(w.fr), `${w.fr} has a picture`);
+      assert.ok([...engine.spoken(day.steps), day.hook].some((l) => l.fr === w.line), w.line);
+      assert.ok(hole(w.line, w.form ?? w.fr.replace(/^(l’|le |la )/, '')), w.line);
+    }
+    const before = [...LIVRE.A2.slice(day.n), ...LIVRE.B1].flatMap((d) => d.learn.words.map((w) => w.fr));
+    for (const w of day.learn.words) assert.ok(!before.includes(w.fr), `${w.fr} is taught again later`);
+    for (const id of day.learn.rules) assert.ok(id.startsWith('FR2_A1') && drills[id]?.items.length >= 9, id);
+  });
+
+  test(`${nom(day)} is short, and the same story`, () => {
+    for (const l of [day.cover.line, ...engine.spoken(day.steps), day.hook]) assert.ok(long(l.fr) <= 9, `${long(l.fr)} words: ${l.fr}`);
+    for (const s of phrasesDe(day)) assert.ok(long(s) <= 6, `${long(s)} words: ${s}`);
+    const told = (d) => new Set(engine.spoken(d.steps).flatMap((l) => engine.words(l.fr.toLowerCase()))).size;
+    assert.ok(told(day) < told(main) * 0.65, `${told(day)} different words, ${told(main)} at A2`);
+    assert.deepEqual([day.title, day.day], [main.title, main.day]);
+    for (const k of ['choice', 'bet', 'fin']) assert.deepEqual(kind(day, k).map((s) => [s.key ?? s.id, ...(s.options ?? []).map((o) => o.id)]), kind(main, k).map((s) => [s.key ?? s.id, ...(s.options ?? []).map((o) => o.id)]), k);
+    assert.deepEqual(kind(day, 'clue').map((s) => s.name.fr), kind(main, 'clue').map((s) => s.name.fr));
+  });
+
+  test(`${nom(day)}: a line has its meaning under it until its words have been met`, async () => {
+    const { regie, done } = player(day);
+    const help = [];
+    // what is looked for stands above the picture in one's own language
+    const sought = kind(day, 'find').map((s) => s.ask);
+    regie.watch(() => { const { line, traduit } = regie.view; if (line && !sought.includes(line) && help.at(-1)?.[0] !== line) help.push([line, traduit]); });
+    await inTime(done);
+    assert.ok(help[0][1], 'the very first line always');
+    const met = new Set();
+    for (const [l, on] of help) {
+      const mots = engine.words(l.fr).filter((w) => gloss(w, 'de')).map(key);
+      if (!on && l.who !== 'toi') assert.ok(mots.every((w) => met.has(w) || day.learn.words.some((x) => engine.words(x.fr).map(key).includes(w))), `${l.fr} has a word never met`);
+      mots.forEach((w) => met.add(w));
+    }
+    const later = help.slice(-25);
+    assert.ok(later.some(([, on]) => !on), 'later not under every line');
+    const other = player(main);
+    await inTime(other.done);
+    assert.equal(other.regie.view.traduit, false, 'never at A2');
+  });
+}
+/** What is said in a day at A1, sentence by sentence. */
+function phrasesDe(day) { return engine.spoken(day.steps).flatMap((l) => l.fr.split(/(?<=[.!?…])\s+/)); }
+
+test('as long as only some episodes have their first words, the others are told at A2, and a page in them is kept', () => {
+  assert.equal(LIVRE.A1.length, A1_ECRITS);
+  assert.deepEqual([1, A1_ECRITS + 1].map((n) => dite(n, 'A1')), ['A1', 'A2']);
+  assert.deepEqual([dite(3, 'A2'), dite(1, 'B1')], ['A2', 'B1']);
+  assert.equal(jourDe(1, 'A1'), LIVRE.A1[0]);
+  assert.equal(jourDe(2, 'A1'), LIVRE.A2[1]);
+  const e = { ...VIDE, version: 'A1', at: { day: 2, step: 5, version: 'A2' } };
+  assert.equal(reprise(e, 2), 5, 'begun at A2 before there was an A1');
+  assert.equal(reprise({ ...e, at: { day: 1, step: 5, version: 'A2' } }, 1), 0, 'the first one begins again');
+});
+
 test('the day gets ready before the learner has to speak for themselves', () => {
   for (const d of BOTH) {
     const flat = engine.flat(d.steps, {}).map((s) => s.do);
@@ -221,7 +316,7 @@ test('every word has a meaning in both languages, names apart', () => {
 
 test('every line and every goal is there in German and in English, and the German says du', () => {
   for (const l of lines) assert.ok(l.fr.trim() && l.de.trim() && l.en.trim(), JSON.stringify(l));
-  const said = JSON.stringify(BOTH);
+  const said = JSON.stringify(ALLE);
   assert.doesNotMatch(said, /['"]\s|\sß/, 'typographic apostrophes');
   for (const { s } of steps) for (const t of [s.goal, s.tip, s.tr].filter(Boolean)) assert.ok(t.de && t.en);
 });
@@ -257,7 +352,7 @@ test('every question can be answered', () => {
 });
 
 test('what is to be found is really in the picture, and has a name', () => {
-  for (const d of BOTH) {
+  for (const d of ALLE) {
     let shot = d.steps[0].shot;
     let obj = null;
     for (const s of all(d.steps)) {
@@ -276,7 +371,7 @@ test('what is to be found is really in the picture, and has a name', () => {
 test('nobody is angry with the learner, and Odile is only ever a voice and a photograph', () => {
   // They may be angry with one another; then the line says with whom (`to`), and that is never the learner.
   for (const l of lines) assert.ok(l.face !== 'fache' || (l.to && l.to !== 'toi'), l.fr);
-  for (const shot of BOTH.flatMap((d) => [d.cover.shot, d.end, ...all(d.steps).map((s) => s.shot)]).filter(Boolean)) {
+  for (const shot of ALLE.flatMap((d) => [d.cover.shot, d.end, ...all(d.steps).map((s) => s.shot)]).filter(Boolean)) {
     assert.ok(!shot.cast.some((p) => p.who === 'odile' || p.who === 'toi'));
   }
 });
@@ -325,7 +420,7 @@ test('the story can be told at two levels, and whoever changes in the middle los
     if (a.n <= JOURS.length) assert.deepEqual([jourDe(a.n, 'B1'), jourDe(a.n)], [b, a]);
   });
   assert.equal(jourDe(502, 'B1'), jourDe(502), 'after the story there is one version');
-  assert.deepEqual([null, 'A1', 'A2.2', 'B1.1', 'B2', 'C1'].map(versionDe), ['A2', 'A2', 'A2', 'B1', 'B1', 'B1']);
+  assert.deepEqual([null, 'A1', 'A2.2', 'B1.1', 'B2', 'C1'].map(versionDe), ['A2', 'A1', 'A2', 'B1', 'B1', 'B1']);
 });
 
 test('every episode asks one question, and the French itself answers it', () => {
@@ -411,6 +506,58 @@ test('a character answers what was really said, and their own question takes the
   // what is offered then answers the live question, and so it is read live too
   assert.deepEqual(asked, [['margaux-3:0', 'J’ai mangé une pizza.', 'D’abord j’ai raté le bus, et puis il a plu.'], ['margaux-3:1', 'Oui, très bonne.', 'Oui, très bonne.']]);
   assert.equal(log.kept.journee, 'J’ai mangé une pizza.');
+});
+
+test('a slip in one’s own sentence is shown, not solved: the learner tries first, and then both versions stand side by side', async () => {
+  const { lieux, compare, pareille } = require('./reprise.ts');
+  const at = (text, fr) => lieux(text, { fr, why: '', hint: 'Une femme.' })?.map((m) => m.fr) ?? null;
+  assert.deepEqual(at('Ma sœur est grand.', 'Ma sœur est grande.'), ['grand']);
+  assert.deepEqual(at('Ma sœur a le chat, il a un ans.', 'Ma sœur a le chat, il a un an.'), ['ans']);
+  assert.deepEqual(at('j habite ici et personne me parle', 'J’habite ici et personne ne me parle.'), ['j habite', 'personne me'], 'a missing word is between two');
+  assert.equal(lieux('Je manque mon frère', { fr: 'Mon frère me manque.', why: '' }), null, 'where half of it changes, places alone are no help');
+  assert.equal(at('Je manque mon frère', 'Mon frère me manque.')[0], 'Je manque', 'with a hint they are');
+  assert.equal(at('Moi fatigué', 'Je dors mal.'), null);
+  assert.equal(at('Ma mere est la.', 'Ma mère est là.'), null, 'accents are not mistakes');
+  const one = lieux('Ma sœur a a mangé.', { fr: 'Ma sœur a mangé.', why: '' });
+  assert.equal('Ma sœur a a mangé.'.slice(one[0].at, one[0].at + 1), 'a', 'the word, not a letter of another one');
+  assert.deepEqual(compare('Ma sœur est grande.', 'Ma sœur est grand.'), [['Ma sœur est ', false], ['grande.', true]]);
+  assert.ok(pareille('ma soeur est grande'.replace('oe', 'œ'), 'Ma sœur est grande.'));
+
+  const better = { fr: 'Ma sœur est grande.', why: '«grand» wird zu «grande».', hint: 'Mann oder Frau?' };
+  for (const [then, seul] of [['Ma sœur est grande', true], ['Ma sœur est grands.', false]]) {
+    const own = { 'margaux-3:0': 'Ma sœur est grand.' };
+    const judge = async (step) => (step.talk[1] === 0 ? { ...live('Et elle habite où ?', { help: { fr: 'Elle habite à Lyon.', de: 'x', en: 'x' } }), better } : live('Hm.'));
+    const p = player(JOURS[2], { judge, own });
+    const seen = [];
+    let last = null;
+    p.regie.watch(() => {
+      const v = p.regie.view;
+      if (v.ask?.marks && v.ask !== last) {
+        last = v.ask;
+        assert.equal(v.verdict, null, 'no solution before the try');
+        assert.equal(v.line.fr, 'Et elle habite où ?', 'the answer to what was meant comes first');
+        own['margaux-3:0'] = then;
+      }
+      if (v.verdict?.repris) seen.push(v.verdict);
+      if (v.ask?.do === 'free' && v.ask.talk[1] === 1 && !v.verdict) assert.equal(v.line.fr, 'Et elle habite où ?', 'the question is still open afterwards');
+    });
+    await inTime(p.done);
+    assert.ok(seen.length >= 1);
+    assert.deepEqual([seen[0].repris, Boolean(seen[0].open), seen[0].ok], [{ was: 'Ma sœur est grand.', seul }, !seul, true], 'nobody is told off');
+    assert.equal(p.log.kept.journee, 'Ma sœur est grande.');
+    assert.equal(p.regie.tally.phrases.filter((x) => x.startsWith('Ma sœur')).length, 1, 'the second go is no second sentence');
+  }
+});
+
+test('on a first day a slip is put right at once: nothing is typed there, so nothing is mended either', async () => {
+  // the first episode asks nobody outside; a later one may
+  const step = { ...engine.flat(LIVRE.A1[0].steps, {}).find((s) => s.do === 'free'), talk: ['margaux-3', 0] };
+  const better = { fr: 'Je suis un voisin.', why: 'x', hint: 'y' };
+  const p = player({ ...LIVRE.A1[0], steps: [step] }, { judge: async () => ({ ...live('Ah bon.'), better }), own: { 'margaux-3:0': 'Je suis une voisin.' } });
+  const shown = [];
+  p.regie.watch(() => { const v = p.regie.view; assert.ok(!v.ask?.marks, 'no field to type in'); if (v.verdict?.better) shown.push(v.verdict.better.fr); });
+  await inTime(p.done);
+  assert.ok(shown.includes(better.fr));
 });
 
 test('a sentence that misses the point is asked for once more, and then the scene goes on', async () => {

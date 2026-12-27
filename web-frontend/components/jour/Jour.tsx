@@ -9,6 +9,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { Bulle } from './Bulle';
+import { Cadeaux } from './Garderobe';
 import { marked, spoken } from './engine';
 import { canListen } from './micro';
 import type { Oral } from './Parler';
@@ -21,11 +22,15 @@ import type { Crew, Tally } from './regie';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
 import { CROWN, Scene } from './Scene';
+import { montre } from './signal';
+import type { Signal } from './signal';
 import { paquets } from './script';
 import type { Head } from './Scene';
+import { compare } from './reprise';
 import { sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
 import type { Day, Lang, Say } from './types';
+import type { Piece } from './vestiaire';
 import { dire, hush, onMouth, say, unlock, warm } from './voice';
 
 export type JourProps = {
@@ -52,14 +57,21 @@ export type JourProps = {
   after?: React.ReactNode;
   /** the gold leaves this session has brought so far */
   leaves?: number;
+  /** what the day has brought to wear (vestiaire.ts) */
+  cadeaux?: Piece[];
   muted: boolean;
   onMute: () => void;
+  /** something looks wrong to the learner; without it nobody is asked */
+  signaler?: (shown: Signal) => Promise<boolean>;
+  /** a sign of life, for the clock (chrono.ts) */
+  onVie?: () => void;
   onAt: (step: number, fait?: string) => void;
   onDone: (tally: Tally) => void;
   onLeave: () => void;
 };
 
 const RIEN = {};
+const SANS: Piece[] = [];
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export const Croix = () => <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15 M15 3 3 15" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" /></svg>;
@@ -70,7 +82,7 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, muted, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, cadeaux = SANS, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
@@ -92,6 +104,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
     }),
     [day, cran],
   );
+  useEffect(() => (onVie ? regie.watch(onVie) : undefined), [regie, onVie]);
   const view = useSyncExternalStore(regie.watch, regie.snapshot, regie.snapshot);
   const started = useRef<Regie | null>(null);
   useEffect(() => {
@@ -150,7 +163,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
-  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, Math.min(430, tall * 0.66)) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
+  const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, (cadeaux.length ? Math.min(490, tall * 0.72) : Math.min(430, tall * 0.66))) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
   const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
@@ -175,13 +188,13 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
       </header>
 
       {showLine && !mine ? (
-        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled}
+        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled} aide={view.traduit}
           onHold={regie.hold} onResume={regie.resume} onAgain={(rate) => void say(line, { rate })} />
       ) : null}
       {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * CROWN - 12) } : undefined}><i /><i /><i /></div> : null}
       {mine && !panel && line ? (
         <div className="jr-moi">
-          <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
+          <Bulle key={line.fr} line={line} lang={lang} aide={view.traduit} at="me" head={null} view={head.view} onHold={regie.hold} onResume={regie.resume} onAgain={() => void say(line)} />
           <Acteur who="toi" face="joie" width={150} crop="bust" avatar={avatar} />
         </div>
       ) : null}
@@ -192,25 +205,43 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said 
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
               {view.again ? <span className="jr-encore">{t.again1}</span> : null}
               <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onMise={setMise} onHelp={regie.help} fins={fins} />
+              {view.incompris && !verdict && signaler ? <Signaler regie={regie} lang={lang} signaler={signaler} /> : null}
             </div>
           </div>
         ) : null}
-        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} /> : null}
-        {view.over ? <Fin tally={regie.tally} objects={objects} leaves={leaves} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} signaler={signaler} /> : null}
+        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} cadeaux={cadeaux} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
   );
 }
 
-function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
+/** «Something here looks wrong»: one quiet tap, and what the screen shows goes to whoever can put it right. */
+function Signaler({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler: NonNullable<JourProps['signaler']> }) {
+  const t = mots(lang);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  if (state === 'sent') return <p className="jr-signal" role="status">{t.signalMerci}</p>;
+  const send = () => {
+    setState('sending');
+    void signaler(montre(regie.view, regie.view.incompris ?? regie.reponse, lang)).then((ok) => setState(ok ? 'sent' : 'failed'));
+  };
+  return (
+    <div className="jr-signal">
+      <button type="button" disabled={state === 'sending'} onClick={send}>{t.signal}</button>
+      {state === 'failed' ? <span role="status">{t.signalRate}</span> : null}
+    </div>
+  );
+}
+
+function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler?: JourProps['signaler'] }) {
   const t = mots(lang);
   const { verdict: v, streak, turn } = regie.view;
   const button = useRef<HTMLButtonElement>(null);
   const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) || Boolean(v.why) : false;
   useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
   if (!v) return null;
-  const title = v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
+  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
   const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
   return (
     <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} role="status">
@@ -218,7 +249,12 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
         <i aria-hidden="true">{v.ok || v.open ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
         {title}
       </p>
-      {v.better ? <p className="jr-verdict__fr" lang="fr">{v.better.fr}</p> : null}
+      {v.better && v.repris ? (
+        <>
+          <p className="jr-verdict__was" lang="fr"><span lang={lang}>{t.avant}</span> {compare(v.repris.was, v.better.fr).map(([s, on], i) => (on ? <s key={i}>{s}</s> : <React.Fragment key={i}>{s}</React.Fragment>))}</p>
+          <p className="jr-verdict__fr" lang="fr">{compare(v.better.fr, v.repris.was).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</p>
+        </>
+      ) : v.better ? <p className="jr-verdict__fr" lang="fr">{v.better.fr}</p> : null}
       {v.better?.why ? <p className="jr-verdict__tip">{v.better.why}</p> : null}
       {!v.ok && v.answer ? <p className="jr-verdict__fr" lang={v.answer.fr ? 'fr' : lang}>{v.answer.fr ? curly(v.answer.fr) : v.answer[lang]}</p> : null}
       {!v.ok && v.answer?.fr && v.answer[lang] ? <p className="jr-verdict__tr">{v.answer[lang]}</p> : null}
@@ -226,6 +262,7 @@ function Verdict({ regie, lang }: { regie: Regie; lang: Lang }) {
       {note ? <p className="jr-verdict__tip">{note}</p> : null}
       {v.tip ? <p className="jr-verdict__tip"><span lang="fr">{marked(v.tip.fr).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</span> {v.tip[lang]}</p> : null}
       {stop ? <button type="button" className="jr-go" data-tone={v.ok || v.open ? 'ok' : undefined} ref={button} onClick={regie.next}>{t.next}</button> : null}
+      {stop && signaler ? <Signaler regie={regie} lang={lang} signaler={signaler} /> : null}
     </div>
   );
 }
@@ -241,13 +278,13 @@ function Compte({ to }: { to: number }) {
   return <>{n}</>;
 }
 
-function Fin({ tally, objects, leaves, lang, onDone }: { tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void } & Pick<JourProps, 'leaves'>) {
+function Fin({ tally, objects, leaves, cadeaux, lang, doux, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
   return (
     <div className="jr-fin">
       <h2>{t.over}</h2>
-      {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : t.sentences(tally.said)}</p> : null}
-      {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{t.alsoWrote(tally.said)}</p> : null}
+      {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : (doux ? t.built : t.sentences)(tally.said)}</p> : null}
+      {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{(doux ? t.alsoBuilt : t.alsoWrote)(tally.said)}</p> : null}
       {tally.cartes.vu ? <p className="jr-tr jr-fin__first">{t.cards(tally.cartes.su, tally.cartes.vu)}</p> : null}
       {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
       {leaves ? (
@@ -255,7 +292,8 @@ function Fin({ tally, objects, leaves, lang, onDone }: { tally: Tally; objects: 
           <p><GoldGlyph size={24} /><b>+<Compte to={leaves} /></b> {t.leaves}</p>
         </div>
       ) : null}
-      <div className="jr-fin__obj">{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>
+      <Cadeaux pieces={cadeaux} lang={lang} />
+      <div className="jr-fin__obj" data-cadeaux={cadeaux.length > 0 || undefined}>{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>
       <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>
     </div>
   );

@@ -55,9 +55,10 @@ export type ReleveCopy = {
   pieces_one: string;
   pieces_many: string;
   achievement_note_fallback: string;
-  tier_gold: string;
-  tier_silver: string;
-  tier_bronze: string;
+  tier_commun: string;
+  tier_rare: string;
+  tier_epique: string;
+  tier_legendaire: string;
   kind_logo_token_one: string;
   kind_logo_token_many: string;
   kind_gilt_seal_one: string;
@@ -81,6 +82,33 @@ export type ReleveCopy = {
   note_helps_100: string;
   note_words_kept_50: string;
   note_first_chapter: string;
+  note_secret_garder: string;
+  note_secret_dire: string;
+  note_page_rendre: string;
+  note_page_lire: string;
+  note_fin_bus: string;
+  note_fin_lettre: string;
+  note_fin_cafes: string;
+  note_croissant_couper: string;
+  note_croissant_donner: string;
+  note_portrait_attendre: string;
+  note_portrait_lila: string;
+  note_promesse_oui: string;
+  note_promesse_non: string;
+  note_attente_garder: string;
+  note_attente_dire: string;
+  note_serment_cafe: string;
+  note_serment_un: string;
+  note_sel_doux: string;
+  note_sel_vrai: string;
+  note_longue_1: string;
+  note_directe_5: string;
+  note_longue_10: string;
+  note_trouvaille_bouton: string;
+  note_trouvaille_ticket: string;
+  note_trouvaille_plume: string;
+  note_trouvaille_monocle: string;
+  note_trouvaille_couronne: string;
   foot_dated: string;
   foot: string;
   // Vos sceaux
@@ -144,9 +172,10 @@ const FR: ReleveCopy = {
   pieces_one: '{n} pièce',
   pieces_many: '{n} pièces',
   achievement_note_fallback: 'Décernée au fil des séances.',
-  tier_gold: 'or',
-  tier_silver: 'argent',
-  tier_bronze: 'bronze',
+  tier_commun: 'Commun',
+  tier_rare: 'Rare',
+  tier_epique: 'Épique',
+  tier_legendaire: 'Légendaire',
   kind_logo_token_one: 'vignette',
   kind_logo_token_many: 'vignettes',
   kind_gilt_seal_one: 'sceau doré',
@@ -164,12 +193,39 @@ const FR: ReleveCopy = {
   note_session_streak_3: 'Trois jours d’affilée à l’Atelier.',
   note_session_streak_7: 'Sept jours d’affilée à l’Atelier.',
   note_session_streak_30: 'Trente jours d’affilée à l’Atelier.',
-  note_first_letter: 'Une première réponse au Courrier.',
-  note_helps_10: 'Dix fois tu as répondu ou aidé quelqu’un.',
-  note_helps_50: 'Cinquante fois tu as répondu ou aidé quelqu’un.',
-  note_helps_100: 'Cent fois tu as répondu ou aidé quelqu’un.',
+  note_first_letter: 'Une première réponse avec tes propres mots.',
+  note_helps_10: 'Dix réponses avec tes propres mots.',
+  note_helps_50: 'Cinquante réponses avec tes propres mots.',
+  note_helps_100: 'Cent réponses avec tes propres mots.',
   note_words_kept_50: 'Cinquante mots dans ton Lexique.',
-  note_first_chapter: 'Le premier chapitre du feuilleton s’est refermé.',
+  note_first_chapter: 'La première semaine de l’histoire est racontée.',
+  note_secret_garder: 'Tu as gardé le secret de Margaux.',
+  note_secret_dire: 'Tu as dit la vérité à Lila.',
+  note_page_rendre: 'Tu as rendu la page à Margaux.',
+  note_page_lire: 'Tu as gardé la page pour la lire.',
+  note_fin_bus: 'Monsieur Marchand a pris le 46.',
+  note_fin_lettre: 'Monsieur Marchand a écrit à Odile.',
+  note_fin_cafes: 'Monsieur Marchand attend Odile, avec deux cafés.',
+  note_croissant_couper: 'Tu as coupé le croissant en deux.',
+  note_croissant_donner: 'Tu as donné le croissant à Monsieur Marchand.',
+  note_portrait_attendre: 'Le portrait attend Odile.',
+  note_portrait_lila: 'Lila a dessiné Odile.',
+  note_promesse_oui: 'Tu as promis de trouver la réponse d’Odile.',
+  note_promesse_non: 'Tu n’as rien promis, et tu l’as dit.',
+  note_attente_garder: 'Lucien attend encore un peu.',
+  note_attente_dire: 'Tu as donné à Lucien le message d’Odile.',
+  note_serment_cafe: 'Gus te doit un café par mensonge.',
+  note_serment_un: 'Gus a droit à un mensonge par jour.',
+  note_sel_doux: 'Tu as consolé Marin.',
+  note_sel_vrai: 'Tu as dit la vérité à Marin.',
+  note_longue_1: 'Une conversation bien plus longue que d’habitude.',
+  note_directe_5: 'Cinq conversations, et tout compris du premier coup.',
+  note_longue_10: 'Dix conversations bien plus longues que d’habitude.',
+  note_trouvaille_bouton: 'Un bouton trouvé dans le quartier.',
+  note_trouvaille_ticket: 'Un vieux ticket de métro.',
+  note_trouvaille_plume: 'Une plume du héron du canal.',
+  note_trouvaille_monocle: 'Un monocle sans propriétaire.',
+  note_trouvaille_couronne: 'La fève était dans ta part.',
   foot_dated: 'Progrès · arrêté au {date}',
   foot: 'Progrès · tes chiffres, rien d’autre',
   seals_title: 'Tes sceaux',
@@ -232,9 +288,10 @@ const EN: ReleveCopy = {
   pieces_one: '{n} piece',
   pieces_many: '{n} pieces',
   achievement_note_fallback: 'Earned as you practised.',
-  tier_gold: 'gold',
-  tier_silver: 'silver',
-  tier_bronze: 'bronze',
+  tier_commun: 'Common',
+  tier_rare: 'Rare',
+  tier_epique: 'Epic',
+  tier_legendaire: 'Legendary',
   kind_logo_token_one: 'vignette',
   kind_logo_token_many: 'vignettes',
   kind_gilt_seal_one: 'gilded seal',
@@ -252,12 +309,39 @@ const EN: ReleveCopy = {
   note_session_streak_3: 'Three days in a row at L’Atelier.',
   note_session_streak_7: 'Seven days in a row at L’Atelier.',
   note_session_streak_30: 'Thirty days in a row at L’Atelier.',
-  note_first_letter: 'Your first reply in the Courrier.',
-  note_helps_10: 'Ten times you answered or helped someone.',
-  note_helps_50: 'Fifty times you answered or helped someone.',
-  note_helps_100: 'A hundred times you answered or helped someone.',
+  note_first_letter: 'Your first answer in your own words.',
+  note_helps_10: 'Ten answers in your own words.',
+  note_helps_50: 'Fifty answers in your own words.',
+  note_helps_100: 'A hundred answers in your own words.',
   note_words_kept_50: 'Fifty words in your Lexique.',
-  note_first_chapter: 'The first chapter of the Feuilleton has closed.',
+  note_first_chapter: 'The first week of the story is told.',
+  note_secret_garder: 'You kept Margaux’s secret.',
+  note_secret_dire: 'You told Lila the truth.',
+  note_page_rendre: 'You gave the page back to Margaux.',
+  note_page_lire: 'You kept the page to read it.',
+  note_fin_bus: 'Monsieur Marchand took the 46.',
+  note_fin_lettre: 'Monsieur Marchand wrote to Odile.',
+  note_fin_cafes: 'Monsieur Marchand is waiting for Odile, with two coffees.',
+  note_croissant_couper: 'You cut the croissant in two.',
+  note_croissant_donner: 'You gave the croissant to Monsieur Marchand.',
+  note_portrait_attendre: 'The portrait is waiting for Odile.',
+  note_portrait_lila: 'Lila drew Odile.',
+  note_promesse_oui: 'You promised to find Odile’s answer.',
+  note_promesse_non: 'You promised nothing, and said so.',
+  note_attente_garder: 'Lucien is waiting a little longer.',
+  note_attente_dire: 'You gave Lucien Odile’s message.',
+  note_serment_cafe: 'Gus owes you a coffee for every lie.',
+  note_serment_un: 'Gus is allowed one lie a day.',
+  note_sel_doux: 'You comforted Marin.',
+  note_sel_vrai: 'You told Marin the truth.',
+  note_longue_1: 'A conversation much longer than usual.',
+  note_directe_5: 'Five conversations, all understood the first time.',
+  note_longue_10: 'Ten conversations much longer than usual.',
+  note_trouvaille_bouton: 'A button found in the neighbourhood.',
+  note_trouvaille_ticket: 'An old métro ticket.',
+  note_trouvaille_plume: 'A feather of the heron on the canal.',
+  note_trouvaille_monocle: 'A monocle that belongs to nobody.',
+  note_trouvaille_couronne: 'The bean was in your slice.',
   foot_dated: 'Progress · as of {date}',
   foot: 'Progress · your numbers, nothing else',
   seals_title: 'Your seals',
@@ -320,9 +404,10 @@ const DE: ReleveCopy = {
   pieces_one: '{n} Stück',
   pieces_many: '{n} Stücke',
   achievement_note_fallback: 'Im Lauf deiner Übungen verdient.',
-  tier_gold: 'Gold',
-  tier_silver: 'Silber',
-  tier_bronze: 'Bronze',
+  tier_commun: 'Gewöhnlich',
+  tier_rare: 'Selten',
+  tier_epique: 'Episch',
+  tier_legendaire: 'Legendär',
   kind_logo_token_one: 'Vignette',
   kind_logo_token_many: 'Vignetten',
   kind_gilt_seal_one: 'Goldsiegel',
@@ -340,12 +425,39 @@ const DE: ReleveCopy = {
   note_session_streak_3: 'Drei Tage in Folge im Atelier.',
   note_session_streak_7: 'Sieben Tage in Folge im Atelier.',
   note_session_streak_30: 'Dreißig Tage in Folge im Atelier.',
-  note_first_letter: 'Eine erste Antwort im Courrier.',
-  note_helps_10: 'Zehnmal hast du jemandem geantwortet oder geholfen.',
-  note_helps_50: 'Fünfzigmal hast du jemandem geantwortet oder geholfen.',
-  note_helps_100: 'Hundertmal hast du jemandem geantwortet oder geholfen.',
+  note_first_letter: 'Deine erste Antwort mit eigenen Worten.',
+  note_helps_10: 'Zehn Antworten mit eigenen Worten.',
+  note_helps_50: 'Fünfzig Antworten mit eigenen Worten.',
+  note_helps_100: 'Hundert Antworten mit eigenen Worten.',
   note_words_kept_50: 'Fünfzig Wörter in deinem Lexique.',
-  note_first_chapter: 'Das erste Kapitel des Feuilleton ist abgeschlossen.',
+  note_first_chapter: 'Die erste Woche der Geschichte ist erzählt.',
+  note_secret_garder: 'Du hast Margaux’ Geheimnis bewahrt.',
+  note_secret_dire: 'Du hast Lila die Wahrheit gesagt.',
+  note_page_rendre: 'Du hast Margaux die Seite zurückgegeben.',
+  note_page_lire: 'Du hast die Seite behalten, um sie zu lesen.',
+  note_fin_bus: 'Monsieur Marchand hat den 46er genommen.',
+  note_fin_lettre: 'Monsieur Marchand hat Odile geschrieben.',
+  note_fin_cafes: 'Monsieur Marchand wartet auf Odile, mit zwei Kaffees.',
+  note_croissant_couper: 'Du hast das Croissant geteilt.',
+  note_croissant_donner: 'Du hast Monsieur Marchand das Croissant gegeben.',
+  note_portrait_attendre: 'Das Porträt wartet auf Odile.',
+  note_portrait_lila: 'Lila hat Odile gezeichnet.',
+  note_promesse_oui: 'Du hast versprochen, Odiles Antwort zu finden.',
+  note_promesse_non: 'Du hast nichts versprochen und das auch gesagt.',
+  note_attente_garder: 'Lucien wartet noch ein wenig.',
+  note_attente_dire: 'Du hast Lucien Odiles Nachricht gesagt.',
+  note_serment_cafe: 'Gus schuldet dir für jede Lüge einen Kaffee.',
+  note_serment_un: 'Gus darf einmal am Tag lügen.',
+  note_sel_doux: 'Du hast Marin getröstet.',
+  note_sel_vrai: 'Du hast Marin die Wahrheit gesagt.',
+  note_longue_1: 'Ein Gespräch, viel ausführlicher als sonst.',
+  note_directe_5: 'Fünf Gespräche, alles auf Anhieb verstanden.',
+  note_longue_10: 'Zehn Gespräche, viel ausführlicher als sonst.',
+  note_trouvaille_bouton: 'Ein Knopf, gefunden im Viertel.',
+  note_trouvaille_ticket: 'Ein altes Metroticket.',
+  note_trouvaille_plume: 'Eine Feder vom Reiher am Kanal.',
+  note_trouvaille_monocle: 'Ein Monokel, das niemandem gehört.',
+  note_trouvaille_couronne: 'Die Bohne war in deinem Stück.',
   foot_dated: 'Fortschritt · Stand {date}',
   foot: 'Fortschritt · Deine Zahlen, sonst nichts',
   seals_title: 'Deine Siegel',
