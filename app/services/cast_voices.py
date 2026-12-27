@@ -150,7 +150,7 @@ def voice_for_character(character_id: str | None) -> str:
 #: purpose: it is part of every clip's cache key, so the old audio is never
 #: served again. (The key also carries a digest of the exact text sent, so a
 #: change that forgot the bump still cannot serve stale audio.)
-SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.3"
+SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.4"
 
 #: What the characters speak with. Chosen on 27 December 2026 (owner) after a listening
 #: sample: a word was heard wrong in 1 of 35 takes (the old model: 6 of 35), and a whole
@@ -179,7 +179,7 @@ _ELEVEN_PACE_CUE: dict[str, str | None] = {"a1": "[slowly]", "a2": None, "b1": N
 ELEVEN_VOICES: dict[str, str] = {
     "nova": "o2GB94CVAB1IKvoIGiCC",  # Romy: designed, Montréal accent
     "onyx": "25BD09CxFqywKwFJziN6",  # Marin: designed, a bear
-    "shimmer": "ZYOBieLaunTiQrTrvNQq",  # Lila: Morgane
+    "shimmer": "uOw88F5bjqRiVuZLhXEA",  # Lila: Victoria (the first one, Morgane, was breathy and hissed)
     "fable": "KOQTLR6SdbyD10bIjGnU",  # Gus: designed, a would-be aristocrat
     "alloy": "yAx91dNOYOuNNoNBew7P",  # Margaux: designed, smoky and dry
     "echo": "8PVuV6XmhKIq8kB1DRTf",  # M. Marchand: designed, old and gravelly
@@ -189,16 +189,15 @@ ELEVEN_VOICES: dict[str, str] = {
     "coral": "tLK6fPv15M0oKv4V3ACR",  # The learner: Melanie (the first one, Yara, was recorded in a room that echoes)
 }
 
-#: Two of the voices come much quieter than the others (measured on 16 and 12 lines: by 6 and
-#: 4 dB). So many steps of 1.5 dB louder; the provider has no setting for it.
-ELEVEN_LOUDER: dict[str, int] = {ELEVEN_VOICES["shimmer"]: 4, ELEVEN_VOICES["coral"]: 3}
+#: Two of the voices come quieter than the others (measured on 6 and 12 lines: by 3 and 4 dB). So many steps of 1.5 dB louder; the provider has no setting for it.
+ELEVEN_LOUDER: dict[str, int] = {ELEVEN_VOICES["shimmer"]: 2, ELEVEN_VOICES["coral"]: 3}
 
 #: How each person says everything at ElevenLabs. A cue that is too strong eats words (a
 #: giggling Lila lost one in nine), so a new one is transcribed on a dozen lines first.
 _ELEVEN_CUES: dict[str, str] = {
     "nova": "[amused, sceptical]",
     "onyx": "[warm, slow]",
-    "shimmer": "[excited]",
+    "shimmer": "[slowly]",  # lively enough by herself; at her own pace she swallows words
     "fable": "[arrogant, smug]",
     "alloy": "[ironic]",
     "echo": "[grumpy, deadpan]",
@@ -393,7 +392,7 @@ def speech_spec(character_id: str | None, band: str | None, *, model: str) -> Sp
     if is_steerable_model(model):
         instructions: str | None = speech_instructions(character_id, band)
     elif speech_provider_for(model) == "elevenlabs":
-        instructions = " ".join(filter(None, (_ELEVEN_PACE_CUE[pace], _ELEVEN_CUES.get(voice)))) or None
+        instructions = " ".join(dict.fromkeys(filter(None, (_ELEVEN_PACE_CUE[pace], _ELEVEN_CUES.get(voice))))) or None
     else:
         instructions = None
     return SpeechSpec(model=str(model), pace=pace, instructions=instructions, voice=provider_voice(voice, model))

@@ -229,6 +229,7 @@ def test_the_live_model_gets_a_pace_cue_and_the_backup_the_full_instructions() -
     # A person's own manner comes on top of the pace, and a voice-only id has it too.
     assert speech_spec("marin", "A1", model=MODEL).instructions == f"{SLOWLY} [warm, slow]"
     assert speech_spec("voice:onyx", "B1", model=MODEL).instructions == "[warm, slow]"
+    assert speech_spec("lila", "A1", model=MODEL).instructions == SLOWLY  # her own cue already, said once
     assert set(cast_voices._ELEVEN_CUES) == set(ELEVEN_VOICES) - {cast_voices.NARRATOR_VOICE, cast_voices.LEARNER_VOICE}
     backup = speech_spec("romy_tremblay", "A1", model=FALLBACK_SPEECH_MODEL)
     assert backup.instructions == speech_instructions("romy_tremblay", "A1")
@@ -293,7 +294,7 @@ def test_a_voice_that_comes_too_quiet_is_made_louder_and_no_other() -> None:
     tagged = b"ID3\x04\x00\x00\x00\x00\x00\x03abc" + _frames((150, 160))
     assert louder(tagged, 3) == tagged[:13] + _frames((153, 163))
     _Recorder.eleven_audio = _frames((150, 160))
-    assert _say(_service(), person="lila_bonnet").audio == _frames((154, 164))
+    assert _say(_service(), person="lila_bonnet").audio == _frames((152, 162))
     assert _say(_service(), person="margaux_barman").audio == _frames((150, 160))
 
 
@@ -508,7 +509,7 @@ def test_the_live_call_carries_the_characters_voice() -> None:
     assert len(fake.specs) == 1
     call = fake.specs[0]
     assert call["model"] == MODEL and call["voice"] == "shimmer"
-    assert call["instructions"] == "[excited]"
+    assert call["instructions"] == "[slowly]"
     assert spoken.model == MODEL and spoken.fell_back is False
     assert spoken.spec.cache_key == _key("lila_bonnet", "A2")
 
