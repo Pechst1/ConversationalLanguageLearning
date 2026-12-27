@@ -170,18 +170,21 @@ _STEERABLE_PREFIXES = ("gpt-audio",)
 #: changed nothing.
 _ELEVEN_PACE_CUE: dict[str, str | None] = {"a1": "[slowly]", "a2": None, "b1": None}
 
-#: Whose voice (the names above) → the ElevenLabs voice id.
+#: Whose voice (the names above) → the ElevenLabs voice id. French voices from the voice
+#: library, with a year's notice or more and no extra charge. A voice's first call ever takes
+#: 5 to 10 s, while ElevenLabs loads it into the account; after that about 0.8 s. So speak one
+#: line with a new voice before the app uses it.
 ELEVEN_VOICES: dict[str, str] = {
-    "nova": "Xb7hH8MSUJpSbSDYk0k2",
-    "onyx": "nPczCjzI2devNBz1zQrb",
-    "shimmer": "cgSgspJ2msm6clMCkdW9",
-    "fable": "N2lVS1w4EtoT3dr4eOWO",
-    "alloy": "XrExE9yKIg1WjnnlVkGX",
-    "echo": "pqHfZKP75CvOlQylNhV4",
-    "ash": "SAz9YHcvj6GT2YYXdXww",
-    "cedar": "JBFqnCBsd6RMkjVDRZzb",
-    "sage": "EXAVITQu4vr4xnSDxMaL",
-    "coral": "FGY2WhTYpPnrIDTdsKH5",
+    "nova": "UJCi4DDncuo0VJDSIegj",  # Romy: Amélie
+    "onyx": "YV28ox2c5Cuh5rim0LrW",  # Marin: Marcel
+    "shimmer": "Ka6yOFdNGhzFuCVW6VyO",  # Lila: Emma
+    "fable": "AgCKJTfnUgOEB18JJpqg",  # Gus: Benoît
+    "alloy": "JgQlYGzpXIS8wtMbmdFv",  # Margaux: Valy
+    "echo": "fEtpdogpDkBrq53KdupV",  # M. Marchand: David
+    "cedar": "59dhv4BKONM60oDSKECM",  # Lucien: HenryD
+    "ash": "8vlw0Bgs143KuIIuBaBi",  # Camille: Byron
+    "sage": "tKaoyJLW05zqV0tIH9FD",  # Narrator: Gaëlle
+    "coral": "boKEAcZl0fpZf1TN18O6",  # The learner: Yara
 }
 
 #: The backup has no nova, onyx or fable; everybody else keeps their name there.
