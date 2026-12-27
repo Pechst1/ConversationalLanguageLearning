@@ -722,6 +722,13 @@ class Settings(BaseSettings):
             "replies, the critic of a turn), e.g. gpt-6-luna. Unset: OPENAI_MODEL."
         ),
     )
+    JOUR_TALK_MODEL: str | None = Field(
+        None,
+        description=(
+            "Model that answers the learner's own sentence in «Le jour», e.g. claude-sonnet-5-6. "
+            "Unset, or its provider has no key: STORY_LIVE_MODEL."
+        ),
+    )
     STORY_PLAN_THEN_WRITE: bool = Field(
         False,
         description=(
