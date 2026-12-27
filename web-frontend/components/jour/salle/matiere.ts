@@ -184,3 +184,15 @@ export class Sac<X extends { id: string }> {
     if (!this.revient.some((r) => r.x.id === x.id)) this.revient.push({ x, dans });
   }
 }
+
+/** How much of it is really due: rules, mistakes, words. */
+export function combien(m: Matiere): Record<JeuId, number> {
+  return {
+    canal: m.rules.filter((r) => r.items.length).length,
+    coquilles: m.mine.length + m.rules.reduce((n, r) => n + r.items.filter((i) => i.missed).length, 0),
+    valises: m.words.filter((w) => valiseDe(w)).length,
+  };
+}
+
+/** Whether there is anything to play with: misprints can be hunted by somebody who has not made one yet. */
+export const jouable = (m: Matiere, jeu: JeuId): boolean => (jeu === 'valises' ? m.words.some((w) => valiseDe(w)) : m.rules.some((r) => r.items.length) || (jeu === 'coquilles' && m.mine.length > 0));

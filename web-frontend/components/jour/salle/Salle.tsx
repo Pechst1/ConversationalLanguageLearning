@@ -17,7 +17,7 @@ import { Affiche } from './affiches';
 import { Ardoise, Bilan, Coquillage } from './Bilan';
 import type { Fin } from './Cadre';
 import { Canal } from './Canal';
-import { JEUX, valiseDe } from './matiere';
+import { JEUX, combien, jouable } from './matiere';
 import type { JeuId, Matiere } from './matiere';
 import { JOURS_PERLE, apres, avecCoquilles, combienDe, mures } from './memoire';
 import type { Jeux, Nouvelles } from './memoire';
@@ -30,15 +30,6 @@ import { Valises } from './Valises';
 
 const SCENES = { canal: Canal, coquilles: Presse, valises: Valises };
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-/** How much of it is really due: rules, mistakes, words. */
-export function combien(m: Matiere): Record<JeuId, number> {
-  return {
-    canal: m.rules.filter((r) => r.items.length).length,
-    coquilles: m.mine.length + m.rules.reduce((n, r) => n + r.items.filter((i) => i.missed).length, 0),
-    valises: m.words.filter((w) => valiseDe(w)).length,
-  };
-}
 
 function Volet({ titre, sous, lang, onClose, children }: { titre: string; sous: string; lang: Lang; onClose: () => void; children: React.ReactNode }) {
   const t = textes(lang);
@@ -147,7 +138,7 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
   };
 
   const jouer = (j: JeuId, tour = 1) => {
-    if (!pret || !dus?.[j]) return;
+    if (!pret || !jouable(pret, j)) return;
     unlock();
     wakeSounds();
     setVolet(null);
@@ -194,7 +185,7 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
         <p className="jr-label">{t.matiere[jeu]}{dus?.[jeu] ? ` · ${t.attendent[jeu](dus[jeu])}` : ''}</p>
         <h1 lang="fr">{TITRES[jeu].fr}</h1>
         <p className="jr-accueil__sous">{TITRES[jeu][lang]}</p>
-        <button type="button" className="jr-go" disabled={!dus?.[jeu]} onClick={() => jouer(jeu)}>{pret ? t.jouer : t.charge}{pret ? <small>{next && best ? t.encoreJusqua(compte(jeu, next.points - best), nameOf(next.who)) : best ? t.sommet : t.duree}</small> : null}</button>
+        <button type="button" className="jr-go" disabled={!pret || !jouable(pret, jeu)} onClick={() => jouer(jeu)}>{pret ? t.jouer : t.charge}{pret ? <small>{next && best ? t.encoreJusqua(compte(jeu, next.points - best), nameOf(next.who)) : best ? t.sommet : t.duree}</small> : null}</button>
         <div className="jr-accueil__pied"><button type="button" className="jr-link" onClick={() => setVolet('tableau')}>{t.tableau}</button><button type="button" className="jr-link" onClick={() => setVolet('regal')}>{t.regal}{ouvertes ? <i className="jx-point" aria-label={t.mures(ouvertes)} /> : null}</button></div>
       </div>
       <Lieux lieu="jeux" lang={lang} onLieu={onLieu} />

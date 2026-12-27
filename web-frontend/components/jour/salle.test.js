@@ -14,7 +14,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
   return originalResolve.call(this, request, ...rest);
 };
-const { JEUX, Sac, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, nu, porteDe, valiseDe } = require('./salle/matiere.ts');
+const { JEUX, Sac, combien, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, jouable, nu, porteDe, valiseDe } = require('./salle/matiere.ts');
 const { Allure, MULTI, Partie } = require('./salle/partie.ts');
 const { AUCUN, OUVERTES, apres, avecCoquilles, combienDe, fondreJeux, mures } = require('./salle/memoire.ts');
 const { TABLEAU, ardoise, derriere, devant, gagnes, place } = require('./salle/tableau.ts');
@@ -99,6 +99,8 @@ test('the notebook on the phone has enough for a first round of each game, in bo
   for (const lang of ['de', 'en']) {
     const m = await phone().jeux(lang);
     assert.ok(m.words.filter((w) => valiseDe(w)).length >= 8, `${m.words.filter((w) => valiseDe(w)).length} words`);
+    assert.equal(combien(m).coquilles, 0, 'nothing was wrong yet');
+    assert.ok(JEUX.every((jeu) => jouable(m, jeu)), 'and every game can be played all the same');
     assert.ok(m.rules.length >= 3 && m.rules.every((r) => r.title && r.items.length >= 6 && r.items.every((i) => i.tr)));
   }
 });
@@ -116,7 +118,7 @@ test('whoever has little of their own gets the season’s on top, and nothing tw
 // -- one round ---------------------------------------------------------------------
 
 test('a round ends by itself, even for somebody who never makes a mistake', () => {
-  for (const reglage of [{ depart: 45, gain: 7, plein: 60 }, { depart: 50, gain: 5.6, plein: 60 }]) {
+  for (const reglage of [{ depart: 45, gain: 7, plein: 60 }, { depart: 42, gain: 5.2, plein: 48, reste: 0.94 }]) {
     const p = new Partie(reglage);
     let n = 0;
     for (p.tic(3); !p.finie && n < 1000; p.tic(3)) { p.juste(`i${n}`); p.marque(10); n += 1; }

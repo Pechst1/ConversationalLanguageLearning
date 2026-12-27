@@ -19,7 +19,8 @@ import { Allure } from './partie';
 import type { Reglage } from './partie';
 import { textes } from './textes';
 
-const REGLAGE: Reglage = { depart: 50, gain: 5.6, plein: 60 };
+/** A word one knows is quick to draw: its time runs down sooner than that of a sentence. */
+const REGLAGE: Reglage = { depart: 42, gain: 5.2, plein: 48, reste: 0.94 };
 const POINTS = { lettre: 8, genre: 20 };
 /** Seconds before Marin helps with a letter, and until his next one. */
 const AIDE = { first: 11, next: 4.5 };

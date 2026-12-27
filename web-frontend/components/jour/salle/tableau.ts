@@ -44,12 +44,12 @@ export const TABLEAU: Record<JeuId, Rival[]> = {
   ],
   valises: [
     { who: 'gus', points: 200, pretend: 'beaucoup', objet: 'trompette', dit: t('Cette valise est à moi. Presque. Comme les autres.', 'Dieser Koffer gehört mir. Fast. Wie die anderen.', 'This suitcase is mine. Almost. Like the others.') },
-    { who: 'lila', points: 500, objet: 'cactus', dit: t('Tu ouvres plus vite que je dessine. Dix-sept sur vingt.', 'Du öffnest schneller, als ich zeichne. Siebzehn von zwanzig.', 'You open faster than I draw. Seventeen out of twenty.', 'joie') },
-    { who: 'marchand', points: 900, objet: 'reveil', dit: t('Dans la mienne, il y a deux croissants. Vous pouvez vérifier.', 'In meinem sind zwei Croissants. Sie dürfen nachsehen.', 'In mine there are two croissants. You may check.', 'neutre') },
-    { who: 'margaux', points: 1400, objet: 'boule', dit: t('Ce qu’il y a dedans ne nous regarde pas. Moi, j’ai regardé.', 'Was drin ist, geht uns nichts an. Ich habe reingeschaut.', 'What’s inside is none of our business. I looked.') },
-    { who: 'romy', points: 2000, objet: 'tuque', dit: t('À qui est cette valise ? Et qui l’a fermée ?', 'Wem gehört dieser Koffer? Und wer hat ihn zugemacht?', 'Whose suitcase is this? And who closed it?', 'malice') },
-    { who: 'camille', points: 2700, objet: 'boussole', dit: t('Vous rangez les lettres comme moi les rues : dans l’ordre.', 'Sie ordnen Buchstaben wie ich Straßen: der Reihe nach.', 'You sort letters the way I sort streets: in order.', 'joie') },
-    { who: 'marin', points: 3600, objet: 'parapluie', dit: t('Tu travailles mieux que moi. Et maintenant, je pleure ?', 'Du arbeitest besser als ich. Und jetzt weine ich?', 'You work better than me. And now do I cry?', 'emu') },
+    { who: 'lila', points: 600, objet: 'cactus', dit: t('Tu ouvres plus vite que je dessine. Dix-sept sur vingt.', 'Du öffnest schneller, als ich zeichne. Siebzehn von zwanzig.', 'You open faster than I draw. Seventeen out of twenty.', 'joie') },
+    { who: 'marchand', points: 1100, objet: 'reveil', dit: t('Dans la mienne, il y a deux croissants. Vous pouvez vérifier.', 'In meinem sind zwei Croissants. Sie dürfen nachsehen.', 'In mine there are two croissants. You may check.', 'neutre') },
+    { who: 'margaux', points: 1800, objet: 'boule', dit: t('Ce qu’il y a dedans ne nous regarde pas. Moi, j’ai regardé.', 'Was drin ist, geht uns nichts an. Ich habe reingeschaut.', 'What’s inside is none of our business. I looked.') },
+    { who: 'romy', points: 2600, objet: 'tuque', dit: t('À qui est cette valise ? Et qui l’a fermée ?', 'Wem gehört dieser Koffer? Und wer hat ihn zugemacht?', 'Whose suitcase is this? And who closed it?', 'malice') },
+    { who: 'camille', points: 3600, objet: 'boussole', dit: t('Vous rangez les lettres comme moi les rues : dans l’ordre.', 'Sie ordnen Buchstaben wie ich Straßen: der Reihe nach.', 'You sort letters the way I sort streets: in order.', 'joie') },
+    { who: 'marin', points: 5000, objet: 'parapluie', dit: t('Tu travailles mieux que moi. Et maintenant, je pleure ?', 'Du arbeitest besser als ich. Und jetzt weine ich?', 'You work better than me. And now do I cry?', 'emu') },
   ],
 };
 export const UNITE: Record<JeuId, string> = { canal: 'm', coquilles: '', valises: '' };

@@ -4,7 +4,7 @@
  * takes nothing away but the row.
  */
 
-export type Reglage = { /** seconds at the start */ depart: number; /** seconds for the first right answer */ gain: number; /** the bar is full at so many */ plein: number };
+export type Reglage = { /** seconds at the start */ depart: number; /** seconds for the first right answer */ gain: number; /** the bar is full at so many */ plein: number; /** what is left of the time won, from one right answer to the next */ reste?: number };
 
 /** What was asked, and how it went the first time: only that says something about the learner. */
 export type Essai = { id: string; ok: boolean };
@@ -50,7 +50,7 @@ export class Partie {
     this.premier(id, true);
     this.serie += 1;
     this.longue = Math.max(this.longue, this.serie);
-    const won = Math.max(1, this.reglage.gain * 0.955 ** this.justes) * part;
+    const won = Math.max(1, this.reglage.gain * (this.reglage.reste ?? 0.955) ** this.justes) * part;
     this.justes += 1;
     this.plus(won);
     return won;

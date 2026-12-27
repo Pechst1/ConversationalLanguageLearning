@@ -14,8 +14,8 @@ const Signe = ({ lieu, on }: { lieu: Lieu; on: boolean }) => (
       <><path d="M4 12.5 14 4l10 8.5V24H4Z" /><path d="M11.4 24v-6.4h5.2V24Z" fill={on ? 'var(--av2-yellow)' : 'none'} stroke={on ? 'none' : 'currentColor'} /></>
     ) : lieu === 'jeux' ? (
       <>
-        <path d="M7.6 10.8c0 3.4 1.6 3.6 1 6.2H4.4c.8 4.6 4.2 7 8.8 7H17c5.4 0 8.6-3.8 7.8-9.8-1 1.3-2.4 2-4 2-2.3 0-3.2-2-3.2-5.4" />
-        <path d="M4 10.6c2.6-.4 3.4-6.1 8.6-6.1s6 5.7 8.6 6.1c-3.6 1.8-13.6 1.8-17.2 0Z" fill={on ? 'var(--av2-yellow)' : 'none'} stroke={on ? 'none' : 'currentColor'} />
+        <path d="M3.4 16.6c2-1 4.2-1.3 6.2-1.4A6 6 0 1 1 19 14.6c2 .9 4 .7 5.8-.9.8 6.3-3.3 10-10.6 10-6.3 0-10.3-2.4-10.8-7.1Z" />
+        <path d="M8.2 8.6 2.6 10.2l5.8 2.6" fill={on ? 'var(--av2-yellow)' : 'none'} stroke={on ? 'none' : 'currentColor'} /><circle cx={12.4} cy={9.4} r={1.2} fill={on ? 'var(--av2-card)' : 'currentColor'} stroke="none" />
       </>
     ) : (
       <>
