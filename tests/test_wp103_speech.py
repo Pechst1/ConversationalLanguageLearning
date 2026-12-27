@@ -27,6 +27,7 @@ from __future__ import annotations
 import base64
 import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -276,6 +277,17 @@ def test_whatever_the_live_provider_refuses_the_backup_speaks(status: int, monke
 def test_without_an_elevenlabs_key_the_backup_speaks_at_once() -> None:
     assert _say(_service(eleven=False)).audio == b"mp3:openai"
     assert len(_Recorder.posts) == 1
+
+
+def test_the_test_server_never_speaks_through_the_real_elevenlabs(monkeypatch) -> None:
+    import os
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import dev_story_engine_server as dev
+
+    monkeypatch.setattr(os, "environ", {"DATABASE_URL": "postgresql:///throwaway", "ELEVENLABS_API_KEY": "a-real-one"})
+    dev._guard_environment()
+    assert os.environ["ELEVENLABS_API_KEY"] == ""
 
 
 def test_the_retired_speech_endpoint_is_never_called() -> None:
