@@ -183,8 +183,8 @@ ELEVEN_VOICES: dict[str, str] = {
     "fable": "KOQTLR6SdbyD10bIjGnU",  # Gus: designed, a would-be aristocrat
     "alloy": "yAx91dNOYOuNNoNBew7P",  # Margaux: designed, smoky and dry
     "echo": "8PVuV6XmhKIq8kB1DRTf",  # M. Marchand: designed, old and gravelly
-    "cedar": "59dhv4BKONM60oDSKECM",  # Lucien: HenryD, until his designed voice has a place
-    "ash": "8vlw0Bgs143KuIIuBaBi",  # Camille: Byron, until the designed voice has a place
+    "cedar": "gGeJQr0efDgzjaRAnTk5",  # Lucien: designed, a hoarse old charmer
+    "ash": "pTYaJgJD73ipTOIJkC6p",  # Camille: designed, neither a man's nor a woman's
     "sage": "tKaoyJLW05zqV0tIH9FD",  # Narrator: Gaëlle
     "coral": "boKEAcZl0fpZf1TN18O6",  # The learner: Yara
 }
