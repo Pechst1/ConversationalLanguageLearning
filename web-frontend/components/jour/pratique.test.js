@@ -21,6 +21,7 @@ const { JOURS } = require('./script/index.ts');
 
 const right = ({ kind, format, phrase, carte }) => {
   if (kind === 'note') return 'ok';
+  if (kind === 'retour') return 'Ma sœur est grande.';
   if (kind === 'mot') return carte.fr;
   if (kind === 'carte') return SU;
   if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
@@ -46,6 +47,30 @@ const book = (start = new Date(2026, 11, 22, 9)) => {
 };
 const word = (fr, extra = {}) => ({ id: `w:${fr}`, word_id: 1, kind: 'due', is_new: false, fr, tr: `«${fr}»`, accept: [fr], line: null, ...extra });
 const round = (words, rules = [], extra = {}) => ({ id: null, words, rules, check: [], answers: {}, ...extra });
+
+const RETOUR = { id: 's:2026-12-25:margaux-3:0', who: 'Margaux', on: '2026-12-25', was: 'Ma sœur est grand.', fr: 'Ma sœur est grande.', hint: null, why: null };
+
+test('the sentence of one’s own is the last thing asked, whatever comes back before it', async () => {
+  const ronde = { ...await book().source.open(JOURS[0], 'de'), retour: RETOUR };
+  const { log } = run(ronde, { knows: (q) => q.again || q.kind === 'retour' || q.kind === 'note' });
+  assert.ok(log.some((q) => q.kind === 'regle' && q.again), 'rules were asked twice');
+  assert.deepEqual(log.map((q) => q.kind).filter((k) => k === 'retour').length, 1);
+  assert.equal(log.at(-1).kind, 'retour');
+});
+
+test('it is left out on a first day, once it is answered, and where no place can be shown', () => {
+  const asked = (retour, answers = {}, doux = false) => {
+    const p = new Pratique(round([], [], { retour, answers }), { cran: new Cran(2) });
+    if (doux) p.doucement();
+    return p.next()?.kind ?? null;
+  };
+  assert.equal(asked(RETOUR), 'retour');
+  assert.equal(asked(RETOUR, { [RETOUR.id]: 'open' }), null);
+  assert.equal(asked(RETOUR, {}, true), null);
+  assert.equal(asked({ ...RETOUR, was: RETOUR.fr }), null);
+  assert.equal(asked(null), null);
+  assert.equal(asked(undefined), null, 'a server from before');
+});
 
 test('the phone reads an answer exactly as the server does', () => {
   const { cases } = require('../../../tests/fixtures/jour_grading.json');

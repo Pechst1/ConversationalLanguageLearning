@@ -23,7 +23,7 @@ import { Balken } from './Famille';
 import { Resume, Tri } from './Numero';
 import { numeroDe } from './numeros';
 import { sound } from './sounds';
-import { Atelier, Consigne, Parmi, Suite, Trou } from './Taches';
+import { Atelier, Consigne, Marques, Parmi, Souligne, Suite, Trou } from './Taches';
 import type { TacheProps } from './Taches';
 import type { Lang } from './types';
 import { dire, hush, prepare } from './voice';
@@ -119,6 +119,7 @@ export function Exercice({ view, lang, answer, speak, oral, onMise }: Pick<Tache
   switch (ex.kind) {
     case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} onMise={onMise} />;
     case 'mot': return <Mot ex={ex} common={common} oral={oral} />;
+    case 'retour': return <Retrouve ex={ex} common={common} />;
     case 'carte': return <Paquet ex={ex} image={view.doux} lang={lang} answer={answer} speak={speak} />;
     default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
@@ -137,6 +138,19 @@ function Mot({ ex, common, oral }: { ex: Of<'mot'>; common: Common; oral?: Oral 
       <p className="jr-paquet__n"><span className="jr-label">{t.inFrench}</span><span aria-label={t.left(left)}>{left}</span></p>
       <Consigne label="">{carte.tr}</Consigne>
       <Saisie {...common} oral={oral} hole={line ?? undefined}>{line?.tr ? <p className="jr-tr">{line.tr}</p> : null}</Saisie>
+    </>
+  );
+}
+
+/** A sentence of one's own from the other day, with a mistake in it: the place is underlined, the answer is not there. */
+function Retrouve({ ex, common }: { ex: Of<'retour'>; common: Common }) {
+  const t = mots(common.lang);
+  const { was, who } = ex.retour;
+  return (
+    <>
+      <Consigne label={t.yourSentence(who)}><Souligne text={was} marks={ex.marks} /></Consigne>
+      <Marques marks={ex.marks} />
+      <Saisie {...common} rows={2} start={was} />
     </>
   );
 }

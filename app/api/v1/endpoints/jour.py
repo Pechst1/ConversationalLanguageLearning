@@ -77,6 +77,8 @@ class TalkRequest(BaseModel):
     again: bool = False
     #: The words were on the table, or somebody had suggested the sentence.
     helped: bool = False
+    #: It was said aloud: the spelling is the recogniser's. A phone that does not know says nothing.
+    spoken: bool | None = None
     #: What the learner decided on earlier days (``secret`` → ``garder``).
     chosen: dict[str, str] = Field(default_factory=dict, max_length=60)
 
@@ -180,7 +182,8 @@ def talk(
     from app.services.jour.talk import respond
 
     reply = respond(
-        db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again
+        db, user=current_user, round_id=practice_id, key=payload.talk, turn=payload.turn, text=payload.text, chosen=payload.chosen, again=payload.again,
+        helped=payload.helped, spoken=payload.spoken,
     )
     if reply is not None:
         reply = {**reply, "gold": 0}

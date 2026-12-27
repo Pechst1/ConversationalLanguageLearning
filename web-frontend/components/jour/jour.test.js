@@ -54,8 +54,8 @@ const steps = ALLE.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
 const lines = [...ALLE, ...ORDINAIRES].flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]).concat(PAROLES);
 
 /** A learner without a screen: what they do when asked. */
-function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {}, oral = false } = {}) {
-  const log = { said: [], asked: [], typed: [], drilled: [], chosen: { ...chosen }, at: [], steps: [], kept: { ...dit }, fins: [] };
+function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {}, oral = false, retour = null } = {}) {
+  const log = { said: [], asked: [], typed: [], drilled: [], chosen: { ...chosen }, at: [], steps: [], kept: { ...dit }, fins: [], mended: [], filed: [] };
   const cran = new Cran(level);
   let kept = null;
   const book = cahier({ memory: { read: () => kept, write: (x) => { kept = x; } } });
@@ -64,7 +64,8 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
     say: async (l) => { log.said.push(l); }, hush() {}, wait: async () => {},
     sound: { right() {}, wrong() {}, found() {}, end() {} }, judge, nouvelle, chosen: log.chosen, choose: (k, v) => { log.chosen[k] = v; },
     said: log.kept, keep: (k, v) => { log.kept[k] = v; }, fin: (id) => log.fins.push(id),
-    cran, oral: () => oral, practice: async () => { const ronde = await book.open(day, 'de'); return new Pratique(ronde, { cran, file: (r, v) => book.file(ronde, r, v) }); },
+    cran, oral: () => oral, practice: async () => { const ronde = { ...await book.open(day, 'de'), retour }; return new Pratique(ronde, { cran, file: (r, v) => { log.filed.push({ ...r, ...v }); book.file(ronde, r, v); } }); },
+    mended: (step, text, alone) => log.mended.push([step.talk.join(':'), text, alone]),
   });
   const reply = (s, bad) => {
     switch (s.do) {
@@ -85,6 +86,7 @@ function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level =
   };
   const right = ({ kind, format, phrase, carte }) => {
     if (kind === 'note') return 'ok';
+    if (kind === 'retour') return own.retour ?? retour.fr;
     if (kind === 'mot') return carte.fr;
     if (kind === 'carte') return SU;
     if (format === 'judge') return phrase.lie ? FAUX : JUSTE;
@@ -545,7 +547,35 @@ test('a slip in one’s own sentence is shown, not solved: the learner tries fir
     assert.ok(seen.length >= 1);
     assert.deepEqual([seen[0].repris, Boolean(seen[0].open), seen[0].ok], [{ was: 'Ma sœur est grand.', seul }, !seul, true], 'nobody is told off');
     assert.equal(p.log.kept.journee, 'Ma sœur est grande.');
+    assert.deepEqual(p.log.mended[0], ['margaux-3:0', then, seul], 'and the server hears what became of it');
     assert.equal(p.regie.tally.phrases.filter((x) => x.startsWith('Ma sœur')).length, 1, 'the second go is no second sentence');
+  }
+});
+
+const RETOUR = { id: 's:2026-12-25:gus-901:1', who: 'Gus', on: '2026-12-25', was: 'Les enfants vont demander des questions.', fr: 'Les enfants vont poser des questions.', hint: 'Welches Verb passt zu «questions»?', why: '«demander» wird hier zu «poser».' };
+
+test('a sentence from the other day comes back at the end of the exercises, once, and nobody is told off', async () => {
+  for (const [then, seul] of [[RETOUR.fr, true], [RETOUR.was, false], ['', false]]) {
+    const day = { ...JOURS[2], steps: [engine.flat(JOURS[2].steps, {}).find((s) => s.do === 'prep' && s.part !== 'mots')] };
+    const p = player(day, { retour: RETOUR, own: { retour: then } });
+    const seen = [];
+    const order = [];
+    p.regie.watch(() => {
+      const { ex, verdict, ask } = p.regie.view;
+      if (ask?.do === 'prep' && ex && order.at(-1) !== ex) order.push(ex);
+      if (ex?.kind !== 'retour' || ask?.do !== 'prep') return;
+      if (!verdict) assert.deepEqual(ex.marks.map((m) => [m.fr, m.why]), [['demander', RETOUR.hint]], 'where to look, and not what to write');
+      else if (seen.at(-1) !== verdict) seen.push(verdict);
+    });
+    await inTime(p.done);
+    assert.equal(order.at(-1).kind, 'retour');
+    assert.equal(order.filter((x) => x.kind === 'retour').length, 1, 'mended or not, it is asked once');
+    assert.deepEqual(seen, [{ ok: true, open: !seul, better: { fr: RETOUR.fr, why: RETOUR.why }, repris: { was: RETOUR.was, seul } }]);
+    assert.deepEqual(p.log.filed.filter((f) => f.id === RETOUR.id).map((f) => [f.format, f.answer, f.ok]), [['fix', then, seul]]);
+    assert.equal(p.log.mended.length, 0);
+    const without = player(day);
+    await inTime(without.done);
+    assert.deepEqual([p.regie.tally.said, p.regie.tally.right, p.regie.tally.asked, p.regie.tally.first], [without.regie.tally.said, without.regie.tally.right, without.regie.tally.asked, without.regie.tally.first], 'it counts for nothing');
   }
 });
 
