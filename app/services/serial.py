@@ -32,7 +32,7 @@ from app.services.graphic_novel import (
     GraphicNovelScheduler,
     scene_matches_current_contract,
 )
-from app.services.llm_service import LLMService, estimate_tts_cost_usd
+from app.services.llm_service import LLMService, estimate_tts_cost_usd, fast_reply_effort
 from app.services.missions import (
     MissionScheduler,
     format_for_writer,
@@ -1840,6 +1840,7 @@ class SerialThreadService:
                 temperature=0,
                 max_tokens=24,
                 model=settings.OPENAI_MISSION_FAST_MODEL if settings.OPENAI_API_KEY else None,
+                **(fast_reply_effort(settings.OPENAI_MISSION_FAST_MODEL) if settings.OPENAI_API_KEY else {}),
                 request_timeout=8,
                 disable_retries=True,
             )
