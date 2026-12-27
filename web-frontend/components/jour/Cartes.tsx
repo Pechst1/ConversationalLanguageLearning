@@ -15,6 +15,7 @@ import type { View } from './regie';
 import { sound } from './sounds';
 import type { TacheProps } from './Taches';
 import type { Lang } from './types';
+import { Vignette } from './vignettes';
 
 const calm = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const curly = (fr: string): string => fr.replace(/'/g, '’');
@@ -120,7 +121,7 @@ type Of<K extends Question['kind']> = Extract<Question, { kind: K }>;
 type Table = { lang: Lang; answer: TacheProps['answer']; speak: TacheProps['speak'] };
 
 /** The word deck. One component for all its cards, so that nothing jumps between two of them. */
-export function Paquet({ ex, lang, answer, speak }: { ex: Of<'carte'> } & Table) {
+export function Paquet({ ex, image, lang, answer, speak }: { ex: Of<'carte'>; /** with its picture, for whoever meets their first words */ image?: boolean } & Table) {
   const t = mots(lang);
   const { carte, front, n, left } = ex;
   const [turned, turn] = useState(false);
@@ -147,6 +148,7 @@ export function Paquet({ ex, lang, answer, speak }: { ex: Of<'carte'> } & Table)
     if (!back) sound.tap();
     turn(!back);
   };
+  const dessin = image ? <Vignette fr={carte.fr} /> : null;
   const line = carte.line ? { fr: sentenceOf({ ...carte.line, w: '\u0000' }).split('\u0000'), w: carte.line.w, tr: carte.line.tr } : null;
   const ear = <button type="button" className="jr-son" aria-label={t.replay} onClick={(e) => { e.stopPropagation(); say(); }}><Speaker /></button>;
   return (
@@ -159,6 +161,7 @@ export function Paquet({ ex, lang, answer, speak }: { ex: Of<'carte'> } & Table)
         >
           <div className="jr-carte__in">
             <div className="jr-carte__face">
+              {dessin}
               {front === 'fr' ? <><p className="jr-carte__mot" lang="fr">{fr}</p>{ear}</> : <><p className="jr-carte__demande">{t.inFrench}</p><p className="jr-carte__sens">{carte.tr}</p></>}
             </div>
             <div className="jr-carte__face jr-carte__dos" aria-hidden={!back}>

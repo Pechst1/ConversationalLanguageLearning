@@ -62,7 +62,8 @@ export type Phrase = {
 
 export type Note = { fr: string; tr: string; rule: string; wrong: string; right: string };
 /** Where a rule belongs (app/services/jour/familles.py): the forms, `at` the one this rule is a part of, all as it was before today. */
-export type Famille = { id: string; title: string; formes: Array<{ fr: string; parts: number; met: number; held: number }>; at: number; part: number; new: boolean };
+export type Forme = { fr: string; parts: number; met: number; held: number; /** parts of a level below the learner's own, never met here */ avant?: number; /** a first taste of it was met */ seed?: boolean };
+export type Famille = { id: string; title: string; /** its forms are tenses */ tense?: boolean; formes: Forme[]; at: number; /** 0: a first taste, none of its parts */ part: number; new: boolean };
 export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** none: it stands alone, or the phone is on its own */ famille?: Famille | null; /** its name in the grammar plan; from the server it is on each sentence */ unit?: string; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; items: Phrase[] };
 export type Resultat = 'right' | 'wrong' | 'open';
 export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
@@ -133,6 +134,7 @@ export class Pratique {
   /** the rule's questions, first tries only */
   first = { right: 0, asked: 0 };
   cartes = { su: 0, vu: 0 };
+  private doux = false;
   private queue: Tache[] = [];
   private readonly filed: Set<string>;
   private current: { tache: Tache; q: Question; since: number } | null = null;
@@ -164,12 +166,19 @@ export class Pratique {
     }
   }
 
+  /** A day of first words (`Day.doux`): nothing is typed, and the only new words are the episode's own. The others stay new for another day. */
+  doucement(): void {
+    this.doux = true;
+    this.queue = this.queue.filter((t) => t.is !== 'carte' || t.carte.kind !== 'new');
+  }
+
   get progress(): number {
     return this.done / Math.max(1, this.done + this.queue.length + (this.current ? 1 : 0));
   }
 
-  next(): Question | null {
-    const tache = this.queue.shift();
+  /** The next one; with `mots` only as long as there are cards, which come first. */
+  next(part?: 'mots' | 'regle'): Question | null {
+    const tache = part === 'mots' && this.queue[0]?.is !== 'carte' ? undefined : this.queue.shift();
     this.current = tache ? { tache, q: this.pose(tache), since: this.now() } : null;
     return this.current?.q ?? null;
   }
@@ -235,10 +244,11 @@ export class Pratique {
     if (tache.is === 'carte') {
       const { carte } = tache;
       const left = 1 + this.queue.filter((t) => t.is === 'carte').length;
-      if (carte.ask && !again) return { kind: 'mot', format: carte.line ? carte.ask : 'type', carte, left, again };
+      if (carte.ask && !again && !this.doux) return { kind: 'mot', format: carte.line ? carte.ask : 'type', carte, left, again };
       return { kind: 'carte', carte, front: carte.front ?? 'fr', again, left, n: this.turned };
     }
-    const { phrase, regle, format } = tache;
+    const { phrase, regle } = tache;
+    const format = this.doux && tache.format === 'write' ? 'tiles' : tache.format;
     return { kind: 'regle', format, phrase, regle, again, options: format === 'choose' ? shuffled([phrase.w, ...phrase.traps], phrase.id) : [] };
   }
 }

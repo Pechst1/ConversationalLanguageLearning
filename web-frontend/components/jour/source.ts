@@ -3,9 +3,10 @@
  * knows everything the app knows about somebody (serveur.ts); the phone alone knows what the story
  * has taught so far (cahier.ts). The session cannot tell them apart.
  */
-import type { Reponse, Ronde, Verite } from './pratique';
+import type { Forme, Reponse, Ronde, Verite } from './pratique';
 import type { StepOf } from './engine';
 import type { Heard } from './regie';
+import type { Lieu, Signal } from './signal';
 import type { Maison } from './portes';
 import type { Day, Lang, PorteId, Version } from './types';
 
@@ -43,6 +44,16 @@ export type Bilan = {
   house?: Maison;
 };
 
+/** Everything met so far (`app/services/jour/collection.py`): grammar by topic, words a page at a time. */
+export type Groupe = 'nailed' | 'understood' | 'shaky';
+export type FormeDite = Forme & { /** an example and what it means */ dit: string; /** the level its next part comes with; null when nothing is left */ level: string | null };
+export type Theme = { id: string; title: string; formes: FormeDite[] };
+export type Recueil = { familles: Theme[]; /** rules from beyond the topics */ others: Array<{ title: string; held: boolean }> };
+export type Sammlung = {
+  grammatik: () => Promise<Recueil | null>;
+  woerter: (ask: { group: Groupe; q: string; offset: number }) => Promise<{ counts: Record<Groupe, number>; total: number; words: Array<MotDit & { group: Groupe }> } | null>;
+};
+
 /** What somebody has to know besides the sentence itself. */
 export type How = { chosen: Record<string, string>; /** the second try at the same question */ again: boolean; /** with the words on the table */ helped: boolean };
 
@@ -55,6 +66,8 @@ export type Source = {
   /** the day is over; an episode says how it went, for the comparison at the end of the season */
   finish: (ronde: Ronde | null, episode?: Resultat) => Promise<Bilan | null>;
   standing: (lang: Lang) => Promise<Bilan | null>;
+  /** everything met so far; the phone alone has only its lists (`Bilan`) */
+  sammlung?: Sammlung;
   /** the house: its open doors, and the gold to open the next one with */
   maison: () => Promise<Maison | null>;
   /** opens a door for good; null where it did not open */
@@ -64,6 +77,8 @@ export type Source = {
   rendre?: (id: string, answers: Array<{ id: string; answer: string }>) => Promise<Note | null>;
   /** tells how many leaves an answer brought, whenever one did; the return value ends it */
   gagne: (tell: (leaves: number) => void) => () => void;
+  /** «something here looks wrong»: true once it has arrived; without it nobody is asked */
+  signaler?: (shown: Signal & Lieu) => Promise<boolean>;
   /** a sentence of the learner's own was understood, where this source does not hear it itself */
   payer?: (step: StepOf<'free'>, text: string, helped: boolean) => void;
   /** what was said in a recording; only where the round allows it (`Ronde.aloud`) */

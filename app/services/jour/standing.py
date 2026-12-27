@@ -6,17 +6,21 @@ more). It is *nailed* when the learner has also written or said it on three sepa
 (:mod:`app.services.jour.preuve`), a rule when it is held (:mod:`app.services.concept_life`). Everything
 else that was met is *shaky*. The weekly check stands beside the claim: so many nailed words asked
 cold, so many still known.
+
+It speaks of the French house: words and checks of another one are not counted. The level itself
+(:mod:`app.services.level_plan`) does not tell the houses apart yet.
 """
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.cours import FRENCH, words_of
 from app.services.jour.items import meaning
 
 #: How far back the check speaks for today's claims.
@@ -58,52 +62,73 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
     }
 
 
-def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, Any]:
-    from app.services.glosses import resolve_gloss
-    from app.services.jour.practice import noun_fields
-    from app.services.jour.preuve import DAYS, recall_of, zone_of
-    from app.services.level_coverage import is_word_known, word_retrievability
-    from app.services.lexicon_grammar import word_grammar, word_number
-    from app.services.progress import vocabulary_progress_is_due
+Row = tuple[int, float, VocabularyWord]
 
+
+def grouped_words(db: Session, *, user: User, now: datetime | None = None, due: dict[str, int] | None = None) -> dict[str, list[Row]]:
+    """Every word that was met, ``(days it was written or said, chance to know it now, word)``, in its group.
+
+    The understood ones that are nearly nailed first, of the others the weakest. ``due`` is filled with how many
+    are due now and tomorrow.
+    """
+
+    from app.services.jour.preuve import DAYS, day_end, recall_of, zone_of
+    from app.services.level_coverage import is_word_known, word_retrievability
+    from app.services.progress import vocabulary_progress_is_due
+    from app.services.streak import local_today
+
+    now = now or datetime.now(UTC)
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
-        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1)
+        # every answer of every word is looked at: in one go, not word by word
+        .options(selectinload(UserVocabularyProgress.reviews))
+        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, words_of(FRENCH))
         .all()
     )
     zone = zone_of(user)
-    groups: dict[str, list[tuple[int, float, VocabularyWord]]] = {"nailed": [], "understood": [], "shaky": []}
-    due_now = due_tomorrow = 0
+    today = local_today(user, now)
+    tonight, tomorrow = day_end(today, zone), day_end(today + timedelta(days=1), zone)
+    groups: dict[str, list[Row]] = {"nailed": [], "understood": [], "shaky": []}
     for progress, word in rows:
         chance = word_retrievability(progress, now=now)
         recall = recall_of(progress, zone=zone)
         group = "shaky" if not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
         groups[group].append((DAYS - recall.missing, 1.0 if chance is None else chance, word))
-        if vocabulary_progress_is_due(progress, now):
-            due_now += 1
-        elif vocabulary_progress_is_due(progress, now, include_upcoming_days=1):
-            due_tomorrow += 1
+        if due is None:
+            continue
+        if vocabulary_progress_is_due(progress, tonight):
+            due["due_now"] += 1
+        elif vocabulary_progress_is_due(progress, tomorrow):
+            due["due_tomorrow"] += 1
+    return {
+        group: sorted(found, key=(lambda row: (-row[0], row[1], row[2].id)) if group == "understood" else (lambda row: (0, row[1], row[2].id)))
+        for group, found in groups.items()
+    }
 
-    def listed(group: str) -> list[dict[str, Any]]:
-        # the understood ones that are nearly nailed first, of the others the weakest
-        nearest = (lambda row: (-row[0], row[1], row[2].id)) if group == "understood" else (lambda row: (0, row[1], row[2].id))
-        return [
-            {
-                **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
-                "tr": meaning(resolve_gloss(word, native)[0] or ""),
-                "chance": round(chance, 2),
-                # so many of the three days are there
-                "days": days,
-            }
-            for days, chance, word in sorted(groups[group], key=nearest)[:LISTED]
-        ]
 
+def word_line(row: Row, *, native: str) -> dict[str, Any]:
+    from app.services.glosses import resolve_gloss
+    from app.services.jour.practice import noun_fields
+    from app.services.lexicon_grammar import word_grammar, word_number
+
+    days, chance, word = row
+    return {
+        **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
+        "tr": meaning(resolve_gloss(word, native)[0] or ""),
+        "chance": round(chance, 2),
+        # so many of the three days are there
+        "days": days,
+    }
+
+
+def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, Any]:
+    due = {"due_now": 0, "due_tomorrow": 0}
+    groups = grouped_words(db, user=user, now=now, due=due)
     return {
         **{group: len(words) for group, words in groups.items()},
-        "due_now": due_now,
-        "due_tomorrow": due_tomorrow,
-        **{f"{group}_list": listed(group) for group in groups},
+        **due,
+        **{f"{group}_list": [word_line(row, native=native) for row in words[:LISTED]] for group, words in groups.items()},
     }
 
 

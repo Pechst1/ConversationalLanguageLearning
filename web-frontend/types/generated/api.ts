@@ -2001,6 +2001,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/collection/grammar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Grammar
+         * @description The rules by topic, over every level, and how far this learner is with each.
+         */
+        get: operations["read_grammar_api_v1_jour_collection_grammar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/collection/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Words
+         * @description A page of the learner's words, or what a search finds among all of them.
+         */
+        get: operations["read_words_api_v1_jour_collection_words_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/doors/{door}": {
         parameters: {
             query?: never;
@@ -6060,6 +6100,16 @@ export interface components {
             session_id: string;
         };
         /**
+         * AvatarQuoteRead
+         * @description What the learner said to a character, as a piece remembers it.
+         */
+        AvatarQuoteRead: {
+            /** Fr */
+            fr: string;
+            /** Who */
+            who: string;
+        };
+        /**
          * AvatarRewardRead
          * @description One avatar item an achievement unlocks, and how close the learner is.
          */
@@ -6074,6 +6124,7 @@ export interface components {
             item: string;
             /** Name */
             name: string;
+            quote?: components["schemas"]["AvatarQuoteRead"] | null;
             /** Slot */
             slot: string;
             /** Target */
@@ -7566,7 +7617,7 @@ export interface components {
              * Version
              * @enum {string}
              */
-            version: "A2" | "B1";
+            version: "A1" | "A2" | "B1";
         };
         /** EpreuveCanDo */
         EpreuveCanDo: {
@@ -20475,6 +20526,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_grammar_api_v1_jour_collection_grammar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    read_words_api_v1_jour_collection_words_get: {
+        parameters: {
+            query?: {
+                group?: "nailed" | "understood" | "shaky";
+                offset?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

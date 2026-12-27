@@ -2643,6 +2643,15 @@ class ApiService {
     return this.atelierGet('/jour/standing');
   }
 
+  /** Everything met so far (components/jour/Recueil.tsx): grammar by topic, and words a page at a time. */
+  async getJourGrammar(): Promise<unknown> {
+    return this.atelierGet('/jour/collection/grammar');
+  }
+
+  async getJourWords(params: { group: string; q: string; offset: number }): Promise<unknown> {
+    return this.atelierGet('/jour/collection/words', { params });
+  }
+
   /** The exam at the end of a level (components/jour/Examen.tsx): its questions, and its mark. */
   async openJourExam(): Promise<unknown> {
     const { data } = await this.api.post('/jour/exam', {}, { timeout: 20000, suppressGlobalError: true } as SilentRequestConfig);

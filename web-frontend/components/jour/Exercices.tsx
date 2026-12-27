@@ -8,12 +8,15 @@ import { RuleMontage } from '@/components/atelier-v2/rule/RuleMontage';
 import { grammarPilotOn } from '@/lib/launch-flags';
 import { markMontageSeen, montageFor, montageSeen, montageSentence } from '@/lib/rule-montage';
 
+import { useClavier } from '@/lib/clavier';
+
 import { Speaker } from './Bulle';
 import { Juger, Paquet } from './Cartes';
+import { Clavier, placer } from './Clavier';
 import { marked, plain } from './engine';
 import { mots } from './mots';
 import type { Question, Regle as RegleDuJour } from './pratique';
-import { Micro } from './Parler';
+import { IconeMicro, Micro, useMicro } from './Parler';
 import type { Oral } from './Parler';
 import type { Verdict, View } from './regie';
 import { Balken } from './Famille';
@@ -46,25 +49,25 @@ export type SaisieProps = {
   button?: string;
   /** one word may be said as well: what was heard stands in the field and can be put right */
   oral?: Oral;
+  /** hear it again, where something is written down by ear */
+  ecoute?: () => void;
   children?: React.ReactNode;
 };
 /** A word as it was heard: no capital, no full stop. */
 const motDit = (heard: string): string => heard.replace(/[\s.!?…,]+$/, '').replace(/^./, (c) => c.toLowerCase());
 
 /** An answer from the keyboard, in the sentence itself where there is one. */
-export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, button, oral, children }: SaisieProps) {
+export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, button, oral, ecoute, children }: SaisieProps) {
   const t = mots(lang);
+  const maison = useClavier();
   const [text, setText] = useState(start);
   const [sent, setSent] = useState(false);
   const [empty, setEmpty] = useState(false);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    el.setSelectionRange?.(el.value.length, el.value.length);
-  }, []);
+  useEffect(() => placer(field.current), []);
   const off = sent || over;
+  const entendu = (heard: string) => { setText(motDit(heard)); setEmpty(false); };
+  const micro = useMicro({ oral, lang, max: 8000, onTexte: entendu });
   const send = () => {
     if (off) return;
     if (!text.trim()) { setEmpty(true); return; }
@@ -72,9 +75,11 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
     field.current?.blur();
     answer(text.trim());
   };
+  const passer = () => { if (help) help(); else { setSent(true); answer(''); } };
+  const max = hole ? 60 : rows > 1 ? 240 : 80;
   const state = over && mark ? (mark.open ? 'open' : mark.ok ? 'ok' : 'no') : undefined;
   const common = {
-    ref: field, lang: 'fr', value: text, disabled: off, 'data-mark': state, spellCheck: false, autoCorrect: 'off', autoComplete: 'off', enterKeyHint: 'done' as const, 'aria-label': t.placeholder,
+    ref: field, lang: 'fr', value: text, disabled: off, 'data-mark': state, spellCheck: false, autoCorrect: 'off', autoComplete: 'off', enterKeyHint: 'done' as const, inputMode: maison ? 'none' as const : undefined, maxLength: max, 'aria-label': t.placeholder,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setText(e.target.value); setEmpty(false); },
     onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } },
   };
@@ -83,17 +88,25 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
       {hole ? (
         <p className="jr-phrase jr-phrase--saisie" lang="fr">
           {curly(hole.a)}{hole.a && !/[’']$/.test(hole.a) ? ' ' : ''}
-          <Suite b={curly(hole.b)}><input {...common} type="text" className="jr-blanc" autoCapitalize={hole.a ? 'none' : 'sentences'} maxLength={60} style={{ width: `${Math.min(17, Math.max(4.6, Math.max(hole.w.length, text.length) * 0.62 + 1.2))}em` }} /></Suite>
+          <Suite b={curly(hole.b)}><input {...common} type="text" className="jr-blanc" autoCapitalize={hole.a ? 'none' : 'sentences'} style={{ width: `${Math.min(17, Math.max(4.6, Math.max(hole.w.length, text.length) * 0.62 + 1.2))}em` }} /></Suite>
         </p>
-      ) : rows > 1 ? <textarea {...common} className="jr-champ" rows={rows} autoCapitalize="sentences" maxLength={240} placeholder={t.placeholder} />
-        : <input {...common} type="text" className="jr-champ" autoCapitalize="none" maxLength={80} placeholder={t.placeholder} />}
+      ) : rows > 1 ? <textarea {...common} className="jr-champ" rows={rows} autoCapitalize="sentences" placeholder={t.placeholder} />
+        : <input {...common} type="text" className="jr-champ" autoCapitalize="none" placeholder={t.placeholder} />}
       {children}
-      {oral && !off ? <Micro row oral={oral} lang={lang} max={8000} idle={t.sayWord} onTexte={(heard) => { setText(motDit(heard)); setEmpty(false); }} /> : null}
-      {empty ? <p className="jr-tr" role="status">{t.empty}</p> : null}
-      <div className="jr-foot" hidden={off}>
-        <button type="submit" className="jr-go" disabled={!text.trim()}>{button ?? t.check}</button>
-        <button type="button" className="jr-link" onClick={() => { if (help) help(); else { setSent(true); answer(''); } }}>{help ? t.words : t.dunno}</button>
-      </div>
+      {oral && !off && !maison ? <Micro row oral={oral} lang={lang} max={8000} idle={t.sayWord} onTexte={entendu} /> : null}
+      {empty ? <p className="jr-tr" role="status">{t.empty}</p> : maison && micro.mots ? <p className="jr-tr" role="status">{micro.mots}</p> : null}
+      {maison ? (
+        <>
+          {off ? null : <button type="button" className="jr-link jr-saisie__aide" onClick={passer}>{help ? t.words : t.dunno}</button>}
+          <Clavier lang={lang} field={field} text={text} phrase={hole ? !hole.a : rows > 1} max={max} off={off} go={button ?? t.check} canGo={Boolean(text.trim())} onGo={send} onText={(x) => { setText(x); setEmpty(false); }}
+            extra={oral ? { label: micro.etat === 'ecoute' ? micro.nom : t.sayWord, icon: <IconeMicro on={micro.etat === 'ecoute'} />, onTap: micro.tap, etat: micro.etat, bouton: micro.button } : ecoute ? { label: t.replay, icon: <Speaker />, onTap: ecoute } : undefined} />
+        </>
+      ) : (
+        <div className="jr-foot" hidden={off}>
+          <button type="submit" className="jr-go" disabled={!text.trim()}>{button ?? t.check}</button>
+          <button type="button" className="jr-link" onClick={passer}>{help ? t.words : t.dunno}</button>
+        </div>
+      )}
     </form>
   );
 }
@@ -106,7 +119,7 @@ export function Exercice({ view, lang, answer, speak, oral, onMise }: Pick<Tache
   switch (ex.kind) {
     case 'note': return <Regle ex={ex} lang={lang} answer={answer} speak={speak} onMise={onMise} />;
     case 'mot': return <Mot ex={ex} common={common} oral={oral} />;
-    case 'carte': return <Paquet ex={ex} lang={lang} answer={answer} speak={speak} />;
+    case 'carte': return <Paquet ex={ex} image={view.doux} lang={lang} answer={answer} speak={speak} />;
     default: return ex.format === 'judge' ? <Juger ex={ex} view={view} lang={lang} answer={answer} speak={speak} /> : <Phrase ex={ex} view={view} common={common} />;
   }
 }

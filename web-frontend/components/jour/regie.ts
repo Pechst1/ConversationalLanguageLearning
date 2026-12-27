@@ -10,6 +10,9 @@ import { juger } from './jugement';
 import { Cran } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question } from './pratique';
+import { lieux, pareille } from './reprise';
+import type { Lieu, Mieux } from './reprise';
+import { gloss, key } from './script/glossary';
 import { ROMY } from './script/presse';
 import type { Day, Marque, Native, ObjId, Say, Shot, Step, T, Tip, Who } from './types';
 
@@ -19,7 +22,9 @@ export type Verdict = {
   answer?: Partial<T> | null;
   tip?: Tip | null;
   /** a better way to put the learner's own sentence */
-  better?: { fr: string; why: string } | null;
+  better?: Mieux | null;
+  /** the learner has tried to put it right: what they wrote first, and whether they found it alone */
+  repris?: { was: string; seul: boolean };
   /** right but for an accent or a slip of the finger; or the reason it was wrong */
   note?: { kind: 'accent' | 'typo' | 'gender'; word?: string } | null;
   /** the reason, which is worth reading either way («Vrai ou Gus ?») */
@@ -37,6 +42,9 @@ export type View = {
   live: boolean;
   /** heard, not shown */
   veiled: boolean;
+  /** a first day (`Day.doux`): the line has its meaning under it, as long as something in it is new */
+  doux: boolean;
+  traduit: boolean;
   obj: ObjId | null;
   ask: Ask | null;
   /** the exercise on the table, while getting ready */
@@ -54,6 +62,8 @@ export type View = {
   tour: number;
   dedans: string[];
   helped: boolean;
+  /** what the learner said or wrote that did not count, while they may try again */
+  incompris: string | null;
   thinking: boolean;
   again: boolean;
   progress: number;
@@ -104,9 +114,11 @@ const suite = (debut: string, text: string): string => (/que$/.test(debut) && /^
 
 /** How many lines a day asks to be said after somebody, in the scenes and among the exercises. */
 const REPETE = { scene: 3, prep: 2 };
+/** So many times a word was there before a first day trusts the learner with it; a tap on it still explains it. */
+const CONNU = 1;
 
 /** How much of the day a step is, for the bar at the top. */
-const weight = (step: Step): number => (step.do === 'prep' ? 8 : step.do === 'nouvelle' ? 12 : 1);
+const weight = (step: Step): number => (step.do === 'prep' ? (step.part ? 4 : 8) : step.do === 'nouvelle' ? 12 : 1);
 
 export class Regie {
   view: View;
@@ -124,12 +136,16 @@ export class Regie {
   /** what could be said to the question a live answer has just ended with */
   private open: T | null = null;
   private readonly cran: Cran;
+  /** the exercises of the day, where they come in two parts */
+  private table: Pratique | null = null;
+  /** how often each word was met today */
+  private readonly vus = new Map<string, number>();
 
   constructor(private readonly day: Day, private readonly crew: Crew) {
     this.cran = crew.cran ?? new Cran();
     this.view = {
-      shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, ex: null, cran: this.cran.value, turn: 0,
-      verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, thinking: false, again: false, progress: 0, streak: 0, over: false,
+      shot: day.steps[0]?.shot ?? day.cover.shot, playing: {}, speaker: null, line: null, live: false, veiled: false, obj: null, ask: null, ex: null, cran: this.niveau, turn: 0, doux: Boolean(day.doux), traduit: false,
+      verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, incompris: null, thinking: false, again: false, progress: 0, streak: 0, over: false,
     };
   }
 
@@ -228,6 +244,24 @@ export class Regie {
     await this.line(this.day.hook, true);
   }
 
+  /** How hard it is asked; nobody types their very first words. */
+  private get niveau(): number {
+    return this.day.doux ? Math.min(1, this.cran.value) : this.cran.value;
+  }
+
+  /** Whether a line still needs its meaning on a first day; the words in it have then been met once more. Names have none. */
+  private neuf(l: Say): boolean {
+    if (!this.day.doux) return false;
+    const mots = words(l.fr).filter((w) => gloss(w, 'de')).map(key);
+    const fresh = mots.some((w) => (this.vus.get(w) ?? 0) < CONNU);
+    this.rencontre(mots);
+    return fresh;
+  }
+
+  private rencontre(mots: string[], fois = 1) {
+    new Set(mots).forEach((w) => this.vus.set(w, (this.vus.get(w) ?? 0) + fois));
+  }
+
   private within: (part: number) => void = () => undefined;
 
   private async step(written: Step): Promise<boolean> {
@@ -261,7 +295,7 @@ export class Regie {
     this.take += 1;
     const mine = { face: l.face ?? 'neutre', act: l.act ?? null, take: this.take };
     this.set({
-      line: l, speaker: l.who, live: true, veiled: false, ask: null, verdict: null, missed: null, found: null,
+      line: l, speaker: l.who, live: true, veiled: false, traduit: this.neuf(l), ask: null, verdict: null, missed: null, found: null,
       playing: l.who === 'toi' ? this.view.playing : { ...this.view.playing, [l.who]: mine },
     });
     if (l.who !== 'toi') this.other = l.who;
@@ -279,6 +313,7 @@ export class Regie {
 
   /** what was answered last: how a story told from elsewhere learns it */
   private given = '';
+  get reponse(): string { return this.given; }
   /** … and whether it was spoken */
   private aloud = false;
   private repeated = { scene: 0, prep: 0 };
@@ -335,13 +370,16 @@ export class Regie {
   /** Getting ready: one exercise after another until everything has been right once. */
   private async prep(step: StepOf<'prep'>): Promise<boolean> {
     this.set({ ask: step, ex: null, thinking: true, line: null, speaker: step.coach });
-    const table = (await this.crew.practice?.().catch(() => null)) ?? null;
+    const table = this.table ?? (await this.crew.practice?.().catch(() => null)) ?? null;
+    this.table = step.part ? table : null;
     this.set({ thinking: false });
     if (!table) return true;
-    for (let ex = table.next(); ex && !this.closed; ex = table.next()) {
+    if (this.day.doux) table.doucement();
+    for (let ex = table.next(step.part); ex && !this.closed; ex = table.next(step.part)) {
+      if (ex.kind === 'carte' && !ex.again) this.rencontre(words(ex.carte.fr).map(key), CONNU);
       // the deck stays on the table while its cards change
       const same = ex.kind === 'carte' && this.view.ex?.kind === 'carte';
-      this.set({ ask: step, ex, cran: this.cran.value, turn: this.view.turn + (same ? 0 : 1), verdict: null, missed: null, again: ex.kind !== 'carte' && ex.again });
+      this.set({ ask: step, ex, cran: this.niveau, turn: this.view.turn + (same ? 0 : 1), verdict: null, missed: null, again: ex.kind !== 'carte' && ex.again });
       this.within(table.progress);
       const given = await this.wanted();
       if (this.closed) return true;
@@ -392,9 +430,10 @@ export class Regie {
   private async ask(step: Ask, asked = false): Promise<boolean> {
     if (step.do === 'nouvelle') return this.nouvelle();
     this.set({
-      ask: step, ex: null, cran: this.cran.value, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: false, veiled: step.do === 'hear' || step.do === 'write',
-      ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who } : {}),
-      ...(step.do === 'find' ? { line: step.ask, speaker: step.ask.who } : {}),
+      ask: step, ex: null, cran: this.niveau, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: step.do === 'free' && this.view.doux, incompris: null, veiled: step.do === 'hear' || step.do === 'write',
+      ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who, traduit: this.view.doux } : {}),
+      // what is looked for stands above the picture in one's own language already
+      ...(step.do === 'find' ? { line: step.ask, speaker: step.ask.who, traduit: false } : {}),
     });
     switch (step.do) {
       case 'say': return this.pickLine(step);
@@ -459,7 +498,7 @@ export class Regie {
     // typed by oneself, and it is not that: once more with the words on the table
     if (!j.ok && !this.view.helped && typed(step, this.view.cran) && step.do !== 'write') {
       this.crew.sound.wrong();
-      this.set({ helped: true, streak: 0 });
+      this.set({ helped: true, streak: 0, incompris: said });
       return this.graded(step);
     }
     const { ok } = j;
@@ -635,7 +674,10 @@ export class Regie {
       const { live } = heard;
       const hit = step.hears.find((h) => h.id === heard.id) ?? (live?.on ? step.hears.find((h) => h.ok) : undefined);
       const fine = live ? live.on : Boolean(hit?.ok);
-      if (heard.better) {
+      // a slip in a sentence that was understood is the learner's to mend, once the other one has answered it;
+      // on a first day nothing is typed, so there the better sentence is shown at once
+      const marks = heard.better && fine && !this.view.doux ? lieux(text, heard.better) : null;
+      if (heard.better && !marks) {
         this.set({ ask: step, verdict: { ok: Boolean(hit) || fine, better: heard.better } });
         this.crew.sound.right(0);
         await this.tapped();
@@ -648,12 +690,34 @@ export class Regie {
         if (step.keep) this.crew.keep?.(step.keep, heard.better?.fr ?? text);
       }
       for (const l of live?.say ? [live.say] : live && !fine ? step.other : hit?.lines ?? step.other) await this.line(l);
+      if (heard.better && marks) await this.reprise(step, text, heard.better, marks);
       if (fine || i > 0) {
         this.open = (fine && live?.help) || null;
         return true;
       }
-      this.set({ ask: step, turn: this.view.turn, helped: true });
+      this.set({ ask: step, turn: this.view.turn, helped: true, incompris: text });
     }
+  }
+
+  /**
+   * The learner's sentence once more, with the places underlined and no answer. One try; then both versions
+   * stand side by side, and the right one is said aloud where that is possible. It counts for nothing else.
+   */
+  private async reprise(step: StepOf<'free'>, was: string, better: Mieux, marks: Lieu[]): Promise<void> {
+    if (this.closed) return;
+    // what was said to the learner may be a question, and that is still open afterwards
+    const { line, speaker } = this.view;
+    const again: StepOf<'free'> = { ...step, lines: undefined, debut: undefined, draft: was, marks };
+    this.set({ ask: again, turn: this.view.turn + 1, verdict: null, helped: false });
+    const text = await this.wanted();
+    if (this.closed) return;
+    const seul = pareille(text, better.fr);
+    this.crew.sound.right(0);
+    this.set({ verdict: { ok: true, open: !seul, better, repris: { was, seul } } });
+    await this.tapped();
+    if (this.closed) return;
+    await this.repeat({ fr: better.fr, de: '', en: '' }, 'scene');
+    if (!this.closed) this.set({ line, speaker, ask: null, verdict: null });
   }
 
   /** A sentence for the paper: Romy shows where to look again, and it is printed when she is content. */

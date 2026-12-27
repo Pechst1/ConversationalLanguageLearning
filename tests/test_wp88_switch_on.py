@@ -255,6 +255,8 @@ def test_manifest_switches_audio_and_art_on_and_leaves_storage_to_the_dashboard(
         assert env["ATELIER_EPISODE_AUDIO_ENABLED"]["value"] == "true", service["name"]
         assert env["ATELIER_PANEL_ART_ENABLED"]["value"] == "true", service["name"]
         assert env["ATELIER_PANEL_ART_BANDS"]["value"] == "A1,A2", service["name"]
+        # The API queues pages ahead of time, the worker writes them: off means off on both.
+        assert env["ATELIER_JOURNEY_PREFETCH_ENABLED"]["value"] == "false", service["name"]
         for key in ("GRAPHIC_NOVEL_IMAGE_STORAGE", "GRAPHIC_NOVEL_IMAGE_S3_BUCKET"):
             if service["type"] == "web":
                 assert env[key].get("sync") is False, (service["name"], key)

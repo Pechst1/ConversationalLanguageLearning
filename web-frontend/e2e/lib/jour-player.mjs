@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** The script of the days, as the app has it. */
 export async function readScript() {
   const built = await require('esbuild').build({
-    stdin: { contents: "export { JOURS } from './components/jour/script'; import { jourDe as brought } from './components/jour/script'; import { LIVRE } from './components/jour/script/livre'; export const jourDe = (n: number, version: 'A2' | 'B1' = 'A2') => LIVRE[version].find((d) => d.n === n) ?? brought(n, version); export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine';", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { JOURS } from './components/jour/script'; import { jourDe as brought } from './components/jour/script'; import { LIVRE } from './components/jour/script/livre'; import { dite } from './components/jour/carnet'; export const jourDe = (n: number, version: 'A1' | 'A2' | 'B1' = 'A2') => LIVRE[dite(n, version)].find((d) => d.n === n) ?? brought(n, version); export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine'; export { DEFAULT_AVATAR } from './lib/avatar'; import { AVATAR_COPY } from './components/avatar/avatar-copy'; export const AVATAR_NAMES = Object.fromEntries(Object.entries(AVATAR_COPY.fr.parts).map(([k, v]) => [k.split('.')[1], v]));", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': ROOT }, external: ['@capacitor/*'], logLevel: 'error',
   });
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
@@ -39,12 +39,56 @@ export async function mouth(page) {
   });
   return async (fr) => {
     now = fr;
-    const button = page.locator('.jr-tache .jr-micro__b');
+    const button = page.locator('.jr-tache .jr-micro__b, .jr-tache .jr-cl__f[data-etat]');
     await button.click({ timeout: 1500 });
-    await page.locator(".jr-micro[data-etat='ecoute']").waitFor({ timeout: 4000 });
+    await page.locator("[data-etat='ecoute']").waitFor({ timeout: 4000 });
     await page.waitForTimeout(260);
     await button.click({ timeout: 1500 }).catch(() => {});
-    await page.locator(".jr-micro[data-etat='ecoute'], .jr-micro[data-etat='lit']").waitFor({ state: 'detached', timeout: 8000 });
+    await page.locator("[data-etat='ecoute'], [data-etat='lit']").waitFor({ state: 'detached', timeout: 8000 });
+  };
+}
+
+const VERS = { droite: [16, -16], haut: [0, -24], gauche: [-16, -16], bas: [0, 24] };
+/**
+ * Fingers for the keyboard of the house: a sentence is written the way a learner does, one real touch a
+ * key, accents and l’ d’ qu’ drawn. Resolves with `(field, fr)`, which fails when the field says anything else.
+ */
+export async function clavier(page) {
+  const built = await require('esbuild').build({ entryPoints: [path.join(ROOT, 'components/jour/frappe.ts')], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error' });
+  const { LETTRES, SIGNES, POINT } = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
+  const ways = new Map([[' ', { k: ' ' }]]);
+  const learn = (t, signes) => { for (const [s, k] of [[t.fr, { k: t.id, signes }], ...Object.entries(t.gestes ?? {}).map(([to, said]) => [said, { k: t.id, to, signes }])]) if (!ways.has(s)) ways.set(s, k); };
+  learn(POINT);
+  LETTRES.de.flat().forEach((t) => learn(t, false));
+  SIGNES.flat().forEach((t) => learn(t, true));
+  const cdp = await page.context().newCDPSession(page);
+  const keys = page.locator('.jr-tache .jr-cl');
+  const touch = async (k, [dx, dy] = [0, 0]) => {
+    const r = await keys.locator(`[data-k="${k}"]`).boundingBox({ timeout: 1500 });
+    const at = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    const send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ ...p, id: 1 }] : [] });
+    await send('touchStart', at);
+    if (dx || dy) for (const part of [0.5, 1]) await send('touchMove', { x: at.x + dx * part, y: at.y + dy * part });
+    await send('touchEnd');
+  };
+  return async (field, fr) => {
+    // a sentence with a mistake in it is there already: a word at a time to the left, until it is gone
+    for (let i = 0; i < 60 && (await field.inputValue()); i += 1) await touch('⌫', [-40, 0]);
+    let rest = plain(fr);
+    while (rest) {
+      const low = rest.toLowerCase();
+      const s = [3, 2, 1].map((n) => low.slice(0, n)).find((x) => ways.has(x));
+      if (!s) throw new Error(`no key writes «${rest[0]}»`);
+      const { k, to, signes } = ways.get(s);
+      if (signes !== undefined && (await keys.locator('[data-k="123"]').innerText()) !== (signes ? 'abc' : '123')) await touch('123');
+      const capital = rest[0] !== low[0];
+      if (/^\p{L}/u.test(s) && ((await keys.getAttribute('data-haut')) !== null) !== capital) await touch('maj');
+      await touch(k, VERS[to]);
+      rest = rest.slice(s.length);
+    }
+    const got = plain(await field.inputValue());
+    // the space before ? and ! comes by itself
+    if (got.replace(/ (?=[?!:;])/g, '') !== plain(fr).replace(/ (?=[?!:;])/g, '')) throw new Error(`the keys wrote «${got}» for «${fr}»`);
   };
 }
 
@@ -63,7 +107,14 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   const tap = page.locator('.jr-tap');
   const said = async () => plain(await task.innerText({ timeout: 200 }).catch(() => ''));
   const press = (locator) => locator.first().click({ timeout: 1500 });
-  const go = page.locator('.jr-tache .jr-go');
+  // on the keyboard of the house the red key is the button
+  const go = page.locator('.jr-tache .jr-go, .jr-tache .jr-cl__go');
+  const taps = await clavier(page);
+  /** Into the field: by its keys where the keyboard of the house is there, at once where the phone's own would be. */
+  const ecrire = async (fr) => {
+    const field = page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first();
+    if (await page.locator('.jr-tache .jr-cl').count()) await taps(field, fr); else await field.fill(fr);
+  };
   const option = (text) => page.locator('.jr-tache .jr-opt').filter({ hasText: exactly(text) });
   const listen = async () => {
     for (let i = 0; i < 80 && !(await task.count()); i += 1) {
@@ -123,9 +174,9 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       const mot = [...round.words, ...round.check].find((w) => w.ask && plain(w.tr) === plain(gloss));
       const wrong = miss('word', n);
       await onScreen(mot.line && mot.ask === 'line' ? 'word-line' : 'word', n);
-      if (wrong) await press(page.locator('.jr-tache .jr-foot .jr-link'));
+      if (wrong) await press(page.locator('.jr-tache .jr-saisie .jr-link'));
       else if (dire && n % 2) { await dire(mot.fr); await press(go); }
-      else { await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first().fill(mot.fr); await press(go); }
+      else { await ecrire(mot.fr); await press(go); }
       return { kind: 'word', wrong };
     }
     const phrase = round.rules.flatMap((r) => r.items).find((i) => text.includes(plain(i.tr)));
@@ -146,7 +197,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     const field = page.locator('.jr-tache .jr-champ');
     if (await field.count()) {
       const wrong = miss('write', n);
-      if (wrong) await press(page.locator('.jr-tache .jr-link').last()); else { await field.fill(phrase.fr); await press(go); }
+      if (wrong) await press(page.locator('.jr-tache .jr-link').last()); else { await ecrire(phrase.fr); await press(go); }
       return { kind: 'write', wrong };
     }
     return null;
@@ -157,18 +208,26 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   const news = async (kind, n) => {
     if (kind === 'papier') { await press(go); return { kind: 'papier' }; }
     if (kind === 'choice') { await press(page.locator('.jr-tache .jr-opt')); return { kind: 'news-choice' }; }
+    // at A1 her sentence lies there in pieces; which order is hers only she knows, so she shows it
+    if (kind === 'build') {
+      // a high stair asks for it typed: then the words are fetched first
+      if (!await page.locator('.jr-table').count()) await press(page.locator('.jr-tache .jr-link').last());
+      await oneTile();
+      await press(go);
+      return { kind: 'news-build' };
+    }
     if (kind !== 'free') return null;
     const field = page.locator('.jr-tache .jr-champ');
     if (await page.locator('.jr-tache .jr-souligne').count()) {
       const show = page.locator('.jr-tache .jr-link');
       if (await show.count()) await press(show);
-      else { await field.fill(`${(await field.inputValue()).replace(/[.\s]+$/, '')} vraiment`); await press(go); }
+      else { await ecrire(`${(await field.inputValue()).replace(/[.\s]+$/, '')} vraiment`); await press(go); }
       return { kind: 'news-fix' };
     }
     // too short the first time: Romy asks for more; at B1 she wants twelve words
     written += 1;
     const whole = /zwölf|twelve/.test(await said());
-    await field.fill(written === 1 && miss('news', n) ? 'oui' : own.news ?? `${whole ? 'Je suis d’accord, parce que ' : ''}c’est une tradition et les gens aiment ça${whole ? ' depuis longtemps.' : ''}`);
+    await ecrire(written === 1 && miss('news', n) ? 'oui' : own.news ?? `${whole ? 'Je suis d’accord, parce que ' : ''}c’est une tradition et les gens aiment ça${whole ? ' depuis longtemps.' : ''}`);
     await press(go);
     return { kind: 'news-write' };
   };
@@ -206,7 +265,7 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
     if (!step) return news(kind, n);
     const wrong = !seen.has(step) && miss(kind, n);
     seen.add(step);
-    const write = async (fr) => { await page.locator('.jr-tache .jr-blanc, .jr-tache .jr-champ').first().fill(wrong ? 'bla bla' : fr); await press(go); };
+    const write = async (fr) => { await ecrire(wrong ? 'bla bla' : fr); await press(go); };
     if (kind === 'say' && dire) await dire(step.options.find((o) => Boolean(o.ok) !== wrong).fr);
     else if (kind === 'say') await press(option(step.options.find((o) => Boolean(o.ok) !== wrong).fr));
     else if (kind === 'build' || kind === 'write') {
@@ -249,15 +308,23 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
       await page.mouse.down();
       await page.waitForTimeout(1500);
       await page.mouse.up();
+    } else if (kind === 'free' && await page.locator('.jr-tache .jr-souligne').count()) {
+      // one's own sentence, marked: sent as it is, the right one is shown next to it
+      await press(go);
+      return { kind: 'free-again' };
     } else if (kind === 'free' && dire && await page.locator('.jr-micro').count()) {
-      await dire(wrong ? 'bla bla' : own[step.talk.join(':')] ?? step.help.fr);
+      await dire(wrong ? 'bla bla' : own[step.talk?.join(':')] ?? step.help.fr);
       await onScreen('free-heard', n);
       await press(go);
       return { kind: 'free-aloud', wrong };
+    } else if (kind === 'free' && !step.talk && !typed) {
+      // a first sentence of one's own: its words lie on the table
+      await (wrong ? oneTile() : tiles(step.help.fr));
+      await press(go);
     } else if (kind === 'free') {
       // the words on the table may belong to a question somebody has just made up: write it oneself
       if (!typed) await press(page.locator('.jr-tache .jr-link'));
-      await write(own[step.talk.join(':')] ?? step.help.fr);
+      await write(own[step.talk?.join(':')] ?? step.help.fr);
     }
     else return null;
     return { kind, wrong };
@@ -269,7 +336,8 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   while (Date.now() < until) {
     if (await page.locator('.jr-fin').count()) return log;
     const on = page.locator('.jr-verdict .jr-go');
-    if (await on.count()) { await on.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }
+    if (await on.count() && await page.locator('.jr-verdict__was').count()) await onScreen('mended', log.length);
+    if (await on.count()) { await onScreen('verdict', log.length); await on.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }
     if (await tap.count()) { await tap.click({ timeout: 300, force: true }).catch(() => {}); await page.waitForTimeout(40); continue; }
     if (!(await task.count()) || (await verdict.count())) { await page.waitForTimeout(50); continue; }
     const kind = await task.getAttribute('data-do', { timeout: 200 }).catch(() => null);

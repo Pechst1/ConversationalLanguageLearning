@@ -22,6 +22,8 @@ export type Marque = {
   fait?: string;
   /** when: of two phones the one that was there last knows the place */
   le?: string;
+  /** how many seconds of it were really played so far (chrono.ts) */
+  s?: number;
 };
 
 export type Etat = {
@@ -30,6 +32,8 @@ export type Etat = {
   compte?: 2;
   /** day → when it was finished */
   done: Record<number, string>;
+  /** day → how many seconds it took, for the last ones; the account reads it (`etat.py`) */
+  duree?: Record<number, number>;
   /** the bookmark of the story, and one for each journey (`marque`) */
   at: Marque | null;
   la?: Partial<Record<PorteId, Marque>>;
@@ -85,23 +89,38 @@ export const entre = (n: number): boolean => n > ENTRE && n <= DEHORS;
 /** The version that plays, where anything is known about the learner. */
 export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
 export const versionOf = (e: Etat): Version => versionOfLevel(e) ?? 'A2';
+/** So many episodes are written for the very first words (`script/index.ts`); from there on the story is told at A2. */
+export const A1_ECRITS = 1;
+/** The version an episode is really told in, for whoever would have it in this one. */
+export const dite = (n: number, version: Version): Version => (version === 'A1' && n > A1_ECRITS ? 'A2' : version);
 /** Whether the first week of the story is told, which has its own ending. */
 export const racontee = (e: Etat): boolean => Array.from({ length: JOURS_ECRITS }, (_, i) => e.done[i + 1]).every(Boolean);
 /** Where one is: in the story, or in the journey the day belongs to. */
 const marque = (e: Etat, n: number): Marque | null => { const soir = soirDe(n); return (soir ? e.la?.[soir.porte] : e.at) ?? null; };
-/** The step a day was left at, 0 if it has not begun (or was rewritten since). A journey is told in one version only. */
-export const reprise = (e: Etat, n: number, texte?: string): number => {
+/** The bookmark a day goes on from: none if it has not begun, or was rewritten since. A journey is told in one version only. */
+const ouvert = (e: Etat, n: number, texte?: string): Marque | null => {
   const at = marque(e, n);
-  return at?.day === n && at.texte === texte && (soirDe(n) || (at.version ?? 'A2') === versionOf(e)) ? at.step : 0;
+  return at?.day === n && at.texte === texte && (soirDe(n) || (at.version ?? 'A2') === dite(n, versionOf(e))) ? at : null;
 };
+/** The step a day was left at. */
+export const reprise = (e: Etat, n: number, texte?: string): number => ouvert(e, n, texte)?.step ?? 0;
+/** The seconds a day had when it was left, be it in its very first task. */
+export const dejaJoue = (e: Etat, n: number, texte?: string): number => ouvert(e, n, texte)?.s ?? 0;
 const sans = <V,>(all: Record<string, V> | undefined, gone: (key: string) => boolean): Record<string, V> => Object.fromEntries(Object.entries(all ?? {}).filter(([k]) => !gone(k)));
 const deLui = (porte: PorteId) => (d: string) => soirDe(Number(d))?.porte === porte;
 /** The bookmark in its own place; the other places keep theirs. */
 export const marquer = (e: Etat, at: Marque): Etat => { const soir = soirDe(at.day); return soir ? { ...e, la: { ...e.la, [soir.porte]: at } } : { ...e, at }; };
+/** Still in the middle of it: only the time goes on. */
+export const compter = (e: Etat, n: number, s: number): Etat => { const at = marque(e, n); return at?.day === n ? marquer(e, { ...at, s }) : e; };
+/** Of so many days it is remembered how long they took. */
+const DUREES = 14;
 /** A day is over, and its place has no bookmark any more. */
-export const finir = (e: Etat, n: number, when: string): Etat => {
+export const finir = (e: Etat, n: number, when: string, s?: number): Etat => {
   const soir = soirDe(n);
-  return { ...e, ...(soir ? { la: sans(e.la, (p) => p === soir.porte) } : { at: null }), done: { ...e.done, [n]: when } };
+  const done = { ...e.done, [n]: when };
+  const last = new Set(Object.entries(done).sort(([, a], [, b]) => (a < b ? 1 : -1)).slice(0, DUREES).map(([d]) => d));
+  const duree = s ? { duree: { ...sans(e.duree, (d) => !last.has(d)), [n]: s } } : {};
+  return { ...e, ...(soir ? { la: sans(e.la, (p) => p === soir.porte) } : { at: null }), ...duree, done };
 };
 
 /** The story from the beginning, or from one of its last days: what was decided is open again, what was reached stays. The journeys are left alone. */
@@ -201,7 +220,7 @@ export function fondre(ici: Etat, autre: Etat): Etat {
     said: Math.max(ici.said, autre.said), fins: Array.from(new Set([...(autre.fins ?? []), ...(ici.fins ?? [])])), ecrits: Math.max(ici.ecrits ?? 0, autre.ecrits ?? 0) || undefined,
     maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
     portes: old.portes || late.portes ? Array.from(new Set([...(late.portes ?? []), ...(old.portes ?? [])])) : undefined, suit: late.suit ?? old.suit,
-    at: story.at, vite: story.vite, la: plein({ ...inconnu(old.la, late.la), ...all((t) => t.la) }), repris: plein({ ...inconnu(old.repris, late.repris), ...all((t) => t.repris) }),
+    duree: plein({ ...old.duree, ...late.duree }), at: story.at, vite: story.vite, la: plein({ ...inconnu(old.la, late.la), ...all((t) => t.la) }), repris: plein({ ...inconnu(old.repris, late.repris), ...all((t) => t.repris) }),
     done: Object.assign({}, ensemble(sans(old.done, autres), sans(late.done, autres)), story.done, ...trips.map(([, t]) => t.done)), chosen: Object.assign({}, story.chosen, ...trips.map(([, t]) => t.chosen)), dit: Object.assign({}, story.dit, ...trips.map(([, t]) => t.dit)),
   };
 }

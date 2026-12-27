@@ -10,12 +10,12 @@ import type { ExpressionId } from '@/components/cast/vivant/kit';
 import { cahier } from './cahier';
 import { spoken } from './engine';
 import type { Carte, Reponse, Ronde } from './pratique';
-import type { Bilan, Epreuve, MotDit, Note, Source } from './source';
+import type { Bilan, Epreuve, Groupe, MotDit, Note, Recueil, Source } from './source';
 import { fetched } from './voice';
 import type { Maison } from './portes';
 import type { Day, Lang, Native, T } from './types';
 
-type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; clip: string | null; help: { fr: string; tr: string } | null };
+type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; hint?: string | null; clip: string | null; help: { fr: string; tr: string } | null };
 type Attente = { ronde: string; reponse: Reponse };
 const KEY = 'atelier.jour.attente.v1';
 const waiting = {
@@ -29,7 +29,7 @@ const listed = (list: Array<MotDit & Nom> | undefined): MotDit[] => (list ?? [])
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'getJourGrammar' | 'getJourWords' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -107,7 +107,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       void fetched(live);
       const who = step.other[0].who;
       return {
-        id: null, better: r.better ? { fr: r.better, why: r.why ?? '' } : null,
+        id: null, better: r.better ? { fr: r.better, why: r.why ?? '', hint: r.hint ?? '' } : null,
         live: { on: r.on, say: r.fr ? { who, fr: r.fr, ...both(r.tr ?? ''), face: r.face ?? 'neutre', live } : null, help: r.help ? { fr: r.help.fr, ...both(r.help.tr) } : null },
       };
     },
@@ -118,7 +118,24 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     examen: async () => { await flush(); try { return (await api.openJourExam()) as Epreuve; } catch { return null; } },
     rendre: async (id, answers) => { try { return (await api.handInJourExam(id, answers)) as Note; } catch { return null; } },
     gagne: (tell) => { purses.add(tell); const phoned = phone.gagne(tell); return () => { purses.delete(tell); phoned(); }; },
+    signaler: async (shown) => {
+      try {
+        await api.submitFeedbackReport({ category: 'looks_wrong', route: '/jour', screen: 'jour', context_payload: shown });
+        return true;
+      } catch { return false; }
+    },
     entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
+    sammlung: {
+      grammatik: async () => { try { return (await api.getJourGrammar()) as Recueil; } catch { return null; } },
+      woerter: async (ask) => {
+        try {
+          const page = (await api.getJourWords(ask)) as { counts: Record<Groupe, number>; total: number; words: Array<MotDit & Nom & { group: Groupe }> };
+          return { ...page, words: page.words.map((w) => ({ ...w, fr: named(w) })) };
+        } catch {
+          return null;
+        }
+      },
+    },
     standing: async () => {
       try {
         return seen((await api.getJourStanding()) as Bilan);

@@ -8,7 +8,8 @@ import { Croix } from './Jour';
 import { curly } from './Exercices';
 import { Coche } from './Marques';
 import { jourDit, mots } from './mots';
-import type { Bilan, Etape, MotDit } from './source';
+import { Recueil } from './Recueil';
+import type { Bilan, Etape, MotDit, Sammlung } from './source';
 import type { Lang } from './types';
 
 const SHOWN = 8;
@@ -33,13 +34,14 @@ function Liste({ title, tone, items, lang, how }: { title: string; tone: 'nailed
 type Niveau = NonNullable<Bilan['level']>;
 
 /** The way to the next level: words, rules, exam, and in one sentence what is still missing. */
-function Chemin({ level, lang, onExam }: { level: Niveau; lang: Lang; onExam?: () => void }) {
+function Chemin({ level, lang, onExam, needs }: { level: Niveau; lang: Lang; onExam?: () => void; /** the rules in work, where they are not in a list of their own */ needs?: Etape[] }) {
   const t = mots(lang);
   const { words, rules, exam } = level;
   const to = level.next ?? level.band;
   const left = { words: Math.max(0, words.required - words.known), rules: Math.max(0, rules.required - rules.held) };
   const open = exam?.state === 'ready';
   const again = exam?.state === 'failed';
+  const [asked, setAsked] = useState(false);
   const short = rules.practised !== undefined && rules.total !== undefined && rules.practised < rules.required;
   const steps = [
     { done: !left.words, text: t.coverage(Math.min(words.known, words.required), words.required) },
@@ -56,6 +58,7 @@ function Chemin({ level, lang, onExam }: { level: Niveau; lang: Lang; onExam?: (
       </ul>
       {short ? <p>{t.rulesShort(rules.practised ?? 0, rules.total ?? 0)}</p> : null}
       {open && onExam ? <button type="button" className="jr-go" onClick={onExam}>{t.toExam}</button> : null}
+      {needs?.length ? (asked ? <Etapes steps={needs} lang={lang} /> : <button type="button" className="jr-link" onClick={() => setAsked(true)}>{t.whatRulesNeed}</button>) : null}
     </section>
   );
 }
@@ -83,7 +86,7 @@ function Etapes({ steps, lang }: { steps: Etape[]; lang: Lang }) {
   );
 }
 
-export function Stand({ bilan, attend, lang, onLeave, onExam, last }: { bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** the day's last page */ last?: boolean }) {
+export function Stand({ bilan, attend, lang, onLeave, onExam, sammlung, last }: { bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** everything met so far, where a server knows it */ sammlung?: Sammlung; /** the day's last page */ last?: boolean }) {
   const t = mots(lang);
   const w = bilan?.words;
   const r = bilan?.rules;
@@ -95,23 +98,31 @@ export function Stand({ bilan, attend, lang, onLeave, onExam, last }: { bilan: B
         <header><h2>{t.stand}</h2>{last ? null : <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>}</header>
         {!bilan ? <p className="jr-tr">{attend ? t.loading : t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
           <>
-            <div className="jr-stand__trois">
-              <p data-tone="nailed"><strong>{w.nailed}</strong>{t.wordsNailed(w.nailed)}</p>
-              <p data-tone="understood"><strong>{w.understood}</strong>{t.wordsUnderstood(w.understood)}</p>
-              <p data-tone="shaky"><strong>{w.shaky}</strong>{t.wordsShaky(w.shaky)}</p>
-            </div>
-            <p className="jr-tr">{t.what}</p>
-            {level ? <Chemin level={level} lang={lang} onExam={onExam} /> : null}
+            {sammlung ? null : (
+              <>
+                <div className="jr-stand__trois">
+                  <p data-tone="nailed"><strong>{w.nailed}</strong>{t.wordsNailed(w.nailed)}</p>
+                  <p data-tone="understood"><strong>{w.understood}</strong>{t.wordsUnderstood(w.understood)}</p>
+                  <p data-tone="shaky"><strong>{w.shaky}</strong>{t.wordsShaky(w.shaky)}</p>
+                </div>
+                <p className="jr-tr">{t.what}</p>
+              </>
+            )}
+            {level ? <Chemin level={level} lang={lang} onExam={onExam} needs={sammlung ? r.steps : undefined} /> : null}
             <section className="jr-stand__demain">
               {bilan.streak.days ? <p><strong>{bilan.streak.days}</strong> {t.days(bilan.streak.days)}</p> : null}
               {w.due_tomorrow ? <p><strong>{w.due_tomorrow}</strong> {t.back(w.due_tomorrow)}</p> : null}
               {w.due_now ? <p><strong>{w.due_now}</strong> {t.backNow(w.due_now)}</p> : null}
             </section>
-            <Liste title={t.understoodWords} tone="understood" items={w.understood_list} lang={lang} how={t.understoodHow} />
-            <Liste title={t.shakyWords} tone="shaky" items={w.shaky_list} lang={lang} />
-            {r.steps ? <Etapes steps={r.steps} lang={lang} /> : <Liste title={t.shakyRules} tone="shaky" items={r.shaky_list} lang={lang} />}
-            <Liste title={t.nailedWords} tone="nailed" items={w.nailed_list} lang={lang} />
-            <Liste title={t.nailedRules} tone="nailed" items={r.nailed_list} lang={lang} />
+            {sammlung ? <Recueil sammlung={sammlung} counts={w} lang={lang} /> : (
+              <>
+                <Liste title={t.understoodWords} tone="understood" items={w.understood_list} lang={lang} how={t.understoodHow} />
+                <Liste title={t.shakyWords} tone="shaky" items={w.shaky_list} lang={lang} />
+                {r.steps ? <Etapes steps={r.steps} lang={lang} /> : <Liste title={t.shakyRules} tone="shaky" items={r.shaky_list} lang={lang} />}
+                <Liste title={t.nailedWords} tone="nailed" items={w.nailed_list} lang={lang} />
+                <Liste title={t.nailedRules} tone="nailed" items={r.nailed_list} lang={lang} />
+              </>
+            )}
             {level ? (
               <section className="jr-stand__check">
                 <h3>{t.checkTitle}</h3>

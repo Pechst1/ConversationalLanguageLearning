@@ -161,6 +161,11 @@ services:
         value: "true"
       - key: STORY_CONTRACT_STAND_IN
         value: "true"
+      # Owner 2026-12-26: no pages of the old story are written ahead of time (the night,
+      # the afternoon, after a finished day). A page is written when its day is opened,
+      # by STORY_LIVE_MODEL. Same value on the API and the worker.
+      - key: ATELIER_JOURNEY_PREFETCH_ENABLED
+        value: "false"
       # Owner 2026-11-17: Sonnet writes the night's page (Opus is too dear to run
       # the app on). Measured at about US$0.19 a page, US$0.26–0.33 with the critic.
       - key: STORY_WRITER_MODEL
@@ -173,6 +178,10 @@ services:
         value: medium
       - key: STORY_LIVE_MODEL
         value: gpt-6-luna
+      # The characters' answers to the learner's own sentence in «Le jour»: an estimated
+      # 0.6 to 0.9 US cents each, against about 0.03 with gpt-6-luna. Only the API answers.
+      - key: JOUR_TALK_MODEL
+        value: claude-sonnet-5-6
       - key: ATELIER_EXERCISE_LLM_MODEL
         value: gpt-6-luna
       - key: ATELIER_CRITIQUE_LLM_MODEL
@@ -476,6 +485,11 @@ services:
         value: "true"
       - key: STORY_CONTRACT_STAND_IN
         value: "true"
+      # Owner 2026-12-26: no pages of the old story are written ahead of time (the night,
+      # the afternoon, after a finished day). A page is written when its day is opened,
+      # by STORY_LIVE_MODEL. Same value on the API and the worker.
+      - key: ATELIER_JOURNEY_PREFETCH_ENABLED
+        value: "false"
       # Owner 2026-11-17: Sonnet writes the night's page (Opus is too dear to run
       # the app on). Measured at about US$0.19 a page, US$0.26–0.33 with the critic.
       - key: STORY_WRITER_MODEL
