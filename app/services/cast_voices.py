@@ -186,7 +186,7 @@ ELEVEN_VOICES: dict[str, str] = {
     "cedar": "gGeJQr0efDgzjaRAnTk5",  # Lucien: designed, a hoarse old charmer
     "ash": "pTYaJgJD73ipTOIJkC6p",  # Camille: designed, neither a man's nor a woman's
     "sage": "tKaoyJLW05zqV0tIH9FD",  # Narrator: Gaëlle
-    "coral": "boKEAcZl0fpZf1TN18O6",  # The learner: Yara
+    "coral": "tLK6fPv15M0oKv4V3ACR",  # The learner: Melanie (the first one, Yara, was recorded in a room that echoes)
 }
 
 #: How each person says everything at ElevenLabs. A cue that is too strong eats words (a
