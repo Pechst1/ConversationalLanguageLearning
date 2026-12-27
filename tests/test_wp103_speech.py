@@ -53,6 +53,7 @@ from app.services.cast_voices import (
     speech_instructions,
     speech_spec,
 )
+from app.services.mp3_gain import louder
 from tests.test_episode_audio import (  # noqa: F401 - fixtures
     FakeSynthesizer,
     audio_on,
@@ -73,6 +74,7 @@ class _Recorder:
     #: ``(part of the address, status)``: what a provider refuses, if anything.
     refuse: dict[str, int] = {}
     transcript: str | None = None
+    eleven_audio: bytes = b"mp3:eleven"
 
     def __init__(self, *args: Any, base_url: str = "", timeout: float = 0.0, **kwargs: Any) -> None:
         self.base_url, self.timeout = base_url, timeout
@@ -94,7 +96,7 @@ class _Recorder:
 
         class Response:
             status_code = status
-            content = b"mp3:eleven"
+            content = _Recorder.eleven_audio
             text = "refused" if status >= 400 else ""
 
             @staticmethod
@@ -111,6 +113,7 @@ def no_paid_call(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     the default the deployment ships."""
 
     _Recorder.posts, _Recorder.refuse, _Recorder.transcript = [], {}, None
+    _Recorder.eleven_audio = b"mp3:eleven"
     monkeypatch.setattr(llm_module.httpx, "Client", _Recorder)
     monkeypatch.setattr(settings, "FEUILLETON_AUDIO_TTS_MODEL", MODEL)
     llm_module.reset_circuit_breakers()
@@ -272,6 +275,31 @@ def test_whatever_the_live_provider_refuses_the_backup_speaks(status: int, monke
     system, user = sent["json"]["messages"]
     assert system["content"].startswith(llm_module.READ_ALOUD) and "Margaux" in system["content"]
     assert user["content"] == "<texte>Je ferme quand Marin a fini de pleurer.</texte>"
+
+
+def _frames(gains: tuple[int, ...]) -> bytes:
+    """An mp3 as ElevenLabs sends it (44.1 kHz, 64 kbit/s, one channel): two frames with these gains."""
+    side = 0
+    for bit, gain in zip((39, 98), gains, strict=True):
+        side |= gain << (136 - bit - 8)
+    return (b"\xff\xfb\x50\xc0" + side.to_bytes(17, "big") + b"\x55" * 187) * 2
+
+
+def test_a_voice_that_comes_too_quiet_is_made_louder_and_no_other() -> None:
+    assert set(cast_voices.ELEVEN_LOUDER) == {ELEVEN_VOICES["shimmer"], ELEVEN_VOICES["coral"]}
+    # Six decibels are four steps; a part without sound stays without, and nothing else changes.
+    assert louder(_frames((150, 0)), 4) == _frames((154, 0))
+    assert louder(_frames((150, 254)), 4) == _frames((154, 255))
+    tagged = b"ID3\x04\x00\x00\x00\x00\x00\x03abc" + _frames((150, 160))
+    assert louder(tagged, 3) == tagged[:13] + _frames((153, 163))
+    _Recorder.eleven_audio = _frames((150, 160))
+    assert _say(_service(), person="lila_bonnet").audio == _frames((154, 164))
+    assert _say(_service(), person="margaux_barman").audio == _frames((150, 160))
+
+
+@pytest.mark.parametrize("sound", [b"", b"mp3:eleven", b"RIFF" + b"\0" * 400, b"ID3", _frames((150, 160)) + b"no frame"])
+def test_a_sound_that_cannot_be_read_is_played_as_it_came(sound: bytes) -> None:
+    assert louder(sound, 4) == sound
 
 
 def test_without_an_elevenlabs_key_the_backup_speaks_at_once() -> None:

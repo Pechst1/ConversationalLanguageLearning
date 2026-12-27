@@ -32,6 +32,9 @@ const text = (day) => {
   const clips = {};
   for (const l of said) {
     const id = clipId(l.who, l.fr);
+    // the learner's line in a man's voice, where there is one
+    const lui = l.who === 'toi' ? clipId('lui', l.fr) : '';
+    if (voices[lui]) clips[lui] = voices[lui];
     if (voices[id]) clips[id] = voices[id];
     else if (!brought[id]) silent.push(`${l.who}: ${l.fr}`);
   }

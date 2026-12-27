@@ -75,7 +75,7 @@ The 22 questions of `docs/ops/walk-rubric.md`, one column for the night. What th
 | Question | In Le jour |
 | --- | --- |
 | 4 reacts to what I wrote | the conversations with your own sentences, and Romy's desk |
-| 5, 6 story, characters | also against `docs/story/staffel-1.md`: nobody is angry with the learner, nothing says whether Camille or the learner is a man or a woman, Odile is only a voice and a photograph, story and themes give nothing away about each other |
+| 5, 6 story, characters | also against `docs/story/staffel-1.md`: nobody is angry with the learner, nothing says whether Camille or the learner is a man or a woman (only the voice of the learner's own lines follows how they are addressed), Odile is only a voice and a photograph, story and themes give nothing away about each other |
 | 8 difficulty | the version told, and the exercises as they get harder and easier |
 | 9, 10 feedback, right answers | every typed answer and every correction |
 | 12, 13 goal, grammar | the rule of the day, practised and then needed in the scene |

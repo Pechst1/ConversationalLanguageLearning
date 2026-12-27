@@ -294,6 +294,8 @@ test('every line has a recorded voice, and every recording a line', () => {
   const said = [...lines, ...LIGNES];
   const wanted = new Set(said.map((l) => clipId(l.who, l.fr)));
   assert.deepEqual(said.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
+  // the learner's lines may be there a second time, in a man's voice
+  for (const l of said) if (l.who === 'toi') wanted.add(clipId('lui', l.fr));
   assert.deepEqual(Object.keys(clips).filter((id) => !wanted.has(id)), []);
   for (const [id, [day, start, length, mouth]] of Object.entries(clips)) {
     const size = fs.statSync(day >= 200 ? path.join(served, `${day}.mp3`) : path.join(ROOT, `public/jour/audio/day-${day}.mp3`)).size;

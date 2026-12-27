@@ -150,7 +150,7 @@ def voice_for_character(character_id: str | None) -> str:
 #: purpose: it is part of every clip's cache key, so the old audio is never
 #: served again. (The key also carries a digest of the exact text sent, so a
 #: change that forgot the bump still cannot serve stale audio.)
-SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.2"
+SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.3"
 
 #: What the characters speak with. Chosen on 27 December 2026 (owner) after a listening
 #: sample: a word was heard wrong in 1 of 35 takes (the old model: 6 of 35), and a whole
@@ -188,6 +188,10 @@ ELEVEN_VOICES: dict[str, str] = {
     "sage": "tKaoyJLW05zqV0tIH9FD",  # Narrator: Gaëlle
     "coral": "tLK6fPv15M0oKv4V3ACR",  # The learner: Melanie (the first one, Yara, was recorded in a room that echoes)
 }
+
+#: Two of the voices come much quieter than the others (measured on 16 and 12 lines: by 6 and
+#: 4 dB). So many steps of 1.5 dB louder; the provider has no setting for it.
+ELEVEN_LOUDER: dict[str, int] = {ELEVEN_VOICES["shimmer"]: 4, ELEVEN_VOICES["coral"]: 3}
 
 #: How each person says everything at ElevenLabs. A cue that is too strong eats words (a
 #: giggling Lila lost one in nine), so a new one is transcribed on a dozen lines first.
@@ -482,6 +486,7 @@ def line_audio_url(voice: str, text: str | None) -> str:
 
 
 __all__ = [
+    "ELEVEN_LOUDER",
     "ELEVEN_VOICES",
     "FALLBACK_SPEECH_MODEL",
     "FALLBACK_VOICES",

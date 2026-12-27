@@ -28,7 +28,8 @@ Change one only when the owner says so.
 - **Gold** pays for evidence, never for activity, and is never for sale. A door costs 100 leaves. The main story is never behind gold.
 - **Story:** the plot is written by hand; only the answers to the learner's own sentences are live. The canon is
   `docs/story/staffel-1.md`. Never dated, no season of the year.
-- **People:** nobody is ever angry at the learner. Nothing says whether Camille or the learner is a man or a woman.
+- **People:** nobody is ever angry at the learner. Nothing says whether Camille or the learner is a man or a woman;
+  only the voice of the learner's own lines follows how they are addressed (a man's for «masculine», else a woman's).
   Odile is a voice and a photograph until episode 18, never pitied and never a joke she did not make.
 - **Speaking:** nobody's pronunciation is scored, no recording is kept, and everything can also be typed or tapped.
 - **AI:** the learner is told when an AI answers.

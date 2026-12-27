@@ -16,11 +16,13 @@ from loguru import logger
 
 from app.config import settings
 from app.services.cast_voices import (
+    ELEVEN_LOUDER,
     FALLBACK_SPEECH_MODEL,
     LIVE_SPEECH_MODEL,
     provider_voice,
     speech_provider_for,
 )
+from app.services.mp3_gain import louder
 
 _T = TypeVar("_T")
 
@@ -758,7 +760,7 @@ class ElevenLabsProvider:
                 logger.error("ElevenLabs speech error", status=response.status_code, body=response.text)
                 raise _status_error("ElevenLabs speech", response.status_code, response.text)
             logger.info("Speech generated", provider=self.name, chars=len(text), voice=voice, model=model)
-            return response.content
+            return louder(response.content, ELEVEN_LOUDER.get(voice, 0))
 
         return call_with_retries(
             attempt,
