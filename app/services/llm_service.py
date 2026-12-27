@@ -6,6 +6,7 @@ import re
 import threading
 import time
 import unicodedata
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -689,15 +690,61 @@ READ_ALOUD = (
 )
 
 
+_UNITS = (
+    "zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize "
+    "dix-sept dix-huit dix-neuf"
+).split()
+_TENS = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante", 8: "quatre-vingt"}
+#: What else a number is called in a clock time, an address or a plural.
+_NUMBER_NAMES = {
+    "demi": "trente", "demie": "trente", "quart": "quinze", "cents": "cent", "vingts": "vingt",
+    "deuxieme": "deux", "troisieme": "trois", "quatrieme": "quatre", "cinquieme": "cinq", "sixieme": "six",
+    "septieme": "sept", "huitieme": "huit", "neuvieme": "neuf", "dixieme": "dix",
+}
+#: «un» is an article too, and nobody says every nought, so these two are not compared.
+_NUMBER_WORDS = {part for name in (*_UNITS[2:], *_TENS.values(), "cent", "mille") for part in name.split("-")}
+
+
+def _spell(number: int) -> str:
+    """A number as French says it, without accents: 98 is «quatre-vingt-dix-huit»."""
+
+    if number < 20:
+        return _UNITS[number]
+    if number < 100:
+        tens, rest = divmod(number, 10)
+        if tens in (7, 9):
+            tens, rest = tens - 1, rest + 10
+        return _TENS[tens] + (f"-{_UNITS[rest]}" if rest else "")
+    for size, name in ((1000, "mille"), (100, "cent")):
+        if number >= size:
+            many, rest = divmod(number, size)
+            return " ".join(filter(None, (_spell(many) if many > 1 else "", name, _spell(rest) if rest else "")))
+    raise AssertionError(number)
+
+
+def _numbers(text: str) -> Counter[str]:
+    """The number words of a sentence, whether it has them in figures or written out."""
+
+    flat = unicodedata.normalize("NFD", text.lower())
+    flat = "".join(c for c in flat if not unicodedata.combining(c))
+    flat = re.sub(r"(?<=\d)\s(?=\d{3}(?!\d))", "", flat)
+    flat = re.sub(r"\d+", lambda m: f" {_spell(int(m[0]))} " if len(m[0]) < 7 else f" {m[0]} ", flat)
+    named = (_NUMBER_NAMES.get(word, word) for word in re.findall(r"[a-z]+|\d+", flat))
+    return Counter(word for word in named if word in _NUMBER_WORDS or word.isdigit())
+
+
 def _same_words(line: str, said: str) -> bool:
     """Was the line read, and nothing else? Accents, case and punctuation do not count, and a
-    number («8 h 30», «12,50 €») may be written out; a dropped, added or answered sentence counts."""
+    number («8 h 30», «12,50 €») may be written out, but it has to be the same number; a dropped,
+    added or answered sentence counts."""
 
     def words(text: str) -> list[str]:
         flat = unicodedata.normalize("NFD", text.lower().replace("œ", "oe"))
         flat = "".join(c for c in flat if not unicodedata.combining(c))
         return re.findall(r"[a-z]+|\d+", flat)
 
+    if _numbers(line) != _numbers(said):
+        return False
     wanted, heard = words(line), words(said)
     if not any(word.isdigit() for word in wanted):
         return SequenceMatcher(None, "".join(wanted), "".join(heard), autojunk=False).ratio() >= 0.8

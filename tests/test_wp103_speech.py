@@ -356,6 +356,11 @@ def test_the_backups_transcript_may_spell_a_number_or_an_accent_its_own_way() ->
     ("Rendez-vous à 18 h 45, M. Marchand.", "Rendez-vous à dix-huit heures quarante-cinq, Monsieur Marchand."),
     ("Ça fait 12,50 €.", "Ça fait douze euros cinquante."),
     ("En 1789.", "En mille sept cent quatre-vingt-neuf."),
+    ("Il est 8 h 30.", "Il est huit heures et demie."),
+    ("On prend le 46 à 10 h 15.", "On prend le quarante-six à dix heures et quart."),
+    ("Ça coûte 97 000 euros.", "Ça coûte quatre-vingt-dix-sept mille euros."),
+    ("Au 2e étage, à 08 h.", "Au deuxième étage, à huit heures."),
+    ("Il me faut 121 chaises.", "Il me faut cent vingt et une chaises."),
 ])
 def test_a_number_written_out_is_the_same_line(line: str, said: str) -> None:
     assert llm_module._same_words(line, said)
@@ -365,6 +370,9 @@ def test_a_number_written_out_is_the_same_line(line: str, said: str) -> None:
     ("Il est 8 h 30.", "Bien sûr ! Je vais vous dire l'heure qu'il est tout de suite, un instant."),
     ("Je t'offre un café. On peut être associés, depuis 1998.", "Depuis mille neuf cent quatre-vingt-dix-huit."),
     ("Je t'offre un café.", ""),
+    ("Il est 8 h 30.", "Il est neuf heures trente."),
+    ("Ça fait 12,50 €.", "Ça fait quatre-vingt-dix euros."),
+    ("Rendez-vous demain, à huit heures, devant le café.", "Rendez-vous demain, à sept heures, devant le café."),
 ])
 def test_another_sentence_is_not(line: str, said: str) -> None:
     assert not llm_module._same_words(line, said)
