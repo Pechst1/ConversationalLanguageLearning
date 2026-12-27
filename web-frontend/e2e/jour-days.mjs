@@ -321,6 +321,32 @@ try {
     await page.locator('.pe-page header button, .pe-close').first().click();
     await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
   }
+  // the games: what was missed is what they are played with, and a round can be begun and left
+  await page.goto(`${stack.web}/jour`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.jr-accueil[data-lieu]').waitFor({ timeout: 40000 });
+  const games = page.waitForResponse((r) => r.url().endsWith('/jour/games'), { timeout: 20000 });
+  await page.locator('.jr-lieux [data-lieu=jeux]').click();
+  const weak = await (await games).json();
+  await page.locator('.jx-salle .jr-go:not([disabled])').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/${LANG}-games.png` });
+  check(weak.rules.length > 0 && weak.rules.every((r) => r.title && r.items.length > 1), 'the games have no rules');
+  if (MISS > 0) check([...weak.words, ...weak.rules.flatMap((r) => r.items)].some((x) => x.missed), 'nothing that was missed comes to the games');
+  for (const jeu of ['canal', 'coquilles', 'valises']) {
+    const poster = page.locator(`.jx-affiches [data-jeu=${jeu}]`);
+    await poster.click();
+    if (!(await page.locator('.jx-jeu').count())) { await page.locator(`.jx-affiches [data-jeu=${jeu}][data-on]`).waitFor({ timeout: 5000 }); await page.locator('.jx-bas .jr-go').click(); }
+    // the first time somebody says how it works
+    await page.locator('.jx-carton .jr-go').click({ timeout: 8000 });
+    await page.waitForTimeout(3600);
+    await page.screenshot({ path: `${OUT}/${LANG}-game-${jeu}.png` });
+    await page.locator('.jx-pause').click();
+    await page.locator('.jx-carton .jr-link').last().click();
+    // whoever has answered something sees what came of it first
+    await page.locator('.jx-salle, .jx-bilan').first().waitFor({ timeout: 5000 });
+    if (await page.locator('.jx-bilan').count()) await page.locator('.jx-bilan .jr-link').click();
+    await page.locator('.jx-salle').waitFor({ timeout: 5000 });
+  }
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
   if (CLAVIER) check(fields > 0, 'nothing was ever written');
   if (DAYS >= 5) check(asked > 0, 'no word was ever asked for in French');

@@ -42,6 +42,7 @@ import '@/styles/cast-vivant.css';
 import '@/styles/jour.css';
 import '@/styles/rarete.css';
 import '@/styles/clavier.css';
+import '@/styles/salle.css';
 // WP-119: La Revue de Romy (components/revue), scoped under `.av2`.
 import '@/styles/revue.css';
 import '@/styles/revue-comptoir.css';

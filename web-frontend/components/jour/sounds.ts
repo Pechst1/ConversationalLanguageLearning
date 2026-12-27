@@ -26,9 +26,10 @@ export const audioContext = (): AudioContext | null => {
   return ctx;
 };
 
-type Note = [frequency: number, at: number, length: number, volume?: number, type?: OscillatorType];
+export type Note = [frequency: number, at: number, length: number, volume?: number, type?: OscillatorType];
 
-function play(notes: Note[]): void {
+/** Some notes, unless the sound is off; the games have their own (salle/bruits.ts). */
+export function play(notes: Note[]): void {
   if (off || !ctx || ctx.state !== 'running') return;
   const now = ctx.currentTime;
   for (const [f, at, length, volume = 0.12, type = 'sine'] of notes) {

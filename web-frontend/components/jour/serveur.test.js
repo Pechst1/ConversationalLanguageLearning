@@ -166,3 +166,13 @@ test('a topic says honestly how far it is, and what somebody is in stands first'
   // a form whose first part lies below the level still becomes full with the rest
   assert.equal(resteDe(f({ avant: 1, met: 1, held: 1, level: null }), 'de'), 'sitzt');
 });
+
+test('the games get the learner’s own from the server, and the phone’s where it is silent', async () => {
+  const s = line();
+  const api = { ...s.api, getJourGames: async () => { if (s.down) throw new Error('Network Error'); return { words: [{ id: 'w:7', fr: 'escalier', gender: 'm', number: null, tr: 'Treppe', missed: true }], rules: [], mine: [] }; } };
+  const m = await serveur({ api, phone: cahier() }).jeux('de');
+  assert.deepEqual([m.words[0].show, m.words[0].missed], ['l’escalier', true]);
+  assert.ok(m.words.length > 8 && m.rules.length === 3, 'a first round is no shorter for that');
+  s.down = true;
+  assert.ok((await serveur({ api, phone: cahier() }).jeux('de')).words.length > 8);
+});

@@ -30,9 +30,11 @@ const DEMANDES = 5;
 const DUE = 8;
 /** How many sentences today's rule gets, and an older one. */
 const PHRASES = { today: 4, due: 2 };
+/** What the games get (salle/): so many words at least and at most, and so many rules. */
+const JEU = { words: 16, max: 40, rules: 4 };
 
 type Mot = { box: number; due: string; last: string; /** the days on which it was written or said right */ prouve?: string[] };
-type Rule = { rung: number; due: string; right: number; used: string[] };
+type Rule = { rung: number; due: string; right: number; used: string[]; /** the sentences that were wrong the last time, for the games */ rate?: string[] };
 /** Gold leaf as the server counts it (`app/services/jour/maison.py`): for what is known or said, once each a day. */
 type Bourse = { leaves: number; date: string; today: number; paid: Record<string, number>; open: PorteId[] };
 const BOURSE: Bourse = { leaves: 100, date: '', today: 0, paid: {}, open: [] };
@@ -194,6 +196,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
         b.rules[unit] = {
           rung: verite.ok ? Math.max(was.rung, proves) : Math.max(0, was.rung - 1), right: verite.ok ? was.right + 1 : Math.max(0, was.right - 1),
           due: inDays(was.rung >= 3 ? 3 : 1), used: [...was.used.filter((id) => id !== reponse.id), reponse.id].slice(-30),
+          rate: [...(was.rate ?? []).filter((id) => id !== reponse.id), ...(verite.ok ? [] : [reponse.id])].slice(-12),
         };
       }
       const result = verite.open ? 'open' as const : verite.ok ? 'right' as const : 'wrong' as const;
@@ -226,5 +229,19 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       write(b);
     },
     standing: async (lang) => standing(lang),
+    jeux: async (lang) => {
+      const b = read();
+      const every = everyOf(b);
+      const met = every.filter((w) => b.words[w.fr]).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box || b.words[x.fr].due.localeCompare(b.words[y.fr].due));
+      const words = [...met, ...every.filter((w) => !b.words[w.fr]).slice(0, Math.max(0, JEU.words - met.length))].slice(0, JEU.max);
+      const rules = Object.keys(b.rules).filter((u) => DRILLS[u]).sort((x, y) => b.rules[x].rung - b.rules[y].rung || b.rules[x].right - b.rules[y].right);
+      // whoever has practised nothing yet begins with the easiest ones
+      for (const u of [...RULES].sort((x, y) => (x.slice(0, 7) < y.slice(0, 7) ? -1 : 1))) if (rules.length < JEU.rules && !rules.includes(u)) rules.push(u);
+      return {
+        words: words.map((w) => { const c = card(w, lang, 'due', false); return { id: c.id, fr: c.fr, tr: c.tr, gender: c.gender, missed: b.words[w.fr]?.box === 0 }; }),
+        rules: rules.slice(0, JEU.rules + 1).map((u) => ({ unit: u, title: DRILLS[u].title[lang], card: DRILLS[u].card[lang], items: DRILLS[u].items.map(({ de, en, ...i }) => ({ ...i, concept_id: RULES.indexOf(u) + 1, unit: u, tr: lang === 'de' ? de : en, missed: b.rules[u]?.rate?.includes(i.id) })) })),
+        mine: [],
+      };
+    },
   };
 }

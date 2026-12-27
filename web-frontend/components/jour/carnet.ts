@@ -1,5 +1,7 @@
 /** Le jour · what is remembered between two visits. */
 import { DEHORS, PORTES, PORTE_IDS, SOIRS, soirDe, suite } from './portes';
+import { fondreJeux } from './salle/memoire';
+import type { Jeux } from './salle/memoire';
 import type { Lieu, PorteId, Version } from './types';
 
 /**
@@ -59,6 +61,8 @@ export type Etat = {
   vite?: number;
   /** goes up when the story is begun again: whoever has the higher one is right (`fondre`). Once a journey begun again counted too */
   tour?: number;
+  /** what the games remember (salle/memoire.ts) */
+  jeux?: Jeux;
   /** when this was last changed, and whose account it belongs to (compte.ts) */
   maj?: string;
   pour?: string;
@@ -218,7 +222,7 @@ export function fondre(ici: Etat, autre: Etat): Etat {
   return {
     ...old, ...late,
     said: Math.max(ici.said, autre.said), fins: Array.from(new Set([...(autre.fins ?? []), ...(ici.fins ?? [])])), ecrits: Math.max(ici.ecrits ?? 0, autre.ecrits ?? 0) || undefined,
-    maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
+    jeux: fondreJeux(old.jeux, late.jeux), maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
     portes: old.portes || late.portes ? Array.from(new Set([...(late.portes ?? []), ...(old.portes ?? [])])) : undefined, suit: late.suit ?? old.suit,
     duree: plein({ ...old.duree, ...late.duree }), at: story.at, vite: story.vite, la: plein({ ...inconnu(old.la, late.la), ...all((t) => t.la) }), repris: plein({ ...inconnu(old.repris, late.repris), ...all((t) => t.repris) }),
     done: Object.assign({}, ensemble(sans(old.done, autres), sans(late.done, autres)), story.done, ...trips.map(([, t]) => t.done)), chosen: Object.assign({}, story.chosen, ...trips.map(([, t]) => t.chosen)), dit: Object.assign({}, story.dit, ...trips.map(([, t]) => t.dit)),
@@ -255,6 +259,7 @@ export const local: Store = {
 
 const LIEU = 'atelier.jour.lieu';
 /** Where one was last, on this phone: that is where it opens. */
+/** Whoever was among the games finds the story when they come back: it is what the day is for. */
 export const lieuDici = (): Lieu => { try { return window.localStorage.getItem(LIEU) === 'themes' ? 'themes' : 'histoire'; } catch { return 'histoire'; } };
 export const garderLieu = (l: Lieu): void => { try { window.localStorage.setItem(LIEU, l); } catch { /* it opens in the story */ } };
 
