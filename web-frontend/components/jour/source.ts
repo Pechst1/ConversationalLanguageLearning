@@ -8,6 +8,7 @@ import type { StepOf } from './engine';
 import type { Heard } from './regie';
 import type { Lieu, Signal } from './signal';
 import type { Maison } from './portes';
+import type { Matiere } from './salle/matiere';
 import type { Day, Lang, PorteId, Version } from './types';
 
 export type MotDit = { fr: string; tr: string; /** on so many of the three days it was written or said */ days?: number };
@@ -77,6 +78,8 @@ export type Source = {
   rendre?: (id: string, answers: Array<{ id: string; answer: string }>) => Promise<Note | null>;
   /** tells how many leaves an answer brought, whenever one did; the return value ends it */
   gagne: (tell: (leaves: number) => void) => () => void;
+  /** what the games are played with: the weak spots of this learner; null when it cannot be had now */
+  jeux?: (lang: Lang) => Promise<Matiere | null>;
   /** «something here looks wrong»: true once it has arrived; without it nobody is asked */
   signaler?: (shown: Signal & Lieu) => Promise<boolean>;
   /** a sentence of the learner's own was understood, where this source does not hear it itself */

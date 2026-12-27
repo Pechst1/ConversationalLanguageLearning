@@ -2643,6 +2643,12 @@ class ApiService {
     return this.atelierGet('/jour/standing');
   }
 
+  /** What the games are played with (components/jour/salle): the learner's own weak spots. */
+  async getJourGames(): Promise<unknown> {
+    const { data } = await this.api.get('/jour/games', { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
   /** Everything met so far (components/jour/Recueil.tsx): grammar by topic, and words a page at a time. */
   async getJourGrammar(): Promise<unknown> {
     return this.atelierGet('/jour/collection/grammar');

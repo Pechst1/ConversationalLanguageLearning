@@ -372,6 +372,18 @@ def read_standing(
     return standing(db, user=current_user)
 
 
+@router.get("/games")
+def read_games(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """What the games are played with: this learner's own weak spots. Nothing is written."""
+
+    from app.services.jour.jeux import play
+
+    return play(db, user=current_user)
+
+
 @router.get("/collection/grammar")
 def read_grammar(
     db: Session = Depends(get_db),
