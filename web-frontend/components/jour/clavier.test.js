@@ -131,3 +131,9 @@ test('a field opens one keyboard, never two, and always has a way out', () => {
   assert.ok(!/class="jr-go"/.test(house));
   for (const page of [phone, house]) assert.match(page, /Weiß ich nicht/);
 });
+
+test('the verdict lies over the keys, so that its button can be reached', () => {
+  const css = (name) => require('node:fs').readFileSync(path.join(ROOT, 'styles', name), 'utf8');
+  const level = (text, rule) => Number(text.slice(text.indexOf(rule)).match(/z-index: (\d+)/)[1]);
+  assert.ok(level(css('clavier.css'), '.jr-panneau:has(.jr-verdict) .jr-cl {') < level(css('jour.css'), '.jr-verdict {'));
+});

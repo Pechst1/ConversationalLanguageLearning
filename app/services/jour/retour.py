@@ -40,7 +40,7 @@ LONG = 160
 #: The ids of its answers: the exercise, and the second try on the evening itself (``t:margaux-3:0``).
 SENTENCE, TRY = "s:", "t:"
 
-_WORD = re.compile(r"[^\s.,!?…:;«»\"“”()]+")
+_AROUND = "'’\"“”«»().,!?…:;"
 _SAME_SOUND = {"ont": "on", "est": "é", "es": "é", "et": "é", "ai": "é", "ses": "sé", "ces": "sé", "c'est": "sé", "s'est": "sé"}
 
 
@@ -61,26 +61,38 @@ def same(a: str, b: str) -> bool:
     return _bare(a) == _bare(b)
 
 
-def _places(said: str, better: str) -> list[_Place] | None:
-    """Where the two differ; None where that is not a clear correction."""
+def _words(text: str) -> list[tuple[str, int, int]]:
+    """The words, and where each begins and ends without the marks around it."""
 
     from app.services.jour.talk import _bare
 
-    a, b = ([(m, key) for m in _WORD.finditer(text) if (key := _bare(m[0]))] for text in (said, better))
-    row = SequenceMatcher(None, [key for _, key in a], [key for _, key in b], autojunk=False)
+    out = []
+    for found in re.finditer(r"\S+", text):
+        word = found[0].lstrip(_AROUND)
+        start = found.end() - len(word)
+        if key := _bare(word):
+            out.append((key, start, start + len(word.rstrip(_AROUND[2:]))))
+    return out
+
+
+def _places(said: str, better: str) -> list[_Place] | None:
+    """Where the two differ; None where that is not a clear correction."""
+
+    a, b = _words(said), _words(better)
+    row = SequenceMatcher(None, [key for key, *_ in a], [key for key, *_ in b], autojunk=False)
     if not a or not b or sum(block.size for block in row.get_matching_blocks()) < STANDS * len(a):
         return None
-    spans = _whole([code[1:] for code in row.get_opcodes() if code[0] != "equal"], [key for _, key in a], [key for _, key in b])
+    spans = _whole([code[1:] for code in row.get_opcodes() if code[0] != "equal"], [key for key, *_ in a], [key for key, *_ in b])
     out = []
     for i, i_end, j, j_end in spans:
         if max(i_end - i, j_end - j) > WIDE:
             return None
-        was = said[a[i][0].start() : a[i_end - 1][0].end()] if i_end > i else ""
+        was = said[a[i][1] : a[i_end - 1][2]] if i_end > i else ""
         if j_end > j:
-            start, end = b[j][0].start(), b[j_end - 1][0].end()
+            start, end = b[j][1], b[j_end - 1][2]
         else:
             # a word too many: it stood before this one, or at the end
-            start = end = b[j][0].start() if j < len(b) else b[-1][0].end()
+            start = end = b[j][1] if j < len(b) else b[-1][2]
         out.append(_Place(was=was, fr=better[start:end], start=start, end=end))
     return out if 0 < len(out) <= PLACES else None
 
