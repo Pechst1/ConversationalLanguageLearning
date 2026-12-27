@@ -33,14 +33,21 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services import verdicts
 from app.services.atelier_assets import AtelierAssetService
+from app.services.cast_voices import speech_provider_for
 from app.services.chrome_language import user_mother_tongue, user_mother_tongue_raw
 from app.services.concept_titles import concept_title
 from app.services.daily_words import DailyWordSlateService
+from app.services.episode_audio import scene_band, speak_text
 from app.services.error_memory import ErrorMemoryService, serialize_error_memory
 from app.services.glosses import gloss_payload
 from app.services.grammar_feedback import infer_grammar_profile
 from app.services.graphic_novel_image_storage import GraphicNovelImageStorage
-from app.services.llm_service import LLMProviderError, LLMService, takes_reasoning_effort
+from app.services.llm_service import (
+    LLMProviderError,
+    LLMService,
+    estimate_tts_cost_usd,
+    takes_reasoning_effort,
+)
 from app.services.progress import ProgressService
 from app.services.revue import feuilleton_bridge
 from app.services.revue.dossier import EditorialDossier
@@ -993,28 +1000,26 @@ class GraphicNovelScheduler:
         voice = self._panel_audio_voice(scene=scene, overlay=overlay or {})
         model = settings.FEUILLETON_AUDIO_TTS_MODEL
         try:
-            audio_bytes = llm.text_to_speech(
-                text=text,
-                voice=voice,
-                model=model,
-                provider=settings.TTS_PROVIDER,
+            spoken = speak_text(
+                llm, text=text, voice=voice, character_id=f"voice:{voice}", band=scene_band(scene), model=model
             )
+            if not spoken.audio:
+                raise RuntimeError("no audio came back")
         except Exception as exc:
             logger.warning("Serial Feuilleton audio generation failed", scene_id=str(scene.id), error=str(exc))
             return {"status": "failed", "reason": str(exc), "text": text, "voice": voice, "model": model}
-        encoded = base64.b64encode(audio_bytes).decode("ascii")
+        encoded = base64.b64encode(spoken.audio).decode("ascii")
         char_count = len(text)
-        estimated_cost = (char_count / 1000.0) * float(settings.FEUILLETON_AUDIO_COST_USD_PER_1K_CHARS or 0.0)
         return {
             "status": "available",
             "url": f"data:audio/mpeg;base64,{encoded}",
             "content_type": "audio/mpeg",
-            "provider": settings.TTS_PROVIDER,
-            "model": model,
+            "provider": speech_provider_for(spoken.model),
+            "model": spoken.model,
             "voice": voice,
             "text": text,
             "char_count": char_count,
-            "estimated_cost_usd": round(estimated_cost, 6),
+            "estimated_cost_usd": estimate_tts_cost_usd(spoken.model, char_count),
         }
 
     @staticmethod

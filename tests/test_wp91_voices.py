@@ -494,7 +494,7 @@ def test_a_scene_line_is_spoken_once_and_replayed_for_free(
     assert body["content_type"] == "audio/mpeg"
     assert body["voice"] == voice_for_character(brief["character_id"])
     assert body["clip_id"] == clip_id_for(body["voice"], line)
-    assert len(fake_tts.calls) == 1 and fake_tts.calls[0][2] == "openai"
+    assert len(fake_tts.calls) == 1 and fake_tts.calls[0][2] == settings.FEUILLETON_AUDIO_TTS_MODEL
 
     # Smart quotes and spacing from the device are the same line; a replay is free.
     again = _post_line(assembled_client, headers, driver, scene, "  " + line.replace("'", "’") + " ")

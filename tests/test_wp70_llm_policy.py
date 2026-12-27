@@ -210,17 +210,18 @@ def test_no_retry_is_started_that_cannot_finish(monkeypatch, clock) -> None:
     assert len(calls) == 1  # 9.5 s spent + a 1 s back-off would leave nothing to run in
 
 
-def test_speech_has_one_60_second_deadline_not_three(monkeypatch, clock) -> None:
+def test_speech_has_one_15_second_deadline_for_all_attempts(monkeypatch, clock) -> None:
     calls = _scripted_client(monkeypatch, [httpx.ReadTimeout("stalled")], clock)
     started = clock.now
     with pytest.raises(LLMProviderError):
         _provider().text_to_speech("Bonjour")
     assert len(calls) == 1
-    assert clock.now - started <= 60.0 + 1e-6
+    assert clock.now - started <= 15.0 + 1e-6
 
 
 def test_speech_retries_a_5xx_but_not_a_4xx(monkeypatch, clock) -> None:
-    calls = _scripted_client(monkeypatch, [_Response(502), _Response(200)], clock)
+    read = {"choices": [{"message": {"audio": {"data": "YXVkaW8=", "transcript": "Bonjour !"}}}]}
+    calls = _scripted_client(monkeypatch, [_Response(502), _Response(200, read)], clock)
     assert _provider().text_to_speech("Bonjour") == b"audio"
     assert len(calls) == 2
 

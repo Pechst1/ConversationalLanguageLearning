@@ -17,8 +17,8 @@ Everything here is written to be cheap to be wrong about:
 * **Cached per scene revision.** ``scene_revision`` digests the exact text,
   voices and model. A regenerated scene or one corrected line is a new
   revision; a replay of the same revision makes no call and writes no cost row.
-* **The price is an estimate and says so.** OpenAI's speech endpoint returns
-  audio and no usage block, so — exactly as
+* **The price is an estimate and says so.** A speech call returns
+  audio and no price, so — exactly as
   :mod:`app.services.transcription_cost` does for Whisper — the row is priced
   from the character count against a declared rate and stamped
   ``estimated: true`` with its basis beside it. A reader can tell an estimate
@@ -28,14 +28,11 @@ Everything here is written to be cheap to be wrong about:
   a comprehension test the learner cannot pass. Whatever was already paid for
   stays cached, so the retry costs less than the first attempt, not more.
 
-The provider is pinned to OpenAI on purpose — see :data:`TTS_PROVIDER`.
-
 **WP-103 T1 — how the voices speak.** The owner's test: «everywhere the horrible
-English accent». The model is now the steerable ``gpt-4o-mini-tts`` and every
-line is spoken with per-character *instructions* and the pace of the learner's
-band (:mod:`app.services.cast_voices`). Both are part of the cache key
-(:func:`scene_revision`), so audio made before is never served again; if the
-steerable model errors, the line is spoken once by ``tts-1-hd`` and the fallback
+English accent». Every line is spoken in its character's own voice and at the pace
+of the learner's band (:mod:`app.services.cast_voices`). Both are part of the cache
+key (:func:`scene_revision`), so audio made before is never served again; if the live
+model errors, the line is spoken once by the other provider's model and the fallback
 is logged and written on the clip (:func:`speak_text`).
 """
 from __future__ import annotations
@@ -58,16 +55,6 @@ from app.services.pilot_events import PilotEventService
 
 #: The pilot-ledger event type. `scripts/pilot_digest.py` reads it by name.
 EPISODE_AUDIO_EVENT_TYPE = "episode_audio_synthesis"
-
-#: The TTS provider this package uses, regardless of ``settings.TTS_PROVIDER``.
-#:
-#: The deployed configuration names ElevenLabs, whose plan currently answers
-#: 402. Every other TTS call site in the app degrades from that to OpenAI *after*
-#: a failed request; on the learner's daily path that is a wasted round trip and
-#: a silent character. The radio episode asks OpenAI directly. Changing the
-#: default provider is a configuration decision and belongs in configuration —
-#: this constant only says which path this feature was tested on.
-TTS_PROVIDER = "openai"
 
 #: WP-91: one voice per cast member, from :mod:`app.services.cast_voices` — the
 #: single source of truth every speaking surface shares. Re-exported here under
@@ -92,9 +79,7 @@ MIN_LINE_CHARS = 2
 class Synthesizer(Protocol):
     """What this module needs from a text-to-speech provider.
 
-    ``instructions`` and ``speed`` (WP-103) are passed only when there is
-    something to say — a provider that predates them still satisfies the call
-    for a model that needs neither.
+    ``instructions`` (WP-103) are passed only when there is something to say.
     """
 
     def text_to_speech(
@@ -102,9 +87,7 @@ class Synthesizer(Protocol):
         text: str,
         voice: str = ...,
         model: str | None = ...,
-        provider: str | None = ...,
         instructions: str | None = ...,
-        speed: float | None = ...,
     ) -> bytes: ...
 
 
@@ -112,7 +95,7 @@ class Synthesizer(Protocol):
 class SpokenLine:
     """One synthesized line and the model that really made it.
 
-    ``model`` differs from the configured one only when the steerable model
+    ``model`` differs from the configured one only when the live model
     failed and the line fell back (``fell_back``).
     """
 
@@ -125,29 +108,17 @@ class SpokenLine:
 def spec_for(
     character_id: str | None, band: str | None, *, model: str
 ) -> cast_voices.SpeechSpec:
-    """:func:`cast_voices.speech_spec` with the deployment's speed opt-in — the
-    one place a speech spec is made for a line, so the cache key, the call and
-    the ledger always agree."""
+    """The one place a speech spec is made for a line, so the cache key, the call
+    and the ledger always agree."""
 
-    return cast_voices.speech_spec(
-        character_id,
-        band,
-        model=model,
-        steerable_a1_speed=settings.FEUILLETON_AUDIO_STEERABLE_A1_SPEED,
-    )
+    return cast_voices.speech_spec(character_id, band, model=model)
 
 
 def _synthesize(
     provider: Synthesizer, *, text: str, voice: str, spec: cast_voices.SpeechSpec
 ) -> bytes:
-    extra: dict[str, Any] = {}
-    if spec.instructions:
-        extra["instructions"] = spec.instructions
-    if spec.speed is not None:
-        extra["speed"] = spec.speed
-    return provider.text_to_speech(
-        text=text, voice=voice, model=spec.model, provider=TTS_PROVIDER, **extra
-    )
+    extra = {"instructions": spec.instructions} if spec.instructions else {}
+    return provider.text_to_speech(text=text, voice=voice, model=spec.model, **extra)
 
 
 def speak_text(
@@ -161,11 +132,9 @@ def speak_text(
 ) -> SpokenLine:
     """Speak one line as its character at the learner's pace — with a fallback.
 
-    The steerable model first, with the character's instructions. If it raises
-    or returns nothing, the line is spoken *once* more by
-    :data:`cast_voices.FALLBACK_SPEECH_MODEL` (which cannot be steered, and is
-    the voice the owner called «the horrible English accent»): a foreign accent
-    is better than a silent character. The fallback is logged as a warning and
+    The configured model first. If it raises or returns nothing, the line is spoken
+    *once* more by :data:`cast_voices.FALLBACK_SPEECH_MODEL`, another provider's: a
+    different voice is better than a silent character. The fallback is logged as a warning and
     the result says ``fell_back`` so the caller can store and price what was
     really used. A fallback that also fails raises its own error.
     """
@@ -383,6 +352,7 @@ def record_episode_audio_cost(
     voices: list[str],
     status: str,
     fallback_lines: int = 0,
+    fallback_chars: int = 0,
     band: str | None = None,
 ) -> None:
     """One priced pilot row per run that actually synthesized something.
@@ -395,6 +365,8 @@ def record_episode_audio_cost(
     logged and swallowed. The caller's transaction owns the commit.
     """
 
+    from app.services.llm_service import estimate_tts_cost_usd
+
     try:
         PilotEventService(db).record(
             EPISODE_AUDIO_EVENT_TYPE,
@@ -403,7 +375,7 @@ def record_episode_audio_cost(
             entity_id=scene_id,
             payload={
                 "surface": "journey_episode_radio",
-                "provider": TTS_PROVIDER,
+                "provider": cast_voices.speech_provider_for(model),
                 "model": model,
                 "revision": revision,
                 "lines": int(lines),
@@ -412,10 +384,11 @@ def record_episode_audio_cost(
                 "voices": sorted(set(voices)),
                 "status": status,
                 # WP-103 T1: which instructions and pace the lines were spoken
-                # with, and how many fell back to the model that cannot be steered.
+                # with, and how many the backup model had to speak.
                 "instructions_version": cast_voices.SPEECH_INSTRUCTIONS_VERSION,
                 "pace": cast_voices.pace_for_band(band),
                 "fallback_lines": int(fallback_lines),
+                "fallback_chars": int(fallback_chars),
                 # The two fields that keep this row honest: the speech endpoint
                 # returns audio and no usage block, so the price is a model, and
                 # the model is named.
@@ -424,7 +397,9 @@ def record_episode_audio_cost(
                     f"chars@${settings.FEUILLETON_AUDIO_COST_USD_PER_1K_CHARS}/1k"
                 ),
             },
-            cost_usd=estimate_synthesis_cost_usd(chars),
+            # The backup costs three times as much, so its lines have their own price.
+            cost_usd=estimate_synthesis_cost_usd(chars - fallback_chars)
+            + estimate_tts_cost_usd(cast_voices.FALLBACK_SPEECH_MODEL, fallback_chars),
         )
     except Exception:  # pragma: no cover - defensive
         logger.warning("Episode audio cost row could not be written")
@@ -557,6 +532,7 @@ def synthesize_episode_audio(
     synthesized = 0
     chars = 0
     fallback_lines = 0
+    fallback_chars = 0
     for line in missing:
         try:
             spoken = speak_text(
@@ -589,6 +565,7 @@ def synthesize_episode_audio(
                 voices=[item.voice for item in missing[:synthesized]],
                 status="failed",
                 fallback_lines=fallback_lines,
+                fallback_chars=fallback_chars,
                 band=band,
             )
             return EpisodeAudioResult(
@@ -612,6 +589,7 @@ def synthesize_episode_audio(
                 voices=[item.voice for item in missing[:synthesized]],
                 status="failed",
                 fallback_lines=fallback_lines,
+                fallback_chars=fallback_chars,
                 band=band,
             )
             return EpisodeAudioResult(
@@ -643,7 +621,9 @@ def synthesize_episode_audio(
         stored[line.key] = clip
         synthesized += 1
         chars += line.char_count
-        fallback_lines += 1 if spoken.fell_back else 0
+        if spoken.fell_back:
+            fallback_lines += 1
+            fallback_chars += line.char_count
 
     _bill(
         db,
@@ -656,6 +636,7 @@ def synthesize_episode_audio(
         voices=[line.voice for line in missing],
         status="ready",
         fallback_lines=fallback_lines,
+        fallback_chars=fallback_chars,
         band=band,
     )
     return EpisodeAudioResult(
@@ -681,6 +662,7 @@ def _bill(
     voices: list[str],
     status: str,
     fallback_lines: int = 0,
+    fallback_chars: int = 0,
     band: str | None = None,
 ) -> None:
     """Write the cost row only when a paid call was actually made."""
@@ -699,6 +681,7 @@ def _bill(
         voices=voices,
         status=status,
         fallback_lines=fallback_lines,
+        fallback_chars=fallback_chars,
         band=band,
     )
 
@@ -789,7 +772,6 @@ __all__ = [
     "NARRATOR_VOICE",
     "PINNED_VOICES",
     "SpokenLine",
-    "TTS_PROVIDER",
     "bound_lines",
     "cached_clips",
     "episode_audio_manifest",

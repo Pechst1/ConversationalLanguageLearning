@@ -46,7 +46,7 @@ class _StallingSpeech:
         self.release = threading.Event()
         self.entered = threading.Event()
 
-    def text_to_speech(self, *, text: str, voice: str, provider: str | None) -> bytes:
+    def text_to_speech(self, *, text: str, **kwargs: object) -> bytes:
         if text == "slow":
             self.entered.set()
             self.release.wait(STALL_SECONDS)

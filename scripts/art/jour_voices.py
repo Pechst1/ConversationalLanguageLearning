@@ -43,6 +43,9 @@ KEY = os.environ.get("OPENAI_API_KEY", "")
 WHO = {"margaux": "margaux_barman", "marchand": "landlord_marchand", "lila": "lila_bonnet",
        "gus": "augustin_de_roncourt", "marin": "marin_leveque", "camille": "camille_marchand",
        "romy": "romy_tremblay", "lucien": "lucien_aubry"}
+#: The recorded lines were all made with this model. It ends on 6 January 2027; who speaks
+#: the lines written after that is decided with the new cast of voices.
+RECORDED_WITH = "gpt-4o-mini-tts"
 OWN = {
     "toi": (cv.LEARNER_VOICE, "Une personne qui parle bien français, avec naturel. Voix chaleureuse, simple, nette, ni très "
                      "grave ni très aiguë. Une seule phrase, dite à quelqu'un, comme dans une vraie conversation."),
@@ -100,7 +103,7 @@ def record(line: dict) -> bytes | None:
     how = "\n".join(filter(None, (how, FACES.get(line["face"]), alone)))
     best: tuple[float, bytes | None] = (-1.0, None)
     for _ in range(4):
-        r = post("speech", json={"model": cv.STEERABLE_SPEECH_MODEL, "voice": voice, "input": spoken(line["fr"]),
+        r = post("speech", json={"model": RECORDED_WITH, "voice": voice, "input": spoken(line["fr"]),
                                  "instructions": how})
         if not r:
             continue

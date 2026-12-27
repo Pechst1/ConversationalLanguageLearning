@@ -14,7 +14,7 @@ Two doors, one cache:
   for the items actually opened.
 
 The rules are the radio episode's (:mod:`app.services.episode_audio`), kept on
-purpose: OpenAI only (:data:`episode_audio.TTS_PROVIDER`); the flag gates the
+purpose: one live model and one backup (:mod:`app.services.cast_voices`); the flag gates the
 first line, not the last (off: nothing read, nothing called, nothing billed —
 ``disabled`` for the client, which then uses the device's voice); a replay makes
 no call and writes no row; every synthesis is priced on the pilot ledger as an
@@ -24,11 +24,11 @@ estimate that says so (``estimated: true`` with its basis).
 *id* stays ``{voice}-{digest}`` (the planner names listening clips by it, days in
 advance), but the cache row is keyed by the **speech spec** as well
 (:attr:`cast_voices.SpeechSpec.cache_key`: model, instructions version, pace, a
-digest of the instructions and speed sent), stored in the row's ``model`` column
+digest of the voice and the instructions sent), stored in the row's ``model`` column
 — so a change of model, wording or band pace means the old clip is simply not
 found, and no migration is needed. A clip made before this change (its ``model``
-is a bare ``tts-1-hd``) is never served again. If the steerable model errors the
-line falls back to ``tts-1-hd`` once (logged) and *that* clip is cached under the
+is a bare model name) is never served again. If the live model errors the
+line falls back to the backup once (logged) and *that* clip is cached under the
 fallback's own key, which is also accepted on lookup: an outage must not mean a
 paid call for the same line on every replay.
 """
@@ -59,11 +59,11 @@ from app.services.cast_voices import (
     normalize_line_text,
     pace_for_band,
     parse_cache_key,
+    speech_provider_for,
     voice_for_character,
     voice_of_clip_id,
 )
 from app.services.episode_audio import (
-    TTS_PROVIDER,
     Synthesizer,
     episode_lines,
     estimate_synthesis_cost_usd,
@@ -469,7 +469,7 @@ def record_line_audio_cost(
             entity_id=step_id,
             payload={
                 "surface": surface,
-                "provider": TTS_PROVIDER,
+                "provider": speech_provider_for(model_used),
                 "model": model_used,
                 # WP-103 T1: how the line was spoken (and whether it fell back).
                 "cache_key": clip.model,
@@ -481,10 +481,10 @@ def record_line_audio_cost(
                 "character_id": clip.character_id,
                 "lines": 1,
                 "chars": int(clip.char_count),
-                # The speech endpoint returns audio and no usage block: the
+                # A speech call returns audio and no price: the
                 # price is a model, and the model is named.
                 "estimated": True,
-                "cost_basis": f"chars@${settings.FEUILLETON_AUDIO_COST_USD_PER_1K_CHARS}/1k",
+                "cost_basis": f"chars@{model_used}",
             },
             cost_usd=_line_cost_usd(model_used, int(clip.char_count)),
         )

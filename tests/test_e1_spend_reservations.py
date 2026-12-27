@@ -156,11 +156,15 @@ def test_a_paid_request_that_fails_after_the_provider_answered_keeps_its_hold(
 
     user, headers = _learner(db_session)
 
-    def answered_then_failed(*_args, **_kwargs):  # type: ignore[no-untyped-def]
+    def answered(*_args, **_kwargs):  # type: ignore[no-untyped-def]
         spend_ledger.note_paid_call(0.03)
+        return b"ID3-fake"
+
+    def lost(*_args, **_kwargs):  # type: ignore[no-untyped-def]
         raise RuntimeError("cost row lost")
 
-    monkeypatch.setattr(speech, "text_to_speech", answered_then_failed)
+    monkeypatch.setattr(speech, "text_to_speech", answered)
+    monkeypatch.setattr("app.api.v1.endpoints.audio._record_speech_cost", lost)
     response = abuser_client.post("/api/v1/audio/speak", json={"text": "Bonjour"}, headers=headers)
     assert response.status_code == 500
 

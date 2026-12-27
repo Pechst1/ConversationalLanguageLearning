@@ -10,8 +10,10 @@ the world bible's ``cast[].voice.voice`` must agree with :data:`CAST_VOICES`
 (``tests/test_wp91_voices.py`` pins the parity), and every speaking surface asks
 :func:`voice_for_character`.
 
-The voices are OpenAI speech voices — the provider the journey's audio is pinned
-to (``episode_audio.TTS_PROVIDER``). Seven people, seven different voices: the
+The names (``nova``, ``onyx`` …) are the old OpenAI speech voices. OpenAI shut those
+models down on 6 January 2027; the names stayed, because every stored clip id starts
+with one. They say *whose* voice it is, and :func:`provider_voice` says which voice of
+today's provider that person has. Seven people, seven different voices: the
 five of the world bible's cast (their voices unchanged from the bible), M.
 Marchand, and the narrator, who has a voice no character uses so narration is
 never mistaken for a line.
@@ -19,9 +21,8 @@ never mistaken for a line.
 WP-103 T1 «l'accent anglais» — *how* a voice speaks, in the same place
 ----------------------------------------------------------------------
 The owner's first test: «everywhere the horrible English accent». The stock
-``tts-1``/``tts-1-hd`` voices read French with an anglophone accent and cannot be
-told otherwise. ``gpt-4o-mini-tts`` accepts an ``instructions`` field on the
-speech endpoint, so each person now carries **instructions**: native French of
+``tts-1`` voices read French with an anglophone accent and could not be told
+otherwise, so each person carries **instructions**: native French of
 France with a neutral Paris accent and *no English accent*, plus the persona's
 age, warmth and register — and a **pace** per CEFR band (A1 posé, A2 naturel un
 peu lent, B1 and above naturel), because the radio was «too fast».
@@ -34,8 +35,12 @@ language but not the codes». Everyone else speaks neutral Paris French; Marin
 regional accent, because a beginner's ear should not be asked to decode two
 things at once.
 
+Only a model that reads instructions gets them: the backup. The live model
+(ElevenLabs) has the accent and the character in the chosen voice itself, and is
+told one thing in the text, to go slowly at A1.
+
 A clip is therefore identified by its **speech spec** — model, instructions
-version, pace and a digest of the instructions and speed actually sent
+version, pace and a digest of the voice and the instructions actually sent
 (:attr:`SpeechSpec.cache_key`) — so a change to any of them means the old audio
 is simply never asked for again. Bump :data:`SPEECH_INSTRUCTIONS_VERSION` whenever
 the wording below changes on purpose; the digest also catches a change that
@@ -145,37 +150,45 @@ def voice_for_character(character_id: str | None) -> str:
 #: purpose: it is part of every clip's cache key, so the old audio is never
 #: served again. (The key also carries a digest of the exact text sent, so a
 #: change that forgot the bump still cannot serve stale audio.)
-SPEECH_INSTRUCTIONS_VERSION = "2026-09-29.1"
+SPEECH_INSTRUCTIONS_VERSION = "2026-12-27.1"
 
-#: The steerable model (``instructions`` accepted on ``/audio/speech``).
-STEERABLE_SPEECH_MODEL = "gpt-4o-mini-tts"
+#: What the characters speak with. Chosen on 27 December 2026 (owner) after a listening
+#: sample: a word was heard wrong in 1 of 35 takes (the old model: 6 of 35), and a whole
+#: line took 0.8 s.
+LIVE_SPEECH_MODEL = "eleven_v4_turbo"
 
-#: What the speech call falls back to if the steerable model errors. It cannot
-#: be steered (no ``instructions``), which is the whole reason it is only a
-#: fallback: a foreign accent is better than a silent character.
-FALLBACK_SPEECH_MODEL = "tts-1-hd"
+#: What speaks if the live model fails. Another provider on purpose, so that one outage,
+#: one empty account or one missing key does not silence everybody. It reads
+#: ``instructions``, is slower (2.4 s) and blurs a word more often.
+FALLBACK_SPEECH_MODEL = "gpt-audio-1.5"
 
-#: Models whose speech endpoint takes ``instructions``. Prefix match, so a
-#: dated snapshot (``gpt-4o-mini-tts-2025-12-15``) is steerable too.
-_STEERABLE_PREFIXES = ("gpt-4o-mini-tts",)
+#: Models told in words how to speak. Prefix match, so a dated snapshot counts too.
+_STEERABLE_PREFIXES = ("gpt-audio",)
 
-#: Models on which the ``speed`` field is known to change the pace: the
-#: ``tts-1`` family, where OpenAI documents it (0.25–4.0). On ``gpt-4o-mini-tts``
-#: OpenAI's team said in May 2025 that ``speed`` is not supported (a later
-#: forum reply says it works again), so it is **not sent by default** and a
-#: steerable model takes its pace from the instructions. The listening sheet
-#: (2026-09-29) accepted ``speed=0.9`` without error and it ran 21 % longer than
-#: the same clip without it (one pair — suggestive, not proof; the pace
-#: *instructions* alone were inconsistent: A1 came out slower than B1 for five of
-#: seven voices and faster for two). ``FEUILLETON_AUDIO_STEERABLE_A1_SPEED`` turns
-#: it on for A1 on a steerable model without a code change, once the owner's ear
-#: has judged clip 15 against clip 01.
-SPEED_HONOURING_MODELS: frozenset[str] = frozenset({"tts-1", "tts-1-hd"})
+#: ElevenLabs reads a cue in brackets as a direction and does not speak it. Measured on
+#: ``eleven_v4_turbo``: «[slowly]» makes a line about 15 % longer; its ``speed`` setting
+#: changed nothing.
+_ELEVEN_PACE_CUE: dict[str, str | None] = {"a1": "[slowly]", "a2": None, "b1": None}
 
-#: The pace of each CEFR band's voice. A1 is «posé, articulé, sans traîner» (and
-#: 0.9× where ``speed`` works), A2 «naturel, un peu lent», B1 and above «naturel».
+#: Whose voice (the names above) → the ElevenLabs voice id.
+ELEVEN_VOICES: dict[str, str] = {
+    "nova": "Xb7hH8MSUJpSbSDYk0k2",
+    "onyx": "nPczCjzI2devNBz1zQrb",
+    "shimmer": "cgSgspJ2msm6clMCkdW9",
+    "fable": "N2lVS1w4EtoT3dr4eOWO",
+    "alloy": "XrExE9yKIg1WjnnlVkGX",
+    "echo": "pqHfZKP75CvOlQylNhV4",
+    "ash": "SAz9YHcvj6GT2YYXdXww",
+    "cedar": "JBFqnCBsd6RMkjVDRZzb",
+    "sage": "EXAVITQu4vr4xnSDxMaL",
+    "coral": "FGY2WhTYpPnrIDTdsKH5",
+}
+
+#: The backup has no nova, onyx or fable; everybody else keeps their name there.
+FALLBACK_VOICES: dict[str, str] = {"nova": "marin", "onyx": "cedar", "fable": "verse"}
+
+#: The pace of each CEFR band's voice. A1 is «posé, articulé, sans traîner», A2 «naturel, un peu lent», B1 and above «naturel».
 PACES: tuple[str, ...] = ("a1", "a2", "b1")
-PACE_SPEED: dict[str, float | None] = {"a1": 0.9, "a2": None, "b1": None}
 
 _PACE_TEXT: dict[str, str] = {
     "a1": (
@@ -294,6 +307,24 @@ def is_steerable_model(model: str | None) -> bool:
     return str(model or "").strip().lower().startswith(_STEERABLE_PREFIXES)
 
 
+def speech_provider_for(model: str | None) -> str:
+    """Who serves this speech model: ``elevenlabs`` or ``openai``."""
+
+    return "elevenlabs" if str(model or "").strip().lower().startswith("eleven") else "openai"
+
+
+def provider_voice(voice: str | None, model: str | None) -> str:
+    """The provider's own voice for one of our voice names. An unknown name is the
+    narrator's: a wrong name must never be the reason for silence."""
+
+    name = str(voice or "").strip().lower()
+    if name not in ELEVEN_VOICES:
+        name = NARRATOR_VOICE
+    if speech_provider_for(model) == "elevenlabs":
+        return ELEVEN_VOICES[name]
+    return FALLBACK_VOICES.get(name, name)
+
+
 def speech_instructions(character_id: str | None, band: str | None) -> str:
     """The full instruction text for one person at one band's pace."""
 
@@ -305,59 +336,45 @@ def speech_instructions(character_id: str | None, band: str | None) -> str:
 class SpeechSpec:
     """Everything that decides how one line sounds, and so what its clip is.
 
-    ``instructions`` is ``None`` on a model that cannot be steered and ``speed``
-    is ``None`` where the pace is not sent as a number.
+    ``instructions`` is the full text for a model that reads one, the pace cue (or
+    ``None``) for ElevenLabs. ``voice`` is the provider's own voice.
     """
 
     model: str
     pace: str
     instructions: str | None
-    speed: float | None
+    voice: str
 
     @property
     def cache_key(self) -> str:
         """``model|instructions-version|pace|digest`` — short enough for the
         60-character ``model`` column it is stored in.
 
-        The digest covers the instruction text and the speed actually sent, so
-        two people with different personas never share a clip and an edited
-        wording never serves the old one.
+        The digest covers the instruction text and the provider's voice, so two
+        people never share a clip, and a new wording or a new voice for somebody
+        never serves the old one.
         """
 
         digest = hashlib.sha256(
-            f"{self.instructions or ''}|{self.speed if self.speed is not None else ''}".encode()
+            f"{self.instructions or ''}|{self.voice}".encode()
         ).hexdigest()[:6]
         return f"{self.model}|{SPEECH_INSTRUCTIONS_VERSION}|{self.pace}|{digest}"
 
 
-def speech_spec(
-    character_id: str | None,
-    band: str | None,
-    *,
-    model: str,
-    steerable_a1_speed: float | None = None,
-) -> SpeechSpec:
-    """How this person speaks at this band on this model.
-
-    ``instructions`` only where the model takes them. ``speed`` only where it is
-    known to change the pace (:data:`SPEED_HONOURING_MODELS`: 0.9 at A1), or at
-    A1 on a steerable model when ``steerable_a1_speed`` is given — the opt-in
-    the listening sheet's evidence leaves to the owner's ear.
-    """
+def speech_spec(character_id: str | None, band: str | None, *, model: str) -> SpeechSpec:
+    """How this person speaks at this band on this model."""
 
     pace = pace_for_band(band)
-    steerable = is_steerable_model(model)
-    speed: float | None = None
-    if str(model).strip().lower() in SPEED_HONOURING_MODELS:
-        speed = PACE_SPEED[pace]
-    elif steerable and pace == "a1" and steerable_a1_speed is not None:
-        speed = float(steerable_a1_speed)
-    return SpeechSpec(
-        model=str(model),
-        pace=pace,
-        instructions=speech_instructions(character_id, band) if steerable else None,
-        speed=speed,
-    )
+    if is_steerable_model(model):
+        instructions: str | None = speech_instructions(character_id, band)
+    elif speech_provider_for(model) == "elevenlabs":
+        instructions = _ELEVEN_PACE_CUE[pace]
+    else:
+        instructions = None
+    raw = str(character_id or "").strip().lower()
+    # A planned listening clip only knows its voice.
+    voice = raw.split(":", 1)[1] if raw.startswith("voice:") else voice_for_character(raw)
+    return SpeechSpec(model=str(model), pace=pace, instructions=instructions, voice=provider_voice(voice, model))
 
 
 def parse_cache_key(key: str | None) -> tuple[str, str, str, str] | None:
@@ -447,19 +464,21 @@ def line_audio_url(voice: str, text: str | None) -> str:
 
 
 __all__ = [
+    "ELEVEN_VOICES",
     "FALLBACK_SPEECH_MODEL",
+    "FALLBACK_VOICES",
+    "LIVE_SPEECH_MODEL",
     "PACES",
-    "PACE_SPEED",
     "SPEECH_INSTRUCTIONS_VERSION",
-    "SPEED_HONOURING_MODELS",
-    "STEERABLE_SPEECH_MODEL",
     "SpeechSpec",
     "cache_key_is_current",
     "is_steerable_model",
     "model_of_cache_key",
     "pace_for_band",
     "parse_cache_key",
+    "provider_voice",
     "speech_instructions",
+    "speech_provider_for",
     "speech_spec",
     "LINE_AUDIO_KEY_VERSION",
     "LINE_AUDIO_PATH_PREFIX",

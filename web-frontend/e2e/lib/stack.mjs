@@ -124,8 +124,8 @@ const PROXY_VARIABLES = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy
 /**
  * Integration 2026-11-22: the walk's speech, on a local fake. The provider keys are fake, but an
  * environment whose proxy injects real credentials made one real speech call from a walk. This
- * answers `POST …/audio/speech` (and ElevenLabs' `…/text-to-speech/…`) with half a second of
- * silent MP3 and everything else with a 404, on 127.0.0.1; `calls()` counts the lines spoken.
+ * answers ElevenLabs' `…/text-to-speech/…` and an OpenAI chat that asks for audio with half a second
+ * of silent MP3 and everything else with a 404, on 127.0.0.1; `calls()` counts the lines spoken.
  */
 export async function startFakeSpeech() {
   // MPEG-1 Layer III, 128 kbit/s, 44.1 kHz: 417-byte frames whose side info is all zero (silence).
@@ -134,9 +134,17 @@ export async function startFakeSpeech() {
   const clip = Buffer.concat(Array.from({ length: 19 }, () => frame));
   let spoken = 0;
   const server = http.createServer((req, res) => {
-    req.resume();
+    let sent = '';
+    req.on('data', (part) => { sent += part; });
     req.on('end', () => {
-      if (req.method === 'POST' && /\/(audio\/speech|text-to-speech\/)/.test(req.url || '')) {
+      if (req.method === 'POST' && (req.url || '').endsWith('/chat/completions') && sent.includes('"modalities"')) {
+        spoken += 1;
+        const line = JSON.parse(sent).messages.at(-1).content.replace(/<\/?texte>/g, '');
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ choices: [{ message: { audio: { data: clip.toString('base64'), transcript: line } } }] }));
+        return;
+      }
+      if (req.method === 'POST' && (req.url || '').includes('/text-to-speech/')) {
         spoken += 1;
         res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': clip.length });
         res.end(clip);
@@ -165,8 +173,8 @@ export function walkApiEnv({ dbUrl, tokenMinutes = 1, comptoir = false, web, bas
     ...inherited,
     NO_PROXY: local,
     no_proxy: local,
-    // Speech goes to the walk's local fake (`startFakeSpeech`), the OpenAI way.
-    ...(speech ? { OPENAI_API_BASE: `${speech}/v1`, TTS_PROVIDER: 'openai', ELEVENLABS_API_KEY: '' } : {}),
+    // Speech goes to the walk's local fake (`startFakeSpeech`): without ElevenLabs' key the backup speaks.
+    ...(speech ? { OPENAI_API_BASE: `${speech}/v1`, ELEVENLABS_API_KEY: '' } : {}),
     DATABASE_URL: dbUrl,
     ACCESS_TOKEN_EXPIRE_MINUTES: String(tokenMinutes),
     ...(comptoir ? { REVUE_COMPTOIR_ENABLED: 'true', REVUE_VOIX_ENABLED: 'true', REVUE_CADENCE: 'daily' } : {}),

@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db.models.episode_audio import EpisodeAudioClip
 from app.db.models.graphic_novel import GraphicNovelPanel, GraphicNovelScene
 from app.db.models.pilot_event import PilotEvent
@@ -46,7 +47,7 @@ class FakeSynthesizer:
         fail_models: tuple[str, ...] = (),
     ) -> None:
         self.calls: list[tuple[str, str, str]] = []
-        #: WP-103: what each call was told — model, instructions, speed — beside
+        #: WP-103: what each call was told — model, instructions — beside
         #: ``calls`` (which keeps the three-tuple older tests read).
         self.specs: list[dict[str, object]] = []
         self.fail_on = fail_on
@@ -59,13 +60,11 @@ class FakeSynthesizer:
         text: str,
         voice: str = "nova",
         model: str | None = None,
-        provider: str | None = None,
         instructions: str | None = None,
-        speed: float | None = None,
     ) -> bytes:
-        self.calls.append((text, voice, str(provider)))
+        self.calls.append((text, voice, str(model)))
         self.specs.append(
-            {"text": text, "voice": voice, "model": model, "instructions": instructions, "speed": speed}
+            {"text": text, "voice": voice, "model": model, "instructions": instructions}
         )
         if model in self.fail_models:
             raise RuntimeError(f"model {model} said no")
@@ -258,9 +257,7 @@ def test_a_first_run_speaks_every_line_and_writes_one_priced_row(
     assert all(clip["id"] for clip in result.clips)
     assert "audio" not in result.clips[0], "bytes never travel in the manifest"
     assert len(fake.calls) == 3
-    assert {call[2] for call in fake.calls} == {module.TTS_PROVIDER}, (
-        "the provider is pinned to the one this path was tested on"
-    )
+    assert {call[2] for call in fake.calls} == {settings.FEUILLETON_AUDIO_TTS_MODEL}
 
     rows = cost_rows(db_session, learner)
     assert len(rows) == 1

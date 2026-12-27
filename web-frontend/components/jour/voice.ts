@@ -273,7 +273,8 @@ export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise
   const own = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
   if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), rate, me);
-  const data = good ? await taken(fr) : null;
+  // nobody waits longer than for a live answer; what comes later is there for the next time
+  const data = good ? await Promise.race([taken(fr), wait(6000).then(() => null)]) : null;
   if (me !== turn) return false;
   if (data) return sound(el, data, rate, me);
   const voice = deviceVoice();
