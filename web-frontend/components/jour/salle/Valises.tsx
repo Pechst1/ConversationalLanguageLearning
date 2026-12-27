@@ -182,6 +182,8 @@ export function Valises(props: JeuProps) {
       setRate(true);
       setTimeout(() => setRate(false), 360);
       bruit.faux();
+      // told at once: the time may run out before the word is found
+      if (g.essais === 1) jeuRef.current?.faux(chose(g.v), { faux: '', fr: g.v.show, tr: g.v.tr, regle: null, mot: true });
       if (g.essais % ESSAIS === 0) donner();
     }
     setTimeout(() => { if (w.current.path === list) poser([]); }, list.length >= g.v.mot.length ? 300 : 0);

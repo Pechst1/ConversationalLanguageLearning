@@ -92,7 +92,7 @@ test('a suitcase holds every letter of its word, and the answer never lies there
     }
   }
   assert.equal(nu('l’escalier'), 'escalier');
-  for (const fr of ['tout à coup', 'peut-être', 'y', 'extraordinaire']) assert.equal(valiseDe({ id: fr, fr, tr: 'x' }), null, `${fr} does not fit on the ring`);
+  for (const fr of ['tout à coup', 'peut-être', 'y', 'extraordinaire', 'd’abord', "d'accord"]) assert.equal(valiseDe({ id: fr, fr, tr: 'x' }), null, `${fr} does not fit on the ring`);
   assert.equal(valiseDe({ id: 'a', fr: 'les clés', tr: 'x', gender: 'f' }).genre, null, 'no «un» or «une» for several');
 });
 

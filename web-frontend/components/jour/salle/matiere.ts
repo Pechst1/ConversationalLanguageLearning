@@ -140,7 +140,8 @@ export function epreuveAMoi(r: Retour): Epreuve | null {
 const LETTRES = /^[a-zàâäæçéèêëîïôöœùûüÿ]+$/i;
 /** Letters that look at home among French ones, for the few that belong to nobody. */
 const INTRUS = 'eaisnrtoulé';
-export const nu = (fr: string): string => fr.replace(/^(l['’]|d['’]|les |le |la |une |un |des )/i, '').trim();
+/** A word without its article. «d’abord» and «d’accord» have none: they stay whole, and do not fit on the ring. */
+export const nu = (fr: string): string => fr.replace(/^(l['’]|les |le |la |une |un |des )/i, '').trim();
 
 export function valiseDe(m: MotDu, alea: () => number = Math.random): Valise | null {
   const mot = nu(m.fr).toLowerCase();
