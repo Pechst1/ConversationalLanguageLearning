@@ -96,10 +96,10 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
         return null;
       }
     },
-    parler: async (ronde, step, text, { chosen, again, helped }, lang) => {
+    parler: async (ronde, step, text, { chosen, again, helped, spoken }, lang) => {
       if (!ronde.id || !step.talk) return null;
       const [talk, turn] = step.talk;
-      const { reply: r, gold } = (await api.answerInJour(ronde.id, { talk, turn, text, chosen, again, helped })) as { reply: Replique | null; gold?: number };
+      const { reply: r, gold } = (await api.answerInJour(ronde.id, { talk, turn, text, chosen, again, helped, spoken })) as { reply: Replique | null; gold?: number };
       if (!r) return null;
       paid(gold);
       const both = (tr: string): Native => ({ de: '', en: '', [lang]: tr });

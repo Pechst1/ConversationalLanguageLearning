@@ -51,6 +51,8 @@
 .jr-app .jr-tache:has(.jr-cl) { position: relative; flex: none; margin-top: auto; padding-bottom: 0; }
 .jr-defile:has(.jr-cl) { display: flex; flex-direction: column; }
 .jr-app .jr-cl { position: sticky; z-index: 4; bottom: 0; background: var(--av2-paper); }
+/* the verdict lies over the keys, not under them: its button has to be reached */
+.jr-panneau:has(.jr-verdict) .jr-cl { z-index: 0; }
 .jr-app .jr-tache:has(.jr-cl) :is(.jr-champ, .jr-blanc) { scroll-margin: 60px 0 232px; }
 .jr-app .jr-saisie__aide { position: absolute; z-index: 2; right: 8px; top: 6px; margin: 0; }
 .jr-app .jr-saisie__aide .jr-link { margin: 0; }

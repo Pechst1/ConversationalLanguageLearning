@@ -55,7 +55,7 @@ export type Sammlung = {
 };
 
 /** What somebody has to know besides the sentence itself. */
-export type How = { chosen: Record<string, string>; /** the second try at the same question */ again: boolean; /** with the words on the table */ helped: boolean };
+export type How = { chosen: Record<string, string>; /** the second try at the same question */ again: boolean; /** with the words on the table */ helped: boolean; /** said aloud: the spelling is the recogniser's */ spoken?: boolean };
 
 /** How an episode went (`EpisodeResult` in `app/api/v1/endpoints/jour.py`). */
 export type Resultat = { day: number; version: Version; heard: { right: number; asked: number }; first: { right: number; asked: number }; said: number; aloud: number; sentences: string[] };

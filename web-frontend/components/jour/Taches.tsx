@@ -245,7 +245,7 @@ function Tenir({ step, lang, answer }: { step: StepOf<'hold'>; lang: Lang; answe
 }
 
 /** The learner's own sentence, with the places to look at again underlined. */
-function Souligne({ text, marks }: { text: string; marks: Marque[] }) {
+export function Souligne({ text, marks }: { text: string; marks: Marque[] }) {
   const parts: React.ReactNode[] = [];
   let rest = text;
   for (const m of marks) {
@@ -256,6 +256,12 @@ function Souligne({ text, marks }: { text: string; marks: Marque[] }) {
     rest = rest.slice(at + m.fr.length);
   }
   return <span className="jr-souligne" lang="fr">{parts}{rest}</span>;
+}
+
+/** What to look at in them, as far as there is a hint. */
+export function Marques({ marks }: { marks?: Marque[] }) {
+  const told = marks?.filter((m) => m.why) ?? [];
+  return told.length ? <ul className="jr-marques">{told.map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null;
 }
 
 function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view: View; lang: Lang } & Pick<TacheProps, 'answer' | 'oral'>) {
@@ -284,7 +290,7 @@ function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view:
   return (
     <>
       <Consigne label={step.marks ? t.fixIt : t.free}>{step.marks ? <Souligne text={step.draft ?? ''} marks={step.marks} /> : step.goal[lang]}</Consigne>
-      {step.marks?.some((m) => m.why) ? <ul className="jr-marques">{step.marks.filter((m) => m.why).map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null}
+      <Marques marks={step.marks} />
       {step.talk?.[1] === 0 && !step.marks ? <p className="jr-ia">{t.ai(nameOf(step.other[0].who))}</p> : null}
       {step.debut && !step.marks ? <p className="jr-debut" lang="fr">{step.debut} …</p> : null}
       {voix ? (

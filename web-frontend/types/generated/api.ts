@@ -15616,6 +15616,8 @@ export interface components {
              * @default false
              */
             helped?: boolean;
+            /** Spoken */
+            spoken?: boolean | null;
             /** Talk */
             talk: string;
             /** Text */

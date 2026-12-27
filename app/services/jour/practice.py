@@ -20,6 +20,8 @@ house they play in.
 Once a week the round also carries a *check* (:data:`CHECK_EVERY_DAYS`): a random handful of the
 nailed words that are not due, asked cold and answered the same way. The result is shown beside the
 claim (:mod:`app.services.jour.standing`).
+
+One sentence of the learner's own may come back with its mistake in it (``retour``, :mod:`app.services.jour.retour`).
 """
 from __future__ import annotations
 
@@ -44,6 +46,7 @@ from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
 from app.services.jour.preuve import day_end, is_word_nailed, may_ask, recall_of, zone_of
+from app.services.jour.retour import CARDS, SENTENCE, TRY, pick, same, tried
 from app.services.jour.tempo import tempo_of
 from app.services.word_examples import Example, example_of
 
@@ -123,14 +126,15 @@ def open_round(
     cards = _word_cards(db, user=learner, words=list(words), native=native, now=now)
     if short:
         cards = _own_words(cards)
-        rule_sets, state, fingerprints, check = [], ForgeState.seance([], length=1), [], []
+        rule_sets, state, fingerprints, check, retour = [], ForgeState.seance([], length=1), [], [], None
     else:
         rule_sets, state, fingerprints = _rule_sets(db, user=learner, rules=list(rules), native=native, seed=seed, now=now)
         taken = {card["word_id"] for card in cards if card["word_id"]}
         check = _check_cards(db, user=learner, rounds=rounds, taken=taken, native=native, seed=seed, today=today, now=now)
         if check:
             cards = [card for card in cards if "ask" not in card]
-    cards = cards[: tempo_of(user).deck + sum("ask" in card for card in cards)]
+        retour = pick(db, user=user, rounds=rounds, today=today)
+    cards = cards[: tempo_of(user).deck - (CARDS if retour else 0) + sum("ask" in card for card in cards)]
 
     session = AtelierSession(
         user_id=user.id,
@@ -143,6 +147,7 @@ def open_round(
                 "words": cards,
                 "rules": rule_sets,
                 "check": check,
+                "retour": retour,
                 "state": state.to_dict(),
                 "answers": {},
             }
@@ -158,7 +163,7 @@ def open_round(
         user_id=user.id,
         entity_type="atelier_session",
         entity_id=session.id,
-        payload={"day": day, "words": len(cards), "rules": len(rule_sets), "check": len(check)},
+        payload={"day": day, "words": len(cards), "rules": len(rule_sets), "check": len(check), "retour": bool(retour)},
     )
     return view(session)
 
@@ -181,7 +186,7 @@ def _shorten(session: AtelierSession) -> None:
     """A round that was opened and not begun, and by now it is the second one of its day."""
 
     meta = _meta(session)
-    own = {"words": _own_words(meta.get("words") or []), "rules": [], "check": [], "state": ForgeState.seance([], length=1).to_dict()}
+    own = {"words": _own_words(meta.get("words") or []), "rules": [], "check": [], "retour": None, "state": ForgeState.seance([], length=1).to_dict()}
     session.selected_concept_ids = []
     session.quote_payload = {**(session.quote_payload or {}), KEY: {**meta, **own}}
 
@@ -197,6 +202,7 @@ def view(session: AtelierSession) -> dict[str, Any]:
         "words": meta.get("words") or [],
         "rules": meta.get("rules") or [],
         "check": meta.get("check") or [],
+        "retour": meta.get("retour"),
         "answers": {key: value["result"] for key, value in (meta.get("answers") or {}).items()},
         # whether the learner may say things aloud today
         "aloud": enabled(),
@@ -889,6 +895,7 @@ def record_answers(
     filed = dict(meta.get("answers") or {})
     words = {card["id"]: card for card in [*(meta.get("words") or []), *(meta.get("check") or [])]}
     rule_items = {item["id"]: item for rule in meta.get("rules") or [] for item in rule["items"]}
+    retour = meta.get("retour") or {}
     state = ForgeState.from_dict(meta.get("state") or {})
     results: dict[str, str] = {}
     for answer in answers:
@@ -906,6 +913,14 @@ def record_answers(
             result = _file_rule(db, user=user, state=state, item=item, fmt=fmt, given=given, now=now)
             if result == RIGHT:
                 paid = pay_rule(db, user=user, session=session, item=item, rung=rung, contact_before=contact, now=now)
+        elif key == retour.get("id"):
+            # a sentence of one's own: what it is not is no mistake
+            result = RIGHT if same(str(given or ""), retour["fr"]) else OPEN
+        elif key.startswith(TRY):
+            if (done := tried(meta.get("talks") or {}, name=key, text=str(given or ""))) is not None:
+                meta["talks"], alone = done
+                results[key] = RIGHT if alone else OPEN
+            continue
         else:
             continue
         filed[key] = {"format": fmt, "result": result, "at": now.isoformat(), **({"gold": paid} if paid else {})}
@@ -1002,7 +1017,7 @@ def finish_round(db: Session, *, user: User, session: AtelierSession, now: datet
     if session.status == DONE:
         return
     meta = _meta(session)
-    results = [entry["result"] for entry in (meta.get("answers") or {}).values()]
+    results = [entry["result"] for key, entry in (meta.get("answers") or {}).items() if not key.startswith(SENTENCE)]
     session.status = DONE
     session.completed_at = now or datetime.now(UTC)
     PilotEventService(db).record(

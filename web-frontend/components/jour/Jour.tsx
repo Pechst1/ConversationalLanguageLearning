@@ -41,6 +41,7 @@ export type JourProps = {
   chosen: Record<string, string>;
   choose: Crew['choose'];
   judge?: Crew['judge'];
+  mended?: Crew['mended'];
   /** the learner's own sentences somebody comes back to, and the endings reached so far */
   said?: Record<string, string>;
   keep?: Crew['keep'];
@@ -82,17 +83,18 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, cadeaux = SANS, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mended, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, cadeaux = SANS, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
   const oral = useMemo<Oral | undefined>(() => (entendre && !tu && canListen() ? { entendre, taire: () => setTu(true) } : undefined), [entendre, tu]);
-  const crew = useRef({ chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone, oral });
-  crew.current = { chosen, choose, judge, said, keep, onFin, practice, nouvelle, onAt, onDone, oral };
+  const crew = useRef({ chosen, choose, judge, mended, said, keep, onFin, practice, nouvelle, onAt, onDone, oral });
+  crew.current = { chosen, choose, judge, mended, said, keep, onFin, practice, nouvelle, onAt, onDone, oral };
   const regie = useMemo(
     () => new Regie(day, {
       say: (line) => say(line), hush, wait, sound,
-      judge: (step, text, again, helped) => crew.current.judge?.(step, text, again, helped) ?? Promise.resolve(null),
+      judge: (step, text, again, helped, spoken) => crew.current.judge?.(step, text, again, helped, spoken) ?? Promise.resolve(null),
+      mended: (step, text, alone) => crew.current.mended?.(step, text, alone),
       practice: () => crew.current.practice?.() ?? Promise.resolve(null),
       nouvelle: () => crew.current.nouvelle?.() ?? Promise.resolve(null),
       utter: (fr) => dire(fr), cran, oral: () => Boolean(crew.current.oral),
