@@ -36,6 +36,7 @@ const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = opt('out', 'e2e/out/jour');
 // the learner's own sentence in the news: put together from its words at A1, written from A2 on
 const MINE = VERSION === 'A1' ? 'news-build' : 'news-write';
+const MINE_BACK = { id: 's:2026-12-25:gus-901:1', who: 'Gus', on: '2026-12-25', was: 'Les enfants vont demander des questions à leur grand-mère.', fr: 'Les enfants vont poser des questions à leur grand-mère.', ...(LANG === 'de' ? { hint: 'Welches Verb gehört zu «questions»?', why: 'Man sagt «poser une question», nicht «demander».' } : { hint: 'Which verb goes with «questions»?', why: 'You say «poser une question», not «demander».' }) };
 const FILM = argv.includes('--film');
 const END = opt('end', 'bus');
 const CLAVIER = opt('clavier', 'off') === 'on';
@@ -61,6 +62,8 @@ const post = async (path, body) => {
 };
 
 let browser;
+// the day it is, for what is lent to the round
+let lent = 0;
 try {
   const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE, DEFAULT_AVATAR, AVATAR_NAMES } = await readScript();
   // five episodes, two days on which the story rests (null), five episodes …; after the last one days of practice
@@ -85,6 +88,12 @@ try {
     const body = await response.json();
     for (const piece of body.rewards ?? []) if (piece.unlocked && /^(promesse|attente)_/.test(piece.achievement_key)) piece.quote = { who: 'Monsieur Marchand', fr: 'Votre maison est pleine de souvenirs, et Odile connaît encore chaque marche de l’escalier.' };
     await route.fulfill({ response, json: body });
+  });
+  // … and from the third day on a sentence comes back that was said to Gus with a mistake in it
+  await page.route('**/api/v1/jour/practice', async (route) => {
+    if (route.request().method() !== 'POST' || lent < 3) { await route.fallback(); return; }
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), retour: MINE_BACK } });
   });
   const dire = await mouth(page);
   let round = null;
@@ -129,6 +138,7 @@ try {
       value: await encode({ secret, maxAge: 60 * 86400, token: { accessToken: tokens.access_token, refreshToken: tokens.refresh_token, accessTokenExpires: now.getTime() + 36e5, id: learner.id, sub: learner.id, email: learner.email, name: 'Walk' } }),
     }]);
     round = null;
+    lent = n;
     if (n === 1) {
       // the app opens in Le jour; from there one way leads to the settings and back, and the older pages are behind them
       await page.goto(stack.web, { waitUntil: 'domcontentloaded' });
@@ -203,7 +213,7 @@ try {
         }
         if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
         if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
-        if (/^word/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
+        if (/^(word|mine)/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
         if (kind === 'verdict' && !reported) {
           // one correction is reported, the way a learner would who does not believe it
           await page.screenshot({ path: `${OUT}/${LANG}-verdict.png` });
@@ -256,6 +266,7 @@ try {
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
     asked += log.filter((x) => x.kind === 'word').length;
     check(standing?.words.nailed + standing?.words.understood + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
+    if (n >= 3) check(log.filter((x) => x.kind === 'mine').length === 1, `day ${n}: one's own sentence did not come back`);
     const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));

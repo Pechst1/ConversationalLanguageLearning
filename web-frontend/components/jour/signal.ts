@@ -25,12 +25,12 @@ export function montre(view: View, given: string, lang: Lang): Signal {
   const { ask, ex, verdict: v, line } = view;
   const outcome = !v ? 'not_understood' : v.open ? 'open' : v.better ? 'better' : v.ok ? 'correct' : 'wrong';
   const asked = ex?.kind === 'regle' ? (ex.format === 'judge' && ex.phrase.lie && ex.phrase.wrong ? ex.phrase.wrong : trou(ex.phrase))
-    : ask?.do === 'gap' ? trou(ask) : ask?.do === 'hear' || ask?.do === 'write' ? ask.line.fr : ask?.do === 'vrai' ? ask.items[view.tour]?.fr ?? null : line && line.who !== 'toi' ? line.fr : null;
+    : ex?.kind === 'retour' ? ex.retour.was : ask?.do === 'gap' ? trou(ask) : ask?.do === 'hear' || ask?.do === 'write' ? ask.line.fr : ask?.do === 'vrai' ? ask.items[view.tour]?.fr ?? null : line && line.who !== 'toi' ? line.fr : null;
   return {
     surface: 'jour',
-    step_kind: ex?.kind === 'regle' ? `prep-${ex.format}` : ask?.do ?? null,
+    step_kind: ex?.kind === 'regle' ? `prep-${ex.format}` : ex?.kind === 'retour' ? 'prep-retour' : ask?.do ?? null,
     outcome,
-    item: ex?.kind === 'regle' ? ex.phrase.id : null,
+    item: ex?.kind === 'regle' ? ex.phrase.id : ex?.kind === 'retour' ? ex.retour.id : null,
     asked,
     correction: {
       kind: v?.better ? 'better' : v?.note?.kind ?? outcome,
