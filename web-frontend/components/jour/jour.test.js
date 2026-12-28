@@ -355,6 +355,22 @@ test('every question can be answered', () => {
   }
 });
 
+test('the place of an answer never gives it away, and stays the same at every try', () => {
+  const { Tache } = require('./Taches.tsx');
+  const where = [0, 0, 0];
+  for (const { s, d } of steps) {
+    if (s.do !== 'say') continue;
+    const shown = (tried) => [...renderToStaticMarkup(React.createElement(Tache, { step: s, view: { cran: 1, verdict: null, helped: false, tried }, lang: 'de', avatar: null, answer() {}, speak() {} })).matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' '));
+    const first = shown([]);
+    const ok = s.options.findIndex((o) => o.ok);
+    assert.deepEqual([...first].sort(), s.options.map((o) => o.fr).sort(), `${nom(d)}: all of them are there`);
+    assert.deepEqual(shown([s.options.find((o) => !o.ok).fr]), first, `${nom(d)}: nothing moves after a wrong one`);
+    where[first.indexOf(s.options[ok].fr)] += 1;
+  }
+  const all3 = where.reduce((a, b) => a + b);
+  assert.ok(all3 > 40 && where.every((n) => n / all3 > 0.2 && n / all3 < 0.5), `right in place 1, 2, 3: ${where}`);
+});
+
 test('what is to be found is really in the picture, and has a name', () => {
   for (const d of ALLE) {
     let shot = d.steps[0].shot;

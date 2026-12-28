@@ -9,7 +9,7 @@ import { useClavier } from '@/lib/clavier';
 
 import { Acteur } from './Acteur';
 import { Speaker, serre } from './Bulle';
-import { shuffled, tiles, words } from './engine';
+import { melees, shuffled, tiles, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { mots, nameOf, spotName } from './mots';
 import { Objet } from './objets';
@@ -365,7 +365,7 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, o
         <>
           <Consigne label={t.say}>{step.goal[lang]}</Consigne>
           <div className="jr-opts">
-            {step.options.map((o) => <Choix key={o.fr} fr mark={view.tried.includes(o.fr) ? 'out' : undefined} onPick={() => answer(o.fr)}>{o.fr}</Choix>)}
+            {melees(step).map((o) => <Choix key={o.fr} fr mark={view.tried.includes(o.fr) ? 'out' : undefined} onPick={() => answer(o.fr)}>{o.fr}</Choix>)}
           </div>
           {oral ? (
             <Micro key={view.tried.length} row oral={oral} lang={lang} lignes={step.options.map((o) => o.fr)} max={12000} idle={t.sayAloud} onTexte={(heard) => {

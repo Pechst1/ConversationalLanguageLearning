@@ -38,6 +38,9 @@ export function shuffled<X>(list: readonly X[], seed: string): X[] {
   return out;
 }
 
+/** What can be said, as it is shown: the script writes the right answer first, and nobody may learn that. The same order at every try. */
+export const melees = (step: StepOf<'say'>): StepOf<'say'>['options'] => shuffled(step.options, step.goal.en);
+
 /** The words on the table: the sentence's own, lower-cased unless they are names, and the decoys. */
 export function tiles(fr: string, extra: string[] = []): string[] {
   // a capital would give away which word begins a sentence
