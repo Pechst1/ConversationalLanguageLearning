@@ -176,7 +176,8 @@ const DOUX = 150;
 export const minutesDe = (day: Day, news: boolean, /** «Getting ready» at the learner's speed, in seconds (`Bilan`) */ prep: number = DUREE.prep ?? 0): number => {
   const steps = flat(day.steps, {});
   const said = [...spoken(steps), day.hook].reduce((n, l) => n + l.fr.length / 13 + 0.7, 0);
-  const asked = steps.reduce((n, s) => n + (s.do === 'prep' ? (day.doux ? DOUX : prep) / (s.part ? 2 : 1) : DUREE[s.do] ?? 0), 0);
+  const pieces = steps.filter((s) => s.do === 'prep').length;
+  const asked = steps.reduce((n, s) => n + (s.do === 'prep' ? (day.doux ? DOUX : prep) / pieces : DUREE[s.do] ?? 0), 0);
   // the lines of every answer that could be given are in `spoken`, and one of them is heard
   return Math.round((said * 0.62 + asked) / 60) + (news && steps.some((s) => s.do === 'nouvelle') ? 4 : 0);
 };

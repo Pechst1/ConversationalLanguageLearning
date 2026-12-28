@@ -17,7 +17,8 @@ Module._resolveFilename = function resolve(request, ...rest) {
 const { juger } = require('./jugement.ts');
 const { Cran, ENCORE, FAUX, JUSTE, Pratique, SU, ecart, hole, sentenceOf } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
-const { JOURS } = require('./script/index.ts');
+const { HISTOIRES, JOURS } = require('./script/index.ts');
+const { exo } = require('./lecon.ts');
 
 const right = ({ kind, format, phrase, carte }) => {
   if (kind === 'note') return 'ok';
@@ -93,7 +94,7 @@ test('first the deck, then the rule: a day has two or three minutes of this', as
   }
 });
 
-test('the second thing played on a day has a short round: the words of its own story', async () => {
+test('the second thing played on a day has a short round: the words and the rule of its own story', async () => {
   const { source, clock } = book();
   const [one, two] = [JOURS[0], JOURS[1]];
   const first = await source.open(one, 'de');
@@ -102,7 +103,8 @@ test('the second thing played on a day has a short round: the words of its own s
   filed.forEach((f) => source.file(first, f, { ok: true, fr: '', tr: '' }));
   await source.finish(first);
   const second = await source.open(two, 'de');
-  assert.deepEqual([second.rules, second.check, new Set(second.words.map((w) => w.kind))], [[], [], new Set(['story'])]);
+  assert.deepEqual([second.rules.map((r) => [r.unit, r.items.length]), second.check, new Set(second.words.map((w) => w.kind))], [[[two.learn.rules[0], 5]], [], new Set(['story'])]);
+  assert.deepEqual((await source.open(HISTOIRES.gus[0], 'de')).rules, [], 'a journey has its words alone');
   clock.now = new Date(2026, 11, 23, 9);
   assert.ok((await source.open(two, 'de')).rules.length, 'and tomorrow it is whole again');
   const nothing = run(round([]));
@@ -172,10 +174,10 @@ test('a card that comes back stays in the deck and never lands among the sentenc
 test('a rule that is held is not explained again, and its last sentence is written by hand', async () => {
   const ronde = await book().source.open(JOURS[0], 'de');
   const held = round([], ronde.rules.map((r) => ({ ...r, rung: 4 })));
-  assert.deepEqual(run(held, { level: 3 }).log.map((q) => q.format), ['judge', 'judge', 'choose', 'write']);
-  assert.deepEqual(run(held, { level: 1 }).log.map((q) => q.format), ['judge', 'judge', 'choose', 'tiles'], 'unless today is not the day for it');
+  assert.deepEqual(run(held, { level: 3 }).log.map((q) => q.format), ['judge', 'judge', 'choose', 'tiles', 'write']);
+  assert.deepEqual(run(held, { level: 1 }).log.map((q) => q.format), ['judge', 'judge', 'choose', 'choose', 'tiles'], 'unless today is not the day for it');
   const missed = run(held, { level: 3, knows: (q) => q.again || q.format === 'choose' });
-  assert.deepEqual(missed.log.map((q) => q.format), ['judge', 'judge', 'choose', 'choose', 'choose', 'write', 'tiles'], 'what went wrong comes back once, and easier');
+  assert.deepEqual(missed.log.map((q) => q.format), ['judge', 'judge', 'choose', 'choose', 'choose', 'tiles', 'write', 'tiles', 'tiles'], 'what went wrong comes back once, and easier');
 });
 
 test('the server says which rule wants a sentence of one’s own, however the day is going', async () => {
@@ -183,9 +185,62 @@ test('the server says which rule wants a sentence of one’s own, however the da
   const [today] = ronde.rules;
   const older = { ...today, concept_id: 99, role: 'due', items: today.items.slice(0, 2).map((i) => ({ ...i, id: `x:${i.id}` })) };
   const formats = (rules, level) => run(round([], rules), { level }).log.filter((q) => q.kind === 'regle').map((q) => q.format);
-  assert.deepEqual(formats([{ ...today, write: false }, { ...older, write: true }], 0), ['judge', 'judge', 'choose', 'tiles', 'judge', 'write']);
-  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: false }], 3), ['judge', 'judge', 'choose', 'write', 'judge', 'tiles'], 'one a day');
-  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: true }], 0), ['judge', 'judge', 'choose', 'write', 'judge', 'write'], 'as many as the server asks for: a faster speed writes more');
+  assert.deepEqual(formats([{ ...today, write: false }, { ...older, write: true }], 0), ['judge', 'judge', 'choose', 'choose', 'tiles', 'judge', 'write']);
+  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: false }], 3), ['judge', 'judge', 'choose', 'tiles', 'write', 'judge', 'tiles'], 'one a day');
+  assert.deepEqual(formats([{ ...today, rung: 4, write: true }, { ...older, rung: 4, write: true }], 0), ['judge', 'judge', 'choose', 'choose', 'write', 'judge', 'write'], 'as many as the server asks for: a faster speed writes more');
+});
+
+/** What a server sends on a full day: the rule from the time before, today's, and two older ones. */
+const pleine = async () => {
+  const [today] = (await book().source.open(JOURS[0], 'de')).rules;
+  const old = (concept_id, many, extra = {}) => ({ ...today, concept_id, role: 'due', card: null, items: today.items.slice(0, many).map((i) => ({ ...i, id: `${concept_id}:${i.id}` })), ...extra });
+  return round([word('maison'), word('route')], [today, old(7, 2), old(8, 2, { write: true }), old(9, 3, { opens: true, write: true })]);
+};
+
+test('the round begins with the rule from the time before, and the older ones take turns', async () => {
+  const { log } = run(await pleine());
+  const seen = log.map((q) => (q.kind === 'regle' ? `${q.regle.concept_id === 7 || q.regle.concept_id === 8 || q.regle.concept_id === 9 ? q.regle.concept_id : 'today'} ${q.format}` : q.kind));
+  assert.deepEqual(seen, ['carte', 'carte', '9 judge', '9 choose', '9 write', 'note', 'today judge', 'today judge', 'today choose', 'today tiles', 'today tiles', '7 judge', '8 judge', '7 tiles', '8 write']);
+});
+
+test('over a day in pieces nothing comes before its time, and what went wrong comes back in its own piece', async () => {
+  for (const knows of [() => true, (q) => q.again]) {
+    const p = new Pratique(await pleine(), { cran: new Cran(2) });
+    const pieces = ['mots', 'regle', 'reste'].map((part) => {
+      const out = [];
+      for (let q = p.next(part); q; q = p.next(part)) { out.push(q.kind === 'regle' ? (q.regle.opens ? 'opens' : q.regle.role) : q.kind); p.answer(knows(q) ? right(q) : q.kind === 'carte' ? ENCORE : ''); }
+      return new Set(out);
+    });
+    assert.deepEqual(pieces, [new Set(['carte', 'opens']), new Set(['note', 'today']), new Set(['due'])]);
+    assert.equal(p.next(), null);
+  }
+  const whole = new Pratique(await pleine(), { cran: new Cran(2) });
+  let n = 0;
+  for (let q = whole.next('reste'); q; q = whole.next('reste')) { n += 1; whole.answer(right(q)); }
+  assert.equal(n, 15, 'whoever comes back at the last piece still finds what was not asked');
+});
+
+test('an episode may practise its rule on its own sentences, each asked the way it says', async () => {
+  const unit = JOURS[0].learn.rules[0];
+  const items = [
+    exo('p:1', 'judge', 'Elle', 'a payé', 'la fenêtre.', ['a payer', 'payé'], 'Sie hat das Fenster bezahlt.', 'She paid for the window.', { verb: 'payer' }),
+    exo('p:2', 'judge', 'Il', 'a vu', 'le feu.', ['a voir', 'vu'], 'Er hat das Feuer gesehen.', 'He saw the fire.', { juste: true }),
+    exo('p:3', 'choose', 'Tu', 'as fini', '?', ['as finir', 'fini'], 'Bist du fertig?', 'Have you finished?'),
+    exo('p:4', 'write', 'J’', 'ai dormi', 'ici.', ['ai dormir', 'dormi'], 'Ich habe hier geschlafen.', 'I slept here.', { accept: ['Moi, j’ai dormi ici.'] }),
+  ];
+  assert.deepEqual([items[0].fr, items[0].wrong, items[0].lie, items[1].lie, items[2].fr], ['Elle a payé la fenêtre.', 'Elle a payer la fenêtre.', true, false, 'Tu as fini ?']);
+  const card = { fr: 'Elle *a payé*.', tr: 'Sie hat bezahlt.', rule: 'Mit avoir.', wrong: 'Elle *payé*.', right: 'Elle *a payé*.' };
+  const { source, clock } = book();
+  const day = { ...JOURS[0], learn: { ...JOURS[0].learn, lecon: { unit, card: { de: card, en: card }, items } } };
+  const ronde = await source.open(day, 'de');
+  const { log } = run(ronde, { file: (r, v) => source.file(ronde, r, v) });
+  assert.deepEqual(log.filter((q) => q.kind === 'regle').map((q) => [q.phrase.id, q.format]), [['p:1', 'judge'], ['p:2', 'judge'], ['p:3', 'choose'], ['p:4', 'write']]);
+  assert.deepEqual([log.find((q) => q.kind === 'note').regle.card, ronde.rules[0].items[0].tr], [card, 'Sie hat das Fenster bezahlt.']);
+  await source.finish(ronde);
+  clock.now = new Date(2026, 11, 23, 9);
+  const next = await source.open(JOURS[1], 'de');
+  assert.deepEqual(next.rules.map((r) => [r.unit === unit, Boolean(r.opens), r.items.length]), [[true, true, 3], [false, false, 5]], 'and the next day begins with that rule');
+  assert.ok(next.rules[0].items.every((i) => !i.format), 'on other sentences');
 });
 
 test('a sentence to judge is graded by what stands there', () => {
