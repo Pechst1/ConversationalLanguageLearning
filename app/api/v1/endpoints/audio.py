@@ -14,6 +14,8 @@ from app.core.offload import off_event_loop
 from app.db.models.user import User
 from app.services import appels, spoken_reply
 from app.services.audio_duration import audio_seconds
+from app.services.cast_voices import NARRATOR_ID, NARRATOR_VOICE, speech_provider_for
+from app.services.episode_audio import speak_text
 from app.services.llm_service import LLMService, estimate_tts_cost_usd
 from app.services.pilot_events import PilotEventService
 from app.services.transcription_cost import record_transcription_cost
@@ -24,21 +26,18 @@ MAX_AUDIO_UPLOAD_BYTES = 25 * 1024 * 1024
 #: WP-70: the pilot-ledger event for ``POST /audio/speak``. It had no cost row at
 #: all, so the daily spend cap could not see it.
 SPEECH_EVENT_TYPE = "audio_speech"
-_DEFAULT_TTS_MODEL = {"openai": "tts-1-hd", "elevenlabs": "eleven_turbo_v2_5"}
 
 
-def _record_speech_cost(db: Session, *, user_id, text: str, provider: str | None) -> None:  # type: ignore[no-untyped-def]
+def _record_speech_cost(db: Session, *, user_id, text: str, model: str) -> None:  # type: ignore[no-untyped-def]
     """One estimated cost row per synthesized line; telemetry never costs the audio."""
 
-    resolved = (provider or settings.TTS_PROVIDER or "openai").lower()
-    model = _DEFAULT_TTS_MODEL.get(resolved, resolved)
     try:
         PilotEventService(db).record(
             SPEECH_EVENT_TYPE,
             user_id=user_id,
             entity_type="speech",
             payload={
-                "provider": resolved,
+                "provider": speech_provider_for(model),
                 "model": model,
                 "chars": len(text),
                 "estimated": True,
@@ -56,8 +55,8 @@ def _record_speech_cost(db: Session, *, user_id, text: str, provider: str | None
 class TTSRequest(BaseModel):
     """Request body for text-to-speech."""
     text: str = Field(..., min_length=1, max_length=4096)
-    voice: str = Field("nova", description="Voice ID or name (e.g. nova, Rachel)")
-    provider: str | None = Field(None, pattern="^(openai|elevenlabs)$")
+    voice: str = Field("nova", description="No longer read: the narrator speaks. Older phones still send it.")
+    provider: str | None = Field(None, description="No longer read. Older phones still send it.")
 
 
 @router.post("/transcribe")
@@ -197,19 +196,28 @@ async def text_to_speech(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
 ) -> Response:
-    """Convert text to speech audio."""
+    """A French sentence nobody recorded, read by the narrator at the learner's pace.
+
+    Never by a character: an exercise's sentence is not something Romy said, and hers
+    is the one voice with an accent of its own.
+    """
     try:
-        audio_bytes = llm_service.text_to_speech(
+        spoken = speak_text(
+            llm_service,
             text=request.text,
-            voice=request.voice,
-            provider=request.provider,
+            voice=NARRATOR_VOICE,
+            character_id=NARRATOR_ID,
+            band=getattr(current_user, "cefr_estimate", None),
+            model=settings.FEUILLETON_AUDIO_TTS_MODEL,
         )
+        if not spoken.audio:
+            raise RuntimeError("no audio came back")
         # After the call, so a failed synthesis is not billed.
         _record_speech_cost(
-            db, user_id=current_user.id, text=request.text, provider=request.provider
+            db, user_id=current_user.id, text=request.text, model=spoken.model
         )
         return Response(
-            content=audio_bytes,
+            content=spoken.audio,
             media_type="audio/mpeg",
             headers={"Content-Disposition": "inline; filename=speech.mp3"},
         )

@@ -28,8 +28,8 @@ let turn = 0;
 let url: string | null = null;
 let muted = false;
 
-/** The clip's name: who says it, and a hash of what they say. */
-export function clipId(who: Who, fr: string): string {
+/** The clip's name: who says it, and a hash of what they say. `lui` is the learner in a man's voice (`setLui`). */
+export function clipId(who: Who | 'lui', fr: string): string {
   let h = 2166136261;
   for (const ch of `${who}|${fr}`) {
     h ^= ch.codePointAt(0) as number;
@@ -41,6 +41,14 @@ export function clipId(who: Who, fr: string): string {
 export function setVoiceBase(path: string): void {
   base = path;
 }
+
+/** The learner's own lines are heard in a man's voice when that is how they are addressed (Réglages, «Anrede»),
+ * else in the voice of «toi». A line that has not been recorded in his is heard in the other. */
+let lui = false;
+export function setLui(value: boolean): void {
+  lui = value;
+}
+const clipOf = (all: Clips, who: Who, fr: string): Clip | undefined => (who === 'toi' && lui ? all[clipId('lui', fr)] : undefined) ?? all[clipId(who, fr)];
 
 export function setMuted(value: boolean): void {
   muted = value;
@@ -166,7 +174,7 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
   if (quiet) return false;
   if (muted || !el) return silent();
   // a line made elsewhere may have been recorded all the same (Romy's seasonal stories)
-  if (line.live !== undefined && !(await clips())[clipId(line.who, line.fr)]) {
+  if (line.live !== undefined && !clipOf(await clips(), line.who, line.fr)) {
     if (me !== turn) return false;
     const said = line.live ? await Promise.race([fetched(line.live), wait(6000).then(() => null)]) : null; // empty: speech is off
     if (me !== turn) return false;
@@ -176,7 +184,7 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
     tell(null, null);
     return heard || silent();
   }
-  const clip = (await clips())[clipId(line.who, line.fr)];
+  const clip = clipOf(await clips(), line.who, line.fr);
   const data = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
   if (!clip || !data) return silent();
@@ -257,7 +265,7 @@ const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in
 
 /** The learner's own voice if there is one, else whoever says it in the story. */
 const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'lucien', 'romy'];
-const recorded = (all: Clips, fr: string) => VOICES.map((who) => all[clipId(who, fr)]).find(Boolean);
+const recorded = (all: Clips, fr: string) => VOICES.map((who) => clipOf(all, who, fr)).find(Boolean);
 
 /**
  * Says a word or a sentence of the exercises: the recording if there is one; for something that has
@@ -273,7 +281,8 @@ export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise
   const own = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
   if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), rate, me);
-  const data = good ? await taken(fr) : null;
+  // nobody waits longer than for a live answer; what comes later is there for the next time
+  const data = good ? await Promise.race([taken(fr), wait(6000).then(() => null)]) : null;
   if (me !== turn) return false;
   if (data) return sound(el, data, rate, me);
   const voice = deviceVoice();

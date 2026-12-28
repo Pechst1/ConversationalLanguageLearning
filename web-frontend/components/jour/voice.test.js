@@ -75,3 +75,24 @@ test('whoever is interrupted lets go at once: the microphone is next', async () 
   voice.hush();
   assert.equal(session.type, 'ambient');
 });
+
+test('the learner is heard in a man’s voice when addressed as one, and in the usual one where his is missing', async () => {
+  const { voice } = phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }));
+  const heard = [];
+  const Blob0 = global.Blob;
+  global.Blob = class extends Blob0 { constructor(parts, how) { super(parts, how); heard.push([...new Uint8Array(parts[0])]); } };
+  voice.ajouter({
+    [voice.clipId('toi', 'Merci.')]: [1, 0, 2, '1'], [voice.clipId('lui', 'Merci.')]: [1, 2, 2, '1'],
+    [voice.clipId('toi', 'Non.')]: [1, 4, 2, '1'],
+  }, () => null);
+  try {
+    await voice.dire('Merci.');
+    voice.setLui(true);
+    await voice.dire('Merci.');
+    await voice.say({ who: 'toi', fr: 'Merci.' });
+    await voice.dire('Non.');
+    voice.setLui(false);
+    await voice.dire('Merci.');
+  } finally { global.Blob = Blob0; }
+  assert.deepEqual(heard, [[0, 1], [2, 3], [2, 3], [4, 5], [0, 1]]);
+});

@@ -925,7 +925,10 @@ export interface paths {
         put?: never;
         /**
          * Text To Speech
-         * @description Convert text to speech audio.
+         * @description A French sentence nobody recorded, read by the narrator at the learner's pace.
+         *
+         *     Never by a character: an exercise's sentence is not something Romy said, and hers
+         *     is the one voice with an accent of its own.
          */
         post: operations["text_to_speech_api_v1_audio_speak_post"];
         delete?: never;
@@ -15888,13 +15891,16 @@ export interface components {
          * @description Request body for text-to-speech.
          */
         TTSRequest: {
-            /** Provider */
+            /**
+             * Provider
+             * @description No longer read. Older phones still send it.
+             */
             provider?: string | null;
             /** Text */
             text: string;
             /**
              * Voice
-             * @description Voice ID or name (e.g. nova, Rachel)
+             * @description No longer read: the narrator speaks. Older phones still send it.
              * @default nova
              */
             voice?: string;

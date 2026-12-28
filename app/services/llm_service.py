@@ -1,17 +1,29 @@
 """LLM service with provider fallback and cost tracking."""
 from __future__ import annotations
 
+import base64
 import re
 import threading
 import time
+import unicodedata
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from typing import Any, ClassVar, Protocol, TypeVar
 
 import httpx
 from loguru import logger
 
 from app.config import settings
+from app.services.cast_voices import (
+    ELEVEN_LOUDER,
+    FALLBACK_SPEECH_MODEL,
+    LIVE_SPEECH_MODEL,
+    provider_voice,
+    speech_provider_for,
+)
+from app.services.mp3_gain import louder
 
 _T = TypeVar("_T")
 
@@ -131,13 +143,14 @@ TEXT_PRICES_PER_1K_TOKENS: dict[str, dict[str, float]] = {
     "claude-3-sonnet": {"prompt": 0.003, "completion": 0.015},
 }
 
-#: OpenAI speech, US$ per 1,000 input characters (tts-1 $15/1M, tts-1-hd $30/1M).
-#: ``gpt-4o-mini-tts`` is billed by tokens ($0.60/1M text in, $12/1M audio out,
-#: which OpenAI puts at about $0.015 a minute of speech); at a French reading
-#: rate of ~14 characters a second that is ≈ $0.018 per 1,000 characters, and a
-#: slower A1 voice speaks fewer characters a minute — so 0.02 is a declared
-#: estimate on the safe side, and the ledger row says so.
+#: Speech, US$ per 1,000 input characters. ``eleven_v4_turbo`` is ElevenLabs' list
+#: price (27 December 2026). ``gpt-audio-1.5`` is billed by tokens ($2.50/1M text in,
+#: $64/1M audio out); 45 short French lines came to $0.129 per 1,000 characters, so
+#: 0.13 is an estimate and the ledger row says so. The three OpenAI models below them
+#: were shut down on 6 January 2027 and only price old rows.
 TTS_PRICES_PER_1K_CHARS: dict[str, float] = {
+    "eleven_v4_turbo": 0.04,
+    "gpt-audio-1.5": 0.13,
     "tts-1": 0.015,
     "tts-1-hd": 0.030,
     "gpt-4o-mini-tts": 0.020,
@@ -615,69 +628,140 @@ class OpenAIProvider:
             deadline_seconds=deadline_seconds or self.request_timeout,
         )
 
-    #: One deadline for a spoken line, retries included (it was 3 × 60 s).
-    TTS_DEADLINE_SECONDS: ClassVar[float] = 60.0
+    #: One deadline for a spoken line. A phone stops waiting for a live answer's voice
+    #: after 6 s and shows the line; the clip is kept for the next time.
+    TTS_DEADLINE_SECONDS: ClassVar[float] = 15.0
 
     def text_to_speech(
         self,
         text: str,
-        voice: str = "nova",
-        model: str = "tts-1-hd",
+        voice: str = "sage",
+        model: str = FALLBACK_SPEECH_MODEL,
         instructions: str | None = None,
-        speed: float | None = None,
     ) -> bytes:
-        """Generate speech audio from text using OpenAI TTS.
+        """One line read aloud (mp3) by an audio chat model.
 
-        WP-103 T1: ``instructions`` steers a ``gpt-4o-mini-tts`` voice (accent,
-        persona, pace) and is sent only to a model that accepts it —
-        ``tts-1``/``tts-1-hd`` do not ("Does not work with tts-1 or tts-1-hd" in
-        OpenAI's reference). ``speed`` (0.25–4.0) is sent when given; the caller
-        decides which models honour it (:data:`cast_voices.SPEED_HONOURING_MODELS`).
+        OpenAI has no speech endpoint any more: a chat model is asked to read, so it
+        can also *answer* the line. Its own transcript is compared with the text, and
+        a take that says something else is an error. (The transcript does not show a
+        word that is only pronounced badly.)
         """
+        line = re.sub(r"[<>]", " ", text)
         payload: dict[str, Any] = {
             "model": model,
-            "input": text,
-            "voice": voice,
-            "response_format": "mp3",
+            "modalities": ["text", "audio"],
+            "audio": {"voice": voice, "format": "mp3"},
+            "messages": [
+                {"role": "system", "content": "\n".join(filter(None, (READ_ALOUD, instructions)))},
+                {"role": "user", "content": f"<texte>{line}</texte>"},
+            ],
         }
-        if instructions and str(model).lower().startswith("gpt-4o"):
-            payload["instructions"] = instructions
-        if speed is not None:
-            payload["speed"] = float(speed)
 
-        # A spoken turn has no second chance on screen: a transient 5xx or a
-        # dropped socket used to leave the learner with a silent character, so
-        # retry briefly before giving up (kept short to stay inside a live call).
         def attempt(timeout: float) -> bytes:
             try:
                 with httpx.Client(base_url=self.base_url, timeout=timeout) as client:
-                    response = client.post(
-                        "/audio/speech",
-                        json=payload,
-                        headers=self._build_headers(),
-                    )
+                    response = client.post("/chat/completions", json=payload, headers=self._build_headers())
             except httpx.HTTPError as exc:
-                raise _transport_error("OpenAI TTS", exc) from exc
+                raise _transport_error("OpenAI speech", exc) from exc
             if response.status_code >= 400:
-                logger.error("OpenAI TTS error", status=response.status_code, body=response.text)
-                raise _status_error("OpenAI TTS", response.status_code, response.text)
-            logger.info(
-                "TTS generation success",
-                chars=len(text),
-                voice=voice,
-                model=model,
-                steered="instructions" in payload,
-                speed=payload.get("speed"),
-            )
-            return response.content
+                logger.error("OpenAI speech error", status=response.status_code, body=response.text)
+                raise _status_error("OpenAI speech", response.status_code, response.text)
+            try:
+                spoken = response.json()["choices"][0]["message"]["audio"]
+                audio = base64.b64decode(spoken["data"])
+            except (KeyError, IndexError, TypeError, ValueError) as exc:
+                raise LLMProviderError("OpenAI speech: the answer carries no audio") from exc
+            if not _same_words(line, str(spoken.get("transcript") or "")):
+                # Refused, but paid for: the request still owes it (the daily cap counts it).
+                from app.services.spend_ledger import note_paid_call
+
+                note_paid_call(estimate_tts_cost_usd(model, len(text)))
+                raise LLMProviderError("OpenAI speech: other words than the line were spoken")
+            logger.info("Speech generated", provider=self.name, chars=len(text), voice=voice, model=model)
+            return audio
 
         return call_with_retries(
             attempt,
-            breaker=self.breaker,
-            attempts=3,
+            # Its own breaker: a bad hour of the voices must not stop the written answers.
+            breaker=circuit_breaker_for(f"{self.name}-speech@{self.base_url}"),
+            attempts=2,
             deadline_seconds=self.TTS_DEADLINE_SECONDS,
             backoff_base_seconds=0.6,
         )
+
+
+#: What an audio chat model is told before the character's own instructions.
+READ_ALOUD = (
+    "Tu lis à voix haute, mot pour mot, le texte placé entre <texte> et </texte>. N'ajoute rien, "
+    "n'enlève rien, ne change aucun mot, ne réponds pas au texte et ne lis pas les balises."
+)
+
+
+_UNITS = (
+    "zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize "
+    "dix-sept dix-huit dix-neuf"
+).split()
+_TENS = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante", 8: "quatre-vingt"}
+#: What else a number is called in a clock time, an address or a plural.
+_NUMBER_NAMES = {
+    "demi": "trente", "demie": "trente", "quart": "quinze", "cents": "cent", "vingts": "vingt",
+    "deuxieme": "deux", "troisieme": "trois", "quatrieme": "quatre", "cinquieme": "cinq", "sixieme": "six",
+    "septieme": "sept", "huitieme": "huit", "neuvieme": "neuf", "dixieme": "dix",
+}
+#: «un» is an article too, and nobody says every nought, so these two are not compared.
+_NUMBER_WORDS = {part for name in (*_UNITS[2:], *_TENS.values(), "cent", "mille") for part in name.split("-")}
+
+
+def _spell(number: int) -> str:
+    """A number as French says it, without accents: 98 is «quatre-vingt-dix-huit»."""
+
+    if number < 20:
+        return _UNITS[number]
+    if number < 100:
+        tens, rest = divmod(number, 10)
+        if tens in (7, 9):
+            tens, rest = tens - 1, rest + 10
+        return _TENS[tens] + (f"-{_UNITS[rest]}" if rest else "")
+    for size, name in ((1000, "mille"), (100, "cent")):
+        if number >= size:
+            many, rest = divmod(number, size)
+            return " ".join(filter(None, (_spell(many) if many > 1 else "", name, _spell(rest) if rest else "")))
+    raise AssertionError(number)
+
+
+def _numbers(text: str) -> Counter[str]:
+    """The number words of a sentence, whether it has them in figures or written out."""
+
+    flat = unicodedata.normalize("NFD", text.lower())
+    flat = "".join(c for c in flat if not unicodedata.combining(c))
+    flat = re.sub(r"(?<=\d)\s(?=\d{3}(?!\d))", "", flat)
+    flat = re.sub(r"\d+", lambda m: f" {_spell(int(m[0]))} " if len(m[0]) < 7 else f" {m[0]} ", flat)
+    named = (_NUMBER_NAMES.get(word, word) for word in re.findall(r"[a-z]+|\d+", flat))
+    return Counter(word for word in named if word in _NUMBER_WORDS or word.isdigit())
+
+
+def _same_words(line: str, said: str) -> bool:
+    """Was the line read, and nothing else? Accents, case and punctuation do not count, and a
+    number («8 h 30», «12,50 €») may be written out, but it has to be the same number; a dropped,
+    added or answered sentence counts."""
+
+    def words(text: str) -> list[str]:
+        flat = unicodedata.normalize("NFD", text.lower().replace("œ", "oe"))
+        flat = "".join(c for c in flat if not unicodedata.combining(c))
+        return re.findall(r"[a-z]+|\d+", flat)
+
+    if _numbers(line) != _numbers(said):
+        return False
+    wanted, heard = words(line), words(said)
+    if not any(word.isdigit() for word in wanted):
+        return SequenceMatcher(None, "".join(wanted), "".join(heard), autojunk=False).ratio() >= 0.8
+    # With a number: the words around it (one letter may be a unit or «M.») have to be there,
+    # and there may be a few more, for the number.
+    spelled = sum(2 * len(word) for word in wanted if word.isdigit())
+    around = [word for word in wanted if len(word) > 1 and not word.isdigit()]
+    there = sum(block.size for block in SequenceMatcher(None, around, heard, autojunk=False).get_matching_blocks())
+    return there >= 0.75 * len(around) and len(heard) <= len(wanted) + spelled
+
 
 @dataclass
 class ElevenLabsProvider:
@@ -685,62 +769,61 @@ class ElevenLabsProvider:
 
     api_key: str
     base_url: str = "https://api.elevenlabs.io/v1"
-    request_timeout: float = 30.0
 
     name: str = "elevenlabs"
+
+    @property
+    def breaker(self) -> CircuitBreaker:
+        return circuit_breaker_for(f"{self.name}@{self.base_url}")
+
+    @staticmethod
+    def deadline_seconds(text: str) -> float:
+        """A line is there in about a second. The deadline is short, so that the backup
+        can still speak before the phone stops waiting (6 s); a long narration gets more."""
+
+        return 3.0 + max(0, len(text) - 150) / 60.0
 
     def text_to_speech(
         self,
         text: str,
-        voice: str = "Rachel",  # Default voice ID or name to be mapped
-        model: str = "eleven_turbo_v2_5",
+        voice: str,
+        model: str = LIVE_SPEECH_MODEL,
+        instructions: str | None = None,
     ) -> bytes:
-        """Generate speech audio from text."""
-        # Map common names to ID if needed (for now assume voice is ID or name)
-        # For simplicity, we pass voice directly. User should pass valid Voice ID.
-        # Fallback to a clear default if 'nova' (OpenAI default) is passed by mistake
-        if voice == "nova":
-            voice = "JBFqnCBsd6RMkjVDRZzb" # Example ID (George) or Rachel: "21m00Tcm4TlvDq8ikWAM"
-        
-        # Determine voice ID (using a basic mapping or pass-through)
-        voice_id = voice
-        if voice == "Rachel":
-            voice_id = "21m00Tcm4TlvDq8ikWAM"
-        if voice == "Nicole":
-            voice_id = "piTKgcLEGmPE4e6mEKli"  # Smooth female
+        """One line (mp3). ``voice`` is an ElevenLabs voice id, ``instructions`` a cue in
+        brackets («[slowly] [ironic]»), which is acted on and not read out."""
 
         payload = {
-            "text": text,
+            "text": f"{instructions} {text}" if instructions else text,
             "model_id": model,
-            "voice_settings": {
-                "stability": 0.5,
-                "similarity_boost": 0.75
-            }
-        }
-        
-        headers = {
-            "xi-api-key": self.api_key,
-            "Content-Type": "application/json",
-            "Accept": "audio/mpeg"
+            "language_code": "fr",
+            "voice_settings": {"stability": 0.4, "similarity_boost": 0.75},
         }
 
-        with httpx.Client(base_url=self.base_url, timeout=self.request_timeout) as client:
-            # Stream endpoint is /text-to-speech/{voice_id}/stream, but regular is /text-to-speech/{voice_id}
-            # We use non-streaming for simplicity unless streaming is requested.
-            # Using /stream is usually better for latency if client plays immediately.
-            # But here we return bytes.
-            response = client.post(
-                f"/text-to-speech/{voice_id}",
-                json=payload,
-                headers=headers,
-            )
+        def attempt(timeout: float) -> bytes:
+            try:
+                with httpx.Client(base_url=self.base_url, timeout=timeout) as client:
+                    response = client.post(
+                        f"/text-to-speech/{voice}?output_format=mp3_44100_64",
+                        json=payload,
+                        headers={"xi-api-key": self.api_key, "Accept": "audio/mpeg"},
+                    )
+            except httpx.HTTPError as exc:
+                raise _transport_error("ElevenLabs speech", exc) from exc
+            if response.status_code >= 400:
+                logger.error("ElevenLabs speech error", status=response.status_code, body=response.text)
+                raise _status_error("ElevenLabs speech", response.status_code, response.text)
+            logger.info("Speech generated", provider=self.name, chars=len(text), voice=voice, model=model)
+            return louder(response.content, ELEVEN_LOUDER.get(voice, 0))
 
-        if response.status_code >= 400:
-            logger.error("ElevenLabs TTS error", status=response.status_code, body=response.text)
-            raise LLMProviderError(f"ElevenLabs TTS error {response.status_code}: {response.text}")
+        return call_with_retries(
+            attempt,
+            breaker=self.breaker,
+            attempts=2,
+            deadline_seconds=self.deadline_seconds(text),
+            backoff_base_seconds=0.3,
+        )
 
-        logger.info("ElevenLabs TTS success", chars=len(text), voice=voice, model=model)
-        return response.content
 
 #: Floor for an Anthropic call's max_tokens (see ``AnthropicProvider._generate_once``).
 ANTHROPIC_MIN_MAX_TOKENS = 16000
@@ -1136,52 +1219,24 @@ class LLMService:
     def text_to_speech(
         self,
         text: str,
-        voice: str = "nova",
+        voice: str = "sage",
         model: str | None = None,
-        provider: str | None = None,
         instructions: str | None = None,
-        speed: float | None = None,
     ) -> bytes:
-        """Generate speech audio from text using configured provider.
+        """One line spoken by exactly this model; the model names its provider.
 
-        ``instructions`` and ``speed`` (WP-103 T1) reach OpenAI only; ElevenLabs
-        has its own voice settings and ignores both.
+        ``voice`` is one of our own names (:mod:`app.services.cast_voices`); the
+        provider's voice is looked up here. There is no second try with another model:
+        that, and what it costs, is :func:`app.services.episode_audio.speak_text`.
         """
-        target_provider = provider or settings.TTS_PROVIDER
-        
-        if target_provider == "elevenlabs":
-            el_provider = next((p for p in self._providers if isinstance(p, ElevenLabsProvider)), None)
-            if not el_provider:
-                logger.warning("ElevenLabs provider requested but not configured, falling back to OpenAI")
-                target_provider = "openai"
-            else:
-                # Default ElevenLabs model
-                model = model or "eleven_turbo_v2_5"
-                # Map OpenAI voice names to ElevenLabs if necessary
-                el_voice = "Rachel" if voice in [
-                    "alloy", "echo", "fable", "nova", "onyx", "shimmer"
-                ] else voice
-                try:
-                    return el_provider.text_to_speech(text, voice=el_voice, model=model)
-                except Exception as exc:
-                    # A spoken session is worthless without a voice: an ElevenLabs
-                    # outage or plan limit must degrade to the other provider
-                    # instead of 500ing the whole turn.
-                    logger.warning("ElevenLabs TTS failed, falling back to OpenAI: {}", exc)
-                    target_provider = "openai"
-                    model = None
-
-        if target_provider == "openai":
-            openai_provider = next((p for p in self._providers if isinstance(p, OpenAIProvider)), None)
-            if not openai_provider:
-                raise LLMProviderError("OpenAI provider not configured for TTS")
-            
-            model = model or "tts-1-hd"
-            return openai_provider.text_to_speech(
-                text, voice=voice, model=model, instructions=instructions, speed=speed
-            )
-
-        raise LLMProviderError(f"Unsupported TTS provider: {target_provider}")
+        model = model or LIVE_SPEECH_MODEL
+        wanted = ElevenLabsProvider if speech_provider_for(model) == "elevenlabs" else OpenAIProvider
+        provider = next((p for p in self._providers if isinstance(p, wanted)), None)
+        if provider is None:
+            raise LLMProviderError(f"No provider configured for speech model {model!r}")
+        return provider.text_to_speech(
+            text, voice=provider_voice(voice, model), model=model, instructions=instructions
+        )
 
 
 __all__ = [

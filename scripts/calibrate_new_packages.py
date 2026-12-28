@@ -235,7 +235,7 @@ def run_register(db, budget: Budget) -> dict:
 def run_radio(budget: Budget, out_dir: Path) -> dict:
     from app.config import settings
     from app.services.episode_audio import NARRATOR_VOICE, voice_for_character
-    from app.services.llm_service import LLMService
+    from app.services.llm_service import LLMService, estimate_tts_cost_usd
 
     llm = LLMService()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -247,9 +247,7 @@ def run_radio(budget: Budget, out_dir: Path) -> dict:
         t0 = time.perf_counter()
         audio = llm.text_to_speech(text, voice=voice, model=model)
         elapsed = time.perf_counter() - t0
-        # OpenAI TTS is priced per character; tts-1-hd US$30 / 1M chars.
-        rate = 30.0 if "hd" in model else 15.0
-        cost = len(text) * rate / 1_000_000
+        cost = estimate_tts_cost_usd(model, len(text))
         budget.charge(cost)
         path = out_dir / f"{who}.mp3"
         path.write_bytes(audio)

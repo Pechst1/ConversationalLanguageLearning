@@ -84,8 +84,9 @@ class Settings(BaseSettings):
         "",
         description="Comma-separated Substack RSS feed URLs for live content mode (optional)",
     )
-    ELEVENLABS_API_KEY: str | None = Field(None, description="API key for ElevenLabs TTS (optional)")
-    TTS_PROVIDER: str = Field("openai", description="Default TTS provider (openai, elevenlabs)")
+    ELEVENLABS_API_KEY: str | None = Field(
+        None, description="ElevenLabs key for the characters' voices. Without it OpenAI's backup model speaks."
+    )
     OPENAI_API_BASE: AnyUrl | None = Field(
         None, description="Override base URL for OpenAI-compatible endpoints"
     )
@@ -583,32 +584,19 @@ class Settings(BaseSettings):
         description="Generate pre-rendered serial Feuilleton narration/audio for panel captions and dialogue.",
     )
     FEUILLETON_AUDIO_TTS_MODEL: str = Field(
-        "gpt-4o-mini-tts",
+        "eleven_v4_turbo",
         description=(
-            "Speech model for the characters' voices (radio episode, tapped lines, listening items). "
-            "WP-103 T1: a steerable model, so each character is told to speak native French with no "
-            "English accent (app/services/cast_voices.py). If it errors the call falls back to "
-            "tts-1-hd, logged. tts-1-hd/tts-1 cannot be steered and read French with an English accent."
-        ),
-    )
-    FEUILLETON_AUDIO_STEERABLE_A1_SPEED: float | None = Field(
-        None,
-        ge=0.25,
-        le=4.0,
-        description=(
-            "Speed multiplier (e.g. 0.9) sent at the A1 pace on a steerable speech model. Unset by "
-            "default: OpenAI's team has said `speed` is unsupported on gpt-4o-mini-tts, so the A1 pace "
-            "comes from the instructions alone. The 2026-09-29 listening sheet saw it accepted and "
-            "honoured once (+21 % duration at 0.9); set it once the owner has judged clip 15 against "
-            "clip 01. tts-1/tts-1-hd always get 0.9 at A1 (documented)."
+            "Speech model for the characters' voices (Le jour's live answers, radio episode, tapped "
+            "lines, listening items). A name that starts with «eleven» is spoken by ElevenLabs, any other "
+            "by OpenAI's audio chat models. If it errors the line is spoken once by gpt-audio-1.5, logged "
+            "(app/services/cast_voices.py)."
         ),
     )
     FEUILLETON_AUDIO_COST_USD_PER_1K_CHARS: float = Field(
-        0.02,
+        0.04,
         description=(
-            "Estimated TTS cost per 1,000 characters for Feuilleton audio rollups and the pilot ledger. "
-            "gpt-4o-mini-tts bills by token (about US$0.015 a minute of speech ≈ US$0.018 per 1,000 "
-            "French characters); tts-1-hd was US$0.03."
+            "Estimated cost per 1,000 characters of FEUILLETON_AUDIO_TTS_MODEL, for the pilot ledger. "
+            "eleven_v4_turbo's list price is US$0.04 (27 December 2026)."
         ),
     )
     FEUILLETON_AUDIO_MAX_CHARS_PER_SCENE: int = Field(

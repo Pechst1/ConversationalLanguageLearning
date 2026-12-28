@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useState } from 'react';
 
+import { oncePerLoad } from '@/lib/once-per-load';
 import { revueClient } from '@/lib/revue-api';
 import apiService from '@/services/api';
 
@@ -14,7 +15,7 @@ import { kiosque } from './nouvelle';
 import { laSaison } from './saison';
 import { serveur } from './serveur';
 import { VestiaireContext, useVestiaire } from './vestiaire';
-import { setLive, setStudio } from './voice';
+import { setLive, setLui, setStudio } from './voice';
 
 /** A line of Romy's story (`presse|session|who|line`) or an answer made up a moment ago. */
 async function voix(ref: string): Promise<ArrayBuffer | null> {
@@ -31,7 +32,10 @@ export function JourServi({ onGarderobe, ...props }: Omit<JourAppProps, 'source'
   useEffect(() => {
     setStudio((fr) => apiService.synthesizeSpeech(fr));
     setLive(voix);
-    return () => { setStudio(null); setLive(null); };
+    // whose voice the learner's lines are heard in; until it is known, and for «neutral», the voice of «toi»
+    let here = true;
+    void oncePerLoad('users/me/settings', () => apiService.getSettings()).then((settings: any) => { if (here) setLui(settings?.address_preference === 'masculine'); }).catch(() => undefined);
+    return () => { here = false; setStudio(null); setLive(null); setLui(false); };
   }, []);
   return (
     <VestiaireContext.Provider value={vestiaire}>

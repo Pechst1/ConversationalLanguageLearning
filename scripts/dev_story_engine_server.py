@@ -48,9 +48,11 @@ def _guard_environment() -> None:
         "OPENAI_API_KEY",
         "ANTHROPIC_API_KEY",
         "PERPLEXITY_API_KEY",
-        "ELEVENLABS_API_KEY",
     ):
         os.environ[variable] = FAKE_CREDENTIAL
+    # Empty, not fake: ElevenLabs' address is fixed, so with any key every spoken line would
+    # call the real service. Without one the backup speaks, from the walk's local fake.
+    os.environ["ELEVENLABS_API_KEY"] = ""
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
         sys.exit("DATABASE_URL must be set explicitly to a throwaway database (createdb ...).")

@@ -2,18 +2,18 @@
 """WP-103 T1 «l'accent anglais» — the voices speak native French, at the band's pace.
 
 The owner's first test: «everywhere the horrible English accent» and the radio
-«too fast». The speech model is now steerable (``gpt-4o-mini-tts``) and every
-line is spoken with its character's *instructions* and the pace of the
-learner's band. What is pinned here is everything a test *can* pin:
+«too fast». Since 27 December 2026 ElevenLabs speaks and OpenAI's audio chat model
+is the backup: OpenAI shut down every model of its speech endpoint on 6 January 2027.
+What is pinned here is everything a test *can* pin:
 
 * the instructions per character (native French, no English accent; Romy's
   light Montréal accent is the one exception) and the pace per band;
-* what reaches the wire: ``instructions`` only to a model that takes them,
-  ``speed`` only where it is known to work;
+* what reaches the wire at either provider, and that a dead model, a missing key or
+  an outage never leaves a character silent while the other provider works;
 * the cache key — model, instructions version, pace and the instructions
   themselves — so audio spoken under any other spec is never served;
-* the fallback to ``tts-1-hd`` when the steerable model errors (logged, and the
-  clip records what really spoke it).
+* the fallback when the live model errors (logged, and the clip records what
+  really spoke it).
 
 Whether it *sounds* French is not a test: it is the owner's listening sheet
 (``docs/implementation/atelier-v2/listening-sheet-2026-09-29``).
@@ -24,8 +24,10 @@ that even a path that reached the real provider could only record a request.
 """
 from __future__ import annotations
 
+import base64
 import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -40,16 +42,18 @@ from app.services import cast_voices, episode_audio, line_audio
 from app.services import llm_service as llm_module
 from app.services.cast_voices import (
     CAST_VOICES,
+    ELEVEN_VOICES,
     FALLBACK_SPEECH_MODEL,
+    LIVE_SPEECH_MODEL,
     NARRATOR_ID,
     SPEECH_INSTRUCTIONS_VERSION,
-    STEERABLE_SPEECH_MODEL,
     cache_key_is_current,
     pace_for_band,
     parse_cache_key,
     speech_instructions,
     speech_spec,
 )
+from app.services.mp3_gain import louder
 from tests.test_episode_audio import (  # noqa: F401 - fixtures
     FakeSynthesizer,
     audio_on,
@@ -58,7 +62,8 @@ from tests.test_episode_audio import (  # noqa: F401 - fixtures
     make_scene,
 )
 
-MODEL = STEERABLE_SPEECH_MODEL
+MODEL = LIVE_SPEECH_MODEL
+SLOWLY = "[slowly]"
 CAST = tuple(CAST_VOICES)
 
 
@@ -66,9 +71,13 @@ class _Recorder:
     """Stands in for ``httpx.Client``: records the request, returns fake audio."""
 
     posts: list[dict[str, Any]] = []
+    #: ``(part of the address, status)``: what a provider refuses, if anything.
+    refuse: dict[str, int] = {}
+    transcript: str | None = None
+    eleven_audio: bytes = b"mp3:eleven"
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        pass
+    def __init__(self, *args: Any, base_url: str = "", timeout: float = 0.0, **kwargs: Any) -> None:
+        self.base_url, self.timeout = base_url, timeout
 
     def __enter__(self) -> _Recorder:
         return self
@@ -77,12 +86,23 @@ class _Recorder:
         return None
 
     def post(self, url: str, **kwargs: Any) -> Any:
-        _Recorder.posts.append({"url": url, **kwargs})
+        address = f"{self.base_url}{url}"
+        _Recorder.posts.append({"url": address, "timeout": self.timeout, **kwargs})
+        status = next((code for part, code in _Recorder.refuse.items() if part in address), 200)
+        body = kwargs["json"]
+        said = _Recorder.transcript
+        if said is None and "messages" in body:
+            said = body["messages"][-1]["content"].removeprefix("<texte>").removesuffix("</texte>")
 
         class Response:
-            status_code = 200
-            content = b"mp3:recorded"
-            text = ""
+            status_code = status
+            content = _Recorder.eleven_audio
+            text = "refused" if status >= 400 else ""
+
+            @staticmethod
+            def json() -> dict[str, Any]:
+                audio = {"data": base64.b64encode(b"mp3:openai").decode(), "transcript": said}
+                return {"choices": [{"message": {"audio": audio}}]}
 
         return Response()
 
@@ -90,12 +110,13 @@ class _Recorder:
 @pytest.fixture(autouse=True)
 def no_paid_call(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     """The HTTP client is a recorder for every test here; the speech model is
-    the default the deployment ships; the speed opt-in is unset."""
+    the default the deployment ships."""
 
-    _Recorder.posts = []
+    _Recorder.posts, _Recorder.refuse, _Recorder.transcript = [], {}, None
+    _Recorder.eleven_audio = b"mp3:eleven"
     monkeypatch.setattr(llm_module.httpx, "Client", _Recorder)
     monkeypatch.setattr(settings, "FEUILLETON_AUDIO_TTS_MODEL", MODEL)
-    monkeypatch.setattr(settings, "FEUILLETON_AUDIO_STEERABLE_A1_SPEED", None)
+    llm_module.reset_circuit_breakers()
     return _Recorder.posts
 
 
@@ -104,11 +125,27 @@ def no_paid_call(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
-def test_the_shipped_default_is_the_steerable_model() -> None:
+def test_the_shipped_default_is_the_live_model_and_the_backup_is_another_provider() -> None:
     field = type(settings).model_fields["FEUILLETON_AUDIO_TTS_MODEL"]
-    assert field.default == "gpt-4o-mini-tts" == STEERABLE_SPEECH_MODEL
-    assert FALLBACK_SPEECH_MODEL == "tts-1-hd"
-    assert type(settings).model_fields["FEUILLETON_AUDIO_STEERABLE_A1_SPEED"].default is None
+    assert field.default == LIVE_SPEECH_MODEL
+    assert cast_voices.speech_provider_for(LIVE_SPEECH_MODEL) == "elevenlabs"
+    assert cast_voices.speech_provider_for(FALLBACK_SPEECH_MODEL) == "openai"
+
+
+def test_no_model_openai_shut_down_is_asked_for() -> None:
+    gone = {"gpt-4o-mini-tts", "tts-1", "tts-1-hd"}
+    assert not {LIVE_SPEECH_MODEL, FALLBACK_SPEECH_MODEL} & gone
+
+
+def test_everybody_has_a_voice_of_their_own_at_the_live_provider() -> None:
+    names = {*CAST_VOICES.values(), *cast_voices.GUEST_VOICES.values(), *cast_voices.CHARACTER_VOICES,
+             cast_voices.NARRATOR_VOICE, cast_voices.LEARNER_VOICE}
+    assert names == set(ELEVEN_VOICES)
+    assert len(set(ELEVEN_VOICES.values())) == len(ELEVEN_VOICES), "two people were given one voice"
+    # OpenAI's own list for audio chat models; nova, onyx and fable are not on it.
+    known = {"alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"}
+    assert {cast_voices.provider_voice(name, FALLBACK_SPEECH_MODEL) for name in names} <= known
+    assert cast_voices.provider_voice("nobody", MODEL) == ELEVEN_VOICES[cast_voices.NARRATOR_VOICE]
 
 
 @pytest.mark.parametrize("person", [*CAST, NARRATOR_ID])
@@ -187,33 +224,15 @@ def test_the_instructions_carry_the_pace_of_the_band() -> None:
     assert persona == [line for line in b1.splitlines() if line.startswith("Personnage")]
 
 
-def test_only_a_steerable_model_is_sent_instructions() -> None:
-    steerable = speech_spec("romy_tremblay", "A1", model=MODEL)
-    dated = speech_spec("romy_tremblay", "A1", model="gpt-4o-mini-tts-2025-12-15")
-    plain = speech_spec("romy_tremblay", "A1", model="tts-1-hd")
-    assert steerable.instructions == speech_instructions("romy_tremblay", "A1")
-    assert dated.instructions == steerable.instructions
-    assert plain.instructions is None
-    assert cast_voices.is_steerable_model(MODEL) and not cast_voices.is_steerable_model("tts-1")
-
-
-def test_speed_is_sent_where_it_works_and_only_at_a1() -> None:
-    # tts-1 / tts-1-hd honour `speed` (documented): A1 gets 0.9, the rest 1.0 (not sent).
-    assert [speech_spec("marin", band, model="tts-1-hd").speed for band in ("A1", "A2", "B1")] == [0.9, None, None]
-    assert speech_spec("marin", "A1", model="tts-1").speed == 0.9
-    # gpt-4o-mini-tts: OpenAI says unsupported — not sent unless the deployment opts in.
-    assert [speech_spec("marin", band, model=MODEL).speed for band in ("A1", "A2", "B1")] == [None] * 3
-    opted = [
-        speech_spec("marin", band, model=MODEL, steerable_a1_speed=0.9).speed for band in ("A1", "A2", "B1")
-    ]
-    assert opted == [0.9, None, None]
-
-
-def test_the_deployments_speed_opt_in_reaches_the_spec(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert episode_audio.spec_for("marin", "A1", model=MODEL).speed is None
-    monkeypatch.setattr(settings, "FEUILLETON_AUDIO_STEERABLE_A1_SPEED", 0.9)
-    assert episode_audio.spec_for("marin", "A1", model=MODEL).speed == 0.9
-    assert episode_audio.spec_for("marin", "B1", model=MODEL).speed is None
+def test_the_live_model_gets_a_pace_cue_and_the_backup_the_full_instructions() -> None:
+    assert [speech_spec("narrator", band, model=MODEL).instructions for band in ("A1", "A2", "B1")] == [SLOWLY, None, None]
+    # A person's own manner comes on top of the pace, and a voice-only id has it too.
+    assert speech_spec("marin", "A1", model=MODEL).instructions == f"{SLOWLY} [warm, slow]"
+    assert speech_spec("voice:onyx", "B1", model=MODEL).instructions == "[warm, slow]"
+    assert speech_spec("lila", "A1", model=MODEL).instructions == SLOWLY  # her own cue already, said once
+    assert set(cast_voices._ELEVEN_CUES) == set(ELEVEN_VOICES) - {cast_voices.NARRATOR_VOICE, cast_voices.LEARNER_VOICE}
+    backup = speech_spec("romy_tremblay", "A1", model=FALLBACK_SPEECH_MODEL)
+    assert backup.instructions == speech_instructions("romy_tremblay", "A1")
 
 
 # ---------------------------------------------------------------------------
@@ -221,52 +240,167 @@ def test_the_deployments_speed_opt_in_reaches_the_spec(monkeypatch: pytest.Monke
 # ---------------------------------------------------------------------------
 
 
-def _speak_through_the_real_provider(model: str, **kwargs: Any) -> dict[str, Any]:
-    provider = llm_module.OpenAIProvider(api_key="test-key-not-real", model="unused")
-    assert provider.text_to_speech("Bonjour !", voice="nova", model=model, **kwargs) == b"mp3:recorded"
-    return _Recorder.posts[-1]
+def _service(*, eleven: bool = True) -> llm_module.LLMService:
+    providers: list[Any] = [llm_module.OpenAIProvider(api_key="test-key-not-real", model="unused")]
+    if eleven:
+        providers.append(llm_module.ElevenLabsProvider(api_key="test-key-not-real"))
+    return llm_module.LLMService(providers=providers)
 
 
-def test_a_steerable_model_receives_instructions_and_speed_on_the_speech_endpoint() -> None:
-    sent = _speak_through_the_real_provider(MODEL, instructions="Accent : parisien.", speed=0.9)
-    assert sent["url"] == "/audio/speech"
-    assert sent["json"] == {
-        "model": MODEL,
-        "input": "Bonjour !",
-        "voice": "nova",
-        "response_format": "mp3",
-        "instructions": "Accent : parisien.",
-        "speed": 0.9,
-    }
-
-
-def test_tts_1_hd_is_never_sent_instructions() -> None:
-    sent = _speak_through_the_real_provider(
-        "tts-1-hd", instructions="Accent : parisien.", speed=0.9
+def _say(service: Any, text: str = "Je ferme quand Marin a fini de pleurer.", person: str = "margaux_barman", band: str = "A1"):
+    return episode_audio.speak_text(
+        service, text=text, voice=cast_voices.voice_for_character(person), character_id=person, band=band, model=MODEL
     )
-    assert "instructions" not in sent["json"], "OpenAI: instructions do not work with tts-1 / tts-1-hd"
-    assert sent["json"]["speed"] == 0.9
 
 
-def test_nothing_extra_is_sent_when_there_is_nothing_to_say() -> None:
-    sent = _speak_through_the_real_provider("tts-1-hd")
-    assert set(sent["json"]) == {"model", "input", "voice", "response_format"}
+def test_the_live_model_is_told_the_line_the_pace_and_whose_voice() -> None:
+    spoken = _say(_service())
+    assert spoken.audio == b"mp3:eleven" and spoken.fell_back is False
+    (sent,) = _Recorder.posts
+    assert sent["url"].startswith(f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICES['alloy']}")
+    assert sent["json"]["text"] == "[slowly] [ironic] Je ferme quand Marin a fini de pleurer."
+    assert sent["json"]["model_id"] == MODEL and sent["json"]["language_code"] == "fr"
+    _say(_service(), band="B1")
+    assert _Recorder.posts[-1]["json"]["text"] == "[ironic] Je ferme quand Marin a fini de pleurer."
 
 
-def test_the_service_passes_instructions_and_speed_to_openai() -> None:
-    service = llm_module.LLMService()
-    service._providers = [llm_module.OpenAIProvider(api_key="test-key-not-real", model="unused")]
-    audio = service.text_to_speech(
-        "Bonjour !", voice="onyx", model=MODEL, provider="openai", instructions="Ton : doux.", speed=0.9
-    )
-    assert audio == b"mp3:recorded"
-    assert _Recorder.posts[-1]["json"]["instructions"] == "Ton : doux."
-    assert _Recorder.posts[-1]["json"]["voice"] == "onyx"
+@pytest.mark.parametrize("status", [401, 402, 404, 429, 500])
+def test_whatever_the_live_provider_refuses_the_backup_speaks(status: int, monkeypatch) -> None:
+    monkeypatch.setattr(llm_module.time, "sleep", lambda _seconds: None)
+    _Recorder.refuse = {"elevenlabs": status}
+    spoken = _say(_service())
+    assert spoken.audio == b"mp3:openai" and spoken.fell_back is True and spoken.model == FALLBACK_SPEECH_MODEL
+    sent = _Recorder.posts[-1]
+    assert sent["url"].endswith("/chat/completions")
+    assert sent["json"]["audio"] == {"voice": "alloy", "format": "mp3"}
+    system, user = sent["json"]["messages"]
+    assert system["content"].startswith(llm_module.READ_ALOUD) and "Margaux" in system["content"]
+    assert user["content"] == "<texte>Je ferme quand Marin a fini de pleurer.</texte>"
 
 
-def test_the_price_table_knows_the_new_model() -> None:
-    assert llm_module.estimate_tts_cost_usd(MODEL, 1000) == pytest.approx(0.02)
-    assert llm_module.estimate_tts_cost_usd("tts-1-hd", 1000) == pytest.approx(0.03)
+def _frames(gains: tuple[int, ...]) -> bytes:
+    """An mp3 as ElevenLabs sends it (44.1 kHz, 64 kbit/s, one channel): two frames with these gains."""
+    side = 0
+    for bit, gain in zip((39, 98), gains, strict=True):
+        side |= gain << (136 - bit - 8)
+    return (b"\xff\xfb\x50\xc0" + side.to_bytes(17, "big") + b"\x55" * 187) * 2
+
+
+def test_a_voice_that_comes_too_quiet_is_made_louder_and_no_other() -> None:
+    assert set(cast_voices.ELEVEN_LOUDER) == {ELEVEN_VOICES["shimmer"], ELEVEN_VOICES["coral"]}
+    # Six decibels are four steps; a part without sound stays without, and nothing else changes.
+    assert louder(_frames((150, 0)), 4) == _frames((154, 0))
+    assert louder(_frames((150, 254)), 4) == _frames((154, 255))
+    tagged = b"ID3\x04\x00\x00\x00\x00\x00\x03abc" + _frames((150, 160))
+    assert louder(tagged, 3) == tagged[:13] + _frames((153, 163))
+    _Recorder.eleven_audio = _frames((150, 160))
+    assert _say(_service(), person="lila_bonnet").audio == _frames((152, 162))
+    assert _say(_service(), person="margaux_barman").audio == _frames((150, 160))
+
+
+@pytest.mark.parametrize("sound", [b"", b"mp3:eleven", b"RIFF" + b"\0" * 400, b"ID3", _frames((150, 160)) + b"no frame"])
+def test_a_sound_that_cannot_be_read_is_played_as_it_came(sound: bytes) -> None:
+    assert louder(sound, 4) == sound
+
+
+def test_without_an_elevenlabs_key_the_backup_speaks_at_once() -> None:
+    assert _say(_service(eleven=False)).audio == b"mp3:openai"
+    assert len(_Recorder.posts) == 1
+
+
+def test_the_test_server_never_speaks_through_the_real_elevenlabs(monkeypatch) -> None:
+    import os
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import dev_story_engine_server as dev
+
+    monkeypatch.setattr(os, "environ", {"DATABASE_URL": "postgresql:///throwaway", "ELEVENLABS_API_KEY": "a-real-one"})
+    dev._guard_environment()
+    assert os.environ["ELEVENLABS_API_KEY"] == ""
+
+
+def test_the_retired_speech_endpoint_is_never_called() -> None:
+    _Recorder.refuse = {"/audio/speech": 404}
+    assert _say(_service()).audio and _say(_service(eleven=False)).audio
+    assert not [post for post in _Recorder.posts if "/audio/speech" in post["url"]]
+
+
+def test_both_providers_down_is_an_error_at_once_not_a_wait(monkeypatch) -> None:
+    monkeypatch.setattr(llm_module.time, "sleep", lambda _seconds: None)
+    _Recorder.refuse = {"elevenlabs": 404, "openai": 404}
+    with pytest.raises(llm_module.LLMProviderError):
+        _say(_service())
+    assert len(_Recorder.posts) == 2
+
+
+def test_a_line_leaves_the_backup_time_before_the_phone_stops_waiting() -> None:
+    """``voice.ts`` waits 6 s for a live answer; the backup needs about 2.4 s."""
+
+    _say(_service())
+    assert _Recorder.posts[-1]["timeout"] <= 3.0
+    assert llm_module.ElevenLabsProvider.deadline_seconds("x" * 150) + 2.4 < 6.0
+
+
+def test_a_backup_that_answers_the_line_instead_of_reading_it_is_refused() -> None:
+    _Recorder.transcript = "Bien sûr, je vais vous lire cela avec plaisir."
+    with pytest.raises(llm_module.LLMProviderError):
+        _say(_service(eleven=False))
+
+
+def test_the_backups_transcript_may_spell_a_number_or_an_accent_its_own_way() -> None:
+    _Recorder.transcript = "A demain, chez Marin, a huit heures. L’oeil gauche !"
+    assert _say(_service(eleven=False), text="À demain, chez Marin, à 8 heures. L’œil gauche.").audio
+
+
+@pytest.mark.parametrize("line,said", [
+    ("Il est 8 h 30.", "Il est huit heures trente."),
+    ("Rendez-vous à 18 h 45, M. Marchand.", "Rendez-vous à dix-huit heures quarante-cinq, Monsieur Marchand."),
+    ("Ça fait 12,50 €.", "Ça fait douze euros cinquante."),
+    ("En 1789.", "En mille sept cent quatre-vingt-neuf."),
+    ("Il est 8 h 30.", "Il est huit heures et demie."),
+    ("On prend le 46 à 10 h 15.", "On prend le quarante-six à dix heures et quart."),
+    ("Ça coûte 97 000 euros.", "Ça coûte quatre-vingt-dix-sept mille euros."),
+    ("Au 2e étage, à 08 h.", "Au deuxième étage, à huit heures."),
+    ("Il me faut 121 chaises.", "Il me faut cent vingt et une chaises."),
+])
+def test_a_number_written_out_is_the_same_line(line: str, said: str) -> None:
+    assert llm_module._same_words(line, said)
+
+
+@pytest.mark.parametrize("line,said", [
+    ("Il est 8 h 30.", "Bien sûr ! Je vais vous dire l'heure qu'il est tout de suite, un instant."),
+    ("Je t'offre un café. On peut être associés, depuis 1998.", "Depuis mille neuf cent quatre-vingt-dix-huit."),
+    ("Je t'offre un café.", ""),
+    ("Il est 8 h 30.", "Il est neuf heures trente."),
+    ("Ça fait 12,50 €.", "Ça fait quatre-vingt-dix euros."),
+    ("Rendez-vous demain, à huit heures, devant le café.", "Rendez-vous demain, à sept heures, devant le café."),
+])
+def test_another_sentence_is_not(line: str, said: str) -> None:
+    assert not llm_module._same_words(line, said)
+
+
+def test_a_refused_take_is_owed_and_the_voices_do_not_stop_the_written_answers(monkeypatch) -> None:
+    from app.services import spend_ledger
+
+    owed: list[float] = []
+    monkeypatch.setattr(spend_ledger, "note_paid_call", owed.append)
+    _Recorder.transcript = "Bien sûr, je vais vous lire cela avec plaisir."
+    with pytest.raises(llm_module.LLMProviderError):
+        _say(_service(eleven=False))
+    assert owed and owed[0] > 0
+
+    monkeypatch.setattr(llm_module.time, "sleep", lambda _seconds: None)
+    _Recorder.refuse = {"openai": 500}
+    for _ in range(6):
+        with pytest.raises(llm_module.LLMProviderError):
+            _say(_service(eleven=False))
+    _service()._providers[0].breaker.before_call()  # raises while the breaker is open
+
+
+def test_the_price_table_knows_both_models() -> None:
+    assert llm_module.estimate_tts_cost_usd(MODEL, 1000) == pytest.approx(0.04)
+    assert llm_module.estimate_tts_cost_usd(FALLBACK_SPEECH_MODEL, 1000) == pytest.approx(0.13)
+    assert settings.FEUILLETON_AUDIO_COST_USD_PER_1K_CHARS == pytest.approx(0.04)
 
 
 # ---------------------------------------------------------------------------
@@ -279,9 +413,14 @@ def _key(person: str = "romy_tremblay", band: str = "A1", model: str = MODEL) ->
 
 
 def test_the_key_changes_with_the_model() -> None:
-    assert _key(model=MODEL) != _key(model="tts-1-hd")
-    assert _key(model=MODEL) != _key(model="gpt-4o-mini-tts-2025-12-15")
+    assert _key(model=MODEL) != _key(model=FALLBACK_SPEECH_MODEL)
     assert _key() == _key(), "and is stable for the same spec"
+
+
+def test_the_key_changes_when_somebody_is_given_another_voice(monkeypatch: pytest.MonkeyPatch) -> None:
+    before, other = _key(), _key("marin_leveque")
+    monkeypatch.setitem(cast_voices.ELEVEN_VOICES, "nova", "anotherVoiceId")
+    assert _key() != before and _key("marin_leveque") == other
 
 
 def test_the_key_changes_with_the_pace_and_not_with_the_sublevel() -> None:
@@ -290,7 +429,7 @@ def test_the_key_changes_with_the_pace_and_not_with_the_sublevel() -> None:
     assert _key(band="B1") == _key(band="B2") == _key(band="C1")
 
 
-def test_the_key_changes_with_the_speaker_because_the_instructions_differ() -> None:
+def test_the_key_changes_with_the_speaker_because_the_voices_differ() -> None:
     keys = {_key(person) for person in [*CAST, NARRATOR_ID]}
     assert len(keys) == len(CAST) + 1
     assert _key("gus") == _key("augustin_de_roncourt")
@@ -307,34 +446,27 @@ def test_the_key_changes_with_the_instructions_version(monkeypatch: pytest.Monke
 def test_the_key_changes_when_the_wording_changes_even_if_the_version_was_not_bumped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    before = _key("marin_leveque")
+    before = _key("marin_leveque", model=FALLBACK_SPEECH_MODEL)
     monkeypatch.setitem(
         cast_voices._PERSONA,
         "marin_leveque",
         (cast_voices._ACCENT_PARIS, "Personnage : Marin, mais pressé."),
     )
-    assert _key("marin_leveque") != before
-
-
-def test_the_key_changes_when_the_speed_sent_changes() -> None:
-    assert (
-        speech_spec("marin", "A1", model=MODEL).cache_key
-        != speech_spec("marin", "A1", model=MODEL, steerable_a1_speed=0.9).cache_key
-    )
+    assert _key("marin_leveque", model=FALLBACK_SPEECH_MODEL) != before
 
 
 def test_the_key_is_the_shape_the_cache_column_holds() -> None:
     parsed = parse_cache_key(_key())
     assert parsed is not None and parsed[:3] == (MODEL, SPEECH_INSTRUCTIONS_VERSION, "a1")
-    longest = _key(model="gpt-4o-mini-tts-2025-12-15")
+    longest = _key(model="gpt-audio-1.5-2026-12-31")
     assert len(longest) <= 60, "LineAudioClip.model is a String(60)"
     # A clip made before WP-103 is stored under a bare model name: never current.
     for legacy in ("tts-1-hd", "tts-1", "", None):
         assert parse_cache_key(legacy) is None
         assert not cache_key_is_current(legacy, models=(MODEL, FALLBACK_SPEECH_MODEL))
     assert cache_key_is_current(_key(), models=(MODEL, FALLBACK_SPEECH_MODEL))
-    assert cache_key_is_current(_key(model="tts-1-hd"), models=(MODEL, FALLBACK_SPEECH_MODEL))
-    assert not cache_key_is_current(_key(model="tts-1"), models=(MODEL, FALLBACK_SPEECH_MODEL))
+    assert cache_key_is_current(_key(model=FALLBACK_SPEECH_MODEL), models=(MODEL, FALLBACK_SPEECH_MODEL))
+    assert not cache_key_is_current(_key(model="gpt-4o-mini-tts"), models=(MODEL, FALLBACK_SPEECH_MODEL))
     assert cast_voices.model_of_cache_key(_key()) == MODEL
     assert cast_voices.model_of_cache_key("tts-1-hd") == "tts-1-hd"
 
@@ -350,7 +482,7 @@ def test_the_radio_revision_changes_with_model_instructions_and_pace(
     assert episode_audio.scene_revision(lines, model=MODEL, band="B1") == episode_audio.scene_revision(
         lines, model=MODEL, band="B2"
     )
-    assert base != episode_audio.scene_revision(lines, model="tts-1-hd", band="A1")
+    assert base != episode_audio.scene_revision(lines, model=FALLBACK_SPEECH_MODEL, band="A1")
     monkeypatch.setattr(cast_voices, "SPEECH_INSTRUCTIONS_VERSION", "2099-01-01.1")
     assert base != episode_audio.scene_revision(lines, model=MODEL, band="A1")
 
@@ -371,19 +503,18 @@ def _speak(fake: FakeSynthesizer, *, band: str = "A1", model: str = MODEL, perso
     )
 
 
-def test_the_steerable_call_carries_the_characters_instructions() -> None:
+def test_the_live_call_carries_the_characters_voice() -> None:
     fake = FakeSynthesizer()
     spoken = _speak(fake, band="A2", person="lila_bonnet")
     assert len(fake.specs) == 1
     call = fake.specs[0]
     assert call["model"] == MODEL and call["voice"] == "shimmer"
-    assert call["instructions"] == speech_instructions("lila_bonnet", "A2")
-    assert call["speed"] is None
+    assert call["instructions"] == "[slowly]"
     assert spoken.model == MODEL and spoken.fell_back is False
     assert spoken.spec.cache_key == _key("lila_bonnet", "A2")
 
 
-def test_a_failing_steerable_model_falls_back_to_tts_1_hd_once_and_says_so() -> None:
+def test_a_failing_live_model_falls_back_once_and_says_so() -> None:
     from loguru import logger
 
     records: list[dict[str, Any]] = []
@@ -395,8 +526,7 @@ def test_a_failing_steerable_model_falls_back_to_tts_1_hd_once_and_says_so() -> 
         logger.remove(sink)
     assert [call["model"] for call in fake.specs] == [MODEL, FALLBACK_SPEECH_MODEL]
     fallback_call = fake.specs[1]
-    assert fallback_call["instructions"] is None, "tts-1-hd cannot be steered"
-    assert fallback_call["speed"] == 0.9, "but it honours speed, so A1 keeps its pace"
+    assert fallback_call["instructions"] == speech_instructions("romy_tremblay", "A1")
     assert spoken.fell_back is True and spoken.model == FALLBACK_SPEECH_MODEL
     assert spoken.audio.startswith(b"mp3:")
     assert spoken.spec.cache_key == _key(band="A1", model=FALLBACK_SPEECH_MODEL)
@@ -406,10 +536,10 @@ def test_a_failing_steerable_model_falls_back_to_tts_1_hd_once_and_says_so() -> 
     assert "said no" in warned[0]["extra"]["error"]
 
 
-def test_a_steerable_model_that_returns_nothing_also_falls_back() -> None:
+def test_a_live_model_that_returns_nothing_also_falls_back() -> None:
     class Silent(FakeSynthesizer):
-        def text_to_speech(self, text, voice="nova", model=None, provider=None, **kwargs):  # type: ignore[override]
-            audio = super().text_to_speech(text, voice, model, provider, **kwargs)
+        def text_to_speech(self, text, voice="nova", model=None, **kwargs):  # type: ignore[override]
+            audio = super().text_to_speech(text, voice, model, **kwargs)
             return b"" if model == MODEL else audio
 
     fake = Silent()
@@ -427,7 +557,7 @@ def test_a_fallback_that_fails_too_is_an_error_and_a_configured_fallback_is_not_
     only = FakeSynthesizer(fail_models=(FALLBACK_SPEECH_MODEL,))
     with pytest.raises(RuntimeError):
         _speak(only, model=FALLBACK_SPEECH_MODEL)
-    assert len(only.specs) == 1, "tts-1-hd configured: there is nothing to fall back to"
+    assert len(only.specs) == 1, "the backup configured: there is nothing to fall back to"
 
 
 # ---------------------------------------------------------------------------
@@ -447,9 +577,9 @@ def test_the_radio_speaks_each_line_as_its_character_at_the_learners_pace(
     by_text = {call["text"]: call for call in fake.specs}
     narrator = by_text["Le marché est presque vide."]
     landlord = by_text["Bien sûr, elles sont d’aujourd’hui."]
-    assert narrator["instructions"] == speech_instructions(NARRATOR_ID, "A1.1")
-    assert landlord["instructions"] == speech_instructions("landlord_marchand", "A1.1")
-    assert narrator["instructions"] != landlord["instructions"]
+    assert narrator["instructions"] == SLOWLY
+    assert landlord["instructions"] == f"{SLOWLY} [grumpy, deadpan]"
+    assert (narrator["voice"], landlord["voice"]) == ("sage", "echo")
     assert all(call["model"] == MODEL for call in fake.specs)
     rows = cost_rows(db_session, learner)
     assert rows[0].payload["instructions_version"] == SPEECH_INSTRUCTIONS_VERSION
@@ -477,7 +607,7 @@ def test_a_learner_who_reaches_a_new_pace_hears_a_new_episode_not_the_old_record
     result = episode_audio.synthesize_episode_audio(db_session, scene=scene, synthesizer=second)
     assert result.status == "ready" and result.revision != a1_revision
     assert len(second.calls) == 3
-    assert all("naturel, celui d'une conversation courante" in call["instructions"] for call in second.specs)
+    assert not any(SLOWLY in (call["instructions"] or "") for call in second.specs)
 
 
 def test_a_reworded_instruction_never_serves_the_old_recording(
@@ -506,6 +636,7 @@ def test_a_radio_line_that_fell_back_is_stored_and_billed_as_what_spoke_it(
     assert {clip.model for clip in stored} == {FALLBACK_SPEECH_MODEL}
     payload = cost_rows(db_session, learner)[0].payload
     assert payload["fallback_lines"] == 3 and payload["model"] == MODEL
+    assert cost_rows(db_session, learner)[0].cost_usd == pytest.approx(payload["chars"] / 1000 * 0.13)
 
     # …and the replay is free: the fallback clips are this revision's clips.
     replay = FakeSynthesizer(fail_models=(MODEL,))
@@ -544,7 +675,7 @@ def test_a_spoken_line_is_stored_under_its_speech_spec(db_session: Session, lear
     assert clip.model == _key("romy_tremblay", "A1", MODEL)
     assert clip.clip_id == cast_voices.clip_id_for("nova", LINE), "the id itself is unchanged"
     call = fake.specs[0]
-    assert call["instructions"] == speech_instructions("romy_tremblay", "A1.1") and call["model"] == MODEL
+    assert call["instructions"] == f"{SLOWLY} [amused, sceptical]" and call["model"] == MODEL
 
     # A replay at the same pace is free; smart quotes are the same line.
     replay = FakeSynthesizer()
@@ -560,13 +691,12 @@ def test_a_learner_at_another_pace_is_spoken_to_again(db_session: Session, learn
     fake = FakeSynthesizer()
     outcome = _speak_line(db_session, learner, fake)
     assert outcome.cached is False and len(fake.calls) == 1
-    assert "naturel, celui d'une conversation courante" in fake.specs[0]["instructions"]
+    assert fake.specs[0]["instructions"] == "[amused, sceptical]"
     keys = {clip.model for clip in _clips(db_session, learner)}
     assert keys == {_key(band="A1"), _key(band="B1")}
     # The explicit band wins over the estimate.
     third = FakeSynthesizer()
     assert _speak_line(db_session, learner, third, band="A2").cached is False
-    assert "naturel, un peu lent" in third.specs[0]["instructions"]
 
 
 def test_a_clip_made_before_wp103_is_never_served_or_reused(
@@ -607,29 +737,27 @@ def test_a_change_of_model_finds_no_clip_of_the_old_one(
     db_session: Session, learner, audio_on, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _speak_line(db_session, learner, FakeSynthesizer())
-    monkeypatch.setattr(settings, "FEUILLETON_AUDIO_TTS_MODEL", "gpt-4o-mini-tts-2025-12-15")
+    monkeypatch.setattr(settings, "FEUILLETON_AUDIO_TTS_MODEL", "eleven_v5")
     fake = FakeSynthesizer()
     assert _speak_line(db_session, learner, fake).cached is False
-    assert fake.specs[0]["model"] == "gpt-4o-mini-tts-2025-12-15"
+    assert fake.specs[0]["model"] == "eleven_v5"
 
 
-def test_two_speakers_of_one_voice_do_not_share_a_clip(db_session: Session, learner, audio_on) -> None:
-    """A generated character can hash into Romy's voice, but not into her instructions."""
+def test_two_speakers_of_one_voice_share_a_clip_only_when_they_sound_the_same(
+    db_session: Session, learner, audio_on
+) -> None:
+    """A generated character can hash into Romy's voice. The live model makes the same sound
+    for both; the backup is told who is speaking, so there they are two clips."""
 
+    stranger = next(
+        candidate for candidate in (f"guest_{n}" for n in range(200))
+        if cast_voices.voice_for_character(candidate) == "nova"
+    )
+    assert _key(stranger) == _key("romy_tremblay")
+    assert _key(stranger, model=FALLBACK_SPEECH_MODEL) != _key("romy_tremblay", model=FALLBACK_SPEECH_MODEL)
     _speak_line(db_session, learner, FakeSynthesizer(), person="romy_tremblay")
-    stranger = "henriette_dubois"
-    if cast_voices.voice_for_character(stranger) != "nova":
-        stranger = next(
-            candidate for candidate in (f"guest_{n}" for n in range(200))
-            if cast_voices.voice_for_character(candidate) == "nova"
-        )
     fake = FakeSynthesizer()
-    outcome = _speak_line(db_session, learner, fake, person=stranger)
-    assert outcome.cached is False and len(fake.calls) == 1
-    assert "accent parisien neutre" in fake.specs[0]["instructions"]
-    # The route that serves bytes still finds a clip the learner was told is ready.
-    served = line_audio.owned_clip(db_session, user_id=learner.id, clip_id=outcome.clip.clip_id)
-    assert served is not None
+    assert _speak_line(db_session, learner, fake, person=stranger).cached is True and fake.calls == []
 
 
 def test_a_second_learner_copies_a_clip_spoken_the_same_way_and_only_that(
@@ -677,7 +805,7 @@ def test_a_line_that_fell_back_is_cached_priced_and_flagged(db_session: Session,
     )
     assert row.payload["model"] == FALLBACK_SPEECH_MODEL and row.payload["fell_back"] is True
     assert row.payload["estimated"] is True and row.payload["pace"] == "a1"
-    assert row.cost_usd == pytest.approx(len(LINE) / 1000 * 0.03), "priced at the model that spoke it"
+    assert row.cost_usd == pytest.approx(len(LINE) / 1000 * 0.13), "priced at the model that spoke it"
 
     # An outage must not mean a paid call for the same line on every replay.
     replay = FakeSynthesizer(fail_models=(MODEL,))
@@ -685,7 +813,7 @@ def test_a_line_that_fell_back_is_cached_priced_and_flagged(db_session: Session,
     assert line_audio.owned_clip(db_session, user_id=learner.id, clip_id=clip.clip_id) is not None
 
 
-def test_a_line_priced_at_the_steerable_model_carries_the_spec_on_the_ledger(
+def test_a_line_priced_at_the_live_model_carries_the_spec_on_the_ledger(
     db_session: Session, learner, audio_on
 ) -> None:
     learner.cefr_estimate = "B1.1"
@@ -700,7 +828,7 @@ def test_a_line_priced_at_the_steerable_model_carries_the_spec_on_the_ledger(
     assert payload["model"] == MODEL and payload["fell_back"] is False
     assert payload["instructions_version"] == SPEECH_INSTRUCTIONS_VERSION and payload["pace"] == "b1"
     assert payload["cache_key"] == _key(band="B1")
-    assert payload["estimated"] is True and row.cost_usd == pytest.approx(len(LINE) / 1000 * 0.02)
+    assert payload["estimated"] is True and row.cost_usd == pytest.approx(len(LINE) / 1000 * 0.04)
 
 
 def test_a_planned_listening_clip_is_spoken_by_its_voices_owner(
@@ -719,7 +847,7 @@ def test_a_planned_listening_clip_is_spoken_by_its_voices_owner(
         synthesizer=fake,
     )
     assert outcome.status == "ready"
-    assert fake.specs[0]["instructions"] == speech_instructions("romy_tremblay", "A2")
+    assert outcome.clip.model == _key("romy_tremblay", "A2")
     served = line_audio.owned_clip(db_session, user_id=learner.id, clip_id=outcome.clip.clip_id)
     assert served is not None and served.id == outcome.clip.id
 

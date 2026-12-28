@@ -23,14 +23,16 @@ from app.services import cast_registry
 from app.services.address import character_register
 from app.services.atelier_rewards import AtelierRewardService
 from app.services.cast_registry import card_line
+from app.services.cast_voices import speech_provider_for
 from app.services.chrome_language import user_chrome_language
 from app.services.closing_filler import scene_fact
+from app.services.episode_audio import speak_text
 from app.services.graphic_novel import (
     GraphicNovelGenerationError,
     GraphicNovelScheduler,
     scene_matches_current_contract,
 )
-from app.services.llm_service import LLMService, fast_reply_effort
+from app.services.llm_service import LLMService, estimate_tts_cost_usd, fast_reply_effort
 from app.services.missions import (
     MissionScheduler,
     format_for_writer,
@@ -2197,28 +2199,30 @@ class SerialThreadService:
         if not settings.FEUILLETON_AUDIO_ENABLED:
             return {"status": "skipped", "reason": "mission_voice_tts_disabled", "text": text, "voice": voice}
         try:
-            llm = LLMService()
-            audio_bytes = llm.text_to_speech(
+            spoken = speak_text(
+                LLMService(),
                 text=text,
                 voice=voice,
+                character_id=f"voice:{voice}",
+                band=None,
                 model=settings.FEUILLETON_AUDIO_TTS_MODEL,
-                provider=settings.TTS_PROVIDER,
             )
+            if not spoken.audio:
+                raise RuntimeError("no audio came back")
         except Exception as exc:
             logger.warning("Serial mission voicemail TTS failed", error=str(exc))
             return {"status": "failed", "reason": str(exc), "text": text, "voice": voice}
-        encoded = base64.b64encode(audio_bytes).decode("ascii")
-        estimated_cost = (len(text) / 1000.0) * float(settings.FEUILLETON_AUDIO_COST_USD_PER_1K_CHARS or 0.0)
+        encoded = base64.b64encode(spoken.audio).decode("ascii")
         return {
             "status": "available",
             "url": f"data:audio/mpeg;base64,{encoded}",
             "content_type": "audio/mpeg",
-            "provider": settings.TTS_PROVIDER,
-            "model": settings.FEUILLETON_AUDIO_TTS_MODEL,
+            "provider": speech_provider_for(spoken.model),
+            "model": spoken.model,
             "voice": voice,
             "text": text,
             "char_count": len(text),
-            "estimated_cost_usd": round(estimated_cost, 6),
+            "estimated_cost_usd": estimate_tts_cost_usd(spoken.model, len(text)),
         }
 
     @staticmethod

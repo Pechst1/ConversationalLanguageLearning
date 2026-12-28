@@ -36,7 +36,7 @@ class _FakeSpeech:
     def __init__(self) -> None:
         self.calls = 0
 
-    def text_to_speech(self, *, text: str, voice: str, provider: str | None) -> bytes:
+    def text_to_speech(self, *, text: str, **kwargs: object) -> bytes:
         self.calls += 1
         return b"ID3-fake"
 
