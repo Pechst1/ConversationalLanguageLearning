@@ -5,8 +5,9 @@ level it belongs to (owner, 28 December 2026): the next day played, at the end o
 rules of the week, after a week and after two. A miss brings it back the next time. Before that only the rules
 of the learner's own level came back for certain, and a rule from the next one was met once and never again.
 
-Nothing is stored for this: the rounds that were played say what was asked, and when. Whoever was away for a
-while is asked once for all the times that were missed.
+Nothing is stored for this: the rounds that were played say what was asked, and when. It is counted from the last
+day the episode practised its rule: an episode that took two days, or is played again, starts it there. Whoever was
+away for a while is asked once for all the times that were missed.
 """
 from __future__ import annotations
 
@@ -30,12 +31,14 @@ class Rappel:
     """A rule that is asked again today."""
 
     concept_id: int
-    #: Since when it has been waiting; whichever waits longest comes first.
+    #: Since when it has been waiting; of two alike, whichever waits longer comes first.
     since: date
     #: It is the rule of the last episode: the round begins with it.
     opens: bool = False
     #: Its last sentence is written by hand. At the end of the week it is only mixed in.
     write: bool = True
+    #: One of this week's, on the day of its last episode. That day comes once, so it goes before what can wait.
+    week: bool = False
 
 
 def episode_of(day: Any) -> int | None:
@@ -67,8 +70,9 @@ def rappels(rounds: Iterable[dict[str, Any]], *, day: int, today: date) -> list[
                 continue
             concept_id = int(rule["concept_id"])
             asked.setdefault(concept_id, {}).setdefault(on, []).extend(results)
-            if rule.get(STORY) and (concept_id not in taught or on < taught[concept_id][0]):
-                taught[concept_id] = (on, episode_of(meta.get("day")) or 0)
+            if rule.get(STORY):
+                at = (on, episode_of(meta.get("day")) or 0)
+                taught[concept_id] = max(at, taught.get(concept_id, at))
     last = max(taught.values(), default=None)
     now = episode_of(day) or 0
     ends_week = now > 0 and now % SEMAINE == 0
@@ -77,15 +81,16 @@ def rappels(rounds: Iterable[dict[str, Any]], *, day: int, today: date) -> list[
         days = asked[concept_id]
         latest = max(days)
         due = [first + timedelta(days=wait) for wait in WAITS if latest < first + timedelta(days=wait) <= today]
+        week = ends_week and now - SEMAINE < episode < now
         if latest == first:
-            out.append(Rappel(concept_id, first + timedelta(days=1), opens=(first, episode) == last))
+            out.append(Rappel(concept_id, first + timedelta(days=1), opens=(first, episode) == last, week=week))
         elif due:
-            out.append(Rappel(concept_id, due[0]))
+            out.append(Rappel(concept_id, due[0], week=week))
         elif "wrong" in days[latest]:
-            out.append(Rappel(concept_id, latest + timedelta(days=1), write=False))
-        elif ends_week and now - SEMAINE < episode < now:
-            out.append(Rappel(concept_id, today, write=False))
-    return sorted(out, key=lambda r: (not r.opens, r.since, r.concept_id))
+            out.append(Rappel(concept_id, latest + timedelta(days=1), write=False, week=week))
+        elif week:
+            out.append(Rappel(concept_id, today, write=False, week=True))
+    return sorted(out, key=lambda r: (not r.opens, not r.week, r.since, r.concept_id))
 
 
 __all__ = ["OPENS", "SEMAINE", "STORY", "WAITS", "Rappel", "episode_of", "rappels"]

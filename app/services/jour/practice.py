@@ -579,6 +579,11 @@ def _rule_sets(
     picked = _towards_the_level(db, user=user, picked=picked, begun=begun, story=story, now=now)
     picked = _more_rules(db, user=user, picked=picked, begun=begun, now=now)
     back = {r.concept_id: r for r in _coming_back(db, rappels(played, day=day, today=today), begun=begun, without=story)}
+    if not short and not any(unit.role == ROLE_TODAY and unit.concept_id not in back for unit in picked):
+        # the day's rule is one that comes back anyway: another one is practised in its place
+        other = _another_rule(db, user, without=set(back), now=now)
+        if other is not None:
+            picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.concept_id != other)]
     picked = _with_the_rhythm(picked, back, room=tempo_of(user).more_rules)
     if short:
         picked = [unit for unit in picked if unit.concept_id == story and episode_of(day) is not None]
@@ -591,9 +596,12 @@ def _rule_sets(
     # some sentences are written by hand: for the rules that need it most, the second time before the first
     writers = [u for u in units if u.rung >= WRITES_FROM and u.concept_id in begun and owes_sentence(begun[u.concept_id], now=now)]
     writers.sort(key=lambda u: begun[u.concept_id].free_use_first_at is None)
-    written = {unit.concept_id for unit in writers[: tempo_of(user).written]}
-    # and for a rule that comes back in its rhythm, once sentences have been put together with it
-    written |= {u.concept_id for u in units if u.concept_id in back and back[u.concept_id].write and u.rung >= int(core.Rung.BUILD)}
+    # and before those, one of each rule that comes back in its rhythm, once a sentence was put together right with it.
+    # No more of all these than the speed has, or they stand in a row; the one the round begins with is on top
+    returning = [u.concept_id for u in units if u.rung >= WRITES_FROM and u.concept_id in back and back[u.concept_id].write]
+    first = {concept_id for concept_id in returning if back[concept_id].opens}
+    by_hand = dict.fromkeys(concept_id for concept_id in [*returning, *(u.concept_id for u in writers)] if concept_id not in first)
+    written = first | set([*by_hand][: tempo_of(user).written])
     stages = _stages_beside(db, concepts.values(), begun=begun)
     below = below_level(db, band=band_of(db, user)) if stages else set()
     sets: list[dict[str, Any]] = []
@@ -670,8 +678,7 @@ def _coming_back(
 def _with_the_rhythm(picked: list[Any], back: dict[int, Rappel], *, room: int) -> list[Any]:
     """The rules of earlier episodes take the places of those that would only be looked at again.
 
-    The rule from the time before has a place of its own, and is practised once: where the picker had it for a day
-    without a rule, another one takes that place. A new rule stays, and so does the day's.
+    The rule from the time before has a place of its own, and is practised once. A new rule stays, and so does the day's.
     """
 
     from app.services.forge import PickedUnit

@@ -1,6 +1,7 @@
 """«Le jour»: the rule of an episode is practised on its day whatever it is, and comes back in a rhythm of its own."""
 from __future__ import annotations
 
+import json
 import re
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -63,6 +64,23 @@ def test_at_the_end_of_the_week_the_rules_of_the_week_are_mixed():
     assert _due(days, 210, 6) == [(4, True, True)], "nor do they belong to the next one"
     english = [{**r, "day": r["day"] + 20} for r in days]
     assert _due(english, 25, 4) == _due(days, 5, 4), "the other text of the episodes is numbered on its own"
+
+
+def test_the_rules_of_the_week_go_before_those_that_can_wait():
+    before = [_round(5, _on(-3), (5, RIGHT), story=5), _round(501, _on(-2), (5, RIGHT))]
+    days = [_round(205 + n, _on(n - 1), (n + 5, RIGHT), *([(n + 4, RIGHT)] if n > 1 else []), story=n + 5) for n in range(1, 5)]
+    due = [concept for concept, *_ in _due([*before, *days], 210, 4)]
+    assert due == [9, 6, 7, 8, 5], "that day comes once; what has waited a week is there tomorrow too"
+
+
+def test_an_episode_over_two_days_or_played_again_starts_the_rhythm_on_its_last_day():
+    split = [_round(206, _on(0), (7, RIGHT), story=7), _round(206, _on(1), (7, RIGHT, RIGHT, RIGHT), story=7)]
+    assert _due(split, 207, 2) == [(7, True, True)]
+    since = [*split, _round(207, _on(2), (7, RIGHT)), _round(501, _on(8), (7, RIGHT)), _round(502, _on(15), (7, RIGHT))]
+    assert _due(since, 503, 16) == []
+    again = [*since, _round(206, _on(20), (7, RIGHT), story=7)]
+    assert _due(again, 504, 21) == [(7, True, True)]
+    assert _due([*again, _round(504, _on(21), (7, RIGHT))], 505, 27) == [(7, False, True)]
 
 
 def test_a_miss_brings_a_rule_back_the_next_time():
@@ -149,12 +167,35 @@ def test_a_week_of_episodes_is_a_week_of_their_rules_however_quiet_the_speed(cat
         assert [rule["concept_id"] for rule in opened["rules"] if rule.get(OPENS)] == ([_id(db, rules[i - 1])] if i else [])
 
 
-def test_the_last_sentence_of_a_rule_that_comes_back_is_written_once_one_was_put_together(catalog):  # noqa: F811
+@pytest.mark.parametrize("wrong", [False, True])
+def test_the_last_sentence_of_a_rule_that_comes_back_is_written_once_one_was_put_together(catalog, wrong):  # noqa: F811
     db, user = catalog, _learner(catalog)
     now, rule = datetime.now(UTC), _id(db, AHEAD)
-    _play(db, user, day=206, rules=[AHEAD], now=now)
+    _play(db, user, day=206, rules=[AHEAD], now=now, wrong=wrong)
     opened, _results = _play(db, user, day=501, rules=[], now=now + timedelta(days=1))
-    assert next(r for r in opened["rules"] if r["concept_id"] == rule)["write"]
+    assert next(r for r in opened["rules"] if r["concept_id"] == rule)["write"] is not wrong
+
+
+def test_no_more_is_written_than_the_speed_has_and_the_opening_sentence(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    user.daily_pace = "normal"
+    db.commit()
+    now = datetime.now(UTC)
+    for i, name in enumerate(["FR2_A21_PC_ETRE", "FR2_A22_IMPARFAIT", "FR2_A21_PC_NEGATION", "FR2_A21_COMPARATIVE"]):
+        _play(db, user, day=i + 1, rules=[name], now=now + timedelta(days=i))
+    opened, _results = _play(db, user, day=501, rules=[], now=now + timedelta(days=11))
+    assert [bool(r.get(OPENS)) for r in opened["rules"]].count(True) == 1
+    assert len(opened["rules"]) == 5 and sum(r["write"] for r in opened["rules"]) == 1 + TEMPI["normal"].written
+
+
+def test_a_free_day_practises_a_rule_beside_the_one_from_the_time_before(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    now = datetime.now(UTC)
+    for i, name in enumerate(["FR2_A21_PC_ETRE", "FR2_A22_IMPARFAIT", "FR2_A21_PC_NEGATION", "FR2_A22_IMP_VS_PC", "FR2_A21_COMPARATIVE"]):
+        _play(db, user, day=i + 1, rules=[name], now=now + timedelta(days=i))
+    opened, _results = _play(db, user, day=501, rules=[], now=now + timedelta(days=5))
+    assert [rule["role"] for rule in opened["rules"]].count("today") == 1
+    assert sum(len(rule["items"]) for rule in opened["rules"]) >= practice.OPENING_ITEMS + practice.RULE_ITEMS
 
 
 def test_a_rule_that_is_held_makes_room(catalog):  # noqa: F811
@@ -206,6 +247,15 @@ def test_an_episode_brings_its_own_sentences_and_they_count_like_the_others(cata
     db.commit()
     after = practice.open_round(db, user=user, day=211, rules=[AHEAD], now=now + timedelta(days=20))
     assert after["rules"][0]["items"][0]["id"] == "p11:0", "the scene turns on it, for whoever holds it too"
+
+
+def test_the_sentences_are_read_from_the_episode(monkeypatch, tmp_path):
+    told = json.loads(saison.script(6, "A2").read_text(encoding="utf-8"))
+    told["day"]["learn"]["lecon"] = LESSON
+    (tmp_path / "saison").mkdir()
+    (tmp_path / "saison" / "06-A2.json").write_text(json.dumps(told), encoding="utf-8")
+    monkeypatch.setattr(saison, "ROOT", tmp_path)
+    assert saison.lesson.__wrapped__(told["day"]["voix"]) == json.loads(json.dumps(LESSON))
 
 
 def test_an_episode_without_its_own_sentences_says_so():

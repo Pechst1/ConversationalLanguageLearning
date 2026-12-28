@@ -100,13 +100,17 @@ played; nothing is stored for it:
 | The day of the episode | 5 | two to judge, a gap, one to put together, the last one put together or written. About six places in the scene come on top, from week 3 on |
 | The next day played | 3 | the round begins with it, before today's rule; the last one is written |
 | The end of its week (the fifth episode) | 2 | mixed with the other rules of the week: one sentence of each, then the second |
-| A week after, two weeks after | 2 each | the last one is written |
+| A week after, two weeks after | 2 each | the last one is written, once a sentence was put together right with the rule |
 
-A miss brings a rule back the next time. A rule that is held is out of it, and so is one that was not answered. Whoever was away is
-asked once for everything that was missed. These rules take the places of those that would only be looked at again; a rule from a
-journey has no rhythm (`saison.place` tells which episode a round belongs to). Simulated with 85 % right answers: 12 to 20 sentences
-in three weeks for every rule at «Normal», 10 to 16 at «Quiet», where before half the rules of the first ten episodes came once,
-twice or never. A day has 10 to 14 sentences at «Normal» instead of 8.
+It is counted from the last day the episode practised its rule: an episode that took two days starts it on the second, and one that
+is played again starts it anew. A miss brings a rule back the next time. A rule that is held is out of it, and so is one that was not
+answered. Whoever was away is asked once for everything that was missed. These rules take the places of those that would only be
+looked at again: one at «Quiet», three at «Normal», four at «Fast». Where they do not fit, the rules of the week go first on its last
+day and the others wait for the next one, so at «Quiet» the end of the week is one older rule and not three. No more than one, two or
+three sentences are written, on top of the opening one. A rule from a journey has no rhythm (`saison.place` tells which episode a round
+belongs to), and whoever plays a journey before the fifth episode that day has no mix. Simulated with 85 % right answers:
+12 to 20 sentences in three weeks for every rule at «Normal», 10 to 16 at «Quiet», where before half the rules of the first ten
+episodes came once, twice or never. From the fourth day on a day has 10 to 14 sentences at «Normal» instead of 8.
 
 An episode may bring **its own sentences** for its rule (`learn.lecon`, written with `exo` in `lecon.ts`): five, each with the way it is
 asked, and a card with an example from the story. The server reads them from the episode, and they count like the bank's. Then the

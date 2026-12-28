@@ -170,7 +170,11 @@ export class Pratique {
     let written = false;
     const tour: Tache[][] = [];
     const place = (r: Regle): Part => (r.opens ? 'mots' : r.role === 'today' ? 'regle' : 'reste');
-    for (const regle of [...ronde.rules].sort((a, b) => ORDRE.indexOf(place(a)) - ORDRE.indexOf(place(b)))) {
+    // of the older rules, one that is written and one that is not in turn, and not all of them begin alike
+    const autres = (writes: boolean) => ronde.rules.filter((r) => place(r) === 'reste' && Boolean(r.write) === writes);
+    const [mains, reste] = [autres(true), autres(false)];
+    const vieilles = Array.from({ length: Math.max(mains.length, reste.length) }, (_, i) => [mains[i], reste[i]]).flat().filter(Boolean);
+    for (const regle of [...ronde.rules.filter((r) => r.opens), ...ronde.rules.filter((r) => place(r) === 'regle'), ...vieilles]) {
       const items = open(regle.items);
       const today = regle.role === 'today';
       const part = place(regle);
@@ -183,7 +187,7 @@ export class Pratique {
         if (write) written = true;
         // the one before the last of a longer row is put together too, unless the day is going badly
         const build = last || (at >= 3 && options.cran.value >= NIVEAU);
-        out.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, part, format: write ? 'write' : phrase.format ?? (build ? 'tiles' : at < (today ? 2 : 1) ? 'judge' : 'choose') });
+        out.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, part, format: write ? 'write' : phrase.format ?? (build ? 'tiles' : at < (today ? 2 : part === 'reste' ? 1 - (vieilles.indexOf(regle) % 2) : 1) ? 'judge' : 'choose') });
       }
       if (part === 'reste') tour.push(out);
       else this.queue.push(...out);

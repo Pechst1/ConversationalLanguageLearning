@@ -200,7 +200,7 @@ const pleine = async () => {
 test('the round begins with the rule from the time before, and the older ones take turns', async () => {
   const { log } = run(await pleine());
   const seen = log.map((q) => (q.kind === 'regle' ? `${q.regle.concept_id === 7 || q.regle.concept_id === 8 || q.regle.concept_id === 9 ? q.regle.concept_id : 'today'} ${q.format}` : q.kind));
-  assert.deepEqual(seen, ['carte', 'carte', '9 judge', '9 choose', '9 write', 'note', 'today judge', 'today judge', 'today choose', 'today tiles', 'today tiles', '7 judge', '8 judge', '7 tiles', '8 write']);
+  assert.deepEqual(seen, ['carte', 'carte', '9 judge', '9 choose', '9 write', 'note', 'today judge', 'today judge', 'today choose', 'today tiles', 'today tiles', '8 judge', '7 choose', '8 write', '7 tiles'], 'one of them is written, one is not, and they do not begin alike');
 });
 
 test('over a day in pieces nothing comes before its time, and what went wrong comes back in its own piece', async () => {

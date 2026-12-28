@@ -168,7 +168,8 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
         .sort((x, y) => preuves(b.words[y.fr]) - preuves(b.words[x.fr]) || b.words[x.fr].due.localeCompare(b.words[y.fr].due)).slice(0, DEMANDES);
       const due = old.filter((w) => !asked.includes(w) && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
       const lecon = day.learn.lecon && DRILLS[day.learn.lecon.unit] ? day.learn.lecon : null;
-      const today = lecon?.unit ?? day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u])
+      // the first rule of an episode is the one its scene turns on; a journey's come from different places on the way
+      const today = lecon?.unit ?? (day.porte ? day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) : undefined) ?? day.learn.rules.find((u) => DRILLS[u])
         // after the story: the next one not met yet, then whichever is weakest
         ?? RULES.find((u) => !b.rules[u]) ?? RULES.reduce((x, y) => (b.rules[y].rung < b.rules[x].rung ? y : x));
       const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right);
