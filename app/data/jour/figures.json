@@ -9,7 +9,7 @@
   "house_bought": {"year": 1996, "what": "M. Marchand buys the house."},
   "mistral": {"year": 2004, "what": "Margaux takes over the café. Odile comes with a hammer and hangs up the picture, five minutes from Lucien's door: «Ne regarde jamais derrière.» The same year she takes a Polaroid of a boy of fifteen who does his homework at the counter: Gus."},
   "question": {"year": 2023, "month": 3, "what": "Sunday 12 March, on the 46: M. Marchand asks Odile to live with him. «Je vais réfléchir.»"},
-  "fire": {"year": 2023, "month": 3, "what": "Night of 14 March: a small fire in Odile's kitchen, third floor. Margaux puts it out and says it was in her bar."},
+  "fire": {"year": 2023, "month": 3, "what": "Night of 14 March: a small fire in Odile's kitchen, third floor. Margaux puts it out with a soda siphon, burns her left hand through the oven glove, paints the wall over the same night and tells the insurance company it was in her bar."},
   "yvonne_dies": {"year": 2023, "month": 3, "what": "Marin's grandmother. Her room in Douarnenez is empty."},
   "odile_leaves": {"year": 2023, "month": 4, "what": "Three weeks after his question. Margaux drives her to Douarnenez and gives her word."}
  },
@@ -18,7 +18,8 @@
   "class": {"value": 24, "what": "Children in Lila's drawing class on Fridays."},
   "slice": {"value": 3, "what": "What M. Marchand pays for a slice of far, in euros."},
   "cadre": {"value": 12, "what": "What Gus paid for a portrait at the flea market, in euros."},
-  "creme": {"value": 7, "what": "The café crème on the receipt of 6 December, in euros."}
+  "creme": {"value": 7, "what": "The café crème on the receipt of 6 December, in euros."},
+  "insurance": {"value": 40000, "what": "What the insurance paid for the fire and now wants back, in euros."}
  },
  "people": {
   "margaux": {
@@ -137,7 +138,7 @@
    "changes": "21: she stands in the dark stairwell. 22: a father with her thumbs. 24: her no. 27: «Maman !» 28: she stays, at the far end of the table."
   },
   "roux": {
-   "name": "Bastien Roux", "born": 1988, "from": 14, "to_learner": "vous",
+   "name": "Bastien Roux", "born": 1988, "from": 14, "to_learner": "vous", "to": {"*": "vous"},
    "work": "Buys houses for Solvel.",
    "wants": "To be liked by the people he buys out. It is not an act, and that is what makes him dangerous.",
    "hurts": "Nobody ever eats his macarons in front of him.",
@@ -187,6 +188,13 @@
   {"who": "gus|marchand", "words": "trente ans", "since": "house_bought"},
   {"who": "lila|marchand|toi", "words": "trois ans", "since": "odile_leaves"},
   {"who": "marin", "words": "trois ans", "since": "yvonne_dies"},
+  {"who": "camille|margaux", "words": "trois ans", "since": "fire"},
+  {"who": "lila", "words": "trois anniversaires", "true": "6 December 2023, 2024 and 2025: as often as Odile has come back."},
+  {"who": "romy", "words": "trois semaines", "true": "How long her paper can still pay the printer."},
+  {"who": "camille", "words": "quarante mille euros", "fact": "insurance"},
+  {"who": "gus|romy", "words": "mars", "true": "14 March, the night of the fire: written on Gus's photo."},
+  {"who": "roux|margaux", "words": "décembre", "true": "6 December, Lila's birthday, when Odile comes back."},
+  {"who": "marchand", "words": "1996", "year": "house_bought"},
   {"who": "marchand", "words": "trois semaines", "true": "From his question on 12 March to the first days of April."},
   {"who": "marin", "words": "cinquante ans", "true": "Yvonne's dish, as old as her recipe of 1974."},
   {"who": "camille", "words": "quatre-vingt-dix-sept mille euros", "fact": "costs"},
@@ -207,10 +215,10 @@
   {"who": "lila|lucien", "words": "août", "true": "August 1970."},
   {"who": "lucien", "words": "juin", "true": "A coat in June 1970."},
   {"who": "camille", "words": "juin", "true": "Since when M. Marchand has slept on the sofa: true in every month of the year."},
-  {"who": "gus|lila|odile|lucien", "words": "troisième étage|au troisième", "floor": ["lucien", "odile"]},
-  {"who": "lila", "words": "au deuxième", "floor": ["camille"]},
+  {"who": "gus|lila|odile|lucien|romy", "words": "troisième étage|au troisième", "floor": ["lucien", "odile"]},
+  {"who": "lila|camille", "words": "au deuxième", "floor": ["camille"]},
   {"who": "marchand", "words": "le quatrième", "floor": ["marchand"]},
-  {"who": "gus|toi", "words": "trois étages", "floor": ["lucien"]},
+  {"who": "gus|toi|margaux", "words": "trois étages", "floor": ["lucien"]},
   {"who": "gus", "words": "au printemps", "true": "What the buyer has in mind: next spring, whenever that is."},
   {"who": "marin", "words": "deux lettres", "true": "SeuL."},
   {"who": "romy", "words": "1960", "true": "The plan for the motorway."},

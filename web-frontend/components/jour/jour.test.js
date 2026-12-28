@@ -25,7 +25,8 @@ const { Regie, typed } = require('./regie.ts');
 const { Cran, FAUX, JUSTE, Pratique, SU } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
 const { HISTOIRES, JOURS, JOURS_B1, ORDINAIRES, jourDe, paquet, versionDe } = require('./script/index.ts');
-const { LIVRE } = require('./script/livre.ts');
+// what is written: the season, and the episodes that wait for their voices (script/livre.ts). The promises hold for both.
+const { ATTENTE, ECRITS: LIVRE, LIVRE: SAISON, SUITE } = require('./script/livre.ts');
 const { ajouterMots, gloss, key } = require('./script/glossary.ts');
 const SOIREES = Object.values(HISTOIRES).flat();
 // the first week and the ones the phone fetches
@@ -51,7 +52,8 @@ const { nameOf } = require('./mots.ts');
 
 const all = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...all(s.then), ...all(s.else)] : [s]));
 const steps = ALLE.flatMap((d) => all(d.steps).map((s) => ({ s, d })));
-const lines = [...ALLE, ...ORDINAIRES].flatMap((d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)]).concat(PAROLES);
+const saidIn = (d) => [d.cover.line, ...engine.spoken(d.steps), d.hook, ...engine.appris(d)];
+const lines = [...ALLE, ...ORDINAIRES].flatMap(saidIn).concat(PAROLES);
 
 /** A learner without a screen: what they do when asked. */
 function player(day, { wrongFirst = false, judge, nouvelle, chosen = {}, level = 2, pick = {}, own = {}, dit = {}, oral = false, retour = null } = {}) {
@@ -238,8 +240,10 @@ test('as long as only some episodes have their first words, the others are told 
 test('the day gets ready before the learner has to speak for themselves', () => {
   for (const d of BOTH) {
     const flat = engine.flat(d.steps, {}).map((s) => s.do);
-    assert.equal(flat.filter((x) => x === 'prep').length, 1, `day ${d.n}`);
-    assert.ok(flat.indexOf('prep') < flat.indexOf('free'), `day ${d.n}`);
+    // in one go, or the cards first and the rule after it has been heard in the scene
+    const parts = engine.flat(d.steps, {}).filter((s) => s.do === 'prep').map((s) => s.part ?? 'tout');
+    assert.ok(['tout', 'mots regle'].includes(parts.join(' ')), `day ${d.n}: ${parts}`);
+    assert.ok(flat.lastIndexOf('prep') < flat.indexOf('free'), `day ${d.n}`);
   }
 });
 
@@ -291,7 +295,9 @@ test('every line has a recorded voice, and every recording a line', () => {
   const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
   const served = path.join(ROOT, '../app/data/jour/voix');
   const clips = { ...read(path.join(ROOT, 'public/jour/audio/voices.json')), ...read(path.join(served, 'voices.json')) };
-  const said = [...lines, ...LIGNES];
+  // an episode that is not recorded yet is not in the season: nobody can open it (the test below)
+  const waiting = new Set([...ATTENTE.A2, ...ATTENTE.B1]);
+  const said = [...[...ALLE.filter((d) => !waiting.has(d)), ...ORDINAIRES].flatMap(saidIn), ...PAROLES, ...LIGNES];
   const wanted = new Set(said.map((l) => clipId(l.who, l.fr)));
   assert.deepEqual(said.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
   // the learner's lines may be there a second time, in a man's voice
@@ -303,8 +309,40 @@ test('every line has a recorded voice, and every recording a line', () => {
   }
 });
 
+test('an episode without its voices is written, but no learner can open it', () => {
+  const index = JSON.parse(fs.readFileSync(path.join(ROOT, '../app/data/jour/saison/index.json'), 'utf8'));
+  const files = fs.readdirSync(path.join(ROOT, '../app/data/jour/saison'));
+  assert.deepEqual(index.episodes.map((e) => e.n), SAISON.A2.map((d) => d.n), 'the server names the season and nothing else');
+  assert.equal(ATTENTE.A2.length, ATTENTE.B1.length);
+  for (const d of [...ATTENTE.A2, ...ATTENTE.B1]) {
+    assert.ok(![...SUITE.A2, ...SUITE.B1].some((x) => x.n === d.n), `${nom(d)} waits or is in the season, not both`);
+    assert.ok(!files.some((f) => f.startsWith(`${String(d.n).padStart(2, '0')}-`)), `${nom(d)} is not served`);
+    assert.equal(jourDe(d.n, LIVRE.B1.includes(d) ? 'B1' : 'A2'), null, `${nom(d)} is not in the app`);
+  }
+});
+
+test('the sentences an episode brings for its rule can be told apart, and nothing wrong is accepted', () => {
+  const ids = new Set();
+  for (const d of [...LIVRE.A2, ...LIVRE.B1]) {
+    const { lecon, rules } = d.learn;
+    assert.ok(lecon || d.n < 11, `${nom(d)}: from the third week on an episode brings its own`);
+    if (!lecon) continue;
+    assert.equal(rules[0], lecon.unit, nom(d));
+    assert.ok(lecon.items.length === 5 && new Set(lecon.items.map((i) => i.format)).size >= 4, `${nom(d)}: five, asked in different ways`);
+    for (const lang of ['de', 'en']) for (const k of ['fr', 'tr', 'rule', 'wrong', 'right']) assert.ok(lecon.card[lang][k], `${nom(d)}: ${lang} ${k}`);
+    for (const i of lecon.items) {
+      assert.ok(!ids.has(i.id), i.id);
+      ids.add(i.id);
+      const good = [...i.accept, i.fr].map(engine.norm);
+      for (const x of i.traps) assert.ok(!i.fill.includes(x) && !good.includes(engine.norm([i.a, x, i.b].join(' '))), `${i.id}: ${x}`);
+      assert.ok(i.de && i.en && !good.includes(engine.norm(i.wrong)), i.id);
+      if (i.format === 'tiles') for (const x of i.spare) assert.ok(!/ /.test(x) && !engine.words(i.fr).map(engine.norm).includes(engine.norm(x)), `${i.id}: ${x}`);
+    }
+  }
+});
+
 test('every word has a meaning in both languages, names apart', () => {
-  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy', 'lucien', 'aubry', 'claire', 'l', 'o', 'saint-martin', "qu'odile",
+  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy', 'lucien', 'aubry', 'claire', 'l', 'o', 'saint-martin', "qu'odile", 'bastien', 'roux', 'solvel',
     // whoever Gus and Marin talk about
     'auguste', 'augustin', 'gustave', 'roncourt', 'louis', 'xiv', 'versailles', 'louisiane', 'eiffel', 'victor', 'lustig', 'louvre', 'marseille', 'picasso', 'jeanne', "d'arc", 'yvonne', "d'yvonne", 'bretagne']);
   const missing = new Set();
@@ -448,6 +486,8 @@ test('every episode asks one question, and the French itself answers it', () => 
   const answers = {
     voleur: [/^Règle numéro deux/], canape: [/passer devant sa porte|passe devant la porte/], signature: [/je ne signe rien/],
     revue: [/^Elle passait sur ce pont|elle est passée sous ma fenêtre/], nuit: [/je ne peux pas sonner|^Je voulais seulement voir/, /personne ne parle|n’a ouvert la bouche/], papi: [/grand-père, tu as du bleu/i],
+    droite: [/^C’est (notre|la) maison[.,]/],
+    photo: [/^C’est Odile qui l’a prise/], colere: [/et pas un mot/], roux: [/^Les gens vous aiment\. Parlez-leur pour moi|Travaillez pour nous/], retour: [/^Elle revient (pour ton anniversaire|tous les ans)/],
   };
   for (const d of [...LIVRE.A2, ...LIVRE.B1]) {
     const bets = all(d.steps).filter((s) => s.do === 'bet');
@@ -691,7 +731,7 @@ test('on the private page an answer is checked before anybody sees it', () => {
 test('every set and every object is drawn, and everybody has the name the app gives them', () => {
   for (const d of Object.values(DECORS)) for (const Art of [d.Back, d.Front].filter(Boolean)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Art, { night: true }))), /<path|<rect/);
   for (const o of Object.values(OBJETS)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(o.Art))), /<path|<rect/);
-  assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile', 'lucien'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile', 'Lucien']);
+  assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile', 'lucien', 'roux'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile', 'Lucien', 'Bastien Roux']);
 });
 
 // ---- the days after the story, and Romy's true story --------------------------------------------

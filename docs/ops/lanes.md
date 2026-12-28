@@ -34,7 +34,7 @@ second waits, or merges `main` after the first one is in.
 | --- | --- | --- |
 | Spiel & Lernen | A learner can move up a level through Le jour alone. The app opens in Le jour now, so nobody passes the older surfaces on the way any more | — |
 | Fundament | 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
-| Geschichte | 1. Week 3, «Le feu du 14 mars»: the text in A2 and B1 | the owner has played week 2; voices only after the text is approved |
+| Geschichte | 1. Week 3, «Le feu du 14 mars»: written in A2 and B1, waits for its voices | the owner has read or played it, and Roux has a voice |
 | Prüfer | The nightly walk plays Le jour instead of the old serial | the owner has read the new instruction |
 
 Next, in this order: the old serial off for two weeks by its switch and then removed (only after the level no longer hangs on it);

@@ -1,10 +1,10 @@
-/** Le jour · the things of the second week (objets.tsx): Gus's badge, the back of a picture, a sum, two hands. */
+/** Le jour · the things of the second and third week (objets.tsx): Gus's badge, the back of a picture, a sum, two hands; Camille's model, Gus's photo, a postcard. */
 import React from 'react';
 
 import { CastRig } from '@/components/cast/CastRig';
 
 import { C, L, R } from './decors/kit';
-import { HAND, SERIF, Text } from './traits';
+import { HAND, MONO, Photo, SERIF, Text } from './traits';
 import type { Obj } from './traits';
 
 const badge: Obj = {
@@ -87,4 +87,127 @@ const mains: Obj = {
   spots: { pouce: [262, 100, 52, 52], doigts: [190, 28, 84, 68], signature: [246, 176, 62, 34] },
 };
 
-export const STUDIO = { badge, dos, calcul, mains };
+/* Somebody of the house, two centimetres high: a head, a coat, and what one knows them by. */
+const Pion = ({ x, y, coat, skin = '#e0a988', hair = '#4a3426', children }: { x: number; y: number; coat: string; skin?: string; hair?: string; children?: React.ReactNode }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M-8,0 L-6,-17 Q0,-21 6,-17 L8,0 Z" fill={coat} />
+    <circle cx={0} cy={-24} r={6.4} fill={skin} />
+    <path d="M-6.6,-24 Q-6,-32 0,-31.5 Q6,-32 6.6,-24 Q0,-28 -6.6,-24 Z" fill={hair} />
+    {children}
+  </g>
+);
+/** The house, 1:50, cut open like a cake. Everybody has a place in it but one. */
+const maquette: Obj = {
+  w: 330, h: 330, tilt: 0,
+  Art: () => (
+    <>
+      <R x={0} y={0} w={330} h={330} r={8} f="#8a5a32" /><R x={0} y={0} w={330} h={318} r={8} f="#b9875a" />
+      <R x={14} y={284} w={302} h={26} r={3} f={C.sand} /><R x={14} y={296} w={302} h={14} r={3} f={C.steel} />
+      {/* the walls, the roof, five floors */}
+      <path d="M34,62 L70,20 L206,20 L242,62 Z" fill={C.slate} /><R x={104} y={34} w={30} h={20} r={2} f={C.sky} />
+      <R x={42} y={62} w={192} h={222} f="#fbf6e9" />
+      {[[62, '#e8d6b0'], [106, '#f0dfb8'], [150, '#dfe8ee'], [194, '#e9ddc4'], [238, '#4d8576']].map(([y, f]) => <R key={y} x={48} y={(y as number) + 4} w={180} h={40} f={f as string} />)}
+      {[106, 150, 194, 238].map((y) => <R key={y} x={42} y={y} w={192} h={4} f={C.stone} />)}
+      {[84, 128, 172, 216].map((y) => <R key={y} x={196} y={y - 6} w={18} h={18} f={C.cream} />)}
+      {/* third floor: her stove and her window */}
+      <R x={56} y={130} w={16} h={20} r={2} f={C.cream} /><R x={58} y={136} w={12} h={9} f={C.slate} />
+      {/* second floor: four centimetres of sofa */}
+      <R x={78} y={176} w={62} h={18} r={5} f={C.red} /><R x={74} y={168} w={12} h={26} r={4} f={C.redDark} />
+      {/* the bar */}
+      <R x={48} y={242} w={180} h={8} f={C.red} /><Text x={138} y={249} s={8} font={SERIF} i f={C.cream} b={600}>Le Mistral</Text>
+      <Pion x={176} y={283} coat={C.greenDark} hair="#8d8a86"><circle cx={11} cy={-13} r={3.4} fill="#fff" stroke={C.steel} /></Pion>
+      <R x={150} y={268} w={74} h={16} r={2} f={C.wood} />
+      <Pion x={110} y={284} coat={C.blue} hair="#c9803a" /><Pion x={76} y={284} coat={C.yellow} hair="#2a1c14" />
+      <g transform="translate(112 180) rotate(-78)"><Pion x={0} y={18} coat="#6b4428" hair="#c9c2b2" /></g>
+      {/* Marin on the roof, with a handkerchief */}
+      <Pion x={178} y={24} coat={C.steel} hair="#7a4a2c"><path d="M6,-20 l9,-2 l-1,9 l-8,1 Z" fill="#fff" /></Pion>
+      {/* Napoléon */}
+      <g transform="translate(276 298)"><path d="M-13,0 Q-12,-9 0,-8 L6,-8 Q4,-16 11,-16 Q17,-15 15,-8 Q14,2 2,3 Q-9,4 -13,0 Z" fill="#fff" /><path d="M16,-12 l7,2 l-7,2 Z" fill={C.yellow} /><circle cx={12} cy={-12} r={1.3} fill={C.ink} /></g>
+      {/* nobody has painted this one yet */}
+      <ellipse cx={282} cy={196} rx={20} ry={5} fill="#8a5a32" opacity={0.4} />
+      <g transform="translate(282 194) scale(1.35)"><Pion x={0} y={0} coat="#ffffff" skin="#f4efe3" hair="#e8dcc0" /></g>
+      <Text x={282} y={220} s={20} font={HAND} f={C.blue}>?</Text>
+      <Text x={282} y={42} s={17} font={MONO} b={700} f={C.cream}>1:50</Text>
+    </>
+  ),
+  spots: { toi: [254, 142, 56, 84], toit: [150, 0, 58, 30], bar: [148, 244, 80, 42], canape: [72, 162, 76, 34], canard: [254, 276, 52, 32] },
+};
+
+/** Gus's photo of 14 March: Margaux at a microphone, in his jacket. The house is at the edge, and one window is orange. */
+const alibi: Obj = {
+  w: 310, h: 340, tilt: -2,
+  Art: () => (
+    <Photo caption="14 mars, 23 h : LA voix !" w={310} h={340}>
+      <R x={0} y={0} w={282} h={264} f={C.night} />
+      {/* the bar, lit, and the lamps over the quay */}
+      <R x={0} y={96} w={206} h={120} f="#5b3a22" /><R x={14} y={120} w={74} h={78} r={3} f="#f1c65a" /><R x={128} y={120} w={66} h={78} r={3} f="#f1c65a" />
+      <R x={0} y={84} w={206} h={22} f={C.red} /><Text x={58} y={100} s={14} font={SERIF} i b={600} f={C.cream}>Le Mistral</Text>
+      <path d="M0,22 Q70,62 140,30 T282,26" fill="none" stroke="#0f1d47" strokeWidth={2.4} />
+      {[[22, 32, C.yellow], [56, 43, C.red], [92, 44, C.greenLight], [128, 34, C.yellow], [166, 24, C.rose], [200, 24, C.yellow]].map(([x, y, c]) => <circle key={x} cx={x as number} cy={y as number} r={5.4} fill={c as string} />)}
+      {/* the house at the edge */}
+      <R x={222} y={14} w={60} h={202} f="#33436f" />
+      {[30, 74, 118, 162].map((y) => <R key={y} x={238} y={y} w={26} h={30} r={2} f={y === 74 ? '#f08a24' : '#1c2a55'} />)}
+      <R x={243} y={86} w={16} h={18} r={6} f={C.yellow} o={0.55} />
+      <R x={0} y={214} w={282} h={50} f="#7a6f62" />
+      <foreignObject x={34} y={42} width={172} height={222}><CastRig id="margaux" mood="ravie" size={172} crop="bust" still /></foreignObject>
+      {/* Gus's jacket */}
+      <path d="M52,264 L58,222 Q66,202 92,196 L104,214 L118,264 Z M190,264 L184,222 Q176,202 150,196 L138,214 L124,264 Z" fill="#7a3b8f" />
+      {[[66, 226], [78, 214], [74, 242], [90, 232], [98, 250], [62, 254], [86, 256], [176, 226], [164, 214], [168, 242], [152, 232], [144, 250], [180, 254], [156, 256]].map(([x, y], i) => <path key={i} d={`M${x},${y - 5} l1.7,3.4 l3.4,1.6 l-3.4,1.6 l-1.7,3.4 l-1.7,-3.4 l-3.4,-1.6 l3.4,-1.6 Z`} fill={i % 3 ? '#f6e27a' : '#fff'} />)}
+      {/* the microphone */}
+      <L d="M121,262 L121,196" c={C.ink} w={5} /><g transform="rotate(-24 121 184)"><R x={116} y={180} w={10} h={24} r={3} f="#2f2a22" /><circle cx={121} cy={173} r={11} fill="#a59e8f" /><L d="M112,173 h18 M121,164 v18" c="#6b6560" w={1.6} /></g>
+      {/* on the table, the siphon */}
+      <R x={196} y={232} w={86} h={10} r={3} f={C.wood} />
+      <path d="M224,232 L224,204 Q224,196 232,194 L240,194 Q248,196 248,204 L248,232 Z" fill="#9fd0d8" /><R x={230} y={182} w={12} h={13} r={2} f={C.steel} /><L d="M242,186 L254,184 L255,192" c={C.steel} w={4} /><L d="M230,206 V226" c="#e4f3f5" w={3} />
+    </Photo>
+  ),
+  spots: { date: [40, 288, 230, 40], micro: [114, 170, 44, 74], veste: [64, 208, 48, 68], siphon: [232, 192, 44, 56], fenetre: [246, 80, 38, 42] },
+};
+
+/** The postcard Odile sent herself, with a hole where the street should be. */
+const postale: Obj = {
+  w: 330, h: 220, tilt: -2,
+  Art: () => (
+    <>
+      <R x={0} y={0} w={330} h={220} r={5} f="#fffaf0" />
+      <L d="M166,22 L166,198" c={C.stone} w={2} />
+      <Text x={18} y={66} s={20} font={HAND} a="start" f={C.blue}>Je vois la mer.</Text>
+      <Text x={18} y={100} s={16} font={HAND} a="start" f={C.blue}>Elle est très bleue,</Text>
+      <Text x={18} y={122} s={16} font={HAND} a="start" f={C.blue}>ce matin.</Text>
+      <Text x={138} y={176} s={27} font={HAND} a="end" f={C.blue}>O.</Text>
+      {/* the stamp has been in the water, and so has the postmark */}
+      <R x={264} y={14} w={48} h={56} r={2} f="#ffffff" /><R x={268} y={18} w={40} h={48} f={C.sky} /><path d="M268,50 q10,-8 20,0 t20,0 v16 h-40 Z" fill={C.steel} /><path d="M282,44 L290,24 L298,44 Z" fill={C.cream} /><path d="M278,46 h24 l-4,7 h-16 Z" fill={C.red} />
+      <path d="M196,34 q9,-7 18,0 t18,0 t18,0 t18,0 M198,45 q9,-7 18,0 t18,0 t18,0 M202,56 q9,-7 18,0 t18,0" fill="none" stroke={C.slate} strokeWidth={2.6} strokeLinecap="round" opacity={0.45} /><circle cx={222} cy={44} r={21} fill="none" stroke={C.slate} strokeWidth={2.4} strokeDasharray="13 7 22 11" opacity={0.4} />
+      <Text x={182} y={108} s={25} font={HAND} a="start" f={C.blue}>Odile</Text>
+      <Text x={182} y={138} s={25} font={HAND} a="start" f={C.blue}>Rue</Text><L d="M216,139 L304,139" c={C.stone} w={2.4} />
+      <Text x={182} y={164} s={14.5} font={HAND} a="start" f={C.blue}>la maison avec le bar</Text>
+      <Text x={182} y={194} s={25} font={HAND} a="start" f={C.blue}>Paris</Text>
+    </>
+  ),
+  spots: { texte: [14, 38, 146, 106], timbre: [258, 10, 60, 62], adresse: [176, 116, 142, 30] },
+};
+
+/** The other side: a harbour, and a house with one blue window. */
+const port: Obj = {
+  w: 330, h: 220, tilt: 2,
+  Art: () => (
+    <>
+      <R x={0} y={0} w={330} h={220} r={5} f="#ffffff" />
+      <svg x={10} y={10} width={310} height={200} viewBox="0 0 310 200">
+        <R x={0} y={0} w={310} h={200} f="#bfd9e6" /><circle cx={258} cy={34} r={15} fill="#fff3c4" />
+        <path d="M30,34 q8,-8 16,0 q8,-8 16,0 M88,22 q6,-6 12,0 q6,-6 12,0" fill="none" stroke={C.slate} strokeWidth={2.2} strokeLinecap="round" />
+        {/* the houses on the quay */}
+        {[[0, 58, 54, '#f4ead2', '#6b7ea8'], [54, 46, 60, '#ffffff', '#51607f'], [114, 64, 48, '#f0d6b0', '#6b7ea8'], [162, 40, 72, '#fffaf0', '#51607f'], [234, 60, 76, '#e9dcc0', '#6b7ea8']].map(([x, y, w, wall, roof]) => <g key={x as number}><R x={x as number} y={y as number} w={w as number} h={136 - (y as number)} f={wall as string} /><path d={`M${(x as number) - 2},${y} L${(x as number) + 8},${(y as number) - 16} L${(x as number) + (w as number) - 8},${(y as number) - 16} L${(x as number) + (w as number) + 2},${y} Z`} fill={roof as string} /></g>)}
+        {[[12, 74], [32, 74], [12, 102], [32, 102], [66, 66], [90, 66], [66, 98], [90, 98], [130, 82], [130, 108], [252, 80], [280, 80], [252, 108], [280, 108]].map(([x, y]) => <R key={`${x}${y}`} x={x} y={y} w={11} h={16} r={1} f="#8d9ab3" />)}
+        {/* the blue window */}
+        <R x={184} y={58} w={28} h={32} r={2} f={C.skyLight} /><L d="M198,58 V90 M184,74 H212" c={C.blue} w={2.4} /><R x={171} y={57} w={12} h={34} r={1} f={C.blue} /><R x={213} y={57} w={12} h={34} r={1} f={C.blue} /><R x={182} y={91} w={32} h={6} r={2} f={C.red} />
+        <R x={190} y={106} w={16} h={30} r={2} f={C.blue} />
+        <R x={0} y={134} w={310} h={10} f="#a59e8f" /><R x={0} y={144} w={310} h={56} f="#4f8fa8" />
+        <path d="M10,164 q10,-6 20,0 t20,0 M120,190 q10,-6 20,0 t20,0 M236,168 q10,-6 20,0 t20,0 M60,186 q8,-5 16,0" fill="none" stroke="#a9d0dd" strokeWidth={2.4} strokeLinecap="round" />
+        <path d="M40,152 L112,152 L102,172 L52,172 Z" fill={C.red} /><R x={62} y={138} w={22} h={14} r={2} f={C.cream} /><L d="M92,152 V112" c={C.woodDark} w={3} /><path d="M92,114 L112,146 L92,146 Z" fill={C.cream} />
+        <path d="M168,160 L232,160 L224,178 L178,178 Z" fill={C.green} /><R x={184} y={148} w={18} h={12} r={2} f={C.yellow} /><L d="M210,160 V130" c={C.woodDark} w={3} />
+      </svg>
+    </>
+  ),
+};
+
+export const STUDIO = { badge, dos, calcul, mains, maquette, alibi, postale, port };

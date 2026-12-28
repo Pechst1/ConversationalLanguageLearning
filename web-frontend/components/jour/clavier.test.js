@@ -22,7 +22,7 @@ const flags = require('../../launch-flags.json');
 const { CLAVIER_STORAGE_KEY, clavierOn, setClavier } = require('../../lib/clavier.ts');
 const K = require('./frappe.ts');
 const { Saisie } = require('./Exercices.tsx');
-const { LIVRE } = require('./script/livre.ts');
+const { ECRITS: LIVRE } = require('./script/livre.ts');
 const drills = require('./script/drills.json');
 
 const end = (text) => ({ text, a: text.length, b: text.length });
