@@ -143,8 +143,10 @@ TTS_PRICES_PER_1K_CHARS: dict[str, float] = {
     "gpt-4o-mini-tts": 0.020,
 }
 
+#: The app's recogniser. ``whisper-1`` and the ``gpt-4o`` transcribers stop on 26 February 2027.
+TRANSCRIPTION_MODEL = "gpt-transcribe"
 #: OpenAI transcription, US$ per minute of audio (mirrors transcription_cost.py).
-TRANSCRIPTION_PRICES_PER_MINUTE: dict[str, float] = {"whisper-1": 0.006}
+TRANSCRIPTION_PRICES_PER_MINUTE: dict[str, float] = {TRANSCRIPTION_MODEL: 0.0045}
 
 #: US$ per generated image at the app's default 1024px medium quality. The
 #: gpt-image rate is ``GRAPHIC_NOVEL_IMAGE_COST_USD_PER_PANEL`` (the documented
@@ -569,12 +571,12 @@ class OpenAIProvider:
         *,
         filename: str | None = None,
         content_type: str | None = None,
-        model: str = "whisper-1",
+        model: str = TRANSCRIPTION_MODEL,
         language: str | None = None,
         prompt: str | None = None,
         deadline_seconds: float | None = None,
     ) -> str:
-        """Transcribe audio using OpenAI (Whisper unless another model is named).
+        """Transcribe audio using OpenAI, in the language that was spoken.
 
         ``deadline_seconds``: how long the caller can wait, retries included; the
         provider's own timeout where nobody says.
@@ -584,7 +586,7 @@ class OpenAIProvider:
         """
         upload_filename, upload_content_type = _audio_upload_metadata(filename, content_type)
         if isinstance(file, (bytes, bytearray)) and bytes(file[4:12]) == b"ftypM4A ":
-            # Whisper checks the name against the brand: an «M4A » file named
+            # OpenAI checks the name against the brand: an «M4A » file named
             # audio.mp4 is refused (400) while iOS Safari's «iso5» one is accepted.
             upload_filename = "audio.m4a"
 
@@ -592,7 +594,8 @@ class OpenAIProvider:
             try:
                 with httpx.Client(base_url=self.base_url, timeout=timeout) as client:
                     files = {"file": (upload_filename, file, upload_content_type)}
-                    data = {"model": model, **({"language": language} if language else {}), **({"prompt": prompt} if prompt else {})}
+                    # ``gpt-transcribe`` takes a list of expected languages and refuses the old ``language``.
+                    data = {"model": model, **({"languages[]": [language]} if language else {}), **({"prompt": prompt} if prompt else {})}
                     response = client.post(
                         "/audio/transcriptions",
                         files=files,
@@ -600,11 +603,11 @@ class OpenAIProvider:
                         headers={"Authorization": f"Bearer {self.api_key}"},
                     )
             except httpx.HTTPError as exc:
-                raise _transport_error("OpenAI Whisper", exc) from exc
+                raise _transport_error("OpenAI transcription", exc) from exc
 
             if response.status_code >= 400:
-                logger.error(f"OpenAI Whisper error: status={response.status_code} body={response.text}")
-                raise _status_error("OpenAI Whisper", response.status_code, response.text)
+                logger.error(f"OpenAI transcription error: status={response.status_code} body={response.text}")
+                raise _status_error("OpenAI transcription", response.status_code, response.text)
 
             return response.json().get("text", "")
 
@@ -1192,6 +1195,7 @@ __all__ = [
     "LLMService",
     "ProviderCircuitOpenError",
     "TEXT_PRICES_PER_1K_TOKENS",
+    "TRANSCRIPTION_MODEL",
     "TRANSCRIPTION_PRICES_PER_MINUTE",
     "TTS_PRICES_PER_1K_CHARS",
     "call_with_retries",

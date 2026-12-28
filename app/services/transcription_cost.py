@@ -6,7 +6,7 @@ paid endpoint on the learner's main path, and it had no cost telemetry at all:
 ``scripts/pilot_digest.py`` had nothing to print. One row per real transcription
 call, on the same terms as :mod:`app.services.atelier_correction_cost`.
 
-**The cost here is an estimate, and every row says so.** Whisper is billed per
+**The cost here is an estimate, and every row says so.** The recogniser is billed per
 minute of audio, and its response carries neither a duration nor a usage block —
 so unlike the correction row, this one cannot report what the provider charged.
 Rather than write a 0.0 that would read as "free", the row prices the request
@@ -27,8 +27,8 @@ from app.services.pilot_events import PilotEventService
 #: The pilot-ledger event type. `scripts/pilot_digest.py` reads it by name.
 TRANSCRIPTION_EVENT_TYPE = "audio_transcription"
 
-#: OpenAI `whisper-1`, US$0.006 per minute of audio (2026-09).
-USD_PER_MINUTE = 0.006
+#: OpenAI `gpt-transcribe`, US$0.0045 per minute of audio (2026-12).
+USD_PER_MINUTE = 0.0045
 
 #: The recorders in this app capture Opus in WebM or AAC in MP4 and ask for
 #: 32 kbit/s (`RECORDER_AUDIO_BITS_PER_SECOND` in web-frontend/lib/audio-recording.ts)

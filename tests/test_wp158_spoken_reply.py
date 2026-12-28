@@ -239,8 +239,8 @@ def test_the_turn_cost_ceiling_refuses_before_any_transcription(
     spoken_on: None,
     transcriber: FakeTranscriber,
 ) -> None:
-    # Room for one 20 s recording (US$0.002), not two.
-    settings.ATELIER_SPOKEN_REPLY_MAX_USD_PER_TURN = 0.003
+    # Room for one 20 s recording (US$0.0015), not two.
+    settings.ATELIER_SPOKEN_REPLY_MAX_USD_PER_TURN = 0.002
     driver = _at_reply(api, db_session, "ceiling")
     first = _speak(api, driver, _recording(seconds=20))
     assert first.status_code == 200, first.text
