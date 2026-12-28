@@ -61,6 +61,8 @@ export type Etat = {
   vite?: number;
   /** goes up when the story is begun again: whoever has the higher one is right (`fondre`). Once a journey begun again counted too */
   tour?: number;
+  /** what this learner has been shown or asked once: the way in, how the app works, how an episode was (`VU`) */
+  vu?: string[];
   /** what the games remember (salle/memoire.ts) */
   jeux?: Jeux;
   /** when this was last changed, and whose account it belongs to (compte.ts) */
@@ -68,6 +70,11 @@ export type Etat = {
   pour?: string;
 };
 export const VIDE: Etat = { v: 1, compte: 2, done: {}, at: null, chosen: {}, said: 0 };
+/** Shown once: the way in before the first episode, and what is where, when they come back from it. */
+export const VU = { arrivee: 'arrivee', maison: 'maison', avis: (n: number) => `avis-${n}` } as const;
+export const voir = (e: Etat, what: string): Etat => ((e.vu ?? []).includes(what) ? e : { ...e, vu: [...(e.vu ?? []), what] });
+/** Somebody who has played nothing at all, and has not been let in yet. */
+export const nouveau = (e: Etat): boolean => !Object.keys(e.done).length && !e.at && !Object.keys(e.la ?? {}).length && !(e.vu ?? []).includes(VU.arrivee);
 /** How many episodes come with the app (`script/index.ts`), for whoever only wants to know where it is. */
 export const JOURS_ECRITS = 5;
 /**
@@ -93,6 +100,8 @@ export const entre = (n: number): boolean => n > ENTRE && n <= DEHORS;
 /** The version that plays, where anything is known about the learner. */
 export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
 export const versionOf = (e: Etat): Version => versionOfLevel(e) ?? 'A2';
+/** The story in the version somebody has just taken. The level decides again from here on, where it says the same (`selon`); where not, what was taken counts. */
+export const choisie = (e: Etat, v: Version, selon: Version): Etat => ({ ...e, version: selon, voulu: selon === v ? undefined : v });
 /** So many episodes are written for the very first words (`script/index.ts`); from there on the story is told at A2. */
 export const A1_ECRITS = 1;
 /** The version an episode is really told in, for whoever would have it in this one. */
@@ -222,7 +231,7 @@ export function fondre(ici: Etat, autre: Etat): Etat {
   return {
     ...old, ...late,
     said: Math.max(ici.said, autre.said), fins: Array.from(new Set([...(autre.fins ?? []), ...(ici.fins ?? [])])), ecrits: Math.max(ici.ecrits ?? 0, autre.ecrits ?? 0) || undefined,
-    jeux: fondreJeux(old.jeux, late.jeux), maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
+    vu: old.vu || late.vu ? Array.from(new Set([...(old.vu ?? []), ...(late.vu ?? [])])) : undefined, jeux: fondreJeux(old.jeux, late.jeux), maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
     portes: old.portes || late.portes ? Array.from(new Set([...(late.portes ?? []), ...(old.portes ?? [])])) : undefined, suit: late.suit ?? old.suit,
     duree: plein({ ...old.duree, ...late.duree }), at: story.at, vite: story.vite, la: plein({ ...inconnu(old.la, late.la), ...all((t) => t.la) }), repris: plein({ ...inconnu(old.repris, late.repris), ...all((t) => t.repris) }),
     done: Object.assign({}, ensemble(sans(old.done, autres), sans(late.done, autres)), story.done, ...trips.map(([, t]) => t.done)), chosen: Object.assign({}, story.chosen, ...trips.map(([, t]) => t.chosen)), dit: Object.assign({}, story.dit, ...trips.map(([, t]) => t.dit)),
@@ -306,10 +315,11 @@ export type Programme = {
 export function programme(e: Etat, now: Date): Programme {
   const next = premier(e.done, 1);
   const told = next > (e.ecrits ?? JOURS_ECRITS);
-  // a day of practice that was begun is gone on with
-  const begun = e.at && entre(e.at.day) && !e.done[e.at.day] ? e.at.day : null;
+  const rest = !told && repos(e, next, now) > 0;
+  // a day of practice that was begun is gone on with, but the story does not wait for it
+  const begun = (told || rest) && e.at && entre(e.at.day) && !e.done[e.at.day] ? e.at.day : null;
   const n = begun ?? (told ? premier(e.done, ENTRE + 1) : next);
-  return { n, waiting: joueeLe(e, now, (d) => d <= DEHORS) && e.at?.day !== n, finished: told, repos: begun === null && !told && repos(e, next, now) > 0 };
+  return { n, waiting: joueeLe(e, now, (d) => d <= DEHORS) && e.at?.day !== n, finished: told, repos: begun === null && rest };
 }
 
 export type Voyage = { porte: PorteId; /** its next chapter */ n: number; waiting: boolean };

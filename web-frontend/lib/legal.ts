@@ -68,7 +68,7 @@ export const SIGNUP_CONSENT: Record<
   { ai: string; accept: string; terms: string; and: string; privacy: string; end: string }
 > = {
   en: {
-    ai: 'Your answers and your voice are processed by OpenAI to correct you and reply.',
+    ai: 'Your answers and your voice are processed by OpenAI and Anthropic to correct you and reply.',
     accept: 'Creating an account accepts the',
     terms: 'terms',
     and: 'and the',
@@ -76,7 +76,7 @@ export const SIGNUP_CONSENT: Record<
     end: '.',
   },
   de: {
-    ai: 'Deine Antworten und deine Stimme werden von OpenAI verarbeitet, um dich zu korrigieren und dir zu antworten.',
+    ai: 'Deine Antworten und deine Stimme werden von OpenAI und Anthropic verarbeitet, um dich zu korrigieren und dir zu antworten.',
     accept: 'Mit dem Konto akzeptierst du die',
     terms: 'Nutzungsbedingungen',
     and: 'und die',
@@ -84,7 +84,7 @@ export const SIGNUP_CONSENT: Record<
     end: '.',
   },
   fr: {
-    ai: 'Vos réponses et votre voix sont traitées par OpenAI pour vous corriger et vous répondre.',
+    ai: 'Vos réponses et votre voix sont traitées par OpenAI et Anthropic pour vous corriger et vous répondre.',
     accept: 'Créer un compte vaut acceptation des',
     terms: 'conditions',
     and: 'et de la',

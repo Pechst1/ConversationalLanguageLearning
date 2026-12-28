@@ -2175,6 +2175,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Level
+         * @description The level the exercises begin at. ``set`` is false where an exam has already said more than a short check can.
+         */
+        post: operations["set_level_api_v1_jour_level_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/practice": {
         parameters: {
             query?: never;
@@ -9700,6 +9720,27 @@ export interface components {
             total: number;
         };
         /**
+         * LevelRequest
+         * @description Where a learner begins, or begins again a little higher or lower.
+         */
+        LevelRequest: {
+            /** Day */
+            day?: number | null;
+            /** Felt */
+            felt?: ("easy" | "right" | "hard") | null;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "check" | "chosen" | "felt";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "A1" | "A2" | "B1" | "B2" | "C1";
+            result?: components["schemas"]["Share"] | null;
+        };
+        /**
          * LineAudioRequest
          * @description ``POST /daily-journeys/{journey_id}/steps/{step_id}/line-audio``.
          *
@@ -10372,6 +10413,11 @@ export interface components {
         PracticeRequest: {
             /** Day */
             day: number;
+            /**
+             * Review
+             * @default false
+             */
+            review?: boolean;
             /** Rules */
             rules?: string[];
             /** Words */
@@ -20830,6 +20876,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    set_level_api_v1_jour_level_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LevelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

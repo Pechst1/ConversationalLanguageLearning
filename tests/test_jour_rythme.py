@@ -90,6 +90,21 @@ def test_a_miss_brings_a_rule_back_the_next_time():
     assert _due([_round(3, _on(2), (7, RIGHT)), again, first], 4, 3) == [(8, True, True)]
 
 
+def test_a_free_day_brings_back_the_rules_of_the_week_behind_it_the_missed_ones_first():
+    week = [_round(n + 1, _on(n), (n + 1, "wrong" if n == 2 else "right"), story=n + 1) for n in range(5)]
+    assert [r.concept_id for r in rappels(week, day=501, today=_on(5), review=True)] == [3, 1, 2, 4, 5]
+    # a rule from the week before that is due as well stands behind them
+    second = [_round(n + 1, _on(n + 2), (n + 1, "right"), story=n + 1) for n in range(5, 10)]
+    due = [r.concept_id for r in rappels([*week, *second], day=503, today=_on(12), review=True)]
+    assert due[:5] == [6, 7, 8, 9, 10] and set(due[5:]) == {1, 2, 3, 4, 5}
+    assert not any(r.opens for r in rappels(week, day=501, today=_on(5), review=True))
+    # on the second free day those that were right the day before stand behind the others
+    first = _round(501, _on(5), (3, "wrong"), (1, "right"), (2, "right"))
+    assert [r.concept_id for r in rappels([*week, first], day=502, today=_on(6), review=True)] == [3, 4, 5, 1, 2]
+    # an ordinary day has the rhythm it always had
+    assert [r.concept_id for r in rappels(week, day=501, today=_on(5)) if r.opens] == [5]
+
+
 def test_whoever_was_away_is_asked_once_for_everything_missed():
     first = _round(1, _on(0), (7, RIGHT), story=7)
     second = _round(2, _on(1), (7, RIGHT), story=None)
@@ -123,7 +138,7 @@ def _play(db, user, *, day, rules, now, wrong=False):
     opened = practice.open_round(db, user=user, day=day, rules=rules, now=now)
     session = practice.round_of(db, user=user, round_id=UUID(opened["id"]))
     results = practice.record_answers(db, user=user, session=session, now=now, answers=[
-        {"id": item["id"], "format": "tiles", "answer": "non" if wrong else item["fr"]} for rule in opened["rules"] for item in rule["items"]])
+        {"id": item["id"], "format": "tiles", "answer": "non" if wrong is True or wrong == rule["concept_id"] else item["fr"]} for rule in opened["rules"] for item in rule["items"]])
     practice.finish_round(db, user=user, session=session, now=now)
     db.commit()
     return opened, results
@@ -196,6 +211,33 @@ def test_a_free_day_practises_a_rule_beside_the_one_from_the_time_before(catalog
     opened, _results = _play(db, user, day=501, rules=[], now=now + timedelta(days=5))
     assert [rule["role"] for rule in opened["rules"]].count("today") == 1
     assert sum(len(rule["items"]) for rule in opened["rules"]) >= practice.OPENING_ITEMS + practice.RULE_ITEMS
+
+
+@pytest.mark.parametrize("pace", list(TEMPI))
+def test_a_round_of_review_has_the_week_in_it_and_nothing_new(catalog, pace):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    user.daily_pace = pace
+    db.commit()
+    now = datetime.now(UTC)
+    names = ["FR2_A21_PC_ETRE", "FR2_A22_IMPARFAIT", "FR2_A21_PC_NEGATION", "FR2_A22_IMP_VS_PC", "FR2_A21_COMPARATIVE"]
+    for i, name in enumerate(names):
+        _play(db, user, day=i + 1, rules=[name], now=now + timedelta(days=i), wrong=_id(db, names[4]))
+    saturday = now + timedelta(days=5)
+    opened = practice.open_round(db, user=user, day=501, now=saturday, review=True)
+    asked = [rule["concept_id"] for rule in opened["rules"]]
+    assert asked[0] == _id(db, names[4]), "what went wrong comes first"
+    assert len(asked) == min(practice.REVIEW_RULES, 2 + TEMPI[pace].more_rules)
+    assert set(asked) <= {_id(db, name) for name in names}
+    assert {rule["role"] for rule in opened["rules"]} == {"due"} and not any(rule["is_new"] or rule.get(OPENS) for rule in opened["rules"])
+    assert all(len(rule["items"]) == practice.OPENING_ITEMS for rule in opened["rules"])
+    assert not [card for card in opened["words"] if card["is_new"]]
+    assert practice.open_round(db, user=user, day=501, now=saturday, review=True)["id"] == opened["id"]
+
+
+def test_whoever_has_met_no_rule_yet_practises_as_on_any_day(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    opened = practice.open_round(db, user=user, day=501, review=True)
+    assert opened["rules"] and opened["rules"][0]["role"] == "today"
 
 
 def test_a_rule_that_is_held_makes_room(catalog):  # noqa: F811

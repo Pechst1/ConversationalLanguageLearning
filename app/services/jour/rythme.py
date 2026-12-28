@@ -5,6 +5,9 @@ level it belongs to (owner, 28 December 2026): the next day played, at the end o
 rules of the week, after a week and after two. A miss brings it back the next time. Before that only the rules
 of the learner's own level came back for certain, and a rule from the next one was met once and never again.
 
+Between two weeks the story rests for two days. Whoever wants to practise then gets a round of review: all the rules of
+the week, and nothing new (owner, 28 December 2026).
+
 Nothing is stored for this: the rounds that were played say what was asked, and when. It is counted from the last
 day the episode practised its rule: an episode that took two days, or is played again, starts it there. Whoever was
 away for a while is asked once for all the times that were missed.
@@ -48,10 +51,13 @@ def episode_of(day: Any) -> int | None:
     return at[0] if at else None
 
 
-def rappels(rounds: Iterable[dict[str, Any]], *, day: int, today: date) -> list[Rappel]:
+def rappels(rounds: Iterable[dict[str, Any]], *, day: int, today: date, review: bool = False) -> list[Rappel]:
     """The rules of earlier episodes that are due, from what the rounds have kept (any order). ``day`` is today's.
 
     A round counts for a rule once one of its sentences was answered: opened and left is not practised.
+
+    ``review``: a free day between two weeks, on which nothing new is told. All the rules of the week behind it come
+    back, those that went wrong the last time first; none of them opens the round, they are mixed.
     """
 
     asked: dict[int, dict[date, list[str]]] = {}
@@ -76,21 +82,23 @@ def rappels(rounds: Iterable[dict[str, Any]], *, day: int, today: date) -> list[
     last = max(taught.values(), default=None)
     now = episode_of(day) or 0
     ends_week = now > 0 and now % SEMAINE == 0
+    told = last[1] if last else 0
+    missed = {concept_id for concept_id in taught if "wrong" in asked[concept_id][max(asked[concept_id])]}
     out = []
     for concept_id, (first, episode) in taught.items():
         days = asked[concept_id]
         latest = max(days)
         due = [first + timedelta(days=wait) for wait in WAITS if latest < first + timedelta(days=wait) <= today]
-        week = ends_week and now - SEMAINE < episode < now
+        week = (ends_week and now - SEMAINE < episode < now) or (review and (episode - 1) // SEMAINE == (told - 1) // SEMAINE)
         if latest == first:
-            out.append(Rappel(concept_id, first + timedelta(days=1), opens=(first, episode) == last, week=week))
+            out.append(Rappel(concept_id, first + timedelta(days=1), opens=not review and (first, episode) == last, week=week))
         elif due:
             out.append(Rappel(concept_id, due[0], week=week))
         elif "wrong" in days[latest]:
             out.append(Rappel(concept_id, latest + timedelta(days=1), write=False, week=week))
         elif week:
             out.append(Rappel(concept_id, today, write=False, week=True))
-    return sorted(out, key=lambda r: (not r.opens, not r.week, r.since, r.concept_id))
+    return sorted(out, key=lambda r: (not r.opens, not r.week, review and r.concept_id not in missed, r.since, r.concept_id))
 
 
 __all__ = ["OPENS", "SEMAINE", "STORY", "WAITS", "Rappel", "episode_of", "rappels"]

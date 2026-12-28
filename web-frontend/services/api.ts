@@ -2639,6 +2639,11 @@ class ApiService {
     return data as ArrayBuffer;
   }
 
+  /** Where the learner begins: the short check before the first episode, or how one of the first was. */
+  async setJourLevel(data: components['schemas']['LevelRequest']): Promise<unknown> {
+    return this.atelierPost('/jour/level', data);
+  }
+
   async getJourStanding(): Promise<unknown> {
     return this.atelierGet('/jour/standing');
   }

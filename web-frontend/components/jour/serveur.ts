@@ -34,7 +34,7 @@ const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : 
 /** So long the games wait for what the server knows. */
 const PATIENCE = 4000;
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'setJourLevel' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -74,7 +74,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       try {
         const ronde = (await api.openJourPractice({
           // the other version of a day is another round: it has other words
-          day: day.voix ?? day.n, rules: day.learn.rules,
+          day: day.voix ?? day.n, rules: day.learn.rules, review: Boolean(day.revue),
           words: day.learn.words.map((w) => ({ fr: w.fr, tr: w[lang], line: w.line, line_tr: w.dit?.[lang] ?? lines.get(w.line)?.[lang] ?? '', form: w.form ?? null })),
         })) as Ronde;
         return { ...ronde, words: ronde.words.map(dressed), check: ronde.check.map(dressed) };
@@ -100,6 +100,12 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       } catch {
         return null;
       }
+    },
+    niveau: async (depart) => {
+      try {
+        const { set, standing } = (await api.setJourLevel(depart)) as { set: boolean; standing: Bilan };
+        return { set, bilan: seen(standing) };
+      } catch { return null; }
     },
     parler: async (ronde, step, text, { chosen, again, helped, spoken }, lang) => {
       if (!ronde.id || !step.talk) return null;

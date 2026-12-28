@@ -193,6 +193,10 @@ export type Day = {
   texte?: string;
   /** for whoever is saying their first words: new lines have their meaning under them, cards have a picture, nothing is typed */
   doux?: boolean;
+  /** … and all of them, however often their words were met: a day at A2 for somebody at A1 (`enDouceur`) */
+  aide?: boolean;
+  /** the story rests: what was learned comes back, and nothing new (`enRevue`) */
+  revue?: boolean;
   /** what happened in it, for whoever comes back after a while */
   bref?: T;
   /** an evening behind a door: whose, and which one (portes.ts) */

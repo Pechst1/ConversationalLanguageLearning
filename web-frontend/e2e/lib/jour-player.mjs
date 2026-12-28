@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** The script of the days, as the app has it. */
 export async function readScript() {
   const built = await require('esbuild').build({
-    stdin: { contents: "export { JOURS } from './components/jour/script'; import { jourDe as brought } from './components/jour/script'; import { LIVRE } from './components/jour/script/livre'; import { dite } from './components/jour/carnet'; export const jourDe = (n: number, version: 'A1' | 'A2' | 'B1' = 'A2') => LIVRE[dite(n, version)].find((d) => d.n === n) ?? brought(n, version); export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine'; export { DEFAULT_AVATAR } from './lib/avatar'; import { AVATAR_COPY } from './components/avatar/avatar-copy'; export const AVATAR_NAMES = Object.fromEntries(Object.entries(AVATAR_COPY.fr.parts).map(([k, v]) => [k.split('.')[1], v]));", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { JOURS } from './components/jour/script'; import { enDouceur, enRevue, jourDe as brought } from './components/jour/script'; export { NIVEAUX, PALIERS, VISAGES } from './components/jour/script/entree'; import { LIVRE } from './components/jour/script/livre'; import { dite } from './components/jour/carnet'; export const jourDe = (n: number, version: 'A1' | 'A2' | 'B1' = 'A2', revue = false) => { const day = LIVRE[dite(n, version)].find((d) => d.n === n) ?? brought(n, version); const told = revue ? enRevue(day) : day; return version === 'A1' && n > 0 ? enDouceur(told) : told; }; export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine'; export { DEFAULT_AVATAR } from './lib/avatar'; import { AVATAR_COPY } from './components/avatar/avatar-copy'; export const AVATAR_NAMES = Object.fromEntries(Object.entries(AVATAR_COPY.fr.parts).map(([k, v]) => [k.split('.')[1], v]));", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': ROOT }, external: ['@capacitor/*'], logLevel: 'error',
   });
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
@@ -90,6 +90,52 @@ export async function clavier(page) {
     // the space before ? and ! comes by itself
     if (got.replace(/ (?=[?!:;])/g, '') !== plain(fr).replace(/ (?=[?!:;])/g, '')) throw new Error(`the keys wrote «${got}» for «${fr}»`);
   };
+}
+
+/**
+ * The way in of somebody new: meets everybody, touches a word, answers the questions as somebody would who starts at
+ * `level`, and leaves the first episode again before it has begun. Resolves with the level the app has found.
+ */
+export async function arriver(page, { level, lang, script, onScreen = async () => {} }) {
+  const at = page.locator('.jr-arrivee');
+  const go = page.locator('.jr-arrivee .jr-go');
+  const on = (name) => page.locator(`.jr-arrivee[data-page="${name}"]`).waitFor({ timeout: 8000 });
+  const seen = async (name) => { await on(name); await page.waitForTimeout(700); await onScreen(name); };
+  await at.waitFor({ timeout: 40000 });
+  await seen('maison');
+  for (const name of [...script.VISAGES.map((_, i) => String(i)), 'odile', 'essai']) { await go.click(); await seen(name); }
+  await page.locator('.jr-arrivee .jr-w').first().click();
+  await page.locator('.jr-gloss').first().waitFor({ timeout: 3000 });
+  // the panel grows a little for its button
+  await page.waitForTimeout(500);
+  await onScreen('essai-oui');
+  // the first tap beside the word only closes it
+  await page.locator('.jr-arrivee__in h2').click();
+  await go.click(); await seen('jour');
+  await go.click(); await seen('entree');
+  await go.click();
+  const upTo = script.NIVEAUX.indexOf(level);
+  let asked = 0;
+  if (upTo > 0) {
+    await seen('question');
+    const all = script.PALIERS.flatMap((group, i) => group.map((q) => ({ ...q, knows: i < upTo })));
+    while (await page.locator('.jr-arrivee[data-page="question"]').count()) {
+      const fr = plain(await page.locator('.jr-arrivee__fr').innerText()).replace(/ /g, '');
+      const q = all.find((x) => plain(x.fr.replace('…', '')).replace(/ /g, '') === fr);
+      if (!q) throw new Error(`no question «${fr}»`);
+      const ok = typeof q.ok === 'string' ? q.ok : q.ok[lang];
+      if (asked) await onScreen(`question-${q.id}`);
+      await (q.knows ? page.locator('.jr-arrivee .jr-opt').filter({ hasText: exactly(ok) }) : page.locator('.jr-arrivee .jr-link')).click();
+      asked += 1;
+      await page.waitForTimeout(120);
+    }
+  }
+  await seen('depart');
+  const found = (await page.locator('.jr-arrivee__in h2').innerText()).match(/[ABC][12]/)[0];
+  await go.click();
+  await page.locator('.jr-jour:not(.jr-arrivee) .jr-haut .jr-rondel').first().click({ timeout: 15000 });
+  await page.locator('.jr-accueil[data-lieu]').waitFor({ timeout: 10000 });
+  return { found, asked };
 }
 
 /**
