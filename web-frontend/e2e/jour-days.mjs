@@ -388,7 +388,8 @@ try {
   }
   if (DAYS >= 3) check(back > 0, 'no word of an earlier day ever came back');
   if (CLAVIER) check(fields > 0, 'nothing was ever written');
-  if (DAYS >= 5) check(asked > 0, 'no word was ever asked for in French');
+  // … which takes typing, so not at A1
+  if (DAYS >= 5) check(LEVEL === 'A1' ? asked === 0 : asked > 0, `${asked} words were asked for in French`);
 } catch (error) {
   failures.push(String(error?.stack || error));
   await browser?.contexts()[0]?.pages()[0]?.screenshot({ path: `${OUT}/${LANG}-stuck.png` }).catch(() => {});

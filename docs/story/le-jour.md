@@ -455,6 +455,8 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 ## What it does not do yet
 
+- Episodes 2 and up have no version written for A1. Whoever stays at A1 types nothing in them either, so a word can be understood there, which the level counts, but never «sitzt».
+- The story is told at A1, A2 and B1. At B2 and C1 it is the one of B1; only the exercises go higher.
 - Rules have exercises up to B1.2, above that none: such a level cannot be finished by playing yet, and «Where you stand» says how many rules there are exercises for.
 - The separate page has no server, so nobody can speak there.
 - The journeys are told on B1 only and have five chapters; six of the eight compartments hold none yet.
