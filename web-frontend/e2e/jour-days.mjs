@@ -298,7 +298,8 @@ try {
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
     asked += log.filter((x) => x.kind === 'word').length;
     check(standing?.words.nailed + standing?.words.understood + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
-    if (n >= 3) check(log.filter((x) => x.kind === 'mine').length === 1, `day ${n}: one's own sentence did not come back`);
+    // at A1 nothing is typed, so no sentence of one's own has a mistake in it to mend
+    if (n >= 3) check(log.filter((x) => x.kind === 'mine').length === (LEVEL === 'A1' ? 0 : 1), `day ${n}: one's own sentence came back ${log.filter((x) => x.kind === 'mine').length} times`);
     const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));
