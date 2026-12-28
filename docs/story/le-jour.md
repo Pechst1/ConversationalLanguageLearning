@@ -38,6 +38,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 | The morning reminder | `app/services/jour/rappel.py` |
 | Lucien's portrait game | `Jeux.tsx` (`recette` with `toile`), pictures in `portrait.tsx`; his objects in `studio.tsx` |
 | The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
+| The way in for somebody new, and the questions for the level | `Arrivee.tsx`, texts and questions in `script/entree.ts`, wording in `motsEntree.ts`; `app/services/jour/entree.py` sets the level |
+| The page that explains the app, and «How was this episode?» | `Aide.tsx`; what was shown once is `vu` in `carnet.ts` |
 | The place of the story | `web-frontend/components/jour/Accueil.tsx` with the house in `Maison.tsx`; all episodes and the notebook in `Heft.tsx` |
 | The place of the themes | `Themes.tsx` with the cabinet in `Armoire.tsx`, the sheet of a compartment in `Voyage.tsx`; compartments and journeys in `portes.ts` (a journey is called `porte` in the code) |
 | The two entries at the foot | `Lieux.tsx` |
@@ -111,6 +113,13 @@ three sentences are written, on top of the opening one. A rule from a journey ha
 belongs to), and whoever plays a journey before the fifth episode that day has no mix. Simulated with 85 % right answers:
 12 to 20 sentences in three weeks for every rule at «Normal», 10 to 16 at «Quiet», where before half the rules of the first ten
 episodes came once, twice or never. From the fourth day on a day has 10 to 14 sentences at «Normal» instead of 8.
+
+**The review on the free days** (owner, 28 December 2026: should there be lessons without the story?). On each of the two days on which the story
+rests there is one, for whoever wants it: a short scene, a round, a talk, no news (`enRevue()`). The round has nothing new in it
+(`review` in `open_round`): the rules of the week behind, those that went wrong the last time first, three sentences each; where there is room, a rule
+the level still waits for, then the one longest untouched; three to five rules, by the speed. With them the words that are due or
+shaky, the ones asked out of the blue, and the learner's own mistaken sentence if it is due. It counts for the row of days, it does not move the story, and a review left
+in the middle never stands in the way of the next episode. Between episodes there is no such day: there the old things come inside every day.
 
 An episode may bring **its own sentences** for its rule (`learn.lecon`, written with `exo` in `lecon.ts`): five, each with the way it is
 asked, and a card with an example from the story. The server reads them from the episode, and they count like the bank's. Then the
@@ -260,13 +269,36 @@ only once people have been measured to type on it at least as fast as on the pho
 `Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
 the script and the exercises expect can be written with its keys.
 
+## The way in
+
+Nobody has to know anything about the app, the house or the people (owner, 28 December 2026: «nichts vorausgesetzt»). Whoever has
+played nothing gets `Arrivee.tsx` before the first episode; it takes about three minutes, can be skipped, and can be seen again.
+
+1. **The house.** One has just moved in. Then Margaux, Gus, Marin and Lila, each with a line they have already recorded and two
+   sentences about them in the learner's language, then Odile and Monsieur Marchand: the riddle of the season. Nothing a later
+   episode reveals stands there. A new regular in `VISAGES` needs a line that is already in pack 41, 1 or 21 (`entree.test.js`).
+2. **How it works.** One word to touch, and what a day is made of. That an AI answers is said here, before the first sentence.
+3. **Where to begin.** At sign-up a learner has said in one line how much French they know, which is a guess. So they get two to nine
+   tapped questions: three groups of four, each what a level can do; three right carry one up, two wrong one down. It begins with what
+   they said of themselves. «I don't know» is always an answer, nothing is marked while it runs, and no model is asked. Whoever begins from zero is asked nothing.
+4. **How it sounds.** The same moment in the three ways the story is told. What was found is chosen already, and another one can be taken.
+
+`POST /jour/level` writes the level where sign-up writes it (`proficiency_level` and the floor of the estimate). It is a
+starting point: no band is closed by it, and once a placement or an exam has been taken it changes nothing (`settled()`).
+
+- In the first five episodes everybody of the house has their name beside the first thing they say. The others are introduced by the story.
+- Back from the first episode, the page «So funktioniert’s» opens by itself, once: what is where, and that what was learned comes back by itself.
+- After episodes 1 and 3 one tap says whether it was too easy, right or too hard. It moves the story and the exercises one step
+  (`ajuster()`), and the start page says what has changed. At the ends of the scale the exercises get easier, or it is only noted.
+- The event `jour_level` keeps every answer (`from`, `to`, `how`, how many were right, which episode): how often the first guess was wrong is a question for the pilot.
+
 ## The story and the themes
 
 Two places at the foot of the screen (`docs/story/themen.md` has the whole idea); it opens where one was last on this phone.
 Neither says anything about the other.
 
 - **The story** (`programme()`): the next episode, one a day; after five of them two days of rest, on which nothing starts by
-  itself and «go on anyway» is a quiet link; when everything written is told, the days without an episode. No gold, no price.
+  itself, the red button offers a short review (below) and «go on anyway» is a quiet link; when everything written is told, the days without an episode. No gold, no price.
 - **The themes** (`voyage()`): the journey chosen last, else the next one that is unwrapped and not told; one chapter a day,
   whichever journey it is, on any day and without a single episode played.
 - **Above the learner's level** (`tropHaut()` in `portes.ts`): the two journeys exist at B1 only. Below B1 their parcel says «ab B1»
@@ -312,8 +344,8 @@ story, the conversation, the exam and the five words to write or say are the sam
 ## The first words (A1)
 
 Somebody at A1 gets the same story with a flow of its own (`doux` on the day). Choices, bets and clues are the ones of A2, so
-going up a level loses nothing. `A1_ECRITS` in `carnet.ts` says how many episodes exist; the later ones are told at A2,
-and the start page says so. A bookmark carries the version the episode was really told in.
+going up a level loses nothing. `A1_ECRITS` in `carnet.ts` says how many episodes exist; the later ones are told at A2 with a hand
+to hold on to (`enDouceur()`): the meaning stands under every line (`aide`), nothing is typed, and no words are new but the episode's own. The start page says so. A bookmark carries the version the episode was really told in.
 
 - **Words before the scene.** «Getting ready» comes in two parts: `part: 'mots'` right after the hello, with a small
   picture on each card (`vignettes.tsx`), and `part: 'regle'` just before the learner talks to somebody.

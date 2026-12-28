@@ -13,7 +13,7 @@ import { Cadeaux } from './Garderobe';
 import { marked, spoken } from './engine';
 import { canListen } from './micro';
 import type { Oral } from './Parler';
-import { mots, spotName } from './mots';
+import { mots, nameOf, spotName } from './mots';
 import { Accessoires } from './Numero';
 import type { Mise } from './numeros';
 import { OBJETS, Objet } from './objets';
@@ -29,7 +29,7 @@ import type { Head } from './Scene';
 import { compare } from './reprise';
 import { sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
-import type { Day, Lang, Say } from './types';
+import type { Day, Lang, Say, Who } from './types';
 import type { Piece } from './vestiaire';
 import { dire, hush, onMouth, say, unlock, warm } from './voice';
 
@@ -73,6 +73,9 @@ export type JourProps = {
 
 const RIEN = {};
 const SANS: Piece[] = [];
+/** So many episodes long everybody of the house has their name beside the first thing they say. The others are introduced by the story. */
+const PRESENTES = 5;
+const VOISINS: Who[] = ['margaux', 'gus', 'marin', 'lila', 'marchand'];
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export const Croix = () => <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15 M15 3 3 15" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" /></svg>;
@@ -169,6 +172,11 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const mine = line?.who === 'toi';
   const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
   const showLine = line && !(panel && mine) && !(bare && !view.over);
+  // on a day of first words they introduce themselves, and are asked about
+  const premiers = useRef(new Map<Who, string>());
+  const presente = line && day.n > 0 && day.n <= PRESENTES && day.voix !== 41 && VOISINS.includes(line.who);
+  if (presente && showLine && !premiers.current.has(line.who)) premiers.current.set(line.who, line.fr);
+  const nom = presente && premiers.current.get(line.who) === line.fr ? nameOf(line.who) : null;
 
   const tap = () => { unlock(); wakeSounds(); regie.next(); };
   const speak = useCallback((l: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => { void (l.who === 'toi' ? dire(l.fr, how) : say(l)); }, []);
@@ -190,7 +198,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
       </header>
 
       {showLine && !mine ? (
-        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled} aide={view.traduit}
+        <Bulle key={`${line.fr}-${panel}`} line={line} lang={lang} at={panel && !searching ? 'side' : 'head'} head={head.head} view={head.view} veiled={view.veiled} aide={view.traduit} nom={nom}
           onHold={regie.hold} onResume={regie.resume} onAgain={(rate) => void say(line, { rate })} />
       ) : null}
       {view.thinking && !ask ? <div className="jr-pense jr-pense--scene" role="status" style={head.head ? { left: head.head.x, top: Math.max(84, head.head.y - head.head.r * CROWN - 12) } : undefined}><i /><i /><i /></div> : null}

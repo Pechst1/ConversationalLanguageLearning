@@ -46,8 +46,8 @@ def test_privacy_policy_names_what_the_code_actually_collects_and_sends() -> Non
         "OpenAI",  # text, transcription, vision, images, audio
         "voice",  # /audio/transcribe — audio discarded, transcript kept
         "photo",  # Courrier intake — image never stored (app/services/intake.py)
-        "ElevenLabs",  # optional TTS (TTS_PROVIDER / ELEVENLABS_API_KEY)
-        "Anthropic",  # optional fallback text provider in llm_service
+        "ElevenLabs",  # the characters' live answers aloud (ELEVENLABS_API_KEY)
+        "Anthropic",  # answers the learner in Le jour (JOUR_TALK_MODEL), fallback in llm_service
         "Réglages → Données",  # export + delete live there
         "delete",
         "export",

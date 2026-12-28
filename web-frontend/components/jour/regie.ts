@@ -257,7 +257,7 @@ export class Regie {
     const mots = words(l.fr).filter((w) => gloss(w, 'de')).map(key);
     const fresh = mots.some((w) => (this.vus.get(w) ?? 0) < CONNU);
     this.rencontre(mots);
-    return fresh;
+    return fresh || Boolean(this.day.aide && l.who !== 'toi');
   }
 
   private rencontre(mots: string[], fois = 1) {

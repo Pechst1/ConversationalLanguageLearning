@@ -167,6 +167,7 @@ test('sign-up shows the AI consent line with both documents and records it', () 
   for (const lang of ['en', 'de', 'fr']) {
     const line = legal.SIGNUP_CONSENT[lang];
     assert.match(line.ai, /OpenAI/, lang);
+    assert.match(line.ai, /Anthropic/, lang);
     assert.ok(line.terms && line.privacy, lang);
   }
   assert.equal(legal.resolveLegalLanguage('de-AT'), 'de');

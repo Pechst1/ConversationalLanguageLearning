@@ -72,12 +72,14 @@ export type BulleProps = {
   veiled?: boolean;
   /** with its meaning under it from the start */
   aide?: boolean;
+  /** who that is, the first time they say something */
+  nom?: string | null;
   onHold: () => void;
   onResume: () => void;
   onAgain: (rate?: number) => void;
 };
 
-export function Bulle({ line, lang, at, head, view, from = 0, veiled, aide, onHold, onResume, onAgain }: BulleProps) {
+export function Bulle({ line, lang, at, head, view, from = 0, veiled, aide, nom, onHold, onResume, onAgain }: BulleProps) {
   const t = mots(lang);
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -115,6 +117,7 @@ export function Bulle({ line, lang, at, head, view, from = 0, veiled, aide, onHo
   const native = line[lang];
   return (
     <div className="jr-bulle" data-at={at} data-who={line.who} ref={ref} style={style} data-ready={width > 0 || undefined} data-gauche={gauche || undefined} data-serre={(at === 'side' && view.h < 260) || undefined}>
+      {nom ? <b className="jr-bulle__nom">{nom}</b> : null}
       {veiled ? (
         <span className="jr-ecoute">
           <button type="button" className="jr-ecoute__play" aria-label={t.replay} onClick={() => onAgain(1)}><Speaker size={30} /></button>

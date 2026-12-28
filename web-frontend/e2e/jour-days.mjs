@@ -6,7 +6,7 @@
 // the streak does not count, or what was decided brings nothing to wear.
 //
 //   npm run walk:jour                      (from web-frontend/)
-//     --days 6       how many days (on the sixth and seventh the story rests: nothing starts by itself)
+//     --days 6       how many days (on the sixth and seventh the story rests: the sixth is a review, on the seventh nothing is played)
 //     --lang de      de or en
 //     --level A2     or A1, B1: the story is told another way
 //     --miss 5       every fifth question is answered wrong; 0 = none
@@ -20,7 +20,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { EARS, mouth, playDay, readScript } from './lib/jour-player.mjs';
+import { EARS, arriver, mouth, playDay, readScript } from './lib/jour-player.mjs';
 import { registerLearner } from './lib/session.mjs';
 import { startStack } from './lib/stack.mjs';
 
@@ -65,13 +65,15 @@ let browser;
 // the day it is, for what is lent to the round
 let lent = 0;
 try {
-  const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE, DEFAULT_AVATAR, AVATAR_NAMES } = await readScript();
-  // five episodes, two days on which the story rests (null), five episodes …; after the last one days of practice
+  const script = await readScript();
+  const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE, DEFAULT_AVATAR, AVATAR_NAMES } = script;
+  // five episodes, two days on which the story rests (a review on the first, nothing on the second), five episodes …; after the last one days of practice
   const plan = [];
+  const reviews = new Set();
   for (let e = 1, free = 1; plan.length < DAYS;) {
     if (e <= EPISODES) plan.push(e);
     if (e > EPISODES) plan.push(ENTRE + free++);
-    else if (e % SEMAINE === 0 && e < EPISODES) for (let i = 0; i < LIBRES; i += 1) plan.push(null);
+    else if (e % SEMAINE === 0 && e < EPISODES) for (let i = 0; i < LIBRES; i += 1) { if (!i) reviews.add(ENTRE + free); plan.push(i ? null : ENTRE + free++); }
     e += 1;
   }
   browser = await chromium.launch({ args: EARS, ...(process.env.WALK_CHROMIUM ? { executablePath: process.env.WALK_CHROMIUM } : {}) });
@@ -125,7 +127,8 @@ try {
   let fields = 0;
   for (let n = 1; n <= DAYS; n += 1) {
     const no = plan[n - 1];
-    const day = no ? jourDe(no, VERSION) : null;
+    const review = reviews.has(no);
+    const day = no ? jourDe(no, VERSION, review) : null;
     // a day of rest ends the row of days
     run = no ? run + 1 : 0;
     await post('/dev/test-clock', { offset_days: n - 1 });
@@ -143,7 +146,21 @@ try {
       // the app opens in Le jour; from there one way leads to the settings and back, and the older pages are behind them
       await page.goto(stack.web, { waitUntil: 'domcontentloaded' });
       await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
-      await page.locator('.jr-accueil[data-lieu]').waitFor({ timeout: 40000 });
+      // somebody new meets the house first, and is asked how much French they know
+      let screens = 0;
+      const { found, asked: questions } = await arriver(page, {
+        level: LEVEL, lang: LANG, script,
+        onScreen: async (name) => {
+          screens += 1;
+          await page.screenshot({ path: `${OUT}/${LANG}-0-${String(screens).padStart(2, '0')}-${name}.png` });
+          const fits = await page.evaluate(() => { const el = document.querySelector('.jr-arrivee .jr-defile'); return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1; });
+          check(fits || height < 700, `the way in: «${name}» does not fit on the screen`);
+        },
+      });
+      check(found === LEVEL, `the way in finds ${found} for a learner at ${LEVEL}`);
+      for (let i = 0; i < 40 && !standing?.level; i += 1) await page.waitForTimeout(100);
+      check(standing?.level?.band.startsWith(LEVEL), `the server has the learner at ${standing?.level?.band}, not ${LEVEL}`);
+      console.log(`the way in: ${questions} questions, ${found}`);
       await page.waitForTimeout(700);
       await page.screenshot({ path: `${OUT}/${LANG}-opens.png` });
       check(await page.locator('.av2-tabbar').count() === 0, 'Le jour shows the old tabs');
@@ -179,15 +196,26 @@ try {
       await story.click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${OUT}/${LANG}-${n}-start.png` });
-      check(await page.locator('.jr-accueil[data-lieu=histoire]').count() === 1 && await page.locator('.jr-app .jr-go').count() === 0, `day ${n}: the story does not rest`);
-      check(await page.locator('.jr-accueil__pied .jr-link').count() === 2, `day ${n}: nobody can go on anyway`);
+      check(await page.locator('.jr-accueil[data-lieu=histoire]').count() === 1 && await page.locator('.jr-app .jr-go').count() === 1, `day ${n}: the story does not rest`);
+      check(await page.locator('.jr-accueil__pied .jr-link').count() === 3, `day ${n}: nobody can go on anyway`);
       console.log(`day ${n}: the story rests`);
       continue;
     }
     await page.locator('a.jr-porte').click();
     await page.locator('.jr-app .jr-go').first().waitFor({ timeout: 40000 });
     await page.waitForTimeout(400);
+    if (n === 2) {
+      // back from the first episode: the page that explains the app is there by itself, once
+      await page.locator('.jr-aide').waitFor({ timeout: 5000 });
+      await page.screenshot({ path: `${OUT}/${LANG}-aide.png` });
+      await page.locator('.jr-carnet__in .jr-rondel').click();
+      check(await page.locator('.jr-avis button').count() === 3, 'nobody asks how the first episode was');
+      await page.screenshot({ path: `${OUT}/${LANG}-avis.png` });
+      await page.locator('.jr-avis button').nth(1).click();
+      await page.locator('.jr-avis[role=status]').waitFor({ timeout: 3000 });
+    }
     await page.screenshot({ path: `${OUT}/${LANG}-${n}-start.png` });
+    if (review) check(await page.locator('.jr-accueil[data-lieu=histoire] .jr-demain').count() === 1, `day ${n}: the story does not rest`);
     await page.locator('.jr-app .jr-go').first().click();
     for (let i = 0; i < 100 && !round; i += 1) await page.waitForTimeout(100);
     if (!round) throw new Error(`day ${n}: the server opened no round`);
@@ -196,6 +224,10 @@ try {
     const returning = round.words.filter((c) => c.kind !== 'new' && learned.has(c.id));
     back += returning.length;
     round.words.forEach((c) => learned.add(c.id));
+    if (review) {
+      check(!round.words.some((c) => c.is_new) && !round.rules.some((r) => r.is_new || r.role === 'today'), `day ${n}: the review has something new in it`);
+      check(round.rules.length >= 3, `day ${n}: only ${round.rules.length} rules come back`);
+    }
 
     const from = Date.now();
     const shot = new Set();
@@ -245,7 +277,7 @@ try {
       check(named === AVATAR_NAMES[WEARS[no].at(-1)] || luck.includes(named), `day ${n}: the last card shows ${named}, not ${AVATAR_NAMES[WEARS[no].at(-1)]}`);
       const fits = await page.evaluate(() => { const go = document.querySelector('.jr-fin > .jr-go').getBoundingClientRect(); const last = document.querySelector('.jr-cadeaux')?.getBoundingClientRect(); return go.bottom <= window.innerHeight - 10 && (!last || last.bottom <= go.top); });
       check(fits, `day ${n}: the last card does not fit`);
-      if (no === 2) check((await page.locator('.jr-cadeaux__dit q').innerText({ timeout: 2000 }).catch(() => '')).includes('Votre maison'), `day ${n}: the piece does not say what it remembers`);
+      if (no === 2 && !luck.includes(named)) check((await page.locator('.jr-cadeaux__dit q').innerText({ timeout: 2000 }).catch(() => '')).includes('Votre maison'), `day ${n}: the piece does not say what it remembers`);
       if (held.avatar) {
         const wear = page.locator('.jr-cadeaux button');
         await wear.click();
@@ -270,7 +302,8 @@ try {
     const printed = (l) => l.filter((x) => x.kind === 'papier').length === 2 && l.some((x) => x.kind === MINE);
     // the paper offers one story a week inside a free day; the next free day goes without when it has been read
     const offered = log.some((x) => x.kind === 'papier') || (no > ENTRE && !(plan[n - 2] > ENTRE));
-    if (no > ENTRE && offered) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);
+    if (review) check(!log.some((x) => x.kind === 'papier'), `day ${n}: the review has the news in it`);
+    if (no > ENTRE && !review && offered) check(printed(log), `day ${n}: the news was not played to its page: ${log.map((x) => x.kind).slice(-14).join(' ')}`);
     if (n === 2) {
       // it goes on tomorrow; until then the door on Home offers Romy's story, and that is not a day
       await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
@@ -324,6 +357,7 @@ try {
   // the games: what was missed is what they are played with, and a round can be begun and left
   await page.goto(`${stack.web}/jour`, { waitUntil: 'domcontentloaded' });
   await page.locator('.jr-accueil[data-lieu]').waitFor({ timeout: 40000 });
+  if (DAYS === 1) await page.locator('.jr-carnet__in .jr-rondel').click();
   const games = page.waitForResponse((r) => r.url().endsWith('/jour/games'), { timeout: 20000 });
   await page.locator('.jr-lieux [data-lieu=jeux]').click();
   const weak = await (await games).json();

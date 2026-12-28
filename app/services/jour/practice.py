@@ -64,6 +64,8 @@ STORY_WORDS = 5
 ASKED_WORDS = 5
 #: Sentences for the day's rule, for the one from the time before (the round begins with it), and for any other.
 RULE_ITEMS, OPENING_ITEMS, REVIEW_ITEMS = 5, 3, 2
+#: On a free day between two weeks (``review``): so many rules at most, each with as many sentences as an opening one.
+REVIEW_RULES = 5
 #: How the session poses a word → the review format it is graded and scheduled as. A card is
 #: turned and rated by the learner; the other formats are answered.
 CARD = "card"
@@ -100,8 +102,12 @@ def open_round(
     words: Iterable[StoryWord] = (),
     language: str = FRENCH,
     now: datetime | None = None,
+    review: bool = False,
 ) -> dict[str, Any]:
     """Today's round of a day of the story or of a journey; asked for again, the same one.
+
+    ``review``: the story rests today. The round has what was learned, the rules of the week and the words that are
+    due or shaky, and neither a new word nor a new rule.
 
     Whoever plays in both places on one day practises in full once: the second round has the words of
     its own story and an episode's own rule, and nothing else, neither words that are due nor older rules. The
@@ -118,7 +124,7 @@ def open_round(
     for session in rounds:
         meta = _meta(session)
         if meta.get("day") == day and meta.get("date") == today.isoformat():
-            if session.status == OPENED and not meta.get("answers") and _practised_today(rounds, day=day, today=today):
+            if session.status == OPENED and not meta.get("answers") and not meta.get("review") and _practised_today(rounds, day=day, today=today):
                 _shorten(session)
                 db.flush([session])
             return view(session)
@@ -126,10 +132,10 @@ def open_round(
     short = _practised_today(rounds, day=day, today=today)
     native = native_of(user)
     seed = f"{user.id}:jour:{day}:{today.isoformat()}"
-    cards = _word_cards(db, user=learner, words=list(words), native=native, now=now)
+    cards = _word_cards(db, user=learner, words=list(words), native=native, now=now, review=review)
     rule_sets, state, fingerprints = _rule_sets(
         db, user=learner, day=day, rules=list(rules), played=[_meta(session) for session in rounds], native=native, seed=seed, now=now,
-        today=today, short=short,
+        today=today, short=short, review=review,
     )
     if short:
         cards, check, retour = _own_words(cards), [], None
@@ -153,6 +159,8 @@ def open_round(
                 "rules": rule_sets,
                 "check": check,
                 "retour": retour,
+                # a second round of a day is cut down to its own story; this one has none
+                "review": review,
                 "state": state.to_dict(),
                 "answers": {},
             }
@@ -168,7 +176,7 @@ def open_round(
         user_id=user.id,
         entity_type="atelier_session",
         entity_id=session.id,
-        payload={"day": day, "words": len(cards), "rules": len(rule_sets), "check": len(check), "retour": bool(retour)},
+        payload={"day": day, "words": len(cards), "rules": len(rule_sets), "check": len(check), "retour": bool(retour), "review": review},
     )
     return view(session)
 
@@ -265,7 +273,7 @@ def _meta(session: AtelierSession) -> dict[str, Any]:
 
 
 def _word_cards(
-    db: Session, *, user: User, words: list[StoryWord], native: str, now: datetime
+    db: Session, *, user: User, words: list[StoryWord], native: str, now: datetime, review: bool = False
 ) -> list[dict[str, Any]]:
     from app.services.kept_words import catalogue_row_for
     from app.services.level_coverage import WORD_KNOWN_RETRIEVABILITY, is_word_known
@@ -275,7 +283,7 @@ def _word_cards(
 
     service = ProgressService(db)
     language = _language(user)
-    room = journey_new_word_room(db, user, now=now)
+    room = 0 if review else journey_new_word_room(db, user, now=now)
     tempo = tempo_of(user)
 
     story: list[dict[str, Any]] = []
@@ -554,6 +562,7 @@ def _rule_sets(
     now: datetime,
     today: date,
     short: bool = False,
+    review: bool = False,
 ) -> tuple[list[dict[str, Any]], ForgeState, list[tuple[str, str]]]:
     from app.services.atelier import served_fingerprints
     from app.services.concept_life import STAGE_INTRODUCED
@@ -563,30 +572,40 @@ def _rule_sets(
 
     # an episode may practise its rule on sentences of its own
     own = lesson(day) or {}
-    story = _story_rule(db, user, rules, now=now, episode=episode_of(day) is not None, fixed=own.get("unit"))
-    plan = forge_plan(db, user, now, preferred_concept_id=story, origin="journey")
-    picked = [PickedUnit(unit.concept_id, unit.role) for unit in plan.units]
-    if story is not None and PickedUnit(story, ROLE_TODAY) not in picked:
-        picked = [PickedUnit(story, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY and unit.concept_id != story)]
-    # the picker does not know which rules have exercises: a day is not left without one for that
-    chosen = {unit.concept_id for unit in picked}
-    todays = [db.get(GrammarConcept, unit.concept_id) for unit in picked if unit.role == ROLE_TODAY]
-    if not any(concept is not None and _practised(concept) for concept in todays):
-        other = _another_rule(db, user, without=chosen, now=now)
-        if other is not None:
-            picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY)]
     begun = {row.concept_id: row for row in db.query(UserGrammarProgress).filter(UserGrammarProgress.user_id == user.id)}
-    picked = _towards_the_level(db, user=user, picked=picked, begun=begun, story=story, now=now)
-    picked = _more_rules(db, user=user, picked=picked, begun=begun, now=now)
-    back = {r.concept_id: r for r in _coming_back(db, rappels(played, day=day, today=today), begun=begun, without=story)}
-    if not short and not any(unit.role == ROLE_TODAY and unit.concept_id not in back for unit in picked):
-        # the day's rule is one that comes back anyway: another one is practised in its place
-        other = _another_rule(db, user, without=set(back), now=now)
-        if other is not None:
-            picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.concept_id != other)]
-    picked = _with_the_rhythm(picked, back, room=tempo_of(user).more_rules)
-    if short:
-        picked = [unit for unit in picked if unit.concept_id == story and episode_of(day) is not None]
+    story: int | None = None
+    back: dict[int, Rappel] = {}
+    picked: list[Any] = []
+    if review:
+        due = rappels(played, day=day, today=today, review=True)
+        back = {r.concept_id: r for r in _coming_back(db, due, begun=begun, without=None)}
+        picked = _to_review(db, user=user, back=back, begun=begun, now=now)
+    if not picked:
+        # whoever has met no rule yet has nothing to review
+        review = False
+        story = _story_rule(db, user, rules, now=now, episode=episode_of(day) is not None, fixed=own.get("unit"))
+        plan = forge_plan(db, user, now, preferred_concept_id=story, origin="journey")
+        picked = [PickedUnit(unit.concept_id, unit.role) for unit in plan.units]
+        if story is not None and PickedUnit(story, ROLE_TODAY) not in picked:
+            picked = [PickedUnit(story, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY and unit.concept_id != story)]
+        # the picker does not know which rules have exercises: a day is not left without one for that
+        chosen = {unit.concept_id for unit in picked}
+        todays = [db.get(GrammarConcept, unit.concept_id) for unit in picked if unit.role == ROLE_TODAY]
+        if not any(concept is not None and _practised(concept) for concept in todays):
+            other = _another_rule(db, user, without=chosen, now=now)
+            if other is not None:
+                picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.role != ROLE_TODAY)]
+        picked = _towards_the_level(db, user=user, picked=picked, begun=begun, story=story, now=now)
+        picked = _more_rules(db, user=user, picked=picked, begun=begun, now=now)
+        back = {r.concept_id: r for r in _coming_back(db, rappels(played, day=day, today=today), begun=begun, without=story)}
+        if not short and not any(unit.role == ROLE_TODAY and unit.concept_id not in back for unit in picked):
+            # the day's rule is one that comes back anyway: another one is practised in its place
+            other = _another_rule(db, user, without=set(back), now=now)
+            if other is not None:
+                picked = [PickedUnit(other, ROLE_TODAY), *(unit for unit in picked if unit.concept_id != other)]
+        picked = _with_the_rhythm(picked, back, room=tempo_of(user).more_rules)
+        if short:
+            picked = [unit for unit in picked if unit.concept_id == story and episode_of(day) is not None]
     units = forge_units(db, user, picked, now=now)
     blocked = set(served_fingerprints(db, user))
     concepts = {
@@ -609,7 +628,7 @@ def _rule_sets(
     for unit in units:
         concept = concepts.get(unit.concept_id)
         opens = unit.concept_id in back and back[unit.concept_id].opens
-        count = RULE_ITEMS if unit.role == ROLE_TODAY else OPENING_ITEMS if opens else REVIEW_ITEMS
+        count = RULE_ITEMS if unit.role == ROLE_TODAY else OPENING_ITEMS if opens or review else REVIEW_ITEMS
         ours = concept is not None and unit.concept_id == story and own.get("unit") == concept.external_id
         items = _lesson_items(own, concept_id=unit.concept_id, native=native) if ours else (
             _bank_items(db, user=user, concept=concept, count=count, blocked=blocked, native=native, seed=seed)
@@ -673,6 +692,31 @@ def _coming_back(
         if progress is None or not is_held(progress):
             out.append(rappel)
     return out
+
+
+def _to_review(
+    db: Session, *, user: User, back: dict[int, Rappel], begun: dict[int, UserGrammarProgress], now: datetime
+) -> list[Any]:
+    """The rules of a free day: the week's, then those the level waits for, then the ones longest untouched. All of them were met before."""
+
+    from app.services.concept_life import is_held
+    from app.services.forge import PickedUnit
+    from app.services.forge_picker import ROLE_DUE
+
+    def touched(row: UserGrammarProgress) -> str:
+        return row.last_review.isoformat() if row.last_review else ""
+
+    room = min(REVIEW_RULES, 2 + tempo_of(user).more_rules)
+    met = sorted((row for row in begun.values() if int(row.reps or 0) > 0 and not is_held(row)), key=touched)
+    waiting = owing(db, user, band=band_of(db, user), language=_language(user), now=now)
+    out: list[int] = [*back]
+    for concept_id in [*waiting, *(row.concept_id for row in met)]:
+        if len(out) >= room:
+            break
+        concept = db.get(GrammarConcept, concept_id)
+        if concept_id not in out and concept is not None and concept.active and concept.language == _language(user) and _practised(concept):
+            out.append(int(concept_id))
+    return [PickedUnit(concept_id, ROLE_DUE) for concept_id in out[:room]]
 
 
 def _with_the_rhythm(picked: list[Any], back: dict[int, Rappel], *, room: int) -> list[Any]:

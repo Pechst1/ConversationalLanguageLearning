@@ -24,7 +24,7 @@ const engine = require('./engine.ts');
 const { Regie, typed } = require('./regie.ts');
 const { Cran, FAUX, JUSTE, Pratique, SU } = require('./pratique.ts');
 const { cahier } = require('./cahier.ts');
-const { HISTOIRES, JOURS, JOURS_B1, ORDINAIRES, jourDe, paquet, versionDe } = require('./script/index.ts');
+const { HISTOIRES, JOURS, JOURS_B1, ORDINAIRES, enDouceur, jourDe, paquet, versionDe } = require('./script/index.ts');
 const { LIVRE } = require('./script/livre.ts');
 const { ajouterMots, gloss, key } = require('./script/glossary.ts');
 const SOIREES = Object.values(HISTOIRES).flat();
@@ -609,6 +609,19 @@ test('a sentence from the other day comes back at the end of the exercises, once
     const without = player(day);
     await inTime(without.done);
     assert.deepEqual([p.regie.tally.said, p.regie.tally.right, p.regie.tally.asked, p.regie.tally.first], [without.regie.tally.said, without.regie.tally.right, without.regie.tally.asked, without.regie.tally.first], 'it counts for nothing');
+  }
+});
+
+test('at A1 the later episodes are played with the meaning under every line, and nothing is typed', async () => {
+  for (const main of [LIVRE.A2[1], LIVRE.A2[5], ORDINAIRES[0]]) {
+    const { regie, log, done } = player(enDouceur(main), { level: 3 });
+    const bare = [];
+    const sought = all(main.steps).filter((s) => s.do === 'find').map((s) => s.ask);
+    regie.watch(() => { const { line, live, traduit } = regie.view; if (line && live && !traduit && line.who !== 'toi' && !sought.includes(line)) bare.push(line.fr); });
+    await inTime(done);
+    assert.ok(regie.view.over);
+    assert.deepEqual(log.typed.map((s) => s.do), [], nom(main));
+    assert.deepEqual(bare, [], nom(main));
   }
 });
 
