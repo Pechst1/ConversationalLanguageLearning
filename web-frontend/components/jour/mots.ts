@@ -8,7 +8,7 @@ import type { Lang, Version } from './types';
 const deux = (...parts: Array<[number, string]>): string => parts.filter(([n]) => n > 0).slice(0, 2).map(([n, what]) => `${n} ${what}`).join(' · ');
 
 const de = {
-  told: 'Wie die Geschichte erzählt wird', toldAs: { A1: 'A1: die ersten Wörter', A2: 'A2: kurze Sätze', B1: 'B1: wie man wirklich spricht' } as Record<Version, string>, pasEncore: (n: number): string => `Auf A1 gibt es bisher nur Folge 1. Folge ${n} wird auf A2 erzählt.`,
+  told: 'Wie die Geschichte erzählt wird', toldAs: { A1: 'A1: die ersten Wörter', A2: 'A2: kurze Sätze', B1: 'B1: wie man wirklich spricht' } as Record<Version, string>, pasEncore: (n: number): string => `Folge ${n} hat schon etwas längere Sätze. Unter jedem steht, was er heißt.`,
   start: 'Los geht’s', minutes: (n: number) => `${n} Min.`, resume: 'Weiterspielen', again: 'Noch mal spielen', day: (n: number) => `Folge ${n}`, free1: 'Freier Tag', of: 'von 5',
   next: 'Weiter', check: 'Prüfen', skip: 'Weiter', close: 'Schließen', reglages: 'Einstellungen', soundOn: 'Ton an', soundOff: 'Ton aus', replay: 'Noch mal hören', slow: 'Langsam',
   say: 'Was sagst du?', build: 'Sag es auf Französisch', write: 'Was hörst du?', hear: 'Was heißt das?', gap: 'Welches Wort fehlt?', find: 'Tippe es an', pairs: 'Was gehört zusammen?', who: 'Wer ist es?', pick: 'Alles verstanden?',
@@ -57,7 +57,7 @@ const de = {
 };
 type Mots = typeof de;
 const en: Mots = {
-  told: 'How the story is told', toldAs: { A1: 'A1: the first words', A2: 'A2: short sentences', B1: 'B1: the way people really talk' }, pasEncore: (n) => `At A1 there is only episode 1 so far. Episode ${n} is told at A2.`,
+  told: 'How the story is told', toldAs: { A1: 'A1: the first words', A2: 'A2: short sentences', B1: 'B1: the way people really talk' }, pasEncore: (n) => `The sentences in episode ${n} are a little longer. The meaning stands under every one.`,
   start: 'Let’s go', minutes: (n) => `${n} min`, resume: 'Keep playing', again: 'Play again', day: (n) => `Episode ${n}`, free1: 'Free day', of: 'of 5',
   next: 'Continue', check: 'Check', skip: 'Continue', close: 'Close', reglages: 'Settings', soundOn: 'Sound on', soundOff: 'Sound off', replay: 'Hear it again', slow: 'Slowly',
   say: 'What do you say?', build: 'Say it in French', write: 'What do you hear?', hear: 'What does it mean?', gap: 'Which word is missing?', find: 'Tap it', pairs: 'What goes together?', who: 'Who is it?', pick: 'Got it?',

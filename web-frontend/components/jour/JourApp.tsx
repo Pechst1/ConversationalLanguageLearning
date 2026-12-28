@@ -6,11 +6,13 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, us
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Accueil } from './Accueil';
+import type { Suite } from './Aide';
+import { Arrivee } from './Arrivee';
 import { Examen } from './Examen';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, compter, dayOf, dejaJoue, depuis, dite, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
+import { ENTRE, SEMAINE, VIDE, VU, choisie, compter, dayOf, dejaJoue, depuis, dite, encore, entre, episode, finir, fondre, garderLieu, lieuDici, local, marquer, nouveau, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voir, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Chrono } from './chrono';
 import { Jour } from './Jour';
@@ -24,11 +26,13 @@ import type { Maison } from './portes';
 import type { Saison } from './saison';
 import { AUCUN } from './salle/memoire';
 import { Salle } from './salle/Salle';
-import { HISTOIRES, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
+import { HISTOIRES, enDouceur, enRevue, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
+import { AVIS_APRES, NIVEAUX, ajuster } from './script/entree';
+import type { Avis, Niveau } from './script/entree';
 import type { Folge } from './Heft';
 import { setSounds, sound, wakeSounds } from './sounds';
-import type { Bilan, How, Resultat, Source } from './source';
-import { spreads } from './engine';
+import type { Bilan, Depart, How, Resultat, Source } from './source';
+import { minutesDe, spreads } from './engine';
 import type { Day, Lang, Lieu, PorteId, T, Version, Who } from './types';
 import { VestiaireContext } from './vestiaire';
 import type { Piece } from './vestiaire';
@@ -51,6 +55,14 @@ const OUBLI = 4;
 /** What a day is called while it is on its way: somebody from the café stands in for it. */
 const attendue = (n: number, title: T): Day => ({ ...jourDe(ENTRE + 1), n, title });
 
+/** What is on, and how: as it is written, with a hand to hold on to at A1, and without anything new while the story rests. */
+type Joue = { n: number; version: Version; doux?: boolean; revue?: boolean };
+const leJour = ({ n, version, doux, revue }: Joue): Day => {
+  const day = jourDe(n, version);
+  const told = revue ? enRevue(day) : day;
+  return doux ? enDouceur(told) : told;
+};
+
 /** How long the exercises wait for the words of today's story. */
 const PATIENCE = 4000;
 
@@ -72,7 +84,7 @@ function useVisible(): React.CSSProperties {
 
 export function JourApp({ lang, avatar, judge, store = local, source: given, presse, saison, onReglages, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing, journal: demande }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
-  const [playing, setPlaying] = useState<{ n: number; from: number; run: number; version: Version; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2' } : null);
+  const [playing, setPlaying] = useState<Joue & { from: number; run: number; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2' } : null);
   // every time something is played has a number of its own: a chapter and then an episode are two rounds of exercises
   const runs = useRef(1);
   const [muted, mute] = useState(false);
@@ -166,7 +178,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const round = useRef<{ run: number; ronde: Promise<Ronde | null>; nouvelle: Promise<Nouvelle | null> } | null>(null);
   useIsoLayoutEffect(() => {
     if (!ready || playing === null || round.current?.run === run) return;
-    const today = jourDe(playing.n, playing.version);
+    const today = leJour(playing);
     const nouvelle = today.steps.some((s) => s.do === 'nouvelle') && presse ? presse.ouvrir(lang).catch(() => null) : Promise.resolve(null);
     const open = async () => {
       if (!today.steps.some((s) => s.do === 'prep')) return null;
@@ -187,6 +199,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   }, [playing, ready, source]);
   const entendre = useMemo(() => (aloud && source.entendre ? (take: Blob, lignes: string[]) => source.entendre!(aloud, take, lignes) : undefined), [aloud, source]);
 
+  // the way in: by itself for somebody new, and again from the page that explains the app
+  const [entree, setEntree] = useState<'tout' | 'niveau' | null>(null);
+  const [suite, setSuite] = useState<(Suite & { n: number }) | null>(null);
   const plan = programme(etat ?? VIDE, now());
   const route = voyage(etat ?? VIDE, now());
   // the story and the themes: it opens where one was last
@@ -235,7 +250,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const la = !episode(plan.n) || episodeDe(plan.n, version) !== null;
   const titre = saison?.entree(plan.n)?.titre;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const next = useMemo(() => (la ? jourDe(plan.n, version) : attendue(plan.n, titre ?? { fr: '…', de: '', en: '' })), [la, plan.n, version, titre]);
+  const next = useMemo(() => (la ? leJour({ n: plan.n, version, doux: version === 'A1', revue: entre(plan.n) && !plan.finished }) : attendue(plan.n, titre ?? { fr: '…', de: '', en: '' })), [la, plan.n, plan.finished, version, titre]);
   const enRoute = route ? jourDe(route.n) : null;
   useEffect(() => { if (ready) paquets(lieu === 'themes' && enRoute ? enRoute : next).forEach(warm); }, [ready, next, lieu, enRoute]);
   // what is in her paper today, while it has not been played
@@ -288,7 +303,32 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const from = anew ? 0 : reprise(here, n, texte);
     chrono.current = new Chrono(anew ? 0 : dejaJoue(here, n, texte));
     pas.current = null;
-    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), revoir: how === 'revoir' });
+    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
+  };
+  // where somebody begins: how the story is told changes at once, the exercises when the server has it
+  const ici = (): Niveau => NIVEAUX.find((x) => x === bilan?.level?.band.slice(0, 2)) ?? versionOf(latest.current);
+  const poser = async (v: Version, depart: Depart) => {
+    keep((e) => ({ ...e, version: v, voulu: v }));
+    const r = await Promise.race([source.niveau?.(depart) ?? Promise.resolve(null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE))]);
+    if (r) setBilan(r.bilan);
+    // from here on the level decides again, unless an exam has already said more
+    if (r?.set) keep((e) => choisie(e, v, r.bilan.level ? versionDe(r.bilan.level.band) : v));
+  };
+  const arriver = async (v: Version, depart: Depart) => {
+    const first = nouveau(latest.current);
+    await poser(v, depart);
+    keep((e) => voir(e, VU.arrivee));
+    setEntree(null);
+    if (first) await play(1);
+  };
+  const juger = (n: number, felt: Avis) => {
+    const [v, niveau] = [versionOf(latest.current), ici()];
+    const to = ajuster(felt, v, niveau);
+    const same = to.version === v && to.niveau === niveau;
+    keep((e) => ({ ...voir(e, VU.avis(n)), ...(same && felt === 'hard' ? { cran: 0 } : {}) }));
+    setSuite({ n, ...(to.version !== v ? { version: to.version, up: felt === 'easy' } : same ? { soft: felt === 'hard', top: felt === 'easy' } : { niveau: to.niveau }) });
+    const depart: Depart = { level: to.niveau, how: 'felt', day: n, felt };
+    if (same) void source.niveau?.(depart); else void poser(to.version, depart);
   };
   const practice = async () => {
     const ronde = await round.current?.ronde;
@@ -320,7 +360,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     return true;
   };
   const taire = () => { setMuted(!muted); setSounds(muted); mute(!muted); };
-  const day = playing ? jourDe(playing.n, playing.version) : null;
+  const day = playing ? leJour(playing) : null;
   // what is only seen again changes nothing
   const note = (change: (e: Etat) => Etat) => { if (!playing?.revoir) keep(change); };
   const playedLast = Object.entries(etat.done).filter(([d]) => episode(Number(d))).map(([, when]) => when).sort().pop();
@@ -335,6 +375,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   });
   const bref = folgen.flatMap(({ n, title, text, state }) => (state === 'done' && title && text ? [{ n, title, text }] : []));
   const joues = [...episodes(version, etat.ecrits), ...PORTE_IDS.flatMap((p) => HISTOIRES[p])].filter((d) => etat.done[d.n]);
+  const derniere = Object.entries(etat.done).sort(([, a], [, b]) => (a < b ? 1 : -1))[0]?.[0];
+  const avis = AVIS_APRES.find((n) => derniere === String(n) && (suite?.n === n || !(etat.vu ?? []).includes(VU.avis(n))));
+  const repasse = programme({ ...etat, ecrits: 0 }, now()).n;
   const vus = Array.from(new Set(finies.flatMap((n) => spreads(episodeDe(n, version)?.steps ?? []).flatMap((s) => s.shot?.cast.map((p) => p.who) ?? [])))) as Who[];
   return (
     <div className="jr-app" style={visible}>
@@ -358,6 +401,11 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           }}
           onLeave={() => { if (day.n && !etat.done[day.n]) note((e) => compter(e, day.n, chrono.current.lire())); setPlaying(null); }}
         />
+      ) : entree || nouveau(etat) ? (
+        <Arrivee
+          key={entree ?? 'neuf'} lang={lang} dit={ici()} niveau={entree === 'niveau'} encore={entree !== null} muted={muted} onMute={taire}
+          onSkip={() => { keep((e) => voir(e, VU.arrivee)); setEntree(null); }} onFini={arriver}
+        />
       ) : lieu === 'jeux' ? (
         <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} now={now} />
       ) : lieu === 'themes' ? (
@@ -370,7 +418,10 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         <Accueil
           chemin={semaineDe(suivant ?? Math.max(1, ...finies))} folgen={folgen} joues={joues} cinquieme={episodeDe(SEMAINE, version)} today={next} before={hier} done={done} vus={vus} started={reprise(etat, plan.n, next.texte) > 0} version={plan.finished || !la ? null : version}
           repos={plan.repos} manque={la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge'} vieille={vieille && plan.finished} bref={bref} oubli={Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n))}
-          onSuite={(n) => { keep((e) => ({ ...e, vite: n })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(programme({ ...etat, ecrits: 0 }, now()).n)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
+          onSuite={(n) => { keep((e) => ({ ...e, vite: n })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(repasse)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
+          revue={minutesDe(leJour({ n: repasse, version, doux: version === 'A1', revue: true }), false, bilan?.ready_seconds)} onRevue={() => void play(repasse)}
+          premiere={finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison)} onExplique={() => keep((e) => voir(e, VU.maison))} onArrivee={(niveau) => setEntree(niveau ? 'niveau' : 'tout')}
+          avis={avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null} onAvis={(a) => { if (avis) juger(avis, a); }}
           racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}

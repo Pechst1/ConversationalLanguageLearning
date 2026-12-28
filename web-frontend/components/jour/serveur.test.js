@@ -17,7 +17,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
 const kept = new Map();
 const { serveur } = require('./serveur.ts');
 const { cahier } = require('./cahier.ts');
-const { JOURS } = require('./script/index.ts');
+const { JOURS, enRevue, jourDe } = require('./script/index.ts');
 // only now: the toasts inside the API client take a window for a whole browser
 globalThis.window = { localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)); } } };
 
@@ -41,6 +41,7 @@ function line() {
     answerJourPractice: async (id, answers) => { guard(); got.push([id, answers.map((a) => a.id)]); return {}; },
     finishJour: async (id) => { guard(); state.finished = id; return bilan([{ fr: 'l\'ami', tr: 'Freund' }]); },
     getJourStanding: async () => { guard(); return bilan(); },
+    setJourLevel: async (body) => { guard(); state.level = body; return { set: true, standing: { ...bilan(), level: { band: `${body.level}.1` } } }; },
     getJourGrammar: async () => { guard(); return { familles: [], others: [] }; },
     getJourWords: async (ask) => { guard(); state.asked = ask; return { counts: { nailed: 0, understood: 1, shaky: 0 }, total: 1, words: [{ fr: 'école', gender: 'f', tr: 'Schule', days: 2, group: 'understood' }] }; },
   };
@@ -49,6 +50,20 @@ function line() {
 const phone = () => { let page = null; return cahier({ memory: { read: () => page, write: (x) => { page = x; } }, now: () => new Date(2026, 11, 22, 9) }); };
 
 test.beforeEach(() => kept.clear());
+
+test('a free day asks for what was learned and nothing new; where somebody begins is told once, and no net is no answer', async () => {
+  const s = line();
+  const here = serveur({ api: s.api, phone: phone() });
+  await here.open(JOURS[0], 'de');
+  assert.equal(s.opened.review, false);
+  await here.open(enRevue(jourDe(501)), 'de');
+  assert.deepEqual([s.opened.day, s.opened.review], [501, true]);
+  const said = { level: 'B1', how: 'check', result: { right: 6, asked: 8 } };
+  assert.equal((await here.niveau(said)).bilan.level.band, 'B1.1');
+  assert.deepEqual(s.level, said);
+  s.down = true;
+  assert.equal(await here.niveau(said), null);
+});
 
 test('a day asks the server for the story’s words with their lines, and dresses the learner’s own', async () => {
   const s = line();

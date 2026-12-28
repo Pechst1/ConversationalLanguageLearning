@@ -7,6 +7,8 @@ import React, { useState } from 'react';
 import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 import type { AvatarConfig } from '@/lib/avatar';
 
+import { Aide, Question } from './Aide';
+import type { Suite } from './Aide';
 import { BoutonHeft, Feuille, Folgen, Heft, trouvailles } from './Heft';
 import type { Folge } from './Heft';
 import { Lieux } from './Lieux';
@@ -14,8 +16,10 @@ import { Maison } from './Maison';
 import type { PieceId } from './Maison';
 import { Coche, Semaine } from './Marques';
 import type { Jours7 } from './Marques';
-import { dite } from './carnet';
+import { dite, entre } from './carnet';
 import { mots, nommer } from './mots';
+import { motsEntree } from './motsEntree';
+import type { Avis } from './script/entree';
 import type { Bilan } from './source';
 import { minutesDe } from './engine';
 import type { Day, Lang, Lieu, ObjId, T, Version, Who } from './types';
@@ -32,6 +36,16 @@ export type AccueilProps = {
   /** between two weeks the story rests, and starts nothing by itself */
   repos: boolean;
   onSuite: (n: number) => void;
+  /** then there is a round of what was learned, once a day, for whoever wants one: how long it takes */
+  revue: number;
+  onRevue: () => void;
+  /** they are back from their first episode: the page that explains the app opens by itself, and is then closed for good */
+  premiere: boolean;
+  onExplique: () => void;
+  onArrivee: (niveau: boolean) => void;
+  /** how was this episode? and what came of the answer */
+  avis: { n: number; suite: Suite | null } | null;
+  onAvis: (a: Avis) => void;
   /** the next episode is on its way, or cannot be had without a net */
   manque: 'charge' | 'absent' | null;
   onRetry: () => void;
@@ -73,9 +87,10 @@ export type AccueilProps = {
   onVersion?: (v: Version) => void;
 };
 
-export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
+export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
   const t = mots(lang);
-  const [sheet, setSheet] = useState<'heft' | 'folgen' | 'rappel' | null>(null);
+  const e = motsEntree(lang);
+  const [sheet, setSheet] = useState<'heft' | 'folgen' | 'rappel' | 'aide' | null>(premiere ? 'aide' : null);
   // while you wait, the one who said the last word still stands there
   const scene = waiting || repos ? hier : day;
   const line = waiting || repos ? hier.hook : scene.cover.line;
@@ -102,6 +117,12 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manq
           <>
             <div className="jr-accueil__haut"><p className="jr-label">{t.repos}</p></div>
             <p className="jr-demain">{t.reposDit}<br />{t.ensuite(day.n)}{folgen[day.n - 1]?.title ? <>: <span lang="fr">{day.title.fr}</span></> : '.'}</p>
+            {waiting ? (done.some(entre) ? <p className="jr-tr jr-accueil__note">{e.revueDone}</p> : null) : (
+              <>
+                <p className="jr-tr jr-accueil__note">{e.revueDit}</p>
+                <button type="button" className="jr-go" onClick={onRevue}>{e.revue}<small>{t.minutes(revue)}</small></button>
+              </>
+            )}
           </>
         ) : waiting ? <p className="jr-demain">{t.tomorrow}: <span lang="fr">{day.title.fr}</span></p> : (
           <>
@@ -129,10 +150,12 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manq
           )
         ) : waiting ? null
           : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setSheet('rappel') : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, false, bilan?.ready_seconds))}</small></button>}
+        {avis ? <Question n={avis.n} suite={avis.suite} lang={lang} onAvis={onAvis} /> : null}
         <div className="jr-accueil__pied">
           {repos ? <button type="button" className="jr-link" onClick={() => onSuite(day.n)}>{t.quandMeme}</button>
             : waiting && !manque ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}
           <button type="button" className="jr-link" onClick={() => setSheet('folgen')}>{t.folgen}</button>
+          <button type="button" className="jr-link" onClick={() => setSheet('aide')}>{e.howLink}</button>
         </div>
       </div>
       <Lieux lieu="histoire" lang={lang} onLieu={onLieu} />
@@ -145,6 +168,7 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, manq
           <button type="button" className="jr-go" onClick={() => onPlay(day.n)}>{t.start}</button>
         </Feuille>
       ) : null}
+      {sheet === 'aide' ? <Aide lang={lang} onArrivee={() => { shut(); onExplique(); onArrivee(false); }} onNiveau={() => { shut(); onExplique(); onArrivee(true); }} onLeave={() => { shut(); onExplique(); }} /> : null}
       {sheet === 'heft' ? <Heft days={joues} bilan={bilan} lang={lang} onStand={onStand} onLeave={shut} /> : null}
       {sheet === 'folgen' ? <Folgen folgen={folgen} racontee={racontee} endings={cinquieme} fins={fins} other={other} lang={lang} onLook={(n) => { shut(); onPlay(n, 'revoir'); }} onOther={(n) => onPlay(n)} onAnew={() => onPlay(1, 'neuf')} onLeave={shut} /> : null}
     </div>

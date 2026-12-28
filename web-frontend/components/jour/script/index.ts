@@ -47,6 +47,16 @@ export const jourDe = (n: number, version: Version = 'A2'): Day => {
   return n < 1 ? EXTRA : n > ENTRE ? ordinaire(n) : episodeDe(n, version) as Day;
 };
 
+/** The same day in a few other words, made once: the screen begins a day again when it gets another object. */
+const refait = (change: (d: Day) => Day) => {
+  const faits = new WeakMap<Day, Day>();
+  return (d: Day): Day => { const made = faits.get(d) ?? change(d); faits.set(d, made); return made; };
+};
+/** For somebody at A1 who plays what is only written at A2: the meaning stands under every line, and nothing is typed. */
+export const enDouceur = refait((d) => (d.doux ? d : { ...d, doux: true, aide: true }));
+/** A day without an episode while the story rests between two weeks: a scene, everything that was learned, a talk. No news, it brings new words. */
+export const enRevue = refait((d) => ({ ...d, revue: true, steps: d.steps.filter((s) => s.do !== 'nouvelle') }));
+
 /**
  * Which file a day's voices are in (`voice.ts`). In the app: 0 is what Romy says every day, 1 to 5 the
  * first week, 6 to 13 the days without an episode, 21 to 25 the first week at B1, 31 to 40 the doors,

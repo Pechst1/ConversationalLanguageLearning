@@ -77,7 +77,7 @@ Part 1 has undone all of it but the last two rows. How it is built is in `le-jou
 | Before part 1 | Where | Afterwards |
 | --- | --- | --- |
 | An opened door is on next, and the season waits until one switches back | `suit`, `programme` in `carnet.ts` | two programmes, one for each place |
-| On free days an open door starts by itself | `programme` | the story says it is resting and offers only «go on anyway» |
+| On free days an open door starts by itself | `programme` | the story says it is resting and offers a review of what was learned (since 28 December 2026) and «go on anyway» |
 | One day played, of either kind, and both wait for tomorrow | `waiting` in `programme` | each waits for itself |
 | There is one bookmark: whoever begins the other thing starts the first one over | `at` in `Etat` | one for each |
 | Beginning a door again counts as beginning everything again, so another phone with newer episodes can lose them when the two are joined | `tour` in `rejouer`, `fondre` | one counter for each |

@@ -45,6 +45,8 @@ class PracticeRequest(BaseModel):
     #: Catalogue ids of the rules the story day turns on, in the order it wants them.
     rules: list[str] = Field(default_factory=list, max_length=6)
     words: list[StoryWordIn] = Field(default_factory=list, max_length=20)
+    #: The story rests today: only what was learned before, nothing new.
+    review: bool = False
 
 
 class Answer(BaseModel):
@@ -107,6 +109,19 @@ class FinishRequest(BaseModel):
     episode: EpisodeResult | None = None
 
 
+class LevelRequest(BaseModel):
+    """Where a learner begins, or begins again a little higher or lower."""
+
+    level: Literal["A1", "A2", "B1", "B2", "C1"]
+    #: The short check before the first episode, the learner's own choice, or what they said about an episode.
+    how: Literal["check", "chosen", "felt"]
+    #: The check: how many of its questions were right.
+    result: Share | None = None
+    #: After which episode, and how it was.
+    day: int | None = Field(None, ge=1, le=500)
+    felt: Literal["easy", "right", "hard"] | None = None
+
+
 class StateRequest(BaseModel):
     #: The revision this phone has seen; 0 for none.
     rev: int = Field(..., ge=0)
@@ -139,6 +154,7 @@ def open_practice(
         day=payload.day,
         rules=payload.rules,
         words=[StoryWord(**word.model_dump()) for word in payload.words],
+        review=payload.review,
     )
     db.commit()
     return opened
@@ -297,6 +313,25 @@ def finish_day(
         )
         db.commit()
     return {**stand, "house": house(db, user=current_user)}
+
+
+@router.post("/level")
+def set_level(
+    payload: LevelRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The level the exercises begin at. ``set`` is false where an exam has already said more than a short check can."""
+
+    from app.api.v1.endpoints.users import _invalidate_user_cache
+    from app.services.jour.entree import begin_at
+    from app.services.jour.standing import standing
+
+    said = payload.model_dump(exclude={"level", "how"}, exclude_none=True)
+    kept = begin_at(db, user=current_user, level=payload.level, how=payload.how, said=said)
+    db.commit()
+    _invalidate_user_cache(current_user.id)
+    return {"set": kept, "standing": standing(db, user=current_user)}
 
 
 @router.get("/state", response_model=StateView)
