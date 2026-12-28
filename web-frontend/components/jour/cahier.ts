@@ -12,7 +12,7 @@ import { HISTOIRES, episodeDe } from './script';
 import type { Bilan, MotDit, Source } from './source';
 import { PORTE_IDS } from './portes';
 import type { Maison } from './portes';
-import type { Appris, Day, Lang, Native, PorteId, T } from './types';
+import type { Appris, Day, Lang, Lecon, Native, PorteId, T } from './types';
 
 type Drill = Omit<Phrase, 'concept_id' | 'tr'> & Native;
 type Card = { fr: string; tr: string; rule: string; wrong: string; right: string };
@@ -28,11 +28,14 @@ const COMPRIS = 2;
 const PREUVES = 3;
 const DEMANDES = 5;
 const DUE = 8;
-/** How many sentences today's rule gets, and an older one. */
-const PHRASES = { today: 4, due: 2 };
+/** How many sentences today's rule gets, the one from the time before, and an older one; so many older ones a day. */
+const PHRASES = { today: 5, opens: 3, due: 2 };
+const VIEILLES = 2;
+/** What the games get (salle/): so many words at least and at most, and so many rules. */
+const JEU = { words: 16, max: 40, rules: 4 };
 
 type Mot = { box: number; due: string; last: string; /** the days on which it was written or said right */ prouve?: string[] };
-type Rule = { rung: number; due: string; right: number; used: string[] };
+type Rule = { rung: number; due: string; right: number; used: string[]; /** the sentences that were wrong the last time, for the games */ rate?: string[] };
 /** Gold leaf as the server counts it (`app/services/jour/maison.py`): for what is known or said, once each a day. */
 type Bourse = { leaves: number; date: string; today: number; paid: Record<string, number>; open: PorteId[] };
 const BOURSE: Bourse = { leaves: 100, date: '', today: 0, paid: {}, open: [] };
@@ -109,16 +112,18 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
   };
   const inDays = (n: number) => iso(new Date(now().getTime() + n * DAY));
 
-  const rule = (b: Livre, unit: string, role: Regle['role'], lang: Lang): Regle => {
+  const rule = (b: Livre, unit: string, role: keyof typeof PHRASES, lang: Lang, lecon: Lecon | null = null): Regle => {
     const mine = b.rules[unit];
+    const concept = RULES.indexOf(unit) + 1;
+    const plain = { concept_id: concept, unit, role: role === 'today' ? 'today' as const : 'due' as const, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], ...(role === 'opens' ? { opens: true } : {}) };
+    if (lecon) return { ...plain, card: lecon.card?.[lang] ?? DRILLS[unit].card[lang], items: lecon.items.map(({ de, en, ...i }) => ({ ...i, concept_id: concept, tr: lang === 'de' ? de : en })) };
     const all = DRILLS[unit].items;
     // sentences not seen yet first
     const fresh = [...all.filter((i) => !mine?.used.includes(i.id)), ...all.filter((i) => mine?.used.includes(i.id))].slice(0, PHRASES[role]);
-    const concept_id = RULES.indexOf(unit) + 1;
     return {
-      concept_id, unit, role, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], card: DRILLS[unit].card[lang],
+      ...plain, card: DRILLS[unit].card[lang],
       // one of the first two is shown with its mistake, and which one is not the same every day
-      items: fresh.map(({ de, en, ...i }, at) => ({ ...i, concept_id, lie: Boolean(i.wrong) && (at + (mine?.used.length ?? 0)) % 2 === 1, tr: lang === 'de' ? de : en })),
+      items: fresh.map(({ de, en, ...i }, at) => ({ ...i, concept_id: concept, lie: Boolean(i.wrong) && (at + (mine?.used.length ?? 0)) % 2 === 1, tr: lang === 'de' ? de : en })),
     };
   };
 
@@ -154,7 +159,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const mine = new Set(day.learn.words.map((w) => w.fr));
       b.mots = [...(b.mots ?? []).filter((w) => !mine.has(w.fr)), ...day.learn.words.filter((w) => w.dit)].slice(-KEPT);
       const every = everyOf(b);
-      // the second round of a day has the words of its own story and nothing else
+      // the second round of a day has the words of its own story, an episode's own rule, and nothing else
       const short = b.fait?.date === date && b.fait.day !== (day.voix ?? day.n);
       const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < COMPRIS).map((w) => card(w, lang, 'story', !b.words[w.fr]));
       const old = Array.from(new Map(every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].last < date).map((w) => [w.fr, w])).values());
@@ -162,14 +167,21 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const asked = old.filter((w) => { const m = b.words[w.fr]; return m.box >= COMPRIS && preuves(m) < PREUVES && (m.due <= date || m.last <= inDays(-2)); })
         .sort((x, y) => preuves(b.words[y.fr]) - preuves(b.words[x.fr]) || b.words[x.fr].due.localeCompare(b.words[y.fr].due)).slice(0, DEMANDES);
       const due = old.filter((w) => !asked.includes(w) && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
-      const today = day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) ?? day.learn.rules.find((u) => DRILLS[u])
+      const lecon = day.learn.lecon && DRILLS[day.learn.lecon.unit] ? day.learn.lecon : null;
+      // the first rule of an episode is the one its scene turns on; a journey's come from different places on the way
+      const today = lecon?.unit ?? (day.porte ? day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) : undefined) ?? day.learn.rules.find((u) => DRILLS[u])
         // after the story: the next one not met yet, then whichever is weakest
         ?? RULES.find((u) => !b.rules[u]) ?? RULES.reduce((x, y) => (b.rules[y].rung < b.rules[x].rung ? y : x));
-      const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right)[0]?.[0];
+      const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right);
+      // practised on one day only: it is the one from the time before, and the round begins with it
+      const opens = back.filter(([, r]) => r.used.length <= PHRASES.today).sort(([, x], [, y]) => y.due.localeCompare(x.due))[0]?.[0];
       const ronde: Ronde = {
         id: null, check: [], answers: {},
         words: short ? story : [...story, ...asked.map((w) => card(w, lang, 'due', false, true)), ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
-        rules: short ? [] : [...(today ? [rule(b, today, 'today', lang)] : []), ...(back ? [rule(b, back, 'due', lang)] : [])],
+        rules: short ? (today && day.learn.rules.length && !day.porte ? [rule(b, today, 'today', lang, lecon)] : []) : [
+          ...(opens ? [rule(b, opens, 'opens', lang)] : []), ...(today ? [rule(b, today, 'today', lang, lecon)] : []),
+          ...back.filter(([u]) => u !== opens).slice(0, VIEILLES).map(([u]) => rule(b, u, 'due', lang)),
+        ],
       };
       write({ ...b, open: { day: day.voix ?? day.n, date, lang, ronde } });
       return ronde;
@@ -194,6 +206,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
         b.rules[unit] = {
           rung: verite.ok ? Math.max(was.rung, proves) : Math.max(0, was.rung - 1), right: verite.ok ? was.right + 1 : Math.max(0, was.right - 1),
           due: inDays(was.rung >= 3 ? 3 : 1), used: [...was.used.filter((id) => id !== reponse.id), reponse.id].slice(-30),
+          rate: [...(was.rate ?? []).filter((id) => id !== reponse.id), ...(verite.ok ? [] : [reponse.id])].slice(-12),
         };
       }
       const result = verite.open ? 'open' as const : verite.ok ? 'right' as const : 'wrong' as const;
@@ -226,5 +239,19 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       write(b);
     },
     standing: async (lang) => standing(lang),
+    jeux: async (lang) => {
+      const b = read();
+      const every = everyOf(b);
+      const met = every.filter((w) => b.words[w.fr]).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box || b.words[x.fr].due.localeCompare(b.words[y.fr].due));
+      const words = [...met, ...every.filter((w) => !b.words[w.fr]).slice(0, Math.max(0, JEU.words - met.length))].slice(0, JEU.max);
+      const rules = Object.keys(b.rules).filter((u) => DRILLS[u]).sort((x, y) => b.rules[x].rung - b.rules[y].rung || b.rules[x].right - b.rules[y].right);
+      // whoever has practised nothing yet begins with the easiest ones
+      for (const u of [...RULES].sort((x, y) => (x.slice(0, 7) < y.slice(0, 7) ? -1 : 1))) if (rules.length < JEU.rules && !rules.includes(u)) rules.push(u);
+      return {
+        words: words.map((w) => { const c = card(w, lang, 'due', false); return { id: c.id, fr: c.fr, tr: c.tr, gender: c.gender, missed: b.words[w.fr]?.box === 0 }; }),
+        rules: rules.slice(0, JEU.rules + 1).map((u) => ({ unit: u, title: DRILLS[u].title[lang], card: DRILLS[u].card[lang], items: DRILLS[u].items.map(({ de, en, ...i }) => ({ ...i, concept_id: RULES.indexOf(u) + 1, unit: u, tr: lang === 'de' ? de : en, missed: b.rules[u]?.rate?.includes(i.id) })) })),
+        mine: [],
+      };
+    },
   };
 }

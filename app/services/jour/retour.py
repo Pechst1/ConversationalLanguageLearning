@@ -202,37 +202,63 @@ def _reported(db: Session, user: User) -> set[str]:
     return {str(correction["corrected_fr"]) for correction in found if isinstance(correction, dict) and correction.get("corrected_fr")}
 
 
-def pick(db: Session, *, user: User, rounds: Iterable[AtelierSession], today: date) -> dict[str, Any] | None:
-    """The one sentence that comes back today: one that is on its way first, then the latest that was not mended at once."""
+def sayings(rounds: Iterable[AtelierSession]) -> list[tuple[str, date, str, dict[str, Any]]]:
+    """What was said alone, corrected, and may be asked again: ``(id, day, conversation, entry)``."""
 
     from app.services.jour.causeries import QUOTABLE
-    from app.services.jour.practice import RIGHT, _meta
+    from app.services.jour.practice import _meta
     from app.services.jour.talk import book, scene
 
-    past: dict[str, list[tuple[date, bool]]] = {}
     said: dict[str, tuple[date, str, dict[str, Any]]] = {}
     for session in rounds:
         meta = _meta(session)
-        try:
-            day = date.fromisoformat(str(meta.get("date")))
-        except ValueError:
+        if (day := _day(meta)) is None:
             continue
-        back = meta.get("retour")
-        if back and (answer := (meta.get("answers") or {}).get(back["id"])):
-            past.setdefault(back["id"], []).append((day, answer["result"] == RIGHT))
         for key, entries in (meta.get("talks") or {}).items():
             if key not in book()["talks"] or not isinstance(entries, list):
                 continue
             for entry in entries:
                 if isinstance(entry, dict) and entry.get("on") and entry.get("better") and not entry.get("helped") and entry.get("turn") in QUOTABLE.get(scene(key), ()):
                     said[f"{SENTENCE}{day.isoformat()}:{key}:{entry['turn']}"] = (day, key, entry)
+    return [(name, *rest) for name, rest in said.items()]
 
-    due = [(name, *rest) for name, rest in said.items() if _due(past.get(name, []), said_on=rest[0], today=today)]
+
+def _day(meta: dict[str, Any]) -> date | None:
+    try:
+        return date.fromisoformat(str(meta.get("date")))
+    except ValueError:
+        return None
+
+
+def card(name: str, day: date, key: str, entry: dict[str, Any]) -> dict[str, Any] | None:
+    """The sentence as the phone gets it; None where it makes no exercise."""
+
+    from app.services.jour.talk import book
+
+    if (made := exercise(entry)) is None:
+        return None
+    return {"id": name, "who": book()["characters"][book()["talks"][key]["who"]]["name"], "on": day.isoformat(), **made}
+
+
+def pick(db: Session, *, user: User, rounds: Iterable[AtelierSession], today: date) -> dict[str, Any] | None:
+    """The one sentence that comes back today: one that is on its way first, then the latest that was not mended at once."""
+
+    from app.services.jour.practice import RIGHT, _meta
+
+    rounds = list(rounds)
+    past: dict[str, list[tuple[date, bool]]] = {}
+    for session in rounds:
+        meta = _meta(session)
+        back = meta.get("retour")
+        if (day := _day(meta)) and back and (answer := (meta.get("answers") or {}).get(back["id"])):
+            past.setdefault(back["id"], []).append((day, answer["result"] == RIGHT))
+
+    due = [one for one in sayings(rounds) if _due(past.get(one[0], []), said_on=one[1], today=today)]
     due.sort(key=lambda one: (one[0] not in past, one[3].get("mended") is True, (today - one[1]).days, one[0]))
     wrong = _reported(db, user) if due else set()
     for name, day, key, entry in due:
-        if entry["better"] not in wrong and (made := exercise(entry)):
-            return {"id": name, "who": book()["characters"][book()["talks"][key]["who"]]["name"], "on": day.isoformat(), **made}
+        if entry["better"] not in wrong and (made := card(name, day, key, entry)):
+            return made
     return None
 
 
@@ -250,4 +276,4 @@ def tried(talks: dict[str, Any], *, name: str, text: str) -> tuple[dict[str, Any
     return {**talks, key: entries}, bool(entries[at]["mended"])
 
 
-__all__ = ["CARDS", "SENTENCE", "TRY", "exercise", "pick", "same", "tried"]
+__all__ = ["CARDS", "SENTENCE", "TRY", "card", "exercise", "pick", "same", "sayings", "tried"]

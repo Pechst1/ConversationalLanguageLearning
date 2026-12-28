@@ -6,10 +6,13 @@
  *     not known comes back four cards later until it is. A few (`ask`, chosen by the server) are answered
  *     in French, typed or spoken: only that, on three days, makes a word «nailed». One that went wrong
  *     comes back as a card to turn.
- *  2. one rule in four moves: two sentences to judge, one gap, one sentence to put together. For the
- *     rules that need it for the level that last sentence is written by hand: one a day, more at a faster speed.
+ *  2. the rule of the episode before, in three sentences (`opens`): what comes back first.
+ *  3. today's rule in five moves: two sentences to judge, a gap, a sentence to put together, and the last one,
+ *     put together or written by hand. An episode may bring its own sentences and say how each is asked.
+ *  4. older rules, two sentences each, mixed: first one of each, then the second. For the rules that need it
+ *     the last sentence is written by hand.
  *
- *  3. at the end, on some days, a sentence of the learner's own from two days ago (`retour`), with its mistake
+ *  5. at the end, on some days, a sentence of the learner's own from two days ago (`retour`), with its mistake
  *     in it. It is asked once and counts for nothing.
  *
  * Pure: no screen, no clock, no network. What counts as evidence goes to `file` once per item.
@@ -19,6 +22,7 @@ import { fold, juger } from './jugement';
 import type { Jugement } from './jugement';
 import { lieux, pareille } from './reprise';
 import type { Lieu } from './reprise';
+import type { FormatRegle, Part } from './types';
 
 /** A word on the table (`app/services/jour/practice.py`). */
 export type Carte = {
@@ -63,20 +67,22 @@ export type Phrase = {
   strict: boolean;
   /** the infinitive of the missing verb */
   verb?: string | null;
+  /** how it is asked, where the episode brings its own sentences (lecon.ts) */
+  format?: FormatRegle;
 };
 
 export type Note = { fr: string; tr: string; rule: string; wrong: string; right: string };
 /** Where a rule belongs (app/services/jour/familles.py): the forms, `at` the one this rule is a part of, all as it was before today. */
 export type Forme = { fr: string; parts: number; met: number; held: number; /** parts of a level below the learner's own, never met here */ avant?: number; /** a first taste of it was met */ seed?: boolean };
 export type Famille = { id: string; title: string; /** its forms are tenses */ tense?: boolean; formes: Forme[]; at: number; /** 0: a first taste, none of its parts */ part: number; new: boolean };
-export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** none: it stands alone, or the phone is on its own */ famille?: Famille | null; /** its name in the grammar plan; from the server it is on each sentence */ unit?: string; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; items: Phrase[] };
+export type Regle = { concept_id: number; role: 'today' | 'due'; is_new: boolean; rung: number; title: string; card: Note | null; /** none: it stands alone, or the phone is on its own */ famille?: Famille | null; /** its name in the grammar plan; from the server it is on each sentence */ unit?: string; /** its last sentence is written by hand today: that is what the level still wants of it */ write?: boolean; /** the rule of the episode before (app/services/jour/rythme.py): the round begins with it */ opens?: boolean; items: Phrase[] };
 /** A sentence of the learner's own (app/services/jour/retour.py): `was` has one mistake in it, `fr` has none; `on` is the day it was said, 2026-12-25. */
 export type Retour = { id: string; who: string; on: string; was: string; fr: string; hint: string | null; why: string | null };
 export type Resultat = 'right' | 'wrong' | 'open';
 export type Ronde = { id: string | null; done?: boolean; words: Carte[]; rules: Regle[]; check: Carte[]; /** one sentence of one's own to mend */ retour?: Retour | null; answers: Record<string, Resultat>; /** may be answered aloud */ aloud?: boolean };
 
 export type FormatMot = 'type' | 'line';
-export type FormatRegle = 'judge' | 'choose' | 'tiles' | 'type' | 'fix' | 'write';
+export type { FormatRegle };
 export type Reponse = { id: string; format: 'card' | FormatMot | FormatRegle; answer: string; ms?: number };
 /** What a card is answered with, and a sentence to judge. */
 export const SU = 'knew';
@@ -122,7 +128,7 @@ export class Cran {
 
 type Tache = { id: string; misses: number } & (
   | { is: 'carte'; carte: Carte }
-  | { is: 'regle'; phrase: Phrase; regle: Regle; format: FormatRegle }
+  | { is: 'regle'; phrase: Phrase; regle: Regle; format: FormatRegle; part: Part }
   | { is: 'note'; regle: Regle }
   | { is: 'retour'; retour: Retour; marks: Lieu[] }
 );
@@ -130,6 +136,7 @@ type Tache = { id: string; misses: number } & (
 /** So many others come first when something has gone wrong, and so often is it asked in all. */
 const COMES_BACK = { carte: 4, regle: 2 };
 const TRIES = { carte: 3, regle: 2 };
+const ORDRE: Part[] = ['mots', 'regle', 'reste'];
 /** From this rung on a rule is held well enough to do without being explained. */
 const HELD = 3;
 
@@ -161,18 +168,32 @@ export class Pratique {
     // the server says for which rules; without it, one sentence a day, for whoever holds the rule
     const chosen = ronde.rules.some((r) => r.write);
     let written = false;
-    for (const regle of [...ronde.rules].sort((a, b) => Number(b.role === 'today') - Number(a.role === 'today'))) {
+    const tour: Tache[][] = [];
+    const place = (r: Regle): Part => (r.opens ? 'mots' : r.role === 'today' ? 'regle' : 'reste');
+    // of the older rules, one that is written and one that is not in turn, and not all of them begin alike
+    const autres = (writes: boolean) => ronde.rules.filter((r) => place(r) === 'reste' && Boolean(r.write) === writes);
+    const [mains, reste] = [autres(true), autres(false)];
+    const vieilles = Array.from({ length: Math.max(mains.length, reste.length) }, (_, i) => [mains[i], reste[i]]).flat().filter(Boolean);
+    for (const regle of [...ronde.rules.filter((r) => r.opens), ...ronde.rules.filter((r) => place(r) === 'regle'), ...vieilles]) {
       const items = open(regle.items);
       const today = regle.role === 'today';
-      if (today && regle.card && regle.rung < HELD && items.length === regle.items.length) this.queue.push({ is: 'note', id: `note:${regle.concept_id}`, misses: 0, regle });
+      const part = place(regle);
+      const out: Tache[] = [];
+      if (today && regle.card && regle.rung < HELD && items.length === regle.items.length) out.push({ is: 'note', id: `note:${regle.concept_id}`, misses: 0, regle });
       for (const phrase of items) {
         const at = regle.items.indexOf(phrase);
         const last = at === regle.items.length - 1;
         const write: boolean = last && (chosen ? Boolean(regle.write) : !written && strong && regle.rung >= HELD);
         if (write) written = true;
-        this.queue.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, format: write ? 'write' : last ? 'tiles' : at < (today ? 2 : 1) ? 'judge' : 'choose' });
+        // the one before the last of a longer row is put together too, unless the day is going badly
+        const build = last || (at >= 3 && options.cran.value >= NIVEAU);
+        out.push({ is: 'regle', id: phrase.id, misses: 0, phrase, regle, part, format: write ? 'write' : phrase.format ?? (build ? 'tiles' : at < (today ? 2 : part === 'reste' ? 1 - (vieilles.indexOf(regle) % 2) : 1) ? 'judge' : 'choose') });
       }
+      if (part === 'reste') tour.push(out);
+      else this.queue.push(...out);
     }
+    // older rules take turns: telling them apart is what is practised
+    for (let i = 0; tour.some((list) => i < list.length); i += 1) for (const list of tour) if (list[i]) this.queue.push(list[i]);
     // the last thing before somebody is to be answered again
     const { retour } = ronde;
     const marks = retour && !this.filed.has(retour.id) ? lieux(retour.was, { fr: retour.fr, why: '', hint: retour.hint ?? '' }) : null;
@@ -189,9 +210,9 @@ export class Pratique {
     return this.done / Math.max(1, this.done + this.queue.length + (this.current ? 1 : 0));
   }
 
-  /** The next one; with `mots` only as long as there are cards, which come first. */
-  next(part?: 'mots' | 'regle'): Question | null {
-    const tache = part === 'mots' && this.queue[0]?.is !== 'carte' ? undefined : this.queue.shift();
+  /** The next one; with a `part` only as long as what comes next belongs to it, or to one before it. */
+  next(part?: Part): Question | null {
+    const tache = part && this.queue.length && ORDRE.indexOf(part) < ORDRE.indexOf(partOf(this.queue[0])) ? undefined : this.queue.shift();
     this.current = tache ? { tache, q: this.pose(tache), since: this.now() } : null;
     return this.current?.q ?? null;
   }
@@ -251,8 +272,10 @@ export class Pratique {
   private again(tache: Tache) {
     const misses = tache.misses + 1;
     if (tache.is === 'note' || tache.is === 'retour' || misses >= TRIES[tache.is]) return;
-    // a card stays in the deck: it never turns up among the sentences
-    const room = tache.is === 'carte' ? this.queue.filter((t) => t.is === 'carte').length : this.queue.filter((t) => t.is !== 'retour').length;
+    // a card stays in the deck and a sentence with its own part of the day
+    const mine = ORDRE.indexOf(partOf(tache));
+    const beyond = this.queue.findIndex((t) => (tache.is === 'carte' ? t.is !== 'carte' : t.is === 'retour' || ORDRE.indexOf(partOf(t)) > mine));
+    const room = beyond < 0 ? this.queue.length : beyond;
     const easier = tache.is === 'regle' ? { ...tache, format: EASIER[tache.format] } : tache;
     this.queue.splice(Math.min(COMES_BACK[tache.is], room), 0, { ...easier, misses });
   }
@@ -272,6 +295,8 @@ export class Pratique {
     return { kind: 'regle', format, phrase, regle, again, options: format === 'choose' ? shuffled([phrase.w, ...phrase.traps], phrase.id) : [] };
   }
 }
+
+const partOf = (t: Tache): Part => (t.is === 'carte' ? 'mots' : t.is === 'regle' ? t.part : t.is === 'note' ? 'regle' : 'reste');
 
 /** So many words are written one after another, at most. */
 const DE_SUITE = 3;

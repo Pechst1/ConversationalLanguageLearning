@@ -377,7 +377,9 @@ export class Regie {
     this.set({ thinking: false });
     if (!table) return true;
     if (this.day.doux) table.doucement();
-    for (let ex = table.next(step.part); ex && !this.closed; ex = table.next(step.part)) {
+    // where nothing is kept for later, the rest belongs to today's rule
+    const part = step.part === 'regle' && !flat(this.day.steps, this.crew.chosen).some((s) => s.do === 'prep' && s.part === 'reste') ? undefined : step.part;
+    for (let ex = table.next(part); ex && !this.closed; ex = table.next(part)) {
       if (ex.kind === 'carte' && !ex.again) this.rencontre(words(ex.carte.fr).map(key), CONNU);
       // the deck stays on the table while its cards change
       const same = ex.kind === 'carte' && this.view.ex?.kind === 'carte';

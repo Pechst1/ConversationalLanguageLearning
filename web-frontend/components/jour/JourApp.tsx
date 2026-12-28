@@ -10,7 +10,7 @@ import { Examen } from './Examen';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, compter, dejaJoue, depuis, dite, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
+import { ENTRE, SEMAINE, VIDE, compter, dayOf, dejaJoue, depuis, dite, encore, episode, finir, fondre, garderLieu, lieuDici, local, marquer, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Chrono } from './chrono';
 import { Jour } from './Jour';
@@ -22,6 +22,8 @@ import type { Crew, Heard, Tally } from './regie';
 import { PORTE_IDS, jouees, ouvertes, tropHaut } from './portes';
 import type { Maison } from './portes';
 import type { Saison } from './saison';
+import { AUCUN } from './salle/memoire';
+import { Salle } from './salle/Salle';
 import { HISTOIRES, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
 import type { Folge } from './Heft';
 import { setSounds, sound, wakeSounds } from './sounds';
@@ -190,6 +192,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   // the story and the themes: it opens where one was last
   const [lieu, setLieu] = useState<Lieu>(lieuDici);
   const aller = (l: Lieu) => { garderLieu(l); setLieu(l); };
+  // the games are played with the learner's weak spots; without the server with those this phone knows
+  const matiere = useCallback(async () => (await source.jeux?.(lang).catch(() => null)) ?? own.jeux?.(lang) ?? null, [source, own, lang]);
   const version = versionOf(etat ?? VIDE);
   // the season as the server has it: how many episodes there are, and the next two on this phone
   const [vieille, setVieille] = useState(false);
@@ -315,6 +319,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     keep((e) => ({ ...e, suit: porte }));
     return true;
   };
+  const taire = () => { setMuted(!muted); setSounds(muted); mute(!muted); };
   const day = playing ? jourDe(playing.n, playing.version) : null;
   // what is only seen again changes nothing
   const note = (change: (e: Etat) => Etat) => { if (!playing?.revoir) keep(change); };
@@ -339,7 +344,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           leaves={leaves} cadeaux={cadeaux}
           after={day.n ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setPlaying(null)} onExam={passer} sammlung={source.sammlung} last /> : null}
           onVie={vie} signaler={source.signaler ? (shown) => source.signaler!({ ...shown, day: day.n, version: playing.version, step: pas.current }) : undefined}
-          onMute={() => { setMuted(!muted); setSounds(muted); mute(!muted); }}
+          onMute={taire}
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
           keep={(key, text) => note((e) => ({ ...e, dit: { ...e.dit, [key]: text } }))}
           onFin={(id) => note((e) => ({ ...e, fins: (e.fins ?? []).includes(id) ? e.fins : [...(e.fins ?? []), id] }))}
@@ -353,6 +358,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           }}
           onLeave={() => { if (day.n && !etat.done[day.n]) note((e) => compter(e, day.n, chrono.current.lire())); setPlaying(null); }}
         />
+      ) : lieu === 'jeux' ? (
+        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} now={now} />
       ) : lieu === 'themes' ? (
         <Themes
           porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>} hauts={PORTE_IDS.filter((p) => tropHaut(p, etat))}

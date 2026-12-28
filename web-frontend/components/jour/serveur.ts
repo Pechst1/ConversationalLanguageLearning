@@ -13,6 +13,8 @@ import type { Carte, Reponse, Ronde } from './pratique';
 import type { Bilan, Epreuve, Groupe, MotDit, Note, Recueil, Source } from './source';
 import { fetched } from './voice';
 import type { Maison } from './portes';
+import { completer } from './salle/matiere';
+import type { Matiere } from './salle/matiere';
 import type { Day, Lang, Native, T } from './types';
 
 type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; hint?: string | null; clip: string | null; help: { fr: string; tr: string } | null };
@@ -29,7 +31,10 @@ const listed = (list: Array<MotDit & Nom> | undefined): MotDit[] => (list ?? [])
 /** A story word comes with its article from the script; a word of the deck gets the app's. */
 const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : named(c) });
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'getJourGrammar' | 'getJourWords' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
+/** So long the games wait for what the server knows. */
+const PATIENCE = 4000;
+
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -135,6 +140,20 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
           return null;
         }
       },
+    },
+    // the last answers of the day are among what the games are about; what is missing yet, the season has.
+    // The lock asks for the gender, so the name does not say it (l’escalier, not l’escalier (m.))
+    jeux: async (lang) => {
+      const own = (await phone.jeux?.(lang)) ?? null;
+      const theirs = (async () => {
+        await flush();
+        const m = (await api.getJourGames()) as Matiere;
+        return completer({ ...m, words: m.words.map((w) => ({ ...w, show: named(w).replace(/ \([mf]\.\)$/, '') })) }, own);
+      })().catch(() => own);
+      // nobody waits long for a game: after a few seconds it is played with what the phone has
+      let clock: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<Matiere | null>((done) => { clock = setTimeout(() => done(own), PATIENCE); });
+      return Promise.race(own ? [theirs, late] : [theirs]).finally(() => clearTimeout(clock));
     },
     standing: async () => {
       try {

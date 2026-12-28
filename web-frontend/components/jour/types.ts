@@ -19,7 +19,7 @@ export type ObjId =
 /** The doors of the house with a story behind them (portes.ts). */
 export type PorteId = 'gus' | 'marin';
 /** The two places of «Le jour»: neither ever needs the other (docs/story/themen.md). */
-export type Lieu = 'histoire' | 'themes';
+export type Lieu = 'histoire' | 'themes' | 'jeux';
 
 /** A place in the learner's sentence to look at again, and why; never the answer. */
 export type Marque = { fr: string; why: string };
@@ -27,6 +27,9 @@ export type Marque = { fr: string; why: string };
 /** In the learner's own language. */
 export type Native = { de: string; en: string };
 export type T = Native & { fr: string };
+
+/** «Getting ready» in pieces, over the day. */
+export type Part = 'mots' | 'regle' | 'reste';
 
 /** One spoken line, and how it is acted. */
 export type Say = T & {
@@ -144,7 +147,7 @@ export type Step = Base & (
   /** a cutting from her paper: the story, or the page with the learner's own sentence on it */
   | { do: 'papier'; titre: string; date: string; texte?: Say; source?: { name: string; url: string }; voix?: Array<{ who: Who; fr: string }>; mots?: Array<{ fr: string; tr: string | Native }>; /** another heading than her paper's, and what the words are for */ entete?: string; liste?: Native }
   /** getting ready: the day's own exercises, with somebody watching (pratique.ts) */
-  | { do: 'prep'; coach: Who; /** only the cards, or only what comes after them: a first day has its words before the scene */ part?: 'mots' | 'regle' }
+  | { do: 'prep'; coach: Who; /** the cards and the rule from the time before · today's rule, and everything after it where no `reste` follows · the older rules, mixed */ part?: Part }
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
 );
 
@@ -159,6 +162,24 @@ export type Appris = T & {
   form?: string;
   /** what the line means, where it is not a line of the day's script */
   dit?: Native;
+};
+
+/** How a sentence of a rule is asked (`pratique.ts`). */
+export type FormatRegle = 'judge' | 'choose' | 'tiles' | 'type' | 'fix' | 'write';
+/**
+ * The rule of an episode, practised on the episode's own sentences instead of the bank's: five, written with `exo`
+ * (lecon.ts). The server reads them from the episode (`app/services/jour/saison.py`), so what counts is the same.
+ */
+export type Lecon = {
+  /** the rule's name in the grammar plan; the first of `learn.rules` */
+  unit: string;
+  /** the rule in a line, with an example from the story; without it, the one everybody has */
+  card?: Record<'de' | 'en', { fr: string; tr: string; rule: string; wrong: string; right: string }>;
+  items: Exo[];
+};
+export type Exo = Native & {
+  id: string; format: FormatRegle; a: string; w: string; b: string; fr: string;
+  traps: string[]; spare: string[]; wrong: string | null; lie: boolean; fill: string[]; accept: string[]; strict: boolean; verb?: string | null;
 };
 
 /** How the story is written: the very first words, short sentences, or the way people really talk. */
@@ -182,7 +203,7 @@ export type Day = {
   /** who waits for you on the home page, where, and what they say */
   cover: { shot: Shot; line: Say };
   /** what is learned today: words out of the day's own lines, and the rule they turn on */
-  learn: { rules: string[]; words: Appris[] };
+  learn: { rules: string[]; words: Appris[]; /** the first rule on sentences of its own */ lecon?: Lecon };
   steps: Step[];
   /** where the last word is said, if not where the day began */
   end?: Shot;

@@ -1,17 +1,22 @@
 /**
- * Le jour · the two places at the foot of the screen: the story and the themes (docs/story/themen.md).
- * Each has its own way on; this only says where one is.
+ * Le jour · the places at the foot of the screen: the story, the themes (docs/story/themen.md) and the games
+ * (docs/story/spiele.md). Each has its own way on; this only says where one is.
  */
 import React from 'react';
 
 import { mots } from './mots';
 import type { Lang, Lieu } from './types';
 
-/** The house by the canal, and the cabinet. */
+/** The house by the canal, the cabinet, and the duck on his water. */
 const Signe = ({ lieu, on }: { lieu: Lieu; on: boolean }) => (
   <svg width={28} height={28} viewBox="0 0 28 28" aria-hidden="true" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round">
     {lieu === 'histoire' ? (
       <><path d="M4 12.5 14 4l10 8.5V24H4Z" /><path d="M11.4 24v-6.4h5.2V24Z" fill={on ? 'var(--av2-yellow)' : 'none'} stroke={on ? 'none' : 'currentColor'} /></>
+    ) : lieu === 'jeux' ? (
+      <>
+        <path d="M3.4 16.6c2-1 4.2-1.3 6.2-1.4A6 6 0 1 1 19 14.6c2 .9 4 .7 5.8-.9.8 6.3-3.3 10-10.6 10-6.3 0-10.3-2.4-10.8-7.1Z" />
+        <path d="M8.2 8.6 2.6 10.2l5.8 2.6" fill={on ? 'var(--av2-yellow)' : 'none'} stroke={on ? 'none' : 'currentColor'} /><circle cx={12.4} cy={9.4} r={1.2} fill={on ? 'var(--av2-card)' : 'currentColor'} stroke="none" />
+      </>
     ) : (
       <>
         <rect x={4} y={4} width={20} height={19} rx={2.4} /><path d="M8 23v2M20 23v2" />
@@ -26,7 +31,7 @@ export function Lieux({ lieu, lang, onLieu }: { lieu: Lieu; lang: Lang; onLieu: 
   const t = mots(lang);
   return (
     <nav className="jr-lieux" aria-label={t.lieux}>
-      {(['histoire', 'themes'] as const).map((l) => (
+      {(['histoire', 'themes', 'jeux'] as const).map((l) => (
         <button key={l} type="button" data-lieu={l} aria-current={l === lieu ? 'page' : undefined} onClick={() => onLieu(l)}>
           <Signe lieu={l} on={l === lieu} />{t[l]}
         </button>

@@ -554,6 +554,21 @@ test('a slip in one’s own sentence is shown, not solved: the learner tries fir
   }
 });
 
+test('«Getting ready» in pieces: today’s rule takes the rest along, unless the day has a place for it', async () => {
+  const seen = async (parts) => {
+    const day = { ...JOURS[2], steps: parts.map((part) => ({ do: 'prep', part, coach: 'lila' })) };
+    const p = player(day, { retour: RETOUR });
+    const kinds = parts.map(() => new Set());
+    p.regie.watch(() => { const { ex, ask } = p.regie.view; if (ex && ask?.do === 'prep') kinds[day.steps.indexOf(ask)].add(ex.kind); });
+    await inTime(p.done);
+    return kinds.map((k) => [...k].join());
+  };
+  assert.deepEqual(await seen(['mots', 'regle']), ['carte', 'note,regle,retour']);
+  assert.deepEqual(await seen(['mots', 'regle', 'reste']), ['carte', 'note,regle', 'retour']);
+  const minutes = (parts) => engine.minutesDe({ ...JOURS[2], steps: parts.map((part) => ({ do: 'prep', part, coach: 'lila' })) }, false, 600);
+  assert.equal(minutes(['mots', 'regle', 'reste']), minutes([undefined]), 'in pieces it takes as long as in one');
+});
+
 const RETOUR = { id: 's:2026-12-25:gus-901:1', who: 'Gus', on: '2026-12-25', was: 'Les enfants vont demander des questions.', fr: 'Les enfants vont poser des questions.', hint: 'Welches Verb passt zu «questions»?', why: '«demander» wird hier zu «poser».' };
 
 test('a sentence from the other day comes back at the end of the exercises, once, and nobody is told off', async () => {
