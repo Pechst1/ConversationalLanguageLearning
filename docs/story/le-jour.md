@@ -2,7 +2,7 @@
 
 `/jour` is the one daily session: a story in episodes, one a day, five a week, with two free days after each week, and
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
-rules, 25 to 80 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
+rules, 30 to 75 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
 
 The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
 and 2 («Troisième étage») are written and recorded, each in A2 and B1. Episode 1 is also told at A1, as a probe (below). Week 1 is part of the app; from episode 6 on the phone
@@ -50,6 +50,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 | What counts as right | `web-frontend/components/jour/engine.ts` |
 | What a day teaches | `learn` in `script/dayN.ts`: six words with the line they come from, one or two rules |
 | The exercises: order, difficulty, what comes back | `web-frontend/components/jour/pratique.ts`, screens in `Exercices.tsx` |
+| An episode's own sentences for its rule | `web-frontend/components/jour/lecon.ts` |
+| When the rule of an episode comes back | `app/services/jour/rythme.py` |
 | When a word is nailed | `app/services/jour/preuve.py` on the server, `cahier.ts` without one |
 | Words and rules from the server | `app/services/jour/`, `app/api/v1/endpoints/jour.py`, read by `serveur.ts` |
 | The same without a server | `cahier.ts` (a notebook on the phone) with `script/drills.json` |
@@ -67,8 +69,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 ## The exercises
 
 `POST /jour/practice` opens the round of a day: words that are due in the learner's own review plan first, then the
-story's words of the day, today's rule and one older rule, and once a week a surprise check of words that count
-as nailed. Only the first try at an answer moves a word in the review plan. A word is due from the beginning of the learner's
+story's words of the day, the rule from the time before, today's rule and some older ones, and once a week a surprise
+check of words that count as nailed. Only the first try at an answer moves a word in the review plan. A word is due from the beginning of the learner's
 own day on which its time comes, whatever the hour (`day_end` in `preuve.py`; owner, 26 December 2026).
 
 Today's rule, on a fast day each of the two new ones, is explained before it is asked. For the rules in
@@ -88,7 +90,34 @@ of its rules was met, and full only when all of them are held. A rule from below
 pale: known, not learned here. B2 and C1 have no topics, because there are no exercises yet that could fill them.
 On a fast day the second new rule counts the first one as met.
 
-Up to 14, 35 or 60 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
+**One rule an episode, and it comes back** (owner, 28 December 2026). The first of an episode's `rules` is the one its scene
+turns on. From A2 on it is practised that day whatever level it belongs to, whatever is under it and however many rules the week has begun,
+unless the learner holds it. Then it has a rhythm of its own (`app/services/jour/rythme.py`), read from the rounds that were
+played; nothing is stored for it:
+
+| When | Sentences | How |
+| --- | --- | --- |
+| The day of the episode | 5 | two to judge, a gap, one to put together, the last one put together or written. About six places in the scene come on top, from week 3 on |
+| The next day played | 3 | the round begins with it, before today's rule; the last one is written |
+| The end of its week (the fifth episode) | 2 | mixed with the other rules of the week: one sentence of each, then the second |
+| A week after, two weeks after | 2 each | the last one is written, once a sentence was put together right with the rule |
+
+It is counted from the last day the episode practised its rule: an episode that took two days starts it on the second, and one that
+is played again starts it anew. A miss brings a rule back the next time. A rule that is held is out of it, and so is one that was not
+answered. Whoever was away is asked once for everything that was missed. These rules take the places of those that would only be
+looked at again: one at «Quiet», three at «Normal», four at «Fast». Where they do not fit, the rules of the week go first on its last
+day and the others wait for the next one, so at «Quiet» the end of the week is one older rule and not three. No more than one, two or
+three sentences are written, on top of the opening one. A rule from a journey has no rhythm (`saison.place` tells which episode a round
+belongs to), and whoever plays a journey before the fifth episode that day has no mix. Simulated with 85 % right answers:
+12 to 20 sentences in three weeks for every rule at «Normal», 10 to 16 at «Quiet», where before half the rules of the first ten
+episodes came once, twice or never. From the fourth day on a day has 10 to 14 sentences at «Normal» instead of 8.
+
+An episode may bring **its own sentences** for its rule (`learn.lecon`, written with `exo` in `lecon.ts`): five, each with the way it is
+asked, and a card with an example from the story. The server reads them from the episode, and they count like the bank's. Then the
+rule is there for everybody, held or not. And «Getting ready» can be **in pieces over the day** (`part` on `prep`): `mots` is the
+cards and the rule from the time before, `regle` today's rule, `reste` the older ones. Without a `reste` they follow today's rule.
+
+Up to 14, 25 or 50 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
 put right before it counts. On the day of the check its five words take their place.
@@ -248,7 +277,7 @@ Neither says anything about the other.
   one that was in a place last knows the page.
 - **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
   other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
-- **Getting ready** comes in full once a day: the second round of a day has the words of its own story only (`open_round`).
+- **Getting ready** comes in full once a day: the second round of a day has the words of its own story, an episode’s own rule, and nothing else (`open_round`).
 
 ## How fast somebody goes
 
@@ -257,10 +286,13 @@ story, the conversation, the exam and the five words to write or say are the sam
 
 | Speed | Cards to turn, at most | New words beside the story's, at most | Rules | Sentences written by hand | New rules a week |
 | --- | --- | --- | --- | --- | --- |
-| Quiet (`ruhig`) | 14 | 2 | up to 2 | 1 | 3 |
-| Normal (`normal`) | 35 | 10 | up to 3 | up to 2 | 5 |
-| Fast (`schnell`) | 60 | 20 | up to 4, two of them new | up to 3 | 8 |
+| Quiet (`ruhig`) | 14 | 2 | up to 3 | 1 | 3 |
+| Normal (`normal`) | 25 | 10 | up to 5 | up to 2 | 5 |
+| Fast (`schnell`) | 50 | 20 | up to 6, two of them new | up to 3 | 8 |
 
+- The rules of the episodes come on top of the new rules a week, and so do the sentences written when they come back.
+- The two larger decks were 35 and 60 until 28 December 2026; ten cards pay for the sentences of the rules that come back. Simulated
+  over eight weeks at «Normal», as many words are met and understood with 25 cards as with 35: the deck is seldom full.
 - In the two larger decks everything that is due comes first. After a pause there are reviews and the story's words, nothing else new.
 - The written sentences follow the speed because a rule is held only after two of them, a week apart: with one a day, three
   or four rules a week would be held at any speed.

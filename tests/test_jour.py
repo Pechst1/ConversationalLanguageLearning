@@ -205,7 +205,7 @@ def test_opening_again_returns_the_same_round_and_tomorrow_a_new_one(catalog):
     assert not {i["fr"] for i in later["rules"][0]["items"]} & {i["fr"] for i in opened["rules"][0]["items"]}
 
 
-def test_the_second_round_of_a_day_has_the_words_of_its_own_story_and_nothing_else(catalog):
+def test_the_second_round_of_a_day_has_the_words_of_its_own_story_and_the_rule_of_its_episode(catalog):
     db, user = catalog, _learner(catalog)
     _word(db, "clé", "der Schlüssel", rank=10, gender="f")
     for i in range(3):
@@ -228,12 +228,17 @@ def test_the_second_round_of_a_day_has_the_words_of_its_own_story_and_nothing_el
     db.commit()
 
     again = opened(1)
-    assert again["id"] == episode["id"] and shape(again) == ({"story"}, 0, []), "opened before, begun after the other one"
+    assert again["id"] == episode["id"] and shape(again) == ({"story"}, 1, []), "opened before, begun after the other one"
+    assert again["rules"][0]["items"] == episode["rules"][0]["items"], "the scene needs its rule (owner, 28 December 2026)"
+    fresh = opened(2)
+    assert shape(fresh) == ({"story"}, 1, []) and len(fresh["rules"][0]["items"]) == practice.RULE_ITEMS
     assert opened(911)["rules"] == journey["rules"], "the one that was begun stays whole"
-    assert shape(opened(901)) == ({"story"}, 0, [])
+    assert shape(opened(901)) == ({"story"}, 0, []), "a journey has its words alone"
     session = practice.round_of(db, user=user, round_id=UUID(again["id"]))
     word = again["words"][0]["id"]
     assert practice.record_answers(db, user=user, session=session, answers=[{"id": word, "format": "card", "answer": "knew"}]) == {word: RIGHT}
+    first = again["rules"][0]["items"][0]
+    assert practice.record_answers(db, user=user, session=session, answers=[{"id": first["id"], "format": "tiles", "answer": first["fr"]}]) == {first["id"]: RIGHT}
     practice.finish_round(db, user=user, session=session)
     db.commit()
     tomorrow = opened(2, now=datetime.now(UTC) + timedelta(days=1, hours=1))

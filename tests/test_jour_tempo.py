@@ -118,7 +118,7 @@ def test_the_phone_learns_how_long_getting_ready_takes(catalog):  # noqa: F811
         db.commit()
         assert tempo_of(user) == TEMPI[pace]
         seconds.append(standing(db, user=user)["ready_seconds"])
-    assert seconds == sorted(seconds) and 200 <= seconds[0] <= 230 and seconds[2] <= 650
+    assert seconds == sorted(seconds) and 240 <= seconds[0] <= 280 and seconds[2] <= 600
 
 
 def test_the_second_new_rule_of_a_day_finds_the_first_one_met(catalog, monkeypatch):  # noqa: F811
