@@ -20,7 +20,8 @@ global.React = require(path.join(ROOT, 'node_modules/react'));
 const { ESSAI, NIVEAUX, PALIERS, TONS, VISAGES, ajuster, niveauDe, suivante } = require('./script/entree.ts');
 const { LIVRE } = require('./script/livre.ts');
 const { enDouceur, enRevue, jourDe, versionDe } = require('./script/index.ts');
-const { ENTRE, SEMAINE, VIDE, VU, fondre, nouveau, programme, voir } = require('./carnet.ts');
+const { ENTRE, SEMAINE, VIDE, VU, choisie, fondre, nouveau, programme, versionOf, voir } = require('./carnet.ts');
+const { cahier } = require('./cahier.ts');
 const { spoken } = require('./engine.ts');
 const { gloss } = require('./script/glossary.ts');
 const { motsEntree } = require('./motsEntree.ts');
@@ -85,6 +86,39 @@ test('too easy goes one step up, too hard one step down, and at the ends nothing
   assert.deepEqual(ajuster('hard', 'A1', 'A1'), { version: 'A1', niveau: 'A1' });
   assert.deepEqual(ajuster('easy', 'B1', 'C1'), { version: 'B1', niveau: 'C1' });
   for (const v of ['A1', 'A2', 'B1']) assert.deepEqual(ajuster('right', v, 'B1'), { version: v, niveau: 'B1' });
+});
+
+test('whoever finds an episode too hard gets the next one easier, even where the exercises would still allow the harder one', () => {
+  for (const felt of ['easy', 'right', 'hard']) for (const version of ['A1', 'A2', 'B1']) for (const niveau of NIVEAUX) {
+    const to = ajuster(felt, version, niveau);
+    const apres = choisie({ ...VIDE, version, voulu: version }, to.version, versionDe(`${to.niveau}.1`));
+    assert.equal(versionOf(apres), to.version, `${felt} at ${version} with exercises at ${niveau}`);
+  }
+  // from B2: the story goes down to A2, the exercises only to B1
+  assert.equal(choisie(VIDE, 'A2', 'B1').voulu, 'A2');
+  assert.equal(choisie({ ...VIDE, voulu: 'A2' }, 'A2', 'A2').voulu, undefined, 'the level decides again');
+});
+
+test('without a net a free day brings back what was met, and nothing new either', async () => {
+  let page = null;
+  let clock = new Date(2027, 0, 4, 18);
+  const phone = cahier({ memory: { read: () => page, write: (x) => { page = x; } }, now: () => clock });
+  const play = async (day) => {
+    const ronde = await phone.open(day, 'de');
+    for (const r of ronde.rules) for (const p of r.items) phone.file(ronde, { id: p.id, format: 'judge', answer: 'x', ms: 900 }, { ok: true, open: false });
+    for (const w of ronde.words) phone.file(ronde, { id: w.id, format: 'card', answer: 'x', ms: 900 }, { ok: true, open: false });
+    await phone.finish(null);
+    return ronde;
+  };
+  const first = await play(LIVRE.A2[0]);
+  assert.ok(first.rules.some((r) => r.is_new));
+  clock = new Date(2027, 0, 5, 18);
+  await play(LIVRE.A2[1]);
+  clock = new Date(2027, 0, 6, 18);
+  const revue = await phone.open(enRevue(jourDe(ENTRE + 1)), 'de');
+  assert.ok(revue.rules.length >= 2, `${revue.rules.length} rules come back`);
+  assert.deepEqual(revue.rules.filter((r) => r.is_new || r.role !== 'due'), []);
+  assert.deepEqual(revue.words.filter((w) => w.is_new), []);
 });
 
 test('the way in is there for somebody new, once, on whichever phone', () => {

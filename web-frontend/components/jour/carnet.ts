@@ -100,6 +100,8 @@ export const entre = (n: number): boolean => n > ENTRE && n <= DEHORS;
 /** The version that plays, where anything is known about the learner. */
 export const versionOfLevel = (e: Etat): Version | undefined => e.voulu ?? e.version;
 export const versionOf = (e: Etat): Version => versionOfLevel(e) ?? 'A2';
+/** The story in the version somebody has just taken. The level decides again from here on, where it says the same (`selon`); where not, what was taken counts. */
+export const choisie = (e: Etat, v: Version, selon: Version): Etat => ({ ...e, version: selon, voulu: selon === v ? undefined : v });
 /** So many episodes are written for the very first words (`script/index.ts`); from there on the story is told at A2. */
 export const A1_ECRITS = 1;
 /** The version an episode is really told in, for whoever would have it in this one. */

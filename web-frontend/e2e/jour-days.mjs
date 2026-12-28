@@ -201,7 +201,11 @@ try {
       console.log(`day ${n}: the story rests`);
       continue;
     }
-    await page.locator('a.jr-porte').click();
+    if (review) {
+      // on a free day the older front page leads to Romy; whoever opens the app is in the story, and finds the review there
+      await page.goto(`${stack.web}/jour`, { waitUntil: 'domcontentloaded' });
+      await page.locator('.jr-lieux button').first().click({ timeout: 40000 });
+    } else await page.locator('a.jr-porte').click();
     await page.locator('.jr-app .jr-go').first().waitFor({ timeout: 40000 });
     await page.waitForTimeout(400);
     if (n === 2) {

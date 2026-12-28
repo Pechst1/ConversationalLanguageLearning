@@ -12,7 +12,7 @@ import { Examen } from './Examen';
 import { Stand } from './Stand';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
-import { ENTRE, SEMAINE, VIDE, VU, compter, dayOf, dejaJoue, depuis, dite, encore, entre, episode, finir, fondre, garderLieu, lieuDici, local, marquer, nouveau, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voir, voyage } from './carnet';
+import { ENTRE, SEMAINE, VIDE, VU, choisie, compter, dayOf, dejaJoue, depuis, dite, encore, entre, episode, finir, fondre, garderLieu, lieuDici, local, marquer, nouveau, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voir, voyage } from './carnet';
 import type { Etat, Store } from './carnet';
 import { Chrono } from './chrono';
 import { Jour } from './Jour';
@@ -312,7 +312,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const r = await Promise.race([source.niveau?.(depart) ?? Promise.resolve(null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE))]);
     if (r) setBilan(r.bilan);
     // from here on the level decides again, unless an exam has already said more
-    if (r?.set) keep((e) => ({ ...e, version: v, voulu: undefined }));
+    if (r?.set) keep((e) => choisie(e, v, r.bilan.level ? versionDe(r.bilan.level.band) : v));
   };
   const arriver = async (v: Version, depart: Depart) => {
     const first = nouveau(latest.current);

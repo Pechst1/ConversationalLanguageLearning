@@ -31,6 +31,8 @@ const DUE = 8;
 /** How many sentences today's rule gets, the one from the time before, and an older one; so many older ones a day. */
 const PHRASES = { today: 5, opens: 3, due: 2 };
 const VIEILLES = 2;
+/** … and on a free day, on which nothing else is there. */
+const REVUE = 3;
 /** What the games get (salle/): so many words at least and at most, and so many rules. */
 const JEU = { words: 16, max: 40, rules: 4 };
 
@@ -160,7 +162,10 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       b.mots = [...(b.mots ?? []).filter((w) => !mine.has(w.fr)), ...day.learn.words.filter((w) => w.dit)].slice(-KEPT);
       const every = everyOf(b);
       // the second round of a day has the words of its own story, an episode's own rule, and nothing else
-      const short = b.fait?.date === date && b.fait.day !== (day.voix ?? day.n);
+      const short = !day.revue && b.fait?.date === date && b.fait.day !== (day.voix ?? day.n);
+      // a free day brings back what was met, the weakest first, and nothing new; before the first rule it is a day like any other
+      const met = Object.keys(b.rules).filter((u) => DRILLS[u]);
+      const revue = Boolean(day.revue) && met.length > 0;
       const story = day.learn.words.filter((w) => (b.words[w.fr]?.box ?? 0) < COMPRIS).map((w) => card(w, lang, 'story', !b.words[w.fr]));
       const old = Array.from(new Map(every.filter((w) => !mine.has(w.fr) && b.words[w.fr] && b.words[w.fr].last < date).map((w) => [w.fr, w])).values());
       // on top of the cards; whichever needs the fewest more days comes first, and what is not understood yet is only turned
@@ -169,18 +174,18 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const due = old.filter((w) => !asked.includes(w) && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
       const lecon = day.learn.lecon && DRILLS[day.learn.lecon.unit] ? day.learn.lecon : null;
       // the first rule of an episode is the one its scene turns on; a journey's come from different places on the way
-      const today = lecon?.unit ?? (day.porte ? day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) : undefined) ?? day.learn.rules.find((u) => DRILLS[u])
+      const today = revue ? undefined : lecon?.unit ?? (day.porte ? day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) : undefined) ?? day.learn.rules.find((u) => DRILLS[u])
         // after the story: the next one not met yet, then whichever is weakest
         ?? RULES.find((u) => !b.rules[u]) ?? RULES.reduce((x, y) => (b.rules[y].rung < b.rules[x].rung ? y : x));
-      const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && r.due <= date).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right);
+      const back = Object.entries(b.rules).filter(([u, r]) => u !== today && DRILLS[u] && (revue || r.due <= date)).sort(([, x], [, y]) => x.rung - y.rung || x.right - y.right);
       // practised on one day only: it is the one from the time before, and the round begins with it
-      const opens = back.filter(([, r]) => r.used.length <= PHRASES.today).sort(([, x], [, y]) => y.due.localeCompare(x.due))[0]?.[0];
+      const opens = revue ? undefined : back.filter(([, r]) => r.used.length <= PHRASES.today).sort(([, x], [, y]) => y.due.localeCompare(x.due))[0]?.[0];
       const ronde: Ronde = {
         id: null, check: [], answers: {},
         words: short ? story : [...story, ...asked.map((w) => card(w, lang, 'due', false, true)), ...due.slice(0, DUE).map((w) => card(w, lang, 'due', false))],
         rules: short ? (today && day.learn.rules.length && !day.porte ? [rule(b, today, 'today', lang, lecon)] : []) : [
           ...(opens ? [rule(b, opens, 'opens', lang)] : []), ...(today ? [rule(b, today, 'today', lang, lecon)] : []),
-          ...back.filter(([u]) => u !== opens).slice(0, VIEILLES).map(([u]) => rule(b, u, 'due', lang)),
+          ...back.filter(([u]) => u !== opens).slice(0, revue ? REVUE : VIEILLES).map(([u]) => rule(b, u, 'due', lang)),
         ],
       };
       write({ ...b, open: { day: day.voix ?? day.n, date, lang, ronde } });
