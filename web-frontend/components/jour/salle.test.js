@@ -272,7 +272,9 @@ test('two phones: the better score, everything won on either, and of a shell wha
 // -- the slate -----------------------------------------------------------------------
 
 test('the slate goes up step by step, and everybody on it leaves something of their own', () => {
-  const objets = JEUX.flatMap((j) => TABLEAU[j].map((r) => r.objet));
+  // the first three games are the shelf's: there is something to win from everybody. The others are played for the slate alone
+  const objets = ['canal', 'coquilles', 'valises'].flatMap((j) => TABLEAU[j].map((r) => r.objet));
+  assert.ok(['toits', 'service', 'trou'].every((j) => TABLEAU[j].every((r) => !r.objet)));
   assert.equal(new Set(objets).size, objets.length);
   assert.deepEqual([...objets].sort(), Object.keys(TROUVES).sort());
   for (const jeu of JEUX) {
@@ -284,7 +286,8 @@ test('the slate goes up step by step, and everybody on it leaves something of th
     assert.equal(devant(jeu, 1e6), null);
     assert.equal(devant(jeu, row[0].points).who, row[1].who, 'level with somebody is past them');
     assert.equal(derriere(jeu, row[2].points).length, 3);
-    assert.deepEqual(gagnes(jeu, row[1].points, [row[0].objet]).map((r) => r.who), [row[1].who]);
+    if (row[0].objet) assert.deepEqual(gagnes(jeu, row[1].points, [row[0].objet]).map((r) => r.who), [row[1].who]);
+    else assert.deepEqual(gagnes(jeu, row[1].points, [], row[0].points).map((r) => r.who), [row[1].who], 'without a thing it is the best so far that counts');
     const lignes = ardoise(jeu, row[3].points);
     assert.equal(lignes.length, 8);
     assert.equal(lignes.findIndex((l) => l.moi), place(jeu, row[3].points) - 1);
@@ -300,8 +303,8 @@ test('they speak as the figure book has them, and tell nothing of the story', ()
       assert.ok(p.to_learner === 'vous' ? !tutoie(dit.fr) : !vouvoie(dit.fr), says);
       if (p.law?.words) assert.ok(!motif(p.law.words).test(dit.fr), `${says}\n${p.law.what}`);
       if (p.longest && who === 'margaux') for (const s of dit.fr.split(/[.!?]/)) assert.ok(s.trim().split(/\s+/).length <= p.longest.words, says);
-      const fiche = TROUVES[objet];
-      for (const x of [dit, fiche.nom, fiche.fiche]) {
+      const fiche = objet ? TROUVES[objet] : null;
+      for (const x of [dit, ...(fiche ? [fiche.nom, fiche.fiche] : [])]) {
         assert.ok(x.fr && x.de && x.en, says);
         assert.ok(!secret.test(x.fr), says);
         assert.ok(!/'| [?!:;]/.test(x.fr.replace(/ (?=[?!:;])/g, '')), `${x.fr}: curly apostrophes`);

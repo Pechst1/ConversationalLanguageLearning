@@ -407,7 +407,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           onSkip={() => { keep((e) => voir(e, VU.arrivee)); setEntree(null); }} onFini={arriver}
         />
       ) : lieu === 'jeux' ? (
-        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} now={now} />
+        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} niveau={version} entendre={source.dicter} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} now={now} />
       ) : lieu === 'themes' ? (
         <Themes
           porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>} hauts={PORTE_IDS.filter((p) => tropHaut(p, etat))}

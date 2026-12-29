@@ -7,7 +7,7 @@ import { C } from '../decors/kit';
 
 type Rgb = [number, number, number];
 /** The light of one stretch of the way. */
-type Lumiere = { ciel: string; bas: string; eau: string; reflet: string; quai: string; mur: string; murs: string[]; toit: string; vitre: string; feuille: string; ombre: string; astre: string; haut: number; nuit: number };
+export type Lumiere = { ciel: string; bas: string; eau: string; reflet: string; quai: string; mur: string; murs: string[]; toit: string; vitre: string; feuille: string; ombre: string; astre: string; haut: number; nuit: number };
 
 const LUMIERES: Lumiere[] = [
   // the morning, on the harbour
@@ -23,7 +23,7 @@ const LUMIERES: Lumiere[] = [
 export const ETAPE = 300;
 
 const rgb = (hex: string): Rgb => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-const mix = (a: string, b: string, t: number): string => {
+export const mix = (a: string, b: string, t: number): string => {
   if (t <= 0) return a;
   if (t >= 1) return b;
   const [x, y] = [rgb(a), rgb(b)];
@@ -46,7 +46,7 @@ export function lumiere(pos: number): Lumiere {
 }
 
 /** Always the same number for the same thing. */
-const hasard = (n: number, k = 0): number => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+export const hasard = (n: number, k = 0): number => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export const LARGE = 3.6;
 /** How far away the duck swims. */

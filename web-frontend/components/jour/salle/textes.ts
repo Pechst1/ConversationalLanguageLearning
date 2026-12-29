@@ -8,13 +8,16 @@ export const TITRES: Record<JeuId, T> = {
   canal: t('Napoléon sur le canal', 'Napoléon auf dem Kanal', 'Napoléon on the canal'),
   coquilles: t('La chasse aux coquilles', 'Fehlerjagd in Romys Druckerei', 'Hunting misprints at Romy’s press'),
   valises: t('Les valises perdues', 'Marins verlorene Koffer', 'Marin’s lost suitcases'),
+  toits: t('Lila sur les toits', 'Lila auf den Dächern', 'Lila on the rooftops'),
+  service: t('Service compris', 'Hochbetrieb im Mistral', 'Rush hour at the Mistral'),
+  trou: t('Le trou de mémoire', 'Gus hat seinen Text vergessen', 'Gus has forgotten his lines'),
 };
 
 const de = {
-  salle: 'Spiele', matiere: { canal: 'Grammatik', coquilles: 'Fehler finden', valises: 'Wörter' } as Record<JeuId, string>,
-  court: { canal: 'Napoléon', coquilles: 'Coquilles', valises: 'Valises' } as Record<JeuId, string>, duree: 'je besser, desto länger',
+  salle: 'Spiele', matiere: { canal: 'Grammatik', coquilles: 'Fehler finden', valises: 'Wörter', toits: 'Verbformen', service: 'Hören', trou: 'Sprechen' } as Record<JeuId, string>,
+  court: { canal: 'Napoléon', coquilles: 'Coquilles', valises: 'Valises', toits: 'Toits', service: 'Service', trou: 'Trou' } as Record<JeuId, string>, duree: 'je besser, desto länger',
   jouer: 'Spielen', encore: 'Noch mal', retour: 'Zum Spieleraum', record: (n: string) => `Rekord ${n}`, premiere: 'Noch nie gespielt',
-  attendent: { canal: (n: number) => (n === 1 ? 'Eine Regel wartet auf dich' : `${n} Regeln warten auf dich`), coquilles: (n: number) => (n === 1 ? 'Ein Fehler wartet auf dich' : `${n} Fehler warten auf dich`), valises: (n: number) => (n === 1 ? 'Ein Wort wartet auf dich' : `${n} Wörter warten auf dich`) } as Record<JeuId, (n: number) => string>,
+  attendent: { canal: (n: number) => (n === 1 ? 'Eine Regel wartet auf dich' : `${n} Regeln warten auf dich`), coquilles: (n: number) => (n === 1 ? 'Ein Fehler wartet auf dich' : `${n} Fehler warten auf dich`), valises: (n: number) => (n === 1 ? 'Ein Wort wartet auf dich' : `${n} Wörter warten auf dich`), toits: (n: number) => (n === 1 ? 'Eine Form wartet auf dich' : `${n} Formen warten auf dich`), service: (n: number) => (n === 1 ? 'Eine Bestellung wartet auf dich' : `${n} Bestellungen warten auf dich`), trou: (n: number) => (n === 1 ? 'Ein Satz wartet auf dich' : `${n} Sätze warten auf dich`) } as Record<JeuId, (n: number) => string>,
   mures: (n: number) => (n === 1 ? 'Eine Muschel ist heute dran' : `${n} Muscheln sind heute dran`),
   encoreJusqua: (n: string, who: string) => `Noch ${n} bis ${who}`, sommet: 'Ganz oben auf der Tafel',
   tableau: 'Rangliste', regal: 'Regal', fautes: 'Deine Fehler', fermer: 'Schließen', toi: 'Du', place: (n: number) => `Platz ${n}`,
@@ -31,20 +34,27 @@ const de = {
     canal: [['pousse', 'Zieh Napoléon vor das Tor mit dem richtigen Wort.'], ['fonce', 'Nach einer richtigen Antwort hat er Schwung: Wisch nach oben, dann rast er los.'], ['temps', 'Richtig bringt Zeit. Je länger deine Serie, desto mehr.']],
     coquilles: [['raye', 'Wisch durch das Wort, das falsch ist.'], ['bon', 'Alles richtig? Drück den Stempel.'], ['temps', 'Sei schneller als die Walze. Eine lange Serie bringt mehr Zeit.']],
     valises: [['relie', 'Verbinde die Buchstaben zum Wort: wischen oder tippen.'], ['loquet', 'Dann das Schloss: un oder une?'], ['temps', 'Jeder offene Koffer bringt Zeit. Eine lange Serie bringt mehr.']],
+    toits: [['rouleaux', 'Das Schild sagt, was sich ändert. Dreh die Walzen, bis der Satz dazu passt.'], ['saut', 'Spring, bevor das Dach zu Ende ist. Je früher, desto mehr Punkte.'], ['temps', 'Wer fällt, fällt weich. Richtig bringt Zeit, eine lange Serie noch mehr.']],
+    service: [['oreille', 'Du hörst jede Bestellung nur. Die kleinen Wörter entscheiden.'], ['plateau', 'Tipp an, was aufs Tablett soll. Dann zieh es zum richtigen Tisch, aber ruhig: Es wackelt.'], ['temps', 'Nicht verstanden? Lass es dir noch mal sagen. Das kostet nur Zeit.']],
+    trou: [['souffle', 'Du siehst, was er sagen will. Sag oder schreib ihm den französischen Satz.'], ['pause', 'Er hört dich nur, wenn er Luft holt. Triff die Pause: Das gibt mehr Punkte.'], ['temps', 'Er sagt genau das, was du ihm vorsagst. Richtig bringt Zeit.']],
   } as Record<JeuId, Array<[string, string]>>,
   suite: 'Weiter', etait: 'Richtig ist', toiDit: 'Von dir', aToi: (who: string) => `Das hast du zu ${who} gesagt`, choisis: 'Was gehört dahin?', propre: 'Hier war alles richtig.', trouve: 'Der Fehler war hier.',
   raye: 'Streich den Fehler durch', bat: 'Alles richtig', miettes: 'Brotkrümel', aide: 'Buchstabe', quelGenre: 'un oder une?', passe: (who: string) => `An ${who} vorbei!`, devantToi: (n: string) => `noch ${n}`,
-  nouveau: 'Neuer Rekord', points: { canal: 'Meter', coquilles: 'Auflage', valises: 'Punkte' } as Record<JeuId, string>, serie: (n: number) => `${n} in Folge`, sans: 'Kein einziger Fehler.', revoir: 'Das kommt wieder', gagne: 'Neu im Regal', jusquaRecord: (n: string) => `Noch ${n} bis zu deinem Rekord`,
+  nouveau: 'Neuer Rekord', points: { canal: 'Meter', coquilles: 'Auflage', valises: 'Punkte', toits: 'Punkte', service: 'Punkte', trou: 'Punkte' } as Record<JeuId, string>, serie: (n: number) => `${n} in Folge`, sans: 'Kein einziger Fehler.', revoir: 'Das kommt wieder', gagne: 'Neu im Regal', jusquaRecord: (n: string) => `Noch ${n} bis zu deinem Rekord`,
   neuves: (n: number) => (n === 1 ? 'Eine neue Muschel' : `${n} neue Muscheln`), perle: (n: number) => (n === 1 ? 'Eine Perle! Dieser Fehler ist weg.' : `${n} Perlen! Diese Fehler sind weg.`), avance: (n: number) => (n === 1 ? 'Eine Muschel ist einen Tag weiter' : `${n} Muscheln sind einen Tag weiter`),
   sur: (a: number, b: number) => `${a} von ${b} gleich richtig`, charge: 'Einen Moment …', rien: 'Spiel erst einen Tag im Jour. Dann gibt es hier Stoff.', gauche: 'Links', droite: 'Rechts', melanger: 'Mischen', lettre: 'Buchstabe',
+  // the roofs
+  sauter: 'Spring!', roule: 'Dreh die Walzen', walze: ['Wer', 'Verb', 'Was folgt'], ceciChange: 'Das ändert sich', sansNeg: 'ohne', cetteWalze: (n: number): string => (n === 1 ? 'Diese Walze stand falsch.' : 'Diese Walzen standen falsch.'), bord: 'Das Dach war zu Ende.', aussi: 'Geht auch. Gefragt ist:', aussiFin: (forme: string) => `Auch gutes Französisch. Gefragt war: ${forme}`, neuf: 'Neue Form', compris: 'Verstanden',
+  // the Mistral when it is full
+  encoreUneFois: 'Noch mal hören', comptoir: 'Was auf der Theke steht', plateau: 'Dein Tablett', table: (qui: string) => `Tisch von ${qui}`, voulu: 'Bestellt', apporte: 'Gebracht', pasCa: 'So war die Bestellung', lentement: 'Langsam hören', etE: 'und', rienDessus: 'nichts',
 };
 export type Textes = typeof de;
 
 const en: Textes = {
-  salle: 'Games', matiere: { canal: 'Grammar', coquilles: 'Spot the mistake', valises: 'Words' },
-  court: { canal: 'Napoléon', coquilles: 'Coquilles', valises: 'Valises' }, duree: 'the better, the longer',
+  salle: 'Games', matiere: { canal: 'Grammar', coquilles: 'Spot the mistake', valises: 'Words', toits: 'Verb forms', service: 'Listening', trou: 'Speaking' },
+  court: { canal: 'Napoléon', coquilles: 'Coquilles', valises: 'Valises', toits: 'Toits', service: 'Service', trou: 'Trou' }, duree: 'the better, the longer',
   jouer: 'Play', encore: 'Once more', retour: 'Back to the games', record: (n) => `Best ${n}`, premiere: 'Never played',
-  attendent: { canal: (n) => (n === 1 ? 'One rule is waiting for you' : `${n} rules are waiting for you`), coquilles: (n) => (n === 1 ? 'One mistake is waiting for you' : `${n} mistakes are waiting for you`), valises: (n) => (n === 1 ? 'One word is waiting for you' : `${n} words are waiting for you`) },
+  attendent: { canal: (n) => (n === 1 ? 'One rule is waiting for you' : `${n} rules are waiting for you`), coquilles: (n) => (n === 1 ? 'One mistake is waiting for you' : `${n} mistakes are waiting for you`), valises: (n) => (n === 1 ? 'One word is waiting for you' : `${n} words are waiting for you`), toits: (n) => (n === 1 ? 'One form is waiting for you' : `${n} forms are waiting for you`), service: (n) => (n === 1 ? 'One order is waiting for you' : `${n} orders are waiting for you`), trou: (n) => (n === 1 ? 'One sentence is waiting for you' : `${n} sentences are waiting for you`) },
   mures: (n) => (n === 1 ? 'One shell is ready today' : `${n} shells are ready today`),
   encoreJusqua: (n, who) => `${n} short of ${who}`, sommet: 'At the very top of the slate',
   tableau: 'Ranking', regal: 'Shelf', fautes: 'Your mistakes', fermer: 'Close', toi: 'You', place: (n) => `Place ${n}`,
@@ -61,12 +71,17 @@ const en: Textes = {
     canal: [['pousse', 'Pull Napoléon in front of the gate with the right word.'], ['fonce', 'After a right answer he has momentum: swipe up and off he goes.'], ['temps', 'Right answers bring time. The longer your row, the more.']],
     coquilles: [['raye', 'Swipe through the word that is wrong.'], ['bon', 'All correct? Hit the stamp.'], ['temps', 'Be faster than the roller. A long row brings more time.']],
     valises: [['relie', 'Join the letters to make the word: swipe or tap.'], ['loquet', 'Then the lock: un or une?'], ['temps', 'Every open suitcase brings time. A long row brings more.']],
+    toits: [['rouleaux', 'The sign says what changes. Turn the drums until the sentence fits it.'], ['saut', 'Jump before the roof ends. The sooner, the more points.'], ['temps', 'Whoever falls lands softly. Right answers bring time, a long row even more.']],
+    service: [['oreille', 'You only hear each order. The small words decide.'], ['plateau', 'Tap what belongs on the tray. Then pull it to the right table, but gently: it wobbles.'], ['temps', 'Did not catch it? Have it said again. That only costs time.']],
+    trou: [['souffle', 'You see what he means to say. Say or write the French sentence for him.'], ['pause', 'He only hears you when he takes a breath. Hit the pause: that brings more points.'], ['temps', 'He says exactly what you give him. Right answers bring time.']],
   },
   suite: 'Go on', etait: 'It is', toiDit: 'By you', aToi: (who) => `You said this to ${who}`, choisis: 'What belongs there?', propre: 'This one was all right.', trouve: 'The mistake was here.',
   raye: 'Strike out the mistake', bat: 'All correct', miettes: 'Breadcrumbs', aide: 'Letter', quelGenre: 'un or une?', passe: (who) => `Past ${who}!`, devantToi: (n) => `${n} to go`,
-  nouveau: 'New best', points: { canal: 'metres', coquilles: 'copies', valises: 'points' }, serie: (n) => `${n} in a row`, sans: 'Not a single mistake.', revoir: 'These come back', gagne: 'New on the shelf', jusquaRecord: (n) => `${n} short of your best`,
+  nouveau: 'New best', points: { canal: 'metres', coquilles: 'copies', valises: 'points', toits: 'points', service: 'points', trou: 'points' }, serie: (n) => `${n} in a row`, sans: 'Not a single mistake.', revoir: 'These come back', gagne: 'New on the shelf', jusquaRecord: (n) => `${n} short of your best`,
   neuves: (n) => (n === 1 ? 'One new shell' : `${n} new shells`), perle: (n) => (n === 1 ? 'A pearl! That mistake is gone.' : `${n} pearls! Those mistakes are gone.`), avance: (n) => (n === 1 ? 'One shell is a day further' : `${n} shells are a day further`),
   sur: (a, b) => `${a} of ${b} right at once`, charge: 'One moment …', rien: 'Play one day of the Jour first. Then there is something to play with here.', gauche: 'Left', droite: 'Right', melanger: 'Shuffle', lettre: 'Letter',
+  sauter: 'Jump!', roule: 'Turn the drums', walze: ['Who', 'Verb', 'What follows'], ceciChange: 'This changes', sansNeg: 'without', cetteWalze: (n) => (n === 1 ? 'This drum was wrong.' : 'These drums were wrong.'), bord: 'The roof had come to its end.', aussi: 'Works too. Wanted here:', aussiFin: (forme) => `Good French as well. Wanted here: ${forme}`, neuf: 'New form', compris: 'Got it',
+  encoreUneFois: 'Hear it again', comptoir: 'What is on the counter', plateau: 'Your tray', table: (qui) => `${qui}’s table`, voulu: 'Ordered', apporte: 'Brought', pasCa: 'This was the order', lentement: 'Hear it slowly', etE: 'and', rienDessus: 'nothing',
 };
 
 export const textes = (lang: Lang): Textes => (lang === 'de' ? de : en);

@@ -1,5 +1,5 @@
 /**
- * Le jour · the back room of the Mistral: three posters on the wall, the slate, and Marin's shelf. A game may be
+ * Le jour · the back room of the Mistral: six posters on the wall, the slate, and Marin's shelf. A game may be
  * played as often as one likes, any day; it moves nothing in the plan, no level and no gold. What it does is the
  * learner's own: mistakes become shells, and shells become pearls (memoire.ts). They have a place of their own, apart
  * from the shelf with the things one has won.
@@ -12,7 +12,7 @@ import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 import { Lieux } from '../Lieux';
 import { mots, nameOf } from '../mots';
 import { wakeSounds } from '../sounds';
-import type { Lang, Lieu } from '../types';
+import type { Lang, Lieu, Version } from '../types';
 import { hush, unlock } from '../voice';
 import { Affiche } from './affiches';
 import { Ardoise, Bilan, Coquillage } from './Bilan';
@@ -24,12 +24,15 @@ import { JOURS_PERLE, apres, avecCoquilles, combienDe, mures } from './memoire';
 import type { Jeux, Nouvelles } from './memoire';
 import { Objet, TROUVES } from './objets';
 import { Presse } from './Presse';
+import { Service } from './Service';
+import { Souffleur } from './Souffleur';
 import { TABLEAU, devant, gagnes, place } from './tableau';
 import type { Rival } from './tableau';
 import { TITRES, compte, textes } from './textes';
+import { Toits } from './Toits';
 import { Valises } from './Valises';
 
-const SCENES = { canal: Canal, coquilles: Presse, valises: Valises };
+const SCENES = { canal: Canal, coquilles: Presse, valises: Valises, toits: Toits, service: Service, trou: Souffleur };
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function Volet({ titre, sous, lang, onClose, children }: { titre: string; sous: string; lang: Lang; onClose: () => void; children: React.ReactNode }) {
@@ -63,7 +66,7 @@ function Tableau({ jeu: start, jeux, lang, avatar, onClose }: { jeu: JeuId; jeux
 /** What the others left behind. */
 function Regal({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
   const t = textes(lang);
-  const all = JEUX.flatMap((jeu) => TABLEAU[jeu].map((r) => ({ ...r, jeu })));
+  const all = JEUX.flatMap((jeu) => TABLEAU[jeu].flatMap((r) => (r.objet ? [{ ...r, objet: r.objet, jeu }] : [])));
   const [open, setOpen] = useState<string | null>(jeux.objets[jeux.objets.length - 1] ?? all[0].objet);
   const shown = all.find((r) => r.objet === open) ?? all[0];
   const mine = jeux.objets.includes(shown.objet);
@@ -73,9 +76,9 @@ function Regal({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () =>
         <span><Objet id={shown.objet} size={84} /></span>
         <p>{mine ? <><b lang="fr">{TROUVES[shown.objet].nom.fr}</b><small>{TROUVES[shown.objet].nom[lang]} · {t.de(nameOf(shown.who))}</small><q lang="fr">{TROUVES[shown.objet].fiche.fr}</q><small>{TROUVES[shown.objet].fiche[lang]}</small></> : t.verrouille(nameOf(shown.who), compte(shown.jeu, shown.points))}</p>
       </div>
-      {JEUX.map((jeu) => (
+      {JEUX.filter((jeu) => all.some((r) => r.jeu === jeu)).map((jeu) => (
         <div className="jx-planche" key={jeu}>
-          {TABLEAU[jeu].map((r) => {
+          {all.filter((r) => r.jeu === jeu).map((r) => {
             const la = jeux.objets.includes(r.objet);
             return <button key={r.objet} type="button" data-la={la || undefined} aria-pressed={open === r.objet} aria-label={la ? TROUVES[r.objet].nom.fr : t.verrouille(nameOf(r.who), compte(jeu, r.points))} onClick={() => setOpen(r.objet)}><Objet id={r.objet} size={40} /></button>;
           })}
@@ -112,6 +115,8 @@ export type SalleProps = {
   /** what there is to play with; null while it is on its way */
   matiere: () => Promise<Matiere | null>;
   jeux: Jeux; /** the learner's own day */ jour: string;
+  /** the level the story is told at */ niveau: Version;
+  /** what was said in a recording, as text; without it everything is written */ entendre?: (take: Blob, lignes: string[]) => Promise<string>;
   lang: Lang; avatar: AvatarConfig | null;
   muet: boolean; onSon: () => void;
   onJeux: (change: (j: Jeux) => Jeux) => void;
@@ -121,7 +126,7 @@ export type SalleProps = {
 
 type Vue = { quoi: 'salle' } | { quoi: 'jeu'; jeu: JeuId; tour: number; m: Matiere } | { quoi: 'bilan'; jeu: JeuId; tour: number; fin: Fin; avant: number; news: Nouvelles & { avance: number }; gagne: Rival[] };
 
-export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon, onJeux, onLieu, onReglages, extra, now = () => new Date() }: SalleProps) {
+export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, avatar, muet, onSon, onJeux, onLieu, onReglages, extra, now = () => new Date() }: SalleProps) {
   const t = textes(lang);
   const [m, setM] = useState<Matiere | null>(null);
   const [vue, setVue] = useState<Vue>({ quoi: 'salle' });
@@ -156,21 +161,22 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
   };
   const fini = (j: JeuId, tour: number, played: Matiere, fin: Fin) => {
     hush();
-    const manquees = new Set([...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
+    const manquees = new Set([...(played.dus ?? []).map((id) => ({ id, missed: true })), ...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
     const avant = jeux.best[j] ?? 0;
     const known = new Map(Object.entries(jeux.coquilles).map(([id, c]) => [id, c.jours.length]));
     const at = now();
-    const compter = (from: Jeux) => ({ ...apres(from, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, at), won: gagnes(j, fin.points, from.objets) });
+    const vues = (from: Jeux) => (fin.formes?.length ? { formes: Array.from(new Set([...(from.formes ?? []), ...fin.formes])) } : {});
+    const compter = (from: Jeux) => ({ ...apres(from, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, at), won: gagnes(j, fin.points, from.objets, from.best[j] ?? 0), vues: vues(from) });
     const { jeux: next, news, won } = compter(jeux);
     const avance = Object.entries(next.coquilles).filter(([id, c]) => known.has(id) && c.jours.length > (known.get(id) ?? 0)).length;
     // counted again on what is there now: another phone may have sent something in the meantime
-    onJeux((current) => { const x = compter(current); return { ...x.jeux, objets: [...x.jeux.objets, ...x.won.map((r) => r.objet)] }; });
+    onJeux((current) => { const x = compter(current); return { ...x.jeux, ...x.vues, objets: [...x.jeux.objets, ...x.won.flatMap((r) => r.objet ?? [])] }; });
     setVue({ quoi: 'bilan', jeu: j, tour, fin, avant, news: { ...news, avance }, gagne: won });
   };
 
   if (vue.quoi === 'jeu') {
     const Scene = SCENES[vue.jeu];
-    return <Scene key={vue.tour} matiere={vue.m} lang={lang} avatar={avatar} best={jeux.best[vue.jeu] ?? 0} premiere={!jeux.n[vue.jeu]} muet={muet} onSon={onSon} onFin={(f) => fini(vue.jeu, vue.tour, vue.m, f)} onQuit={() => { hush(); setVue({ quoi: 'salle' }); }} />;
+    return <Scene key={vue.tour} matiere={vue.m} lang={lang} avatar={avatar} best={jeux.best[vue.jeu] ?? 0} premiere={!jeux.n[vue.jeu]} niveau={niveau} vues={jeux.formes ?? []} entendre={entendre} muet={muet} onSon={onSon} onFin={(f) => fini(vue.jeu, vue.tour, vue.m, f)} onQuit={() => { hush(); setVue({ quoi: 'salle' }); }} />;
   }
   if (vue.quoi === 'bilan') return <Bilan jeu={vue.jeu} fin={vue.fin} avant={vue.avant} news={vue.news} gagne={vue.gagne} lang={lang} avatar={avatar} onEncore={() => jouer(vue.jeu, vue.tour + 1)} onSalle={() => setVue({ quoi: 'salle' })} />;
 

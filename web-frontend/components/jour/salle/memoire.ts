@@ -35,6 +35,8 @@ export type Jeux = {
   perles: Perle[];
   /** how many pearls there have ever been: only the latest are kept by name */
   total?: number;
+  /** the forms of the verb whose card has been shown (formes.ts) */
+  formes?: string[];
 };
 export const AUCUN: Jeux = { best: {}, n: {}, objets: [], coquilles: {}, perles: [] };
 
@@ -101,7 +103,8 @@ export function fondreJeux(a?: Jeux, b?: Jeux): Jeux | undefined {
     if (perles.some((p) => p.id === id && p.le >= c.le)) continue;
     if (!coquilles[id] || coquilles[id].le < c.le) coquilles[id] = c;
   }
-  return { best: most(a.best, b.best), n: most(a.n, b.n), objets: Array.from(new Set([...a.objets, ...b.objets])), coquilles: garder(coquilles), perles: perles.slice(0, PERLES), total: Math.max(combienDe(a), combienDe(b), perles.length) };
+  const formes = Array.from(new Set([...(a.formes ?? []), ...(b.formes ?? [])]));
+  return { ...(formes.length ? { formes } : {}), best: most(a.best, b.best), n: most(a.n, b.n), objets: Array.from(new Set([...a.objets, ...b.objets])), coquilles: garder(coquilles), perles: perles.slice(0, PERLES), total: Math.max(combienDe(a), combienDe(b), perles.length) };
 }
 
 /** The open shells that can be asked today: not the ones that were right or wrong today already. */
@@ -126,5 +129,5 @@ export function avecCoquilles(m: Matiere, j: Jeux, jour: string): Matiere {
   const mine = [...m.mine.filter((r) => !pearls.has(r.id) && (open.has(r.id) || !j.coquilles[r.id])), ...due.filter(([id, c]) => c.who && !said.has(id)).map(([id, c]) => ({ id, who: c.who as string, on: '', was: c.faux, fr: c.fr, hint: null, why: null }))];
   const words = m.words.map(marked);
   for (const [id, c] of due) if (c.mot && !words.some((w) => w.id === id)) words.unshift({ id, fr: c.mot, show: c.fr, gender: c.genre, tr: c.tr, missed: true });
-  return { words, rules, mine };
+  return { words, rules, mine, ...(due.length ? { dus: due.map(([id]) => id) } : {}) };
 }

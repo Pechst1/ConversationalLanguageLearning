@@ -98,7 +98,7 @@ function Valises(): ReactElement {
   );
 }
 
-const DESSINS: Record<JeuId, () => ReactElement> = { canal: Canal, coquilles: Coquilles, valises: Valises };
+const DESSINS: Record<JeuId, () => ReactElement> = { canal: Canal, coquilles: Coquilles, valises: Valises, toits: Valises, service: Valises, trou: Valises };
 export function Affiche({ jeu }: { jeu: JeuId }) {
   const Dessin = DESSINS[jeu];
   return <svg className="jx-dessin" viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Dessin /></svg>;
