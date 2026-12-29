@@ -122,8 +122,8 @@ def test_native_push_routes_taps_back_into_the_product():
     assert "copy.card_device_title" in settings
     device_copy = _source("lib/settings-copy.ts")
     for title in (
-        "Receive the edition on this device",
-        "Die Ausgabe auf diesem Gerät empfangen",
-        "Recevoir l’édition sur cet appareil",
+        "Messages on this device",
+        "Nachrichten auf diesem Gerät",
+        "Messages sur cet appareil",
     ):
         assert title in device_copy, title

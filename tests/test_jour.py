@@ -855,8 +855,14 @@ def aloud(client: TestClient, catalog, monkeypatch):
         answer = client.post(f"/api/v1/jour/practice/{opened['id']}/listen", headers=who, files={"file": ("a.webm", content, kind)}, data={"expected": list(expected)})
         return answer, ear
 
-    yield SimpleNamespace(hear=hear, opened=opened, db=catalog, client=client, settings=settings)
+    yield SimpleNamespace(hear=hear, opened=opened, db=catalog, client=client, settings=settings, headers=headers)
     client.app.dependency_overrides.pop(get_llm_service, None)
+
+
+def test_nobody_is_asked_to_speak_who_switched_it_off_in_the_settings(aloud):
+    aloud.client.patch("/api/v1/users/me/settings", headers=aloud.headers, json={"voice_input_enabled": False})
+    again = aloud.client.post("/api/v1/jour/practice", headers=aloud.headers, json={"day": 1, "rules": [RULE], "words": []}).json()
+    assert again["id"] == aloud.opened["id"] and again["aloud"] is False
 
 
 def test_what_is_said_aloud_comes_back_as_text_and_is_paid_for_once(aloud):
