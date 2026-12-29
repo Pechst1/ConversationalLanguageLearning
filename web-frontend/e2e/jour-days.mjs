@@ -11,7 +11,7 @@
 //     --level A2     or A1, B1: the story is told another way
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
-//     --clavier on   write with the keyboard of the house, chosen in the settings; the last day is back on the phone's
+//     --clavier off  write with the phone's keyboard, chosen in the settings; without it the house's, as in a new install, and the last day is on the phone's
 //     --end bus      which ending: bus, lettre or cafes
 //     --out DIR      pictures and server logs (default e2e/out/jour)
 //     --film         a picture of every question
@@ -39,7 +39,7 @@ const MINE = VERSION === 'A1' ? 'news-build' : 'news-write';
 const MINE_BACK = { id: 's:2026-12-25:gus-901:1', who: 'Gus', on: '2026-12-25', was: 'Les enfants vont demander des questions à leur grand-mère.', fr: 'Les enfants vont poser des questions à leur grand-mère.', ...(LANG === 'de' ? { hint: 'Welches Verb gehört zu «questions»?', why: 'Man sagt «poser une question», nicht «demander».' } : { hint: 'Which verb goes with «questions»?', why: 'You say «poser une question», not «demander».' }) };
 const FILM = argv.includes('--film');
 const END = opt('end', 'bus');
-const CLAVIER = opt('clavier', 'off') === 'on';
+const CLAVIER = opt('clavier', 'on') === 'on';
 const PICK = { bus: { secret: 'dire', promesse: 'oui', page: 'rendre', verite: 'tout', fin: 'chercher', attente: 'garder', croissant: 'couper', portrait: 'attendre' }, lettre: { secret: 'garder', promesse: 'non', page: 'lire', verite: 'tout', fin: 'ecrire', attente: 'dire', croissant: 'donner', portrait: 'lila' }, cafes: { secret: 'garder', promesse: 'oui', page: 'lire', verite: 'oui', fin: 'attendre', attente: 'garder', croissant: 'couper', portrait: 'attendre' } }[END];
 // what the episodes of this walk bring to wear, the piece of its decision last (app/services/achievement.py)
 const WEARS = { 1: ['pins_atelier', PICK.secret === 'dire' ? 'bulle' : 'cadenas'], 2: [PICK.promesse === 'oui' ? 'pochette' : 'cravate'], 3: ['montre', PICK.page === 'lire' ? 'demi_lune' : 'noeud'], 5: ['collier_cle', { bus: 'kepi_46', lettre: 'chapeau_papier', cafes: 'feutre' }[END]], 6: [PICK.attente === 'dire' ? 'enveloppe' : 'sablier'], 8: [PICK.croissant === 'donner' ? 'croissant' : 'croissants'], 10: [PICK.portrait === 'lila' ? 'pinceau' : 'cadre'] };
@@ -181,7 +181,7 @@ try {
       await page.goto(`${stack.web}/atelier?start=today`, { waitUntil: 'domcontentloaded' });
       await page.waitForURL(/\/jour\/?$/, { timeout: 40000 });
     }
-    if (CLAVIER && (n === 1 || n === DAYS)) await clavier(n < DAYS || DAYS === 1);
+    if (CLAVIER ? n === DAYS && DAYS > 1 : n === 1) await clavier(false);
     // the older front page still leads into the day by its one red button
     await page.goto(`${stack.web}/atelier`, { waitUntil: 'domcontentloaded' });
     await page.locator('a.jr-porte').waitFor({ timeout: 40000 });

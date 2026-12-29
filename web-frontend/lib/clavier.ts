@@ -1,6 +1,6 @@
 /**
  * Which keyboard writes the French in Le jour: the phone's own, or the one of the house (`components/jour/Clavier.tsx`).
- * The build says it with `clavier` in `launch-flags.json` (off: the phone's); a device decides for itself in
+ * The build says it with `clavier` in `launch-flags.json` (on: ours); a device decides for itself in
  * Réglages (`atelier.clavier` = `on` or `off`), at once. Everything typed in one's own language keeps the phone's.
  */
 import { useSyncExternalStore } from 'react';

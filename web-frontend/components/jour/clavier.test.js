@@ -100,27 +100,27 @@ test('everything a day asks to be written can be written with these keys', () =>
   assert.deepEqual([...missing], []);
 });
 
-test('the phone’s keyboard is what a build starts with, and a device can choose at once', () => {
-  assert.equal(flags.clavier, false);
-  assert.equal(clavierOn(), false);
+test('the keyboard of the house is what a build starts with, and a device can choose at once', () => {
+  assert.equal(flags.clavier, true);
+  assert.equal(clavierOn(), true);
   const kept = new Map();
   let told = 0;
   global.window = { localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, dispatchEvent: () => { told += 1; } };
   try {
-    setClavier(true);
-    assert.ok(clavierOn() && kept.get(CLAVIER_STORAGE_KEY) === 'on');
     setClavier(false);
-    assert.equal(clavierOn(), false);
+    assert.ok(!clavierOn() && kept.get(CLAVIER_STORAGE_KEY) === 'off');
+    setClavier(true);
+    assert.equal(clavierOn(), true);
     assert.equal(told, 2);
     global.window.localStorage.getItem = () => { throw new Error('refused'); };
-    assert.equal(clavierOn(), false);
+    assert.equal(clavierOn(), true);
   } finally { delete global.window; }
 });
 
 test('a field opens one keyboard, never two, and always has a way out', () => {
   const html = (on) => {
     flags.clavier = on;
-    try { return renderToStaticMarkup(React.createElement(Saisie, { lang: 'de', hole: { a: 'Il', w: 'mange', b: 'une pomme.' }, over: false, mark: null, answer: () => {} })); } finally { flags.clavier = false; }
+    try { return renderToStaticMarkup(React.createElement(Saisie, { lang: 'de', hole: { a: 'Il', w: 'mange', b: 'une pomme.' }, over: false, mark: null, answer: () => {} })); } finally { flags.clavier = true; }
   };
   const phone = html(false);
   assert.ok(!/inputmode/i.test(phone) && !/jr-cl/.test(phone));
