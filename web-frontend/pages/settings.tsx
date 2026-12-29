@@ -75,6 +75,7 @@ import { apiService as api, type AddressPreference, type NewWordsPace } from '@/
 import { appSignOut, useAppSession } from '@/lib/app-auth';
 import { nativePushIsAvailable, registerNativePushToken } from '@/lib/native-push';
 import { FEEDBACK_OPEN_EVENT } from '@/components/feedback/FeedbackWidget';
+import { rememberLearnerLanguage } from '@/lib/learner-language';
 import { carteCopy } from '@/components/carte/carte-copy';
 
 interface UserSettings {
@@ -103,7 +104,6 @@ interface UserSettings {
     /** WP-80: the IANA zone the reminder time is in (set from this device). */
     timezone: string;
     streakNotifications: boolean;
-    weeklyEmailSummary: boolean;
     achievementNotifications: boolean;
     serialEditionNotifications: boolean;
 
@@ -113,13 +113,10 @@ interface UserSettings {
 
     // Audio
     voiceInputEnabled: boolean;
-    textToSpeechEnabled: boolean;
     ttsSpeed: number;
-    autoPlayPronunciation: boolean;
 
     // Grammar
     grammarCorrectionLevel: 'strict' | 'moderate' | 'lenient';
-    showGrammarExplanations: boolean;
 
     // How the feuilleton addresses the reader
     addressPreference: AddressPreference;
@@ -142,17 +139,13 @@ const defaultSettings: UserSettings = {
     reminderTime: '09:00',
     timezone: 'Europe/Paris',
     streakNotifications: true,
-    weeklyEmailSummary: true,
     achievementNotifications: true,
     serialEditionNotifications: true,
     theme: 'system',
     fontSize: 'medium',
     voiceInputEnabled: true,
-    textToSpeechEnabled: true,
     ttsSpeed: 1.0,
-    autoPlayPronunciation: true,
     grammarCorrectionLevel: 'moderate',
-    showGrammarExplanations: true,
     addressPreference: 'neutral',
 };
 
@@ -253,7 +246,7 @@ interface SettingsPageProps {
     userName?: string;
 }
 
-type SettingsSection = 'profile' | 'learning' | 'practice' | 'notifications' | 'appearance' | 'audio' | 'privacy';
+type SettingsSection = 'profile' | 'learning' | 'practice' | 'notifications' | 'appearance' | 'audio' | 'old' | 'privacy';
 
 const SECTION_LABEL_KEYS: Record<SettingsSection, keyof SettingsCopy> = {
     profile: 'section_profile',
@@ -262,6 +255,7 @@ const SECTION_LABEL_KEYS: Record<SettingsSection, keyof SettingsCopy> = {
     notifications: 'section_notifications',
     appearance: 'section_appearance',
     audio: 'section_audio',
+    old: 'row_old',
     privacy: 'section_privacy',
 };
 
@@ -468,7 +462,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
     // Round 3: the three paces, what each holds and costs, and when it reaches
     // the goal, from `GET /daily-journeys/session/pace`. Absent, the cards
     // print their names only.
-    const [paceChoices, setPaceChoices] = useState<PaceRow[] | null>(null);
+    const [paceAnswer, setPaceAnswer] = useState<Awaited<ReturnType<typeof api.getDaySessionPace>> | null>(null);
     // A number of new words typed here is sent as a custom intake; untouched,
     // the pace speaks for it.
     const [wordsTouched, setWordsTouched] = useState(false);
@@ -523,6 +517,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
     );
     const copy = settingsCopy(copyLanguage);
     const paceCopy = daySessionCopy(copyLanguage);
+    const paceChoices: PaceRow[] | null = paceAnswer ? paceRows(paceAnswer.options, paceAnswer.goal, copyLanguage) : null;
     const wordsCopy = moreWordsCopy(copyLanguage);
     const wordsGoalLine = settingsGoalLine(copyLanguage, settings.newWordsPerDay, newWordsPace);
     const wordSteps = newWordsPace?.steps?.length ? newWordsPace.steps.map((step) => step.words) : NEW_WORD_STEPS;
@@ -622,7 +617,6 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                     reminderTime: user.reminder_time || prev.reminderTime,
                     timezone: user.timezone || prev.timezone,
                     streakNotifications: user.streak_notifications ?? prev.streakNotifications,
-                    weeklyEmailSummary: user.weekly_email_summary ?? prev.weeklyEmailSummary,
                     achievementNotifications: user.achievement_notifications ?? prev.achievementNotifications,
                     serialEditionNotifications: user.serial_edition_notifications ?? prev.serialEditionNotifications,
 
@@ -630,12 +624,9 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                     fontSize: loadedFontSize,
 
                     voiceInputEnabled: user.voice_input_enabled ?? prev.voiceInputEnabled,
-                    textToSpeechEnabled: user.text_to_speech_enabled ?? prev.textToSpeechEnabled,
                     ttsSpeed: user.tts_speed ? parseFloat(user.tts_speed) : prev.ttsSpeed,
-                    autoPlayPronunciation: user.auto_play_pronunciation ?? prev.autoPlayPronunciation,
 
                     grammarCorrectionLevel: (user.grammar_correction_level as any) || prev.grammarCorrectionLevel,
-                    showGrammarExplanations: user.show_grammar_explanations ?? prev.showGrammarExplanations,
 
                     addressPreference: (user.address_preference as AddressPreference) || prev.addressPreference,
                 }));
@@ -652,13 +643,14 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
         fetchSettings();
         setWordsTouched(false);
         api.getDaySessionPace()
-            .then((body) => setPaceChoices(paceRows(body.options, body.goal, copyLanguage)))
-            .catch(() => setPaceChoices(null));
+            .then(setPaceAnswer)
+            .catch(() => setPaceAnswer(null));
         api.getNewWordsPace()
             .then(setNewWordsPace)
             .catch(() => setNewWordsPace(null));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [settingsReloadKey, copyLanguage]);
+        // Never on `copyLanguage`: choosing another language on this page would read the account
+        // again, and with it take back that choice and everything else not saved yet.
+    }, [settingsReloadKey]);
 
     useEffect(() => {
         applyVisualSettings(settings.theme, settings.fontSize);
@@ -710,7 +702,6 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                 practice_reminders: settings.practiceReminders,
                 reminder_time: settings.reminderTime,
                 streak_notifications: settings.streakNotifications,
-                weekly_email_summary: settings.weeklyEmailSummary,
                 achievement_notifications: settings.achievementNotifications,
                 serial_edition_notifications: settings.serialEditionNotifications,
 
@@ -718,18 +709,17 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                 font_size: settings.fontSize,
 
                 voice_input_enabled: settings.voiceInputEnabled,
-                text_to_speech_enabled: settings.textToSpeechEnabled,
                 tts_speed: settings.ttsSpeed.toString(),
-                auto_play_pronunciation: settings.autoPlayPronunciation,
 
                 grammar_correction_level: settings.grammarCorrectionLevel,
-                show_grammar_explanations: settings.showGrammarExplanations,
 
                 address_preference: settings.addressPreference,
             };
 
-            await api.updateSettings(payload);
+            const saved: any = await api.updateSettings(payload);
             persistVisualSettings(settings.theme, settings.fontSize);
+            rememberLearnerLanguage(settings.nativeLanguage);
+            setSettings((prev) => ({ ...prev, cefrTargetLevel: saved?.cefr_target_level || prev.cefrTargetLevel }));
             // The saved number is the new baseline of «… etwa 3 Wochen früher».
             api.getNewWordsPace().then(setNewWordsPace).catch(() => undefined);
 
@@ -919,11 +909,26 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
         }
     };
 
+    /** Nine o'clock is nine o'clock where the reminder arrives. */
+    const connectDevice = async (): Promise<boolean> => {
+        if (!(await enableDeviceNotifications())) return false;
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (timezone && timezone !== settings.timezone) {
+            try {
+                await api.updateSettings({ timezone });
+                setSettings((prev) => ({ ...prev, timezone }));
+            } catch (error) {
+                console.error(error); // the zone in use stays on screen, under the hour
+            }
+        }
+        return true;
+    };
+
     const handleNotificationToggle = async (key: keyof UserSettings, value: boolean) => {
         if (
             (key === 'practiceReminders' || key === 'serialEditionNotifications')
             && value === true
-            && !(await enableDeviceNotifications())
+            && !(await connectDevice())
         ) {
             return;
         }
@@ -1009,6 +1014,174 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
         );
     }
 
+    const notificationRow = (key: 'practiceReminders' | 'streakNotifications' | 'serialEditionNotifications', label: string, hint: string) => (
+        <Row id={`st-${key}-label`} label={label} hint={hint}>
+            <Switch
+                copy={copy}
+                labelledBy={`st-${key}-label`}
+                checked={settings[key]}
+                onChange={(next) => void handleNotificationToggle(key, next)}
+            />
+        </Row>
+    );
+    // What only the pages from before Le jour read. While Le jour leads they stand together in a section of
+    // their own, under the way to those pages, so that nobody turns a switch and waits for it in the story.
+    const correctionCard = (
+        <div className="st-card">
+            <Row
+                label={copy.row_correction}
+                hint={
+                    settings.grammarCorrectionLevel === 'strict'
+                        ? copy.correction_strict_hint
+                        : settings.grammarCorrectionLevel === 'moderate'
+                            ? copy.correction_moderate_hint
+                            : copy.correction_lenient_hint
+                }
+                stacked
+            >
+                <Segmented
+                    label={copy.row_correction}
+                    options={[
+                        { value: 'lenient' as const, label: copy.correction_lenient },
+                        { value: 'moderate' as const, label: copy.correction_moderate },
+                        { value: 'strict' as const, label: copy.correction_strict },
+                    ]}
+                    value={settings.grammarCorrectionLevel}
+                    onChange={(value) => updateSetting('grammarCorrectionLevel', value)}
+                />
+            </Row>
+        </div>
+    );
+    const deckRows = (
+        <>
+            {/* WP-115a: Anki's «Maximum reviews/day», set by the learner. */}
+            <Row label={copy.row_max_reviews} id="st-reviews-label" hint={copy.row_max_reviews_hint}>
+                <input
+                    type="number"
+                    className="av2-field__control st-number"
+                    aria-labelledby="st-reviews-label"
+                    min={MAX_REVIEWS_MIN}
+                    max={MAX_REVIEWS_MAX}
+                    value={settings.maxReviewsPerDay}
+                    onChange={(e) =>
+                        updateSetting('maxReviewsPerDay', parseInt(e.target.value) || DEFAULT_MAX_REVIEWS)
+                    }
+                />
+            </Row>
+            <Row
+                label={copy.row_direction}
+                id="st-direction-label"
+                hint={
+                    !GLOSS_LANGUAGES.includes(settings.nativeLanguage)
+                        ? copy.row_direction_hint
+                        : undefined
+                }
+                stacked
+            >
+                <select
+                    className="av2-field__control st-select"
+                    aria-labelledby="st-direction-label"
+                    value={settings.defaultVocabDirection}
+                    onChange={(e) => updateSetting('defaultVocabDirection', e.target.value)}
+                >
+                    {vocabDirectionOptions(settings.nativeLanguage, copy).map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                </select>
+            </Row>
+        </>
+    );
+    // WP-99: the three pushes, said once in the learner's language. The account stores no per-kind switch (only
+    // the rows above), so this is an explanation, not three toggles that would save nothing.
+    const pushKindsCard = (
+        <div className="st-card st-card--padded" data-push-kinds="">
+            <p className="st-row__hint" id="st-push-kinds-label"><strong>{copy.notif_kinds_label}</strong></p>
+            <ul className="st-push-kinds" aria-labelledby="st-push-kinds-label">
+                <li className="st-row__hint">{copy.notif_kind_depeche}</li>
+                <li className="st-row__hint">{copy.notif_kind_facteur}</li>
+                <li className="st-row__hint">{copy.notif_kind_deadline}</li>
+            </ul>
+        </div>
+    );
+    // WP-116: drawn rigs or the painted portraits. Device-local and instant, so the owner can swap back at any
+    // time.
+    const castArtRow = (
+        <Row label={copy.row_cast_art} hint={copy.row_cast_art_hint} stacked>
+            <Segmented
+                label={copy.row_cast_art}
+                options={[
+                    { value: 'drawn' as const, label: copy.cast_art_drawn },
+                    { value: 'painted' as const, label: copy.cast_art_painted },
+                ]}
+                value={castArt}
+                onChange={(value) => setArtSet(value)}
+            />
+        </Row>
+    );
+    // WP-32 §9.2, applied by WP-37 — «Écouter d’abord». The same `LISTEN_FIRST_KEY` the reader writes, so the two
+    // controls can never disagree: this device, this learner, nothing sent to the server. It is off by default and
+    // stays that way — listening first is the harder way to meet a scene, and the evidence for it assumes a
+    // learner who chose it. Until now the only way to choose was to be shown the offer inside an episode.
+    const listenFirstRow = episodeAudioEnabled ? (
+        <Row
+            id="st-listen-first-label"
+            label={copy.row_listen_first}
+            hint={copy.row_listen_first_hint}
+        >
+            <Switch
+                copy={copy}
+                labelledBy="st-listen-first-label"
+                checked={listenFirst}
+                onChange={(next) => {
+                    writeListenFirst(next);
+                    setListenFirst(next);
+                }}
+            />
+        </Row>
+    ) : null;
+    const sceneRows = (
+        <>
+            <Row id="st-ambiance-label" label={copy.row_ambiance} hint={copy.row_ambiance_hint}>
+                <Switch
+                    copy={copy}
+                    labelledBy="st-ambiance-label"
+                    checked={ambianceOn && sounds}
+                    disabled={!sounds}
+                    onChange={(next) => {
+                        setAmbianceEnabled(next);
+                        setAmbianceOn(next);
+                    }}
+                />
+            </Row>
+            <Row id="st-cameos-label" label={copy.row_cameos} hint={copy.row_cameos_hint}>
+                <Switch
+                    copy={copy}
+                    labelledBy="st-cameos-label"
+                    checked={cameosOn}
+                    onChange={(next) => {
+                        setCameosEnabled(next);
+                        setCameosOn(next);
+                    }}
+                />
+            </Row>
+            <Row
+                id="st-voices-label"
+                label={copy.row_voices_aloud}
+                hint={copy.row_voices_aloud_hint}
+            >
+                <Switch
+                    copy={copy}
+                    labelledBy="st-voices-label"
+                    checked={voicesOn}
+                    onChange={(next) => {
+                        setVoicesAloud(next);
+                        setVoicesOn(next);
+                    }}
+                />
+            </Row>
+        </>
+    );
+
     return (
         <>
             {head}
@@ -1020,7 +1193,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                 </header>
 
                 <nav className="st-jump" aria-label={copy.jump_label}>
-                    {sectionIds.map((id) => (
+                    {sectionIds.filter((id) => id !== 'old' || leJour).map((id) => (
                         <Chip
                             key={id}
                             tone={activeSection === id ? 'story' : 'plain'}
@@ -1150,18 +1323,23 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                     ))}
                                 </select>
                             </Row>
-                            <Row label={copy.row_target_language} id="st-target-label">
-                                <select
-                                    className="av2-field__control st-select"
-                                    aria-labelledby="st-target-label"
-                                    value={settings.targetLanguage}
-                                    onChange={(e) => updateSetting('targetLanguage', e.target.value)}
-                                >
-                                    {languageOptions(copy).map(lang => (
-                                        <option key={lang.value} value={lang.value}>{lang.label}</option>
-                                    ))}
-                                </select>
-                            </Row>
+                            {/* French is the only one there is. An account that once chose another finds its way back here. */}
+                            {settings.targetLanguage === 'fr' ? (
+                                <Row label={copy.row_target_language} value={copy.language_fr} />
+                            ) : (
+                                <Row label={copy.row_target_language} id="st-target-label">
+                                    <select
+                                        className="av2-field__control st-select"
+                                        aria-labelledby="st-target-label"
+                                        value={settings.targetLanguage}
+                                        onChange={(e) => updateSetting('targetLanguage', e.target.value)}
+                                    >
+                                        {languageOptions(copy).filter(({ value }) => value === 'fr' || value === settings.targetLanguage).map(lang => (
+                                            <option key={lang.value} value={lang.value}>{lang.label}</option>
+                                        ))}
+                                    </select>
+                                </Row>
+                            )}
                         </div>
 
                         {/* WP-25 — the re-run. The level below is what the learner
@@ -1240,21 +1418,6 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                 </button>
                             </Row>
                         </div>
-
-                        {/* The pages from before Le jour. They are no longer in the way, and not gone. */}
-                        {leJour ? (
-                            <div className="st-card">
-                                <Row label={copy.row_old} hint={copy.row_old_hint}>
-                                    <button
-                                        type="button"
-                                        className="av2-btn av2-btn--quiet av2-btn--inline"
-                                        onClick={() => { void router.push('/atelier'); }}
-                                    >
-                                        {copy.action_open}
-                                    </button>
-                                </Row>
-                            </div>
-                        ) : null}
 
                         {/* S4 stage 4 — «Aide»: a short FAQ, the same feedback
                             sheet and the contact address (pages/help.tsx). */}
@@ -1358,38 +1521,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                             </Row>
                         </div>
 
-                        <div className="st-card">
-                            <Row
-                                label={copy.row_correction}
-                                hint={
-                                    settings.grammarCorrectionLevel === 'strict'
-                                        ? copy.correction_strict_hint
-                                        : settings.grammarCorrectionLevel === 'moderate'
-                                            ? copy.correction_moderate_hint
-                                            : copy.correction_lenient_hint
-                                }
-                                stacked
-                            >
-                                <Segmented
-                                    label={copy.row_correction}
-                                    options={[
-                                        { value: 'lenient' as const, label: copy.correction_lenient },
-                                        { value: 'moderate' as const, label: copy.correction_moderate },
-                                        { value: 'strict' as const, label: copy.correction_strict },
-                                    ]}
-                                    value={settings.grammarCorrectionLevel}
-                                    onChange={(value) => updateSetting('grammarCorrectionLevel', value)}
-                                />
-                            </Row>
-                            <Row id="st-explanations-label" label={copy.row_explanations} hint={copy.row_explanations_hint}>
-                                <Switch
-                                    copy={copy}
-                                    labelledBy="st-explanations-label"
-                                    checked={settings.showGrammarExplanations}
-                                    onChange={(next) => updateSetting('showGrammarExplanations', next)}
-                                />
-                            </Row>
-                        </div>
+                        {leJour ? null : correctionCard}
 
                         <div className="st-card">
                             <Row
@@ -1529,40 +1661,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                     </button>
                                 </Row>
                             )}
-                            {/* WP-115a: Anki's «Maximum reviews/day», set by the learner. */}
-                            <Row label={copy.row_max_reviews} id="st-reviews-label" hint={copy.row_max_reviews_hint}>
-                                <input
-                                    type="number"
-                                    className="av2-field__control st-number"
-                                    aria-labelledby="st-reviews-label"
-                                    min={MAX_REVIEWS_MIN}
-                                    max={MAX_REVIEWS_MAX}
-                                    value={settings.maxReviewsPerDay}
-                                    onChange={(e) =>
-                                        updateSetting('maxReviewsPerDay', parseInt(e.target.value) || DEFAULT_MAX_REVIEWS)
-                                    }
-                                />
-                            </Row>
-                            <Row
-                                label={copy.row_direction}
-                                id="st-direction-label"
-                                hint={
-                                    !GLOSS_LANGUAGES.includes(settings.nativeLanguage)
-                                        ? copy.row_direction_hint
-                                        : undefined
-                                }
-                            >
-                                <select
-                                    className="av2-field__control st-select"
-                                    aria-labelledby="st-direction-label"
-                                    value={settings.defaultVocabDirection}
-                                    onChange={(e) => updateSetting('defaultVocabDirection', e.target.value)}
-                                >
-                                    {vocabDirectionOptions(settings.nativeLanguage, copy).map((option) => (
-                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                    ))}
-                                </select>
-                            </Row>
+                            {leJour ? null : deckRows}
                         </div>
                     </section>
 
@@ -1574,7 +1673,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                 <span>{copy.card_device_title}</span>
                             </div>
                             <p className="st-row__hint">{copy.card_device_hint}</p>
-                            <Action tone="secondary" inline onClick={() => void enableDeviceNotifications()}>
+                            <Action tone="secondary" inline onClick={() => void connectDevice()}>
                                 {copy.action_link_device}
                             </Action>
                         </div>
@@ -1588,47 +1687,22 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                             The stored preference is left untouched and still
                             round-trips through this page's save. */}
                         <div className="st-card">
-                            {[
-                                { key: 'practiceReminders' as const, label: copy.notif_practice, desc: copy.notif_practice_hint },
-                                { key: 'streakNotifications' as const, label: copy.notif_streak, desc: copy.notif_streak_hint },
-                                { key: 'weeklyEmailSummary' as const, label: copy.notif_weekly, desc: copy.notif_weekly_hint },
-                                { key: 'serialEditionNotifications' as const, label: copy.notif_serial, desc: copy.notif_serial_hint },
-                            ].map(item => (
-                                <React.Fragment key={item.key}>
-                                    <Row id={`st-${item.key}-label`} label={item.label} hint={item.desc}>
-                                        <Switch
-                                            copy={copy}
-                                            labelledBy={`st-${item.key}-label`}
-                                            checked={settings[item.key]}
-                                            onChange={(next) => void handleNotificationToggle(item.key, next)}
-                                        />
-                                    </Row>
-                                    {item.key === 'practiceReminders' && settings.practiceReminders && (
-                                        <Row label={copy.row_reminder_time} id="st-reminder-label" hint={settings.timezone.replace(/_/g, ' ')}>
-                                            <input
-                                                type="time"
-                                                className="av2-field__control st-time"
-                                                aria-labelledby="st-reminder-label"
-                                                value={settings.reminderTime}
-                                                onChange={(e) => updateSetting('reminderTime', e.target.value)}
-                                            />
-                                        </Row>
-                                    )}
-                                </React.Fragment>
-                            ))}
+                            {notificationRow('practiceReminders', copy.notif_practice, copy.notif_practice_hint)}
+                            {settings.practiceReminders && (
+                                <Row label={copy.row_reminder_time} id="st-reminder-label" hint={settings.timezone.replace(/_/g, ' ')}>
+                                    <input
+                                        type="time"
+                                        className="av2-field__control st-time"
+                                        aria-labelledby="st-reminder-label"
+                                        value={settings.reminderTime}
+                                        onChange={(e) => updateSetting('reminderTime', e.target.value)}
+                                    />
+                                </Row>
+                            )}
+                            {notificationRow('streakNotifications', copy.notif_streak, copy.notif_streak_hint)}
+                            {leJour ? null : notificationRow('serialEditionNotifications', copy.notif_serial, copy.notif_serial_hint)}
                         </div>
-                        {/* WP-99: the three pushes, said once in the learner's
-                            language. The account stores no per-kind switch
-                            (only the rows above), so this is an explanation,
-                            not three toggles that would save nothing. */}
-                        <div className="st-card st-card--padded" data-push-kinds="">
-                            <p className="st-row__hint" id="st-push-kinds-label"><strong>{copy.notif_kinds_label}</strong></p>
-                            <ul className="st-push-kinds" aria-labelledby="st-push-kinds-label">
-                                <li className="st-row__hint">{copy.notif_kind_depeche}</li>
-                                <li className="st-row__hint">{copy.notif_kind_facteur}</li>
-                                <li className="st-row__hint">{copy.notif_kind_deadline}</li>
-                            </ul>
-                        </div>
+                        {leJour ? null : pushKindsCard}
                     </section>
 
                     {/* ---------------- Apparence ---------------- */}
@@ -1659,18 +1733,7 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                     onChange={(value) => updateSetting('fontSize', value)}
                                 />
                             </Row>
-                            {/* WP-116: drawn rigs or the painted portraits. Device-local and instant, so the owner can swap back at any time. */}
-                            <Row label={copy.row_cast_art} hint={copy.row_cast_art_hint} stacked>
-                                <Segmented
-                                    label={copy.row_cast_art}
-                                    options={[
-                                        { value: 'drawn' as const, label: copy.cast_art_drawn },
-                                        { value: 'painted' as const, label: copy.cast_art_painted },
-                                    ]}
-                                    value={castArt}
-                                    onChange={(value) => setArtSet(value)}
-                                />
-                            </Row>
+                            {leJour ? null : castArtRow}
                             {/* Only Le jour has a keyboard of its own; device-local and instant as well. */}
                             {leJour ? (
                                 <Row label={copy.row_keyboard} hint={copy.row_keyboard_hint} stacked>
@@ -1692,47 +1755,18 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                     <section id="settings-audio" className="st-section" aria-labelledby="st-audio-label">
                         <p className="av2-label st-section__label" id="st-audio-label">{copy.section_audio}</p>
                         <div className="st-card">
-                            {/* The artboard's "Réponses à l’oral" toggle is the microphone preference. */}
-                            {[
-                                { key: 'voiceInputEnabled' as const, label: copy.row_voice_input, desc: copy.row_voice_input_hint },
-                                { key: 'textToSpeechEnabled' as const, label: copy.row_tts, desc: copy.row_tts_hint },
-                                { key: 'autoPlayPronunciation' as const, label: copy.row_autoplay, desc: copy.row_autoplay_hint },
-                            ].map(item => (
-                                <Row key={item.key} id={`st-${item.key}-label`} label={item.label} hint={item.desc}>
+                            {/* Only Le jour asks for something said aloud, and only its voices keep this speed. */}
+                            {leJour ? (
+                                <Row id="st-voiceInputEnabled-label" label={copy.row_voice_input} hint={copy.row_voice_input_hint}>
                                     <Switch
                                         copy={copy}
-                                        labelledBy={`st-${item.key}-label`}
-                                        checked={settings[item.key]}
-                                        onChange={(next) => updateSetting(item.key, next)}
+                                        labelledBy="st-voiceInputEnabled-label"
+                                        checked={settings.voiceInputEnabled}
+                                        onChange={(next) => updateSetting('voiceInputEnabled', next)}
                                     />
                                 </Row>
-                            ))}
-                            {/* WP-32 §9.2, applied by WP-37 — «Écouter d’abord».
-                                The same `LISTEN_FIRST_KEY` the reader writes, so
-                                the two controls can never disagree: this device,
-                                this learner, nothing sent to the server. It is
-                                off by default and stays that way — listening
-                                first is the harder way to meet a scene, and the
-                                evidence for it assumes a learner who chose it.
-                                Until now the only way to choose was to be shown
-                                the offer inside an episode. */}
-                            {episodeAudioEnabled && (
-                            <Row
-                                id="st-listen-first-label"
-                                label={copy.row_listen_first}
-                                hint={copy.row_listen_first_hint}
-                            >
-                                <Switch
-                                    copy={copy}
-                                    labelledBy="st-listen-first-label"
-                                    checked={listenFirst}
-                                    onChange={(next) => {
-                                        writeListenFirst(next);
-                                        setListenFirst(next);
-                                    }}
-                                />
-                            </Row>
-                            )}
+                            ) : null}
+                            {leJour ? null : listenFirstRow}
                             <Row id="st-sounds-label" label={copy.row_sounds} hint={copy.row_sounds_hint}>
                                 <Switch
                                     copy={copy}
@@ -1746,62 +1780,57 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                     }}
                                 />
                             </Row>
-                            <Row id="st-ambiance-label" label={copy.row_ambiance} hint={copy.row_ambiance_hint}>
-                                <Switch
-                                    copy={copy}
-                                    labelledBy="st-ambiance-label"
-                                    checked={ambianceOn && sounds}
-                                    disabled={!sounds}
-                                    onChange={(next) => {
-                                        setAmbianceEnabled(next);
-                                        setAmbianceOn(next);
-                                    }}
-                                />
-                            </Row>
-                            <Row id="st-cameos-label" label={copy.row_cameos} hint={copy.row_cameos_hint}>
-                                <Switch
-                                    copy={copy}
-                                    labelledBy="st-cameos-label"
-                                    checked={cameosOn}
-                                    onChange={(next) => {
-                                        setCameosEnabled(next);
-                                        setCameosOn(next);
-                                    }}
-                                />
-                            </Row>
-                            <Row
-                                id="st-voices-label"
-                                label={copy.row_voices_aloud}
-                                hint={copy.row_voices_aloud_hint}
-                            >
-                                <Switch
-                                    copy={copy}
-                                    labelledBy="st-voices-label"
-                                    checked={voicesOn}
-                                    onChange={(next) => {
-                                        setVoicesAloud(next);
-                                        setVoicesOn(next);
-                                    }}
-                                />
-                            </Row>
-                            <Row label={copy.row_tts_speed} value={`${settings.ttsSpeed}×`} stacked>
-                                <div className="st-range">
-                                    <span className="st-row__hint">{copy.speed_slow}</span>
-                                    <input
-                                        type="range"
-                                        min="0.5"
-                                        max="1.5"
-                                        step="0.1"
-                                        value={settings.ttsSpeed}
-                                        aria-label={copy.row_tts_speed}
-                                        aria-valuetext={`${settings.ttsSpeed} ${copy.speed_valuetext}`}
-                                        onChange={(e) => updateSetting('ttsSpeed', parseFloat(e.target.value))}
-                                    />
-                                    <span className="st-row__hint">{copy.speed_fast}</span>
-                                </div>
-                            </Row>
+                            {leJour ? null : sceneRows}
+                            {leJour ? (
+                                <Row label={copy.row_tts_speed} hint={copy.row_tts_speed_hint} value={`${settings.ttsSpeed}×`} stacked>
+                                    <div className="st-range">
+                                        <span className="st-row__hint">{copy.speed_slow}</span>
+                                        <input
+                                            type="range"
+                                            min="0.5"
+                                            max="1.5"
+                                            step="0.1"
+                                            value={settings.ttsSpeed}
+                                            aria-label={copy.row_tts_speed}
+                                            aria-valuetext={`${settings.ttsSpeed} ${copy.speed_valuetext}`}
+                                            onChange={(e) => updateSetting('ttsSpeed', parseFloat(e.target.value))}
+                                        />
+                                        <span className="st-row__hint">{copy.speed_fast}</span>
+                                    </div>
+                                </Row>
+                            ) : null}
                         </div>
                     </section>
+
+                    {/* ---------------- Les pages d'avant ---------------- */}
+                    {leJour ? (
+                        <section id="settings-old" className="st-section" aria-labelledby="st-old-label">
+                            <p className="av2-label st-section__label" id="st-old-label">{copy.row_old}</p>
+                            {/* They are no longer in the way, and not gone. */}
+                            <div className="st-card">
+                                <Row label={copy.row_old_pages} hint={copy.row_old_hint}>
+                                    <button
+                                        type="button"
+                                        className="av2-btn av2-btn--quiet av2-btn--inline"
+                                        onClick={() => { void router.push('/atelier'); }}
+                                    >
+                                        {copy.action_open}
+                                    </button>
+                                </Row>
+                            </div>
+                            {correctionCard}
+                            <div className="st-card">{deckRows}</div>
+                            <div className="st-card">
+                                {castArtRow}
+                                {listenFirstRow}
+                                {sceneRows}
+                            </div>
+                            <div className="st-card">
+                                {notificationRow('serialEditionNotifications', copy.notif_serial, copy.notif_serial_hint)}
+                            </div>
+                            {pushKindsCard}
+                        </section>
+                    ) : null}
 
                     {/* ---------------- Données ---------------- */}
                     <section id="settings-privacy" className="st-section" aria-labelledby="st-privacy-label">
@@ -2024,8 +2053,11 @@ function SettingsStyles() {
             .av2 .st-card--padded .av2-field__control {
                 background: var(--av2-paper);
                 min-height: var(--av2-tap);
+                /* chosen from, not written in: at the size of an answer «Deutsch» did not fit its field */
+                font-size: 1rem;
             }
-            .av2 .st-select { width: auto; max-width: 100%; padding-right: 2.25rem; appearance: auto; }
+            .av2 .st-select { width: auto; max-width: 100%; padding-inline: 0.75rem; appearance: auto; }
+            .av2 .st-range .st-row__hint { flex: none; }
             .av2 .st-number { width: 6.5rem; }
             .av2 .st-time { width: auto; }
             .av2 .st-field { width: 100%; }
@@ -2131,7 +2163,7 @@ function SettingsStyles() {
             @media (max-width: 400px) {
                 .av2 .st-row:not(.st-row--stacked) > .st-row__control { max-width: 50%; }
                 .av2 .st-seg { flex-wrap: wrap; }
-                .av2 .st-seg__btn { flex-basis: calc(33.333% - 4px); }
+                .av2 .st-seg__btn { flex-basis: calc(33.333% - 4px); padding: 0 2px; font-size: 0.8125rem; }
             }
         `}</style>
     );

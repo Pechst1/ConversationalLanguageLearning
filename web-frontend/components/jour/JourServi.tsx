@@ -16,7 +16,7 @@ import { leReveil } from './reveil';
 import { laSaison } from './saison';
 import { serveur } from './serveur';
 import { VestiaireContext, useVestiaire } from './vestiaire';
-import { setLive, setLui, setStudio } from './voice';
+import { setLive, setLui, setStudio, setTempo } from './voice';
 
 /** A line of Romy's story (`presse|session|who|line`) or an answer made up a moment ago. */
 async function voix(ref: string): Promise<ArrayBuffer | null> {
@@ -34,10 +34,10 @@ export function JourServi({ onGarderobe, ...props }: Omit<JourAppProps, 'source'
   useEffect(() => {
     setStudio((fr) => apiService.synthesizeSpeech(fr));
     setLive(voix);
-    // whose voice the learner's lines are heard in; until it is known, and for «neutral», the voice of «toi»
+    // whose voice the learner's lines are heard in (until it is known, and for «neutral», the voice of «toi»), and how fast
     let here = true;
-    void oncePerLoad('users/me/settings', () => apiService.getSettings()).then((settings: any) => { if (here) setLui(settings?.address_preference === 'masculine'); }).catch(() => undefined);
-    return () => { here = false; setStudio(null); setLive(null); setLui(false); };
+    void oncePerLoad('users/me/settings', () => apiService.getSettings()).then((settings: any) => { if (here) { setLui(settings?.address_preference === 'masculine'); setTempo(settings?.tts_speed); } }).catch(() => undefined);
+    return () => { here = false; setStudio(null); setLive(null); setLui(false); setTempo(1); };
   }, []);
   return (
     <VestiaireContext.Provider value={vestiaire}>

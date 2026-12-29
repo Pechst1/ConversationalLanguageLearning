@@ -108,6 +108,7 @@ export type SettingsCopyKey =
   | 'row_dossier'
   | 'row_dossier_hint'
   | 'row_old'
+  | 'row_old_pages'
   | 'row_old_hint'
   | 'row_help'
   | 'row_help_hint'
@@ -141,8 +142,6 @@ export type SettingsCopyKey =
   | 'correction_lenient'
   | 'correction_moderate'
   | 'correction_strict'
-  | 'row_explanations'
-  | 'row_explanations_hint'
   | 'row_address'
   | 'address_feminine'
   | 'address_masculine'
@@ -179,8 +178,6 @@ export type SettingsCopyKey =
   | 'notif_practice_hint'
   | 'notif_streak'
   | 'notif_streak_hint'
-  | 'notif_weekly'
-  | 'notif_weekly_hint'
   | 'notif_serial'
   | 'notif_serial_hint'
   // WP-99: the three pushes, explained (no per-kind toggle on the account yet)
@@ -214,10 +211,6 @@ export type SettingsCopyKey =
   // Voix
   | 'row_voice_input'
   | 'row_voice_input_hint'
-  | 'row_tts'
-  | 'row_tts_hint'
-  | 'row_autoplay'
-  | 'row_autoplay_hint'
   | 'row_listen_first'
   | 'row_listen_first_hint'
   | 'row_sounds'
@@ -231,6 +224,7 @@ export type SettingsCopyKey =
   | 'row_voices_aloud'
   | 'row_voices_aloud_hint'
   | 'row_tts_speed'
+  | 'row_tts_speed_hint'
   | 'speed_slow'
   | 'speed_fast'
   | 'speed_valuetext'
@@ -355,7 +349,8 @@ const EN: SettingsCopy = {
   row_dossier: 'Your dossier',
   row_dossier_hint: 'What we know, and why.',
   row_old: 'The earlier pages',
-  row_old_hint: 'Feuilleton, Courrier and Cahier, as before.',
+  row_old_pages: 'Feuilleton, Courrier and Cahier',
+  row_old_hint: 'As before. What stands below counts only there.',
   row_help: 'Help',
   row_help_hint: 'Questions, a problem, the contact address.',
   action_help: 'Open help',
@@ -388,8 +383,6 @@ const EN: SettingsCopy = {
   correction_lenient: 'Light',
   correction_moderate: 'Balanced',
   correction_strict: 'Full',
-  row_explanations: 'Show the explanations',
-  row_explanations_hint: 'A note with every correction.',
   row_address: 'How the story addresses you',
   address_feminine: 'Feminine',
   address_masculine: 'Masculine',
@@ -419,15 +412,13 @@ const EN: SettingsCopy = {
   row_direction_hint: 'Glosses: German or English only.',
   direction_mixed: 'Alternating',
 
-  card_device_title: 'Receive the edition on this device',
-  card_device_hint: 'Connect this device once.',
+  card_device_title: 'Messages on this device',
+  card_device_hint: 'Allow them once, or no reminder can arrive.',
   action_link_device: 'Connect this device',
-  notif_practice: 'Edition reminder',
-  notif_practice_hint: 'A daily reminder, your time.',
+  notif_practice: 'Daily reminder',
+  notif_practice_hint: 'Somebody from the house writes to you, at your time.',
   notif_streak: 'Streak in progress',
   notif_streak_hint: 'When your streak can grow.',
-  notif_weekly: 'Weekly report',
-  notif_weekly_hint: 'A progress summary every week',
   notif_serial: 'Serial',
   notif_serial_hint: 'The next episode, when ready.',
   notif_kinds_label: 'What the edition sends you',
@@ -459,11 +450,7 @@ const EN: SettingsCopy = {
   font_large: 'Large',
 
   row_voice_input: 'Answer out loud',
-  row_voice_input_hint: 'Allow spoken practice through the microphone',
-  row_tts: 'Read aloud',
-  row_tts_hint: 'Hear how words are pronounced',
-  row_autoplay: 'Play automatically',
-  row_autoplay_hint: 'Play a word’s audio automatically.',
+  row_voice_input_hint: 'In the story you may say a sentence instead of writing it.',
   row_listen_first: 'Listen first',
   row_listen_first_hint: 'Guess, listen, check, then read.',
   row_sounds: 'Sounds',
@@ -474,7 +461,8 @@ const EN: SettingsCopy = {
   row_cameos_hint: 'The characters drop in uninvited: they cheer a streak, photobomb an answer and answer back when you tap them.',
   row_voices_aloud: 'Characters speak aloud',
   row_voices_aloud_hint: 'Each reply is read out once as it arrives. Tap a face to hear it again.',
-  row_tts_speed: 'Reading speed',
+  row_tts_speed: 'Speaking speed',
+  row_tts_speed_hint: 'How fast everybody speaks in the story.',
   speed_slow: 'Slow',
   speed_fast: 'Fast',
   speed_valuetext: 'times normal speed',
@@ -599,7 +587,8 @@ const DE: SettingsCopy = {
   row_dossier: 'Dein Dossier',
   row_dossier_hint: 'Was wir wissen, und warum.',
   row_old: 'Die bisherigen Seiten',
-  row_old_hint: 'Feuilleton, Courrier und Cahier, wie bisher.',
+  row_old_pages: 'Feuilleton, Courrier und Cahier',
+  row_old_hint: 'Wie bisher. Was hier darunter steht, gilt nur dort.',
   row_help: 'Hilfe',
   row_help_hint: 'Fragen, ein Problem, die Kontaktadresse.',
   action_help: 'Hilfe öffnen',
@@ -630,10 +619,8 @@ const DE: SettingsCopy = {
   correction_moderate_hint: 'Wichtige Fehler werden korrigiert.',
   correction_lenient_hint: 'Nur sinnstörende Fehler.',
   correction_lenient: 'Leicht',
-  correction_moderate: 'Ausgewogen',
-  correction_strict: 'Vollständig',
-  row_explanations: 'Erklärungen anzeigen',
-  row_explanations_hint: 'Jeder Korrektur eine ausführliche Notiz beilegen',
+  correction_moderate: 'Mittel',
+  correction_strict: 'Alles',
   row_address: 'Wie die Erzählung dich anspricht',
   address_feminine: 'Weiblich',
   address_masculine: 'Männlich',
@@ -662,15 +649,13 @@ const DE: SettingsCopy = {
   row_direction_hint: 'Übersetzungen: nur Deutsch oder Englisch.',
   direction_mixed: 'Abwechselnd',
 
-  card_device_title: 'Die Ausgabe auf diesem Gerät empfangen',
-  card_device_hint: 'Dieses Gerät einmal verbinden.',
+  card_device_title: 'Nachrichten auf diesem Gerät',
+  card_device_hint: 'Einmal erlauben, sonst kann keine Erinnerung ankommen.',
   action_link_device: 'Dieses Gerät verbinden',
-  notif_practice: 'Erinnerung an die Ausgabe',
-  notif_practice_hint: 'Eine tägliche Erinnerung zur gewählten Zeit',
+  notif_practice: 'Tägliche Erinnerung',
+  notif_practice_hint: 'Jemand aus dem Haus schreibt dir, zur gewählten Zeit.',
   notif_streak: 'Laufende Serie',
   notif_streak_hint: 'Wenn deine Serie wachsen kann.',
-  notif_weekly: 'Wochenbericht',
-  notif_weekly_hint: 'Eine Bilanz des Fortschritts jede Woche',
   notif_serial: 'Fortsetzungsroman',
   notif_serial_hint: 'Die nächste Folge, sobald fertig.',
   notif_kinds_label: 'Was die Ausgabe dir schickt',
@@ -702,11 +687,7 @@ const DE: SettingsCopy = {
   font_large: 'Groß',
 
   row_voice_input: 'Laut antworten',
-  row_voice_input_hint: 'Sprechen über das Mikrofon erlauben',
-  row_tts: 'Vorlesen',
-  row_tts_hint: 'Die Aussprache der Wörter hören',
-  row_autoplay: 'Automatisch abspielen',
-  row_autoplay_hint: 'Wörter automatisch vorlesen.',
+  row_voice_input_hint: 'In der Geschichte darfst du einen Satz sagen, statt ihn zu schreiben.',
   row_listen_first: 'Zuerst hören',
   row_listen_first_hint: 'Raten, hören, prüfen, dann lesen.',
   row_sounds: 'Töne',
@@ -717,7 +698,8 @@ const DE: SettingsCopy = {
   row_cameos_hint: 'Die Figuren schauen ungefragt vorbei: Sie feiern deine Serie, platzen ins Bild und antworten, wenn du sie antippst.',
   row_voices_aloud: 'Figuren sprechen laut',
   row_voices_aloud_hint: 'Jede Antwort wird einmal vorgelesen. Tippe auf ein Gesicht, um sie noch einmal zu hören.',
-  row_tts_speed: 'Lesegeschwindigkeit',
+  row_tts_speed: 'Sprechtempo',
+  row_tts_speed_hint: 'Wie schnell in der Geschichte alle sprechen.',
   speed_slow: 'Langsam',
   speed_fast: 'Schnell',
   speed_valuetext: 'mal die normale Geschwindigkeit',
@@ -847,7 +829,8 @@ const FR: SettingsCopy = {
   row_dossier: 'Ton dossier',
   row_dossier_hint: 'Ce que nous savons, et pourquoi.',
   row_old: 'Les pages d’avant',
-  row_old_hint: 'Feuilleton, Courrier et Cahier, comme avant.',
+  row_old_pages: 'Feuilleton, Courrier et Cahier',
+  row_old_hint: 'Comme avant. Ce qui suit ne vaut que pour ces pages.',
   row_help: 'Aide',
   row_help_hint: 'Des questions, un problème, l’adresse de contact.',
   action_help: 'Ouvrir l’aide',
@@ -880,8 +863,6 @@ const FR: SettingsCopy = {
   correction_lenient: 'Légère',
   correction_moderate: 'Équilibrée',
   correction_strict: 'Complète',
-  row_explanations: 'Afficher les explications',
-  row_explanations_hint: 'Une note par correction.',
   row_address: 'Comment le récit s’adresse à toi',
   address_feminine: 'Féminin',
   address_masculine: 'Masculin',
@@ -910,15 +891,13 @@ const FR: SettingsCopy = {
   row_direction_hint: 'Traductions : allemand ou anglais seulement.',
   direction_mixed: 'Alterné',
 
-  card_device_title: 'Recevoir l’édition sur cet appareil',
-  card_device_hint: 'Relie cet appareil une fois.',
+  card_device_title: 'Messages sur cet appareil',
+  card_device_hint: 'À autoriser une fois, sinon aucun rappel n’arrive.',
   action_link_device: 'Relier cet appareil',
-  notif_practice: 'Rappel de l’édition',
-  notif_practice_hint: 'Un rappel quotidien à l’heure choisie',
+  notif_practice: 'Rappel quotidien',
+  notif_practice_hint: 'Quelqu’un de la maison t’écrit, à l’heure choisie.',
   notif_streak: 'Série en cours',
   notif_streak_hint: 'Quand ta série peut grandir.',
-  notif_weekly: 'Relevé hebdomadaire',
-  notif_weekly_hint: 'Un bilan de progression chaque semaine',
   notif_serial: 'Feuilleton',
   notif_serial_hint: 'La suite, dès qu’elle paraît.',
   notif_kinds_label: 'Ce que l’édition t’envoie',
@@ -950,11 +929,7 @@ const FR: SettingsCopy = {
   font_large: 'Grand',
 
   row_voice_input: 'Réponses à l’oral',
-  row_voice_input_hint: 'Autoriser la pratique parlée au micro',
-  row_tts: 'Lecture à voix haute',
-  row_tts_hint: 'Écouter la prononciation des mots',
-  row_autoplay: 'Lecture automatique',
-  row_autoplay_hint: 'Lire le mot automatiquement.',
+  row_voice_input_hint: 'Dans l’histoire, tu peux dire une phrase au lieu de l’écrire.',
   row_listen_first: 'Écouter d’abord',
   row_listen_first_hint: 'Deviner, écouter, vérifier, puis lire.',
   row_sounds: 'Sons',
@@ -965,7 +940,8 @@ const FR: SettingsCopy = {
   row_cameos_hint: 'Les personnages passent sans prévenir : ils fêtent une série, s’invitent sur la photo et répondent quand tu les touches.',
   row_voices_aloud: 'Les personnages parlent à voix haute',
   row_voices_aloud_hint: 'Chaque réplique est lue une fois à son arrivée. Touche un visage pour la réentendre.',
-  row_tts_speed: 'Vitesse de lecture',
+  row_tts_speed: 'Vitesse de parole',
+  row_tts_speed_hint: 'À quelle vitesse on parle dans l’histoire.',
   speed_slow: 'Lente',
   speed_fast: 'Rapide',
   speed_valuetext: 'fois la vitesse normale',

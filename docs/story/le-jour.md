@@ -312,6 +312,21 @@ Neither says anything about the other.
   other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
 - **Getting ready** comes in full once a day: the second round of a day has the words of its own story, an episode’s own rule, and nothing else (`open_round`).
 
+## What the settings change here
+
+While Le jour leads, `/settings` shows only what the story reads, and gathers the rest under «The earlier pages».
+`tests/test_settings_language.py` fails when the page sends a setting nothing in the app reads.
+
+| Setting | What it does here |
+| --- | --- |
+| Your own language | Everything that is not French. Saved with the rest; choosing it takes back nothing not saved yet |
+| Current level | Up or down, `begin_at` (`app/services/jour/entree.py`); after an exam or a placement the story keeps to what those said |
+| Answer out loud (`voice_input_enabled`) | Off: the round says `aloud: false`, and nobody is asked to speak |
+| Speaking speed (`tts_speed`) | `setTempo` in `voice.ts`: everybody's voice, never the learner's own recording |
+| Sounds (this device) | Off: no small tones (`sounds.ts`); the voices stay |
+| How the story addresses you | Whose voice the learner's lines are heard in |
+| Daily reminder | The morning message; connecting the device also keeps its time zone |
+
 ## How fast somebody goes
 
 The speed chosen in the settings (`users.daily_pace`) sets the size of «Getting ready» (`app/services/jour/tempo.py`). The
