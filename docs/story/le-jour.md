@@ -250,10 +250,10 @@ The round of the day it comes back in holds it as `retour`; the answers to it ar
 
 ## The keyboard of the house
 
-Everything typed in French during a day, a journey or the exam can be written on the app's own keyboard instead of the
-phone's. It is **off** in a build (`clavier` in `web-frontend/launch-flags.json`); a learner turns it on under Réglages ›
-Darstellung › Tastatur, for this device and at once (`localStorage['atelier.clavier']` = `on` or `off`). It becomes the default
-only once people have been measured to type on it at least as fast as on the phone's.
+Everything typed in French during a day, a journey or the exam is written on the app's own keyboard instead of the
+phone's. It is **on** in a build (`clavier` in `web-frontend/launch-flags.json`) since 29 December 2026, on the owner's word for the
+first testers; typing on it has not been measured against the phone's yet. A learner goes back to the phone's under Réglages ›
+Darstellung › Tastatur, for this device and at once (`localStorage['atelier.clavier']` = `on` or `off`).
 
 - **It helps with typing, never with knowing.** No suggestions, no correction, and it is never told the answer. Between two
   keys (never in the middle of one) the letter that is likelier in French at large wins: `voisins.json`, `viser()`.
@@ -449,8 +449,8 @@ one device. The 3D quarter has no door on Home (`quartierOnHome`); `/quartier` i
 
 `npm run walk:jour` (from `web-frontend/`) plays six days through Home against a real API, with the news once on its own; on day 6 the story rests. The older
 walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mjs`). `--end bus`, `lettre` or `cafes`
-picks the decisions. `--clavier on` chooses the keyboard of the house in the settings, writes everything on its keys by touch, and is back on
-the phone's for the last day. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
+picks the decisions. It writes on the keys of the house by touch and is back on the phone's keyboard for the last day;
+`--clavier off` chooses the phone's in the settings from the start. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
 test microphone is really recorded, and `mouth()` swaps the sound for the words the server's own fake reads out of it. On the other days the first line to be said is declined.
 
 ## What it does not do yet
