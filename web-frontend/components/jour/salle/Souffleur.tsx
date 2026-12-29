@@ -44,6 +44,9 @@ type Issue = { ok: boolean; dit: string; avis: Avis; n: number };
 type Voie = 'dire' | 'ecrire';
 /** How somebody would rather do it, for as long as the app is open. */
 let prefere: Voie = 'dire';
+/** The day on which it was heard that nobody listens any more: the allowance is one of the day (`ear.py`, in UTC). */
+let sourd = '';
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 const au = <X,>(list: readonly X[]): X => list[Math.floor(Math.random() * list.length) % list.length];
 
@@ -82,8 +85,8 @@ export function Souffleur(props: JeuProps) {
   const [grand] = useState(() => (typeof window !== 'undefined' ? window.innerHeight > 760 : true));
 
   // ---- saying it, or writing it
-  const [tu, setTu] = useState(false);
-  const oral = useMemo<Oral | undefined>(() => (entendre && matiere.aloud !== false && !tu && canListen() ? { entendre, taire: () => setTu(true) } : undefined), [entendre, matiere.aloud, tu]);
+  const [tu, setTu] = useState(() => sourd === aujourdhui());
+  const oral = useMemo<Oral | undefined>(() => (entendre && matiere.aloud !== false && !tu && canListen() ? { entendre, taire: () => { sourd = aujourdhui(); setTu(true); } } : undefined), [entendre, matiere.aloud, tu]);
   const [voie, setVoie] = useState<Voie>(prefere);
   const parle = Boolean(oral) && voie === 'dire';
   const maison = useClavier();
@@ -129,10 +132,13 @@ export function Souffleur(props: JeuProps) {
   const { court, phase, tenir, lacher } = j;
   const libre = court && !issue;
 
-  const micro = useMicro({ oral, lang, max: 12000, onTexte: (said) => { setText(said); } });
+  const micro = useMicro({ oral, lang, max: 12000, onTexte: (said) => { if (!occupe.current) setText(said); } });
   // while it is being listened to, or written down elsewhere, the clock waits
   const occupeMicro = micro.etat === 'ouvre' || micro.etat === 'lit';
-  useEffect(() => { if (occupeMicro) tenir(); else lacher(); }, [occupeMicro, tenir, lacher]);
+  useEffect(() => { if (occupeMicro) tenir('micro'); else lacher('micro'); }, [occupeMicro, tenir, lacher]);
+  // nobody is listened to in a pause, or once it is over
+  const { drop: taisToi } = micro;
+  useEffect(() => { if (phase === 'pause' || phase === 'fini') taisToi(); }, [phase, taisToi]);
 
   const chose = (dit: string) => ({ id: r.id, memo: { ...r.memo, faux: r.moi ? r.memo.faux : dit } });
   const avancer = useCallback(() => {
@@ -143,8 +149,14 @@ export function Souffleur(props: JeuProps) {
     prepare(next.fr);
   }, [roles]);
 
+  /** It was wrong: with the tiles it counts neither way. */
+  const compter = (dit: string, avis: Avis) => {
+    if (mots) j.aide(chose(dit)); else j.faux(chose(dit), { faux: dit, fr: avis.fr, tr: r.tr, regle: r.regle });
+  };
   const livrer = (pile: boolean, dit = text) => {
-    if (!libre || !dit.trim()) return;
+    if (!libre || !dit.trim() || occupe.current) return;
+    occupe.current = true;
+    taisToi();
     setAttend(false);
     const avis = ecouter(r, dit);
     setIssue({ ok: avis.ok, dit: dit.trim(), avis, n });
@@ -170,6 +182,8 @@ export function Souffleur(props: JeuProps) {
       ditQuelqueChose({ fr: dit.trim(), ton: 'rate' }, 60000);
       bruit.rire();
       if (!mots) allure.note(false);
+      // the clock may run out while they are still laughing
+      j.suspendre(() => compter(dit.trim(), avis));
       const mot = au(VOULU);
       setTimeout(() => setBulle((old) => (old?.ton === 'rate' ? { fr: mot.fr, tr: mot[lang], ton: 'rate', k: performance.now() } : old)), 1500);
     }
@@ -190,8 +204,8 @@ export function Souffleur(props: JeuProps) {
   const reprendre = (aussi: boolean) => {
     if (!issue) return;
     hush();
-    if (aussi || mots) j.aide(chose(issue.dit));
-    else j.faux(chose(issue.dit), { faux: issue.dit, fr: issue.avis.fr, tr: r.tr, regle: r.regle });
+    j.suspendre(null);
+    if (aussi) j.aide(chose(issue.dit)); else compter(issue.dit, issue.avis);
     if (aussi) allure.note(true); else roles.encore(r);
     setBulle(null);
     setGeste((g) => ({ face: 'neutre', act: null, k: g.k + 1 }));
@@ -204,7 +218,7 @@ export function Souffleur(props: JeuProps) {
   useEffect(() => () => hush(), []);
   const ecrit = !parle && !mots;
   useEffect(() => { if (ecrit && court) placer(field.current); }, [ecrit, court, n]);
-  const change = (v: Voie) => { prefere = v; setVoie(v); setMots(false); };
+  const change = (v: Voie) => { taisToi(); prefere = v; setVoie(v); setMots(false); };
 
   const change2 = (v: string) => { if (!issue) { setText(v); setAttend(false); } };
   const tete = grand ? (parle ? 236 : 176) : parle ? 172 : 122;
@@ -230,7 +244,7 @@ export function Souffleur(props: JeuProps) {
         <div className="jx-pupitre">
           <div className="jx-veut">
             <div className="jx-veut__haut"><p className="jr-label" data-moi={Boolean(aMoi) || undefined}>{aMoi ? t.moiDit(nameOf(aMoi.who as Who)) : r.memo.unit && r.regle ? `${t.veutDire} · ${r.regle.title}` : t.veutDire}</p>
-            {mots ? null : <button type="button" className="jr-link" disabled={!libre} onClick={() => { setMots(true); hush(); }}>{t.mots}</button>}</div>
+            {mots ? null : <button type="button" className="jr-link" disabled={!libre} onClick={() => { taisToi(); setMots(true); hush(); }}>{t.mots}</button>}</div>
             {aMoi ? <p className="jx-veut__fr" lang="fr" key={n}>{aMoi.was}</p> : <p className="jx-veut__tr" key={n}>{r.tr}</p>}
             {dur ? <p className="jx-amorce" lang="fr">{amorce(r.fr)}</p> : null}
           </div>

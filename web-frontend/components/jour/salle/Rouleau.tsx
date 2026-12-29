@@ -16,6 +16,8 @@ export function Rouleau({ mots, at, onAt, marque, off, nom, actif }: { mots: str
   const but = useRef(at);
   const doigt = useRef<{ id: number; y: number; from: number; moved: boolean } | null>(null);
   const n = mots.length;
+  // it is judged now: a finger that is still on it lets go
+  if (off && doigt.current) doigt.current = null;
   // the shortest way round to the word that is wanted
   if (mod(Math.round(but.current), n) !== at && !doigt.current) but.current = pos.current + loin(at, pos.current, n);
 
@@ -67,8 +69,10 @@ export function Rouleau({ mots, at, onAt, marque, off, nom, actif }: { mots: str
         if (Math.abs(dy) > 7) d.moved = true;
         if (!d.moved) return;
         const to = d.from - dy / row();
-        if (Math.round(to) !== Math.round(pos.current)) bruit.cran();
+        // what is in the window counts, whether the finger is still there or not
+        const neuf = Math.round(to) !== Math.round(pos.current);
         pos.current = to;
+        if (neuf) { bruit.cran(); but.current = Math.round(to); onAt(mod(but.current, n)); }
       }}
       onPointerUp={(e) => {
         const d = doigt.current;

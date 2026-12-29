@@ -15,7 +15,9 @@ Module._resolveFilename = function resolve(request, ...rest) {
   return originalResolve.call(this, request, ...rest);
 };
 const { JEUX, Sac, combien, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, jouable, nu, porteDe, seVoit, valiseDe } = require('./salle/matiere.ts');
-const { Allure, MULTI, Partie } = require('./salle/partie.ts');
+const { Allure, MULTI, Partie, Registre } = require('./salle/partie.ts');
+const { marquer } = require('./salle/Cadre.tsx');
+const { renderToStaticMarkup } = require('react-dom/server');
 const { AUCUN, OUVERTES, apres, avecCoquilles, combienDe, fondreJeux, mures } = require('./salle/memoire.ts');
 const { TABLEAU, ardoise, derriere, devant, gagnes, place } = require('./salle/tableau.ts');
 const { TROUVES } = require('./salle/objets.tsx');
@@ -323,4 +325,38 @@ test('everything the games say is there in every language, and with «du»', () 
   }
   for (const line of flat(de)) assert.ok(!/\b(Sie|Ihr|Ihre|Ihnen)\b/.test(line), line);
   for (const jeu of JEUX) assert.ok(TITRES[jeu].fr && TITRES[jeu].de && TITRES[jeu].en);
+});
+
+test('a mistake stays the one it was, though it is right later in the round', () => {
+  const r = new Registre();
+  const coquille = (faux) => ({ fr: 'Je vais bien.', faux, tr: '' });
+  const m = { faux: 'Je suis bien.', fr: 'Je vais bien.', tr: '', regle: null };
+  r.faux('a', coquille('Je suis bien.'), m);
+  r.juste('a', coquille('Je vais bien.'));
+  r.faux('a', coquille('Je va bien.'), { ...m, faux: 'Je va bien.' });
+  r.juste('b', coquille('x'));
+  assert.deepEqual(r.demandes.map((d) => [d.id, d.coquille.faux]), [['a', 'Je suis bien.'], ['b', 'x']]);
+  assert.deepEqual(r.manques.map((x) => [x.id, x.faux]), [['a', 'Je suis bien.']]);
+});
+
+test('a mistake that is still being explained when the clock runs out counts, and only once', () => {
+  const r = new Registre();
+  let n = 0;
+  r.suspendre(() => { n += 1; });
+  r.regler();
+  r.regler();
+  assert.equal(n, 1);
+  // «that works too»: nothing is left of it
+  r.suspendre(() => { n += 1; });
+  r.suspendre(null);
+  r.regler();
+  assert.equal(n, 1);
+});
+
+test('what is marked in the right sentence: nothing where a word was too many', () => {
+  const html = (fr, parts) => renderToStaticMarkup(marquer(fr, parts));
+  assert.equal(html('Je vais bien.', ['']), 'Je vais bien.');
+  assert.equal(html('Je vais bien.', [[3, 3]]), 'Je vais bien.');
+  assert.equal(html('Je vais bien.', ['vais']), 'Je <mark>vais</mark> bien.');
+  assert.equal(html('Tu as un as.', ['un', '', 'as']), 'Tu as <mark>un as</mark>.');
 });

@@ -5,6 +5,9 @@
  * explained, and a mistake takes nothing away but the row.
  */
 
+import type { Regle } from './matiere';
+import type { Demande } from './memoire';
+
 export type Reglage = { /** seconds at the start */ depart: number; /** the bar is full at so many */ plein: number; /** at most so many seconds of one question are given back: waiting wins nothing */ rendu: number };
 
 /** What was asked, and how it went the first time: only that says something about the learner. */
@@ -95,6 +98,46 @@ export class Partie {
 
   get essais(): Essai[] {
     return Array.from(this.premiers, ([id, ok]) => ({ id, ok }));
+  }
+}
+
+/** What went wrong, for «Deine Fehler» at the end of the round. */
+export type Manque = { id: string; faux: string; fr: string; tr: string; regle: Regle | null; /** a word that was put together with help */ mot?: boolean };
+
+/** What was asked in a round, and what each of it leaves behind. */
+export class Registre {
+  private readonly asked = new Map<string, Demande>();
+  private readonly rates = new Map<string, Manque>();
+  private suspens: (() => void) | null = null;
+
+  /** Right. The mistake it was made with before stays, however often it is right after that. */
+  juste(id: string, coquille: Demande['coquille']): void {
+    if (!this.rates.has(id)) this.asked.set(id, { id, coquille });
+  }
+
+  faux(id: string, coquille: Demande['coquille'], m: Omit<Manque, 'id'>): void {
+    if (this.rates.has(id)) return;
+    this.asked.set(id, { id, coquille });
+    this.rates.set(id, { id, ...m });
+  }
+
+  /** An answer that is still being explained: if the round ends before that is over, `fn` says what it counts. */
+  suspendre(fn: (() => void) | null): void {
+    this.suspens = fn;
+  }
+
+  regler(): void {
+    const fn = this.suspens;
+    this.suspens = null;
+    fn?.();
+  }
+
+  get demandes(): Demande[] {
+    return Array.from(this.asked.values());
+  }
+
+  get manques(): Manque[] {
+    return Array.from(this.rates.values());
   }
 }
 

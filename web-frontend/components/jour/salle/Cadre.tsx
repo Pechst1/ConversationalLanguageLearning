@@ -14,12 +14,12 @@ import { hush } from '../voice';
 import { bruit } from './bruits';
 import type { JeuId, Matiere, Regle } from './matiere';
 import type { Demande } from './memoire';
-import { Partie } from './partie';
-import type { Essai, Reglage } from './partie';
+import { Partie, Registre } from './partie';
+import type { Essai, Manque, Reglage } from './partie';
 import { devant } from './tableau';
 import { TITRES, compte, textes } from './textes';
 
-export type Manque = { id: string; faux: string; fr: string; tr: string; regle: Regle | null; /** a word that was put together with help */ mot?: boolean };
+export type { Manque } from './partie';
 export type Fin = { points: number; essais: Essai[]; asked: Demande[]; longue: number; justes: number; manques: Manque[]; /** forms of the verb whose card was shown */ formes?: string[] };
 export type JeuProps = {
   matiere: Matiere; lang: Lang; avatar: AvatarConfig | null;
@@ -34,6 +34,8 @@ export type JeuProps = {
   entendre?: (take: Blob, lignes: string[]) => Promise<string>;
   onFin: (f: Fin) => void; onQuit: () => void;
 };
+/** Why the clock stands still. */
+type Raison = 'carte' | 'fiche' | 'voix' | 'micro';
 type Phase = 'mode' | 'compte' | 'joue' | 'arret' | 'pause' | 'fini';
 type Eclat = { id: number; text: string; tone: 'temps' | 'points' | 'passe' };
 /** `memo` is what this becomes if it goes wrong. */
@@ -50,9 +52,10 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
   const [phase, setPhase] = useState<Phase>(premiere ? 'mode' : 'compte');
   const now = useRef(phase);
   now.current = phase;
-  const back = useRef<Phase>('joue');
-  const asked = useRef(new Map<string, Demande>());
-  const manques = useRef(new Map<string, Manque>());
+  // whoever stops the clock says what for: a card, a voice that is still on its way, the microphone. It goes on once none of them is left
+  const tenus = useRef(new Set<string>());
+  const [tenu, setTenu] = useState(false);
+  const registre = useMemo(() => new Registre(), []);
   const [eclats, setEclats] = useState<Eclat[]>([]);
   const count = useRef(0);
   const [serie, setSerie] = useState(0);
@@ -71,11 +74,12 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
   const finir = useCallback(() => {
     if (over.current) return;
     over.current = true;
+    registre.regler();
     hush();
     setPhase('fini');
     bruit.fin();
-    setTimeout(() => onFin({ points: Math.floor(partie.points), essais: partie.essais, asked: Array.from(asked.current.values()), longue: partie.longue, justes: partie.justes, manques: Array.from(manques.current.values()), formes: formes.current }), 1250);
-  }, [onFin, partie]);
+    setTimeout(() => onFin({ points: Math.floor(partie.points), essais: partie.essais, asked: registre.demandes, longue: partie.longue, justes: partie.justes, manques: registre.manques, formes: formes.current }), 1250);
+  }, [onFin, partie, registre]);
 
   // one loop for everything that moves
   useEffect(() => {
@@ -86,7 +90,7 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
       id = requestAnimationFrame(loop);
       const dt = Math.min(PAS_MAX, last ? (at - last) / 1000 : 0);
       last = at;
-      if (now.current !== 'joue') return;
+      if (now.current !== 'joue' || tenus.current.size) return;
       const before = partie.temps;
       partie.tic(dt);
       go.current(dt, partie);
@@ -105,7 +109,6 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
 
   const pauser = useCallback(() => {
     if (now.current === 'fini' || now.current === 'mode' || now.current === 'pause') return;
-    back.current = now.current;
     setPhase('pause');
   }, []);
   // whoever looks away loses nothing
@@ -115,34 +118,37 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
     return () => document.removeEventListener('visibilitychange', see);
   }, [pauser]);
 
+  // held while it is still being counted down: the card first, then three, two, one
+  const vue: Phase = tenu && (phase === 'joue' || phase === 'compte') ? 'arret' : phase;
   return {
-    jeu, lang, best, partie, phase, serie, eclats, eclat, finir, pauser,
-    court: phase === 'joue',
+    jeu, lang, best, partie, phase: vue, serie, eclats, eclat, finir, pauser,
+    court: vue === 'joue',
     /** the card of a form was shown */
     montree: useCallback((f: string) => { formes.current.push(f); }, []),
     partir: useCallback(() => setPhase('compte'), []),
     commencer: useCallback(() => setPhase('joue'), []),
-    reprendre: useCallback(() => setPhase(back.current === 'joue' ? 'compte' : back.current), []),
+    reprendre: useCallback(() => setPhase('compte'), []),
     /** stops for good, with what is there */
-    arreter: useCallback(() => { if (partie.essais.length) finir(); else onQuit(); }, [partie, finir, onQuit]),
-    /** the clock stands still, and goes on */
-    tenir: useCallback(() => { if (now.current === 'joue') setPhase('arret'); }, []),
-    lacher: useCallback(() => { if (now.current === 'arret') setPhase('joue'); else if (now.current === 'pause') back.current = 'joue'; }, []),
+    arreter: useCallback(() => { registre.regler(); if (partie.essais.length) finir(); else onQuit(); }, [partie, registre, finir, onQuit]),
+    /** the clock stands still, and goes on: each for its own reason */
+    tenir: useCallback((pour: Raison = 'carte') => { tenus.current.add(pour); setTenu(true); }, []),
+    lacher: useCallback((pour: Raison = 'carte') => { tenus.current.delete(pour); setTenu(tenus.current.size > 0); }, []),
+    /** should the round end before this has been settled, it is done then; null: it is settled */
+    suspendre: useCallback((fn: (() => void) | null) => registre.suspendre(fn), [registre]),
     juste: useCallback((c: Chose): number => {
-      asked.current.set(c.id, { id: c.id, coquille: c.memo });
+      registre.juste(c.id, c.memo);
       const won = partie.juste(c.id);
       setSerie(partie.serie);
       eclat(`+${Math.max(1, Math.round(won))}\u00a0s`, 'temps');
       return won;
-    }, [partie, eclat]),
+    }, [partie, registre, eclat]),
     /** right, but not alone: it counts neither way */
     aide: useCallback((c: Chose) => partie.aide(c.id), [partie]),
     faux: useCallback((c: Chose, m: Omit<Manque, 'id'>) => {
-      asked.current.set(c.id, { id: c.id, coquille: c.memo });
+      registre.faux(c.id, c.memo, m);
       partie.faux(c.id);
       setSerie(0);
-      if (!manques.current.has(c.id)) manques.current.set(c.id, { id: c.id, ...m });
-    }, [partie]),
+    }, [partie, registre]),
   };
 }
 
@@ -270,6 +276,8 @@ export function marquer(fr: string, parts: Part[]): React.ReactNode {
   const lettre = (x: string | undefined) => Boolean(x && /[a-zà-ÿœæ\d]/i.test(x));
   for (const part of parts) {
     const long = typeof part === 'string' ? part.length : part[1] - part[0];
+    // a word too many: in the right sentence there is nothing to look at
+    if (long <= 0) continue;
     let at = typeof part === 'string' ? fr.indexOf(part, from) : part[0];
     while (typeof part === 'string' && at >= 0 && (lettre(fr[at - 1]) || lettre(fr[at + part.length])) && fr.indexOf(part, at + 1) >= 0) at = fr.indexOf(part, at + 1);
     if (at < 0) continue;

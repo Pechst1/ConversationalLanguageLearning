@@ -163,14 +163,15 @@ export function options(from: Etat, to: Etat, alea: () => number = Math.random):
   const qui = [...(s === 'je' && f !== 'imper' ? [goal[0] === 'je' ? 'j’' : 'je'] : []), ...(f === 'imper' ? [s] : []), ...others];
   // the verb: with another person, in another tense, with the other helper, without its «ne»
   const put = (x: string | null): string => (x ? (n ? ne(x) : x) : '');
-  const persons = melee([0, 1, 2, 3, 4, 5].filter((x) => x !== i), alea).map((x) => put(conjuguer(v, f, x)));
+  // «Gus, mangeons !» is good French: with an order it is the other forms of the same person that are wrong
+  const persons = f === 'imper' ? [] : melee([0, 1, 2, 3, 4, 5].filter((x) => x !== i), alea).map((x) => put(conjuguer(v, f, x)));
   const helper = COMPOSEES.includes(f) ? [put((f === 'pc' ? (v.etre ? AVOIR : ETRE).pres[i] : impfOf(v.etre ? AVOIR : ETRE, i)))] : [];
   const mine = f === 'imper' ? put(v.pres[i]) : '';
   const near = melee(FORMES.filter((x) => x !== f && x !== 'pc' && x !== 'fp' && x !== 'pqp'), alea).map((x) => put(conjuguer(v, x, i)));
   // another tense that would be good French with the same sign is not offered with the right person: one answer, not two
   const both = SOSIES[f].flatMap((x) => [put(conjuguer(v, x, i))]);
   const simple = !COMPOSEES.includes(f) && f !== 'fp';
-  const verb = [...helper, mine, persons[0], near[0], persons[1], near[1], ...persons, ...near].filter((x) => x === now[1] || !(simple && both.includes(x)));
+  const verb = [...helper, mine, persons[0], near[0], persons[1], near[1], ...persons, ...near].filter((x) => x && (x === now[1] || !(simple && both.includes(x))));
   // what follows
   const parts = f === 'fp' || COMPOSEES.includes(f) ? [v.inf, v.pp] : [v.pp, v.inf];
   const accords = v.etre && COMPOSEES.includes(f) ? melee(['', 'e', 's', 'es'], alea).map((x) => v.pp + x).filter((x) => !(s === 'nous' && x === `${v.pp}es`)) : [];
@@ -191,8 +192,10 @@ export function saut(from: Etat, to: Etat, alea: () => number = Math.random): Sa
 /** Which of the three stand wrong. */
 export const erreurs = (x: Saut, trois: Trois): number[] => [0, 1, 2].filter((i) => trois[i] !== x.juste[i]);
 
+/** With its «tu» in front it is a sentence about Gus and no order, and good French all the same. */
+const DIT: FormeId[] = ['pres', 'fut', 'impf', 'cond'];
 /** Good French, though not the form that was asked for: «Dans cinq minutes, elle finit le gâteau.», «Gus, tu manges les croissants !» That is no mistake. */
-export const aussi = (x: Saut, trois: Trois): boolean => x.a.f !== 'cond' && (x.a.f === 'imper' ? (['pres'] as FormeId[]) : SOSIES[x.a.f]).map((f): Etat => ({ ...x.a, f })).filter(possible).some((e) => rouleaux(e).every((w, i) => w === trois[i]));
+export const aussi = (x: Saut, trois: Trois): boolean => x.a.f !== 'cond' && (x.a.f === 'imper' ? DIT : SOSIES[x.a.f]).map((f): Etat => ({ ...x.a, f })).filter(possible).some((e) => rouleaux(e).every((w, i) => w === trois[i]));
 
 /** Without its «ne … pas». */
 const affirme = (trois: Trois): string => trois.map((w) => w.replace(/^(ne |n’)/, '').replace(/\b(pas|plus|jamais)\b/, '').replace('j’', 'je').replace(VIDE, '').trim()).join(' ');
@@ -210,7 +213,10 @@ export function memo(x: Saut, trois: Trois, lang: Lang): { coquille: Demande['co
   const { a } = x;
   const [qui, mot, suite] = x.juste;
   const w = colle([mot, suite]);
-  const others = [0, 1, 2, 3, 4, 5].filter((i) => i !== RANG[a.s]).map((i) => conjuguer(a.v, a.f, i)).filter((y): y is string => Boolean(y)).map((y) => colle([a.n ? ne(y) : y, suite])).filter((y, i, all) => y !== w && all.indexOf(y) === i);
+  const i = RANG[a.s];
+  // nobody can tell from «Allez, mange !» that «mangeons» was meant: an order is asked for among the forms of one person
+  const autres = a.f === 'imper' ? [a.v.pres[i], a.v.inf, impfOf(a.v, i), a.v.fut + ['ai', 'as', 'a', 'ons', 'ez', 'ont'][i]] : [0, 1, 2, 3, 4, 5].filter((k) => k !== i).map((k) => conjuguer(a.v, a.f, k));
+  const others = autres.filter((y): y is string => Boolean(y)).map((y) => colle([a.n ? ne(y) : y, suite])).filter((y, i, all) => y !== w && all.indexOf(y) === i);
   // «je a» would give itself away by the letter alone: with «j’» only what begins like that
   const traps = others.filter((y) => a.f === 'imper' || a.s !== 'je' || voyelle(y) === (qui === 'j’'));
   return {
@@ -240,6 +246,9 @@ const CHAINE = [4, 6];
 
 /** «Autrefois, nous venions» and «Il faut que nous venions»: nothing to turn, so it is no jump. */
 const tourne = (from: Etat, to: Etat): boolean => { const now = rouleaux(from); return rouleaux(to).some((w, i) => w !== now[i]); };
+
+/** Whether it can be turned to somebody else, so that it was wrong before. «Gus, mangeons !» would not have been. */
+const autre = (from: Etat, s: Sujet): boolean => RANG[s] !== RANG[from.s] && !(s === 'nous' && from.s === 'on') && !(from.f === 'imper' && (s === 'nous' || from.s === 'nous'));
 
 /** The way over the roofs: which verb, and what changes next. What went wrong comes back a few jumps later. */
 export class Parcours {
@@ -309,7 +318,7 @@ export class Parcours {
     const temps = formes(open);
     // a form that has just opened, or is weak, or has not been there with this verb, comes sooner
     const poids = (e: Etat) => (this.vus.includes(e.f) ? 1 : 4) * (this.faibles.has(e.f) ? 2 : 1) * (e.f === open[open.length - 1] ? 2 : 1) * (e.f === 'pres' ? 0.4 : 1);
-    const qui = SUJETS.filter((s) => RANG[s] !== RANG[from.s] && !(s === 'nous' && from.s === 'on')).map((s): Etat => ({ ...from, s })).filter(possible);
+    const qui = SUJETS.filter((s) => autre(from, s)).map((s): Etat => ({ ...from, s })).filter(possible);
     const non = (from.n ? [null] : NEGATIONS[from.f].slice(0, this.niveau === 'A1' ? 1 : 3)).map((n): Etat => ({ ...from, n })).filter(possible);
     const roll = this.alea();
     // the first change of a new verb is always the tense: that is the hard part
@@ -326,7 +335,7 @@ export class Parcours {
     const direct: Etat = { ...from, f };
     if (possible(direct) && tourne(from, direct)) return [direct];
     if (from.n) { const oui: Etat = { ...from, n: null }; return possible(oui) ? [oui] : []; }
-    return melee(SUJETS.filter((s) => RANG[s] !== RANG[from.s] && !(s === 'nous' && from.s === 'on')), this.alea).map((s): Etat => ({ ...from, s })).filter((e) => possible(e) && possible({ ...e, f })).slice(0, 1);
+    return melee(SUJETS.filter((s) => autre(from, s)), this.alea).map((s): Etat => ({ ...from, s })).filter((e) => possible(e) && possible({ ...e, f })).slice(0, 1);
   }
 
   juste(): void {

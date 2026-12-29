@@ -73,11 +73,16 @@ export function Service(props: JeuProps) {
   /** seconds since the order was heard out */
   const depuis = useRef(0);
   const tour = useRef(0);
+  /** the order whose voice has been there, the one that has been served, and whether the tray is on its way by itself */
+  const entendue = useRef(-1);
+  const servie = useRef(-1);
+  const route = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audible = useRef(true);
   const tic = useCallback((dt: number) => { depuis.current += dt; }, []);
   const j = useJeu('service', REGLAGE, props, tic);
   const { court, phase, tenir, lacher } = j;
 
+  const dite = useRef(-1);
   /** Somebody calls out. Until it can be heard the clock waits; without any sound it is there to be read, for a moment. */
   const appeler = useCallback(async (cmd: Commande, premier: boolean, rate = 1) => {
     tour.current += 1;
@@ -85,13 +90,13 @@ export function Service(props: JeuProps) {
     if (premier) {
       let here = false;
       // only if it takes a while: a clock that stops for a blink looks broken
-      const slow = setTimeout(() => { if (!here && me === tour.current) tenir(); }, 160);
+      const slow = setTimeout(() => { if (!here && me === tour.current) tenir('voix'); }, 160);
       audible.current = await prete(cmd.fr, cmd.who);
       here = true;
       clearTimeout(slow);
       if (me !== tour.current) return;
-      lacher();
-      depuis.current = 0;
+      lacher('voix');
+      if (entendue.current !== dite.current) { entendue.current = dite.current; depuis.current = 0; }
     }
     if (audible.current) {
       setParle('dit');
@@ -104,14 +109,19 @@ export function Service(props: JeuProps) {
     setTimeout(() => { if (me === tour.current) setParle(null); }, readingTime(cmd.fr) * 0.9);
   }, [tenir, lacher]);
 
-  const dite = useRef(-1);
   useEffect(() => {
     if (!court || dite.current === n) return;
     dite.current = n;
     void appeler(c, true, 1 + 0.12 * allure.v);
   }, [court, n, c, appeler, allure]);
-  useEffect(() => { if (phase === 'pause') { tour.current += 1; hush(); setParle(null); } }, [phase]);
-  useEffect(() => () => { tour.current += 1; hush(); }, []);
+  // after a pause it is said once more, unless it has been served already
+  useEffect(() => {
+    if (phase !== 'pause') return;
+    tour.current += 1;
+    hush(); setParle(null); lacher('voix');
+    if (servie.current !== n) dite.current = -1;
+  }, [phase, n, lacher]);
+  useEffect(() => () => { tour.current += 1; if (route.current) clearTimeout(route.current); hush(); }, []);
 
   const avancer = useCallback(() => {
     setIssue(null); setMontre(false); setPlateau([]); setVise(null);
@@ -122,7 +132,8 @@ export function Service(props: JeuProps) {
 
   const libre = court && !issue && !tombe;
   const servir = useCallback((table: number) => {
-    if (!libre || !plateau.length) return;
+    if (!libre || !plateau.length || servie.current === n) return;
+    servie.current = n;
     const ok = juste(c, plateau, table);
     const { coquille, regle } = memo(c, plateau, table, lang);
     const chose = { id: c.id, memo: coquille };
@@ -146,7 +157,9 @@ export function Service(props: JeuProps) {
     const next = appels.prochaine();
     suivante.current = next;
     prepare(next.fr);
-  }, [libre, plateau, c, lang, allure, appels, j]);
+  }, [libre, plateau, c, n, lang, allure, appels, j]);
+  const servirRef = useRef(servir);
+  servirRef.current = servir;
   // right: they eat, and the next one calls; wrong: they take it as it is, and then it is explained
   useEffect(() => {
     if (!issue || montre) return undefined;
@@ -157,7 +170,7 @@ export function Service(props: JeuProps) {
   useEffect(() => { if (montre && audible.current) { const id = setTimeout(() => { void dire(c.fr, { good: true, who: c.who, rate: 0.8 }); }, 420); return () => clearTimeout(id); } return undefined; }, [montre, c]);
 
   const mettre = (carte: string) => {
-    if (!libre) return;
+    if (!libre || route.current) return;
     if (plateau.includes(carte)) { setPlateau(plateau.filter((x) => x !== carte)); bruit.voie(); return; }
     if (plateau.length >= PLACES) { setPlein((k) => k + 1); bruit.coin(); return; }
     setPlateau([...plateau, carte]);
@@ -167,6 +180,7 @@ export function Service(props: JeuProps) {
   // ---- the tray in the hand
   const porte = useRef<HTMLDivElement>(null);
   const salle = useRef<HTMLDivElement>(null);
+  const comptoir = useRef<HTMLDivElement>(null);
   const main = useRef<{ id: number; x: number; y: number; at: number; px: number; py: number; v: number; vx: number; moved: boolean } | null>(null);
   const penche = useRef(0);
   const poser = (dx: number, dy: number, a: number, glisse: boolean) => {
@@ -189,15 +203,22 @@ export function Service(props: JeuProps) {
   };
   /** Without dragging: a tap on the table, and the tray goes there by itself. */
   const envoyer = (i: number) => {
-    if (!libre) return;
+    if (!libre || route.current) return;
     if (!plateau.length) { setPlein((k) => k + 1); bruit.coin(); return; }
     const [a, b] = [porte.current?.getBoundingClientRect(), salle.current?.querySelector(`[data-table="${i}"]`)?.getBoundingClientRect()];
     if (!a || !b || calme()) { servir(i); return; }
     poser(b.left + b.width / 2 - a.left - a.width / 2, b.bottom - a.bottom - 20, 0, true);
     setVise(i);
-    setTimeout(() => { poser(0, 0, 0, false); servir(i); }, 270);
+    route.current = setTimeout(() => { route.current = null; setVise(null); poser(0, 0, 0, false); servirRef.current(i); }, 270);
   };
 
+  // whoever plays with the keys is on the counter again when the next order comes
+  const touches = useRef(false);
+  useEffect(() => {
+    if (!libre || !touches.current) return;
+    const here = document.activeElement as HTMLButtonElement | null;
+    if (!here || here === document.body || here.disabled) comptoir.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [libre, n]);
   const dits = (w: Who[]) => w.map(nameOf).join(` ${t.etE} `);
   const face = (w: Who, i: number): ExpressionId => (issue ? (i === issue.table ? (issue.ok ? 'joie' : 'surprise') : 'neutre') : w === c.who ? (parle === 'dit' ? 'neutre' : 'malice') : 'neutre');
   const chez = issue && !issue.ok ? issue.table : null;
@@ -205,7 +226,7 @@ export function Service(props: JeuProps) {
   const frere = issue && !issue.ok ? entendu(c, issue.plateau, issue.table) : null;
   return (
     <Cadre j={j} avatar={avatar} muet={muet} onSon={props.onSon}>
-      <div className="jx-service">
+      <div className="jx-service" onKeyDownCapture={() => { touches.current = true; }} onPointerDownCapture={() => { touches.current = false; }}>
         <div className="jx-mistral" ref={salle}>
           <Murs />
           <div className="jx-tables">
@@ -229,7 +250,7 @@ export function Service(props: JeuProps) {
             <button type="button" className="jx-encore" aria-label={t.encoreUneFois} disabled={!libre || parle !== null} onClick={() => void appeler(c, false)}><Oreille /></button>
             <div
               className="jx-porte" ref={porte} role="group" aria-label={`${t.plateau}: ${plateau.map((p) => nommer(p, lang)).join(', ') || t.rienDessus}`} data-plein={plateau.length || undefined} data-non={plein ? plein % 2 + 1 : undefined}
-              onPointerDown={(e) => { if (!libre || !plateau.length) return; e.currentTarget.setPointerCapture(e.pointerId); main.current = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, at: performance.now(), v: 0, vx: 0, moved: false }; }}
+              onPointerDown={(e) => { if (!libre || !plateau.length || route.current) return; e.currentTarget.setPointerCapture(e.pointerId); main.current = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, at: performance.now(), v: 0, vx: 0, moved: false }; }}
               onPointerMove={(e) => {
                 const m = main.current;
                 if (!m || m.id !== e.pointerId) return;
@@ -258,7 +279,7 @@ export function Service(props: JeuProps) {
               {tombe ? <span className="jx-dessus jx-tombe-la" aria-hidden="true">{tombe.map((p) => <Provision key={p} carte={p} size={52} />)}</span> : null}
             </div>
           </div>
-          <div className="jx-cartes" key={n} role="group" aria-label={t.comptoir} data-n={c.cartes.length}>
+          <div className="jx-cartes" key={n} ref={comptoir} role="group" aria-label={t.comptoir} data-n={c.cartes.length}>
             {c.cartes.map((p) => <button type="button" key={p} aria-label={nommer(p, lang)} aria-pressed={plateau.includes(p)} disabled={!libre} onClick={() => mettre(p)}><Provision carte={p} size={60} /></button>)}
           </div>
         </div>
@@ -273,6 +294,7 @@ export function Service(props: JeuProps) {
           </div>
         </Explication>
       ) : null}
+      <span className="jx-lu" role="status">{mot && chez !== null ? mot.fr : parle === 'ecrit' ? c.fr : ''}</span>
     </Cadre>
   );
 }

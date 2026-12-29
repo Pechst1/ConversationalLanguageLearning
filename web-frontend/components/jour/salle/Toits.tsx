@@ -103,13 +103,13 @@ export function Toits(props: JeuProps) {
     setActif(1);
     if (!vu.current.has(next.a.f)) {
       vu.current.add(next.a.f);
-      const j = jeuRef.current;
-      j?.montree(next.a.f);
       setNeuve(next.a.f);
-      setTimeout(() => jeuRef.current?.tenir(), 0);
+      jeuRef.current?.tenir('fiche');
     }
   }, [parcours, allure]);
 
+  /** Whether she gets across; at the edge there is no more turning. */
+  const passe = useRef(false);
   const juger = useCallback((bord: boolean) => {
     const m = w.current;
     const j = jeuRef.current;
@@ -123,6 +123,7 @@ export function Toits(props: JeuProps) {
     const { coquille, regle } = memo(m.saut, dit, lang);
     const chose = { id: m.saut.id, memo: coquille };
     if (!autre) allure.note(ok);
+    passe.current = ok;
     setVerdict({ ok, faux, dit, bord, aussi: autre });
     if (ok) {
       const tot = Math.max(0, (m.bord - m.pos) / Math.max(1, m.bord - m.depart));
@@ -159,7 +160,7 @@ export function Toits(props: JeuProps) {
       if (m.pos >= m.bord) {
         m.pos = m.bord;
         if (m.etape === 'roule') { juger(true); m.pos = m.bord; }
-        const good = verdictOk.current;
+        const good = passe.current;
         m.etape = good ? 'saute' : 'tombe';
         m.t = 0; m.de = here.dy; m.vers = next.dy;
         if (good) bruit.saut();
@@ -190,8 +191,6 @@ export function Toits(props: JeuProps) {
       if (k >= 1) { m.lean = 0; m.store = 0; m.y = -next.dy; bruit.pose(); suivante(); }
     }
   }, [suivante, juger]);
-  const verdictOk = useRef(false);
-  verdictOk.current = verdict?.ok ?? false;
   const j = useJeu('toits', REGLAGE, props, tic);
   jeuRef.current = j;
   const court = j.court;
@@ -288,8 +287,8 @@ export function Toits(props: JeuProps) {
           <button type="button" className="jr-go jx-sauter" disabled={!libre} onClick={sauter}>{t.sauter}</button>
         </div>
       </div>
-      {j.phase === 'arret' && neuve && x ? <Nouvelle f={neuve} sauf={x.a.v.inf} lang={lang} onSuite={() => { setNeuve(null); j.lacher(); }} /> : null}
-      {j.phase === 'arret' && mal && x ? (
+      {j.phase === 'arret' && neuve && x ? <Nouvelle f={neuve} sauf={x.a.v.inf} lang={lang} onSuite={() => { j.montree(neuve); setNeuve(null); j.lacher('fiche'); }} /> : null}
+      {j.phase === 'arret' && !neuve && mal && x ? (
         <Explication lang={lang} titre={mal.aussi ? t.aussiFin(FICHES[x.a.f].nom.fr) : mal.bord && mal.faux.length === 3 ? t.bord : t.cetteWalze(mal.faux.length)} faux={mal.aussi ? null : phrase(x.a, mal.dit)} fr={x.fr} juste={[0, 1, 2].filter((i) => mal.faux.includes(i) && x.juste[i] !== VIDE).map((i) => x.juste[i])} {...explique(x, mal.dit, lang)} onSuite={suite} />
       ) : null}
       <span className="jx-lu" role="status">{verdict && x ? x.fr : x ? `${x.signe.mot} ${dite(x.de)}` : ''}</span>

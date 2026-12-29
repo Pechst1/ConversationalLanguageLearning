@@ -441,8 +441,8 @@
 @keyframes jx-non1 { 25%, 75% { translate: -6px 0; } 50% { translate: 6px 0; } }
 @keyframes jx-non2 { 25%, 75% { translate: -6px 0; } 50% { translate: 6px 0; } }
 .jx-dessus { position: absolute; z-index: 2; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 4px; transform: translateX(var(--glisse, 0)); pointer-events: none; }
-.jx-dessus .jx-prov { animation: jx-arrive 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
-@keyframes jx-arrive { from { transform: translateY(44px) scale(0.8); opacity: 0; } }
+.jx-dessus .jx-prov { animation: jx-sur-plateau 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes jx-sur-plateau { from { transform: translateY(44px) scale(0.8); opacity: 0; } }
 .jx-tombe-la .jx-prov { animation: jx-chute 0.6s ease-in forwards; }
 .jx-tombe-la .jx-prov:nth-child(2) { animation-delay: 0.06s; }
 @keyframes jx-chute { to { transform: translate(24px, 150px) rotate(130deg); opacity: 0; } }
@@ -537,6 +537,8 @@
 .jx-envoi { display: flex; align-items: center; gap: 12px; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); }
 .jr-app .jx-envoi .jr-go { flex: 1; margin: 0; }
 .jx-mots { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+/* as wide as the word is */
+.jx-mots .jr-table { display: flex; gap: 7px; max-width: none; }
 .jr-app .jx-mots .jr-foot { margin-top: 10px; padding: 0; }
 .jr-app .jx-aussi { margin: -8px 0 8px; text-align: center; }
 @media (max-height: 740px) {

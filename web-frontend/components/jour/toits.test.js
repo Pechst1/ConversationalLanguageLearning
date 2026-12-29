@@ -71,7 +71,7 @@ test('three drums of four parts, and one of the sixty-four sentences is right', 
 });
 
 test('a second sentence that is good French as well is known, and never called wrong', () => {
-  const GOES = { pres: ['pres'], pc: ['pc', 'impf'], fp: ['fp', 'fut', 'pres'], imper: ['imper', 'pres'], impf: ['impf', 'pc'], fut: ['fut', 'fp', 'pres'], cond: ['cond'], subj: ['subj'], pqp: ['pqp', 'impf', 'pc'] };
+  const GOES = { pres: ['pres'], pc: ['pc', 'impf'], fp: ['fp', 'fut', 'pres'], imper: ['imper', 'pres', 'fut', 'impf', 'cond'], impf: ['impf', 'pc'], fut: ['fut', 'fp', 'pres'], cond: ['cond'], subj: ['subj'], pqp: ['pqp', 'impf', 'pc'] };
   const seen = new Set();
   let ordres = 0;
   for (const x of ALL) {
@@ -89,6 +89,21 @@ test('a second sentence that is good French as well is known, and never called w
   assert.deepEqual([...seen], []);
   assert.ok(ordres > 20, '«Gus, tu manges les croissants !» is on the drums, and nobody is told it is wrong');
   for (const x of ALL) assert.equal(aussi(x, x.juste), false);
+});
+
+test('an order to somebody else is good French too, so it is neither on the drums nor called a misprint', () => {
+  let ordres = 0;
+  for (const x of ALL.filter((y) => y.a.f === 'imper')) {
+    ordres += 1;
+    // «Allez, mange !», «Gus, mangeons !»: only «Gus, mangez !» is wrong, one says «tu» to him
+    const bien = SUJETS.filter((s) => s !== x.a.s && !(x.a.s === 'tu' && s === 'vous') && !(x.a.s === 'vous' && s === 'tu')).map((s) => ({ ...x.a, s })).filter(possible).map(rouleaux).filter((t) => t[1] !== x.juste[1]);
+    for (const t of bien) assert.ok(!t.every((w, i) => x.options[i].includes(w)), `${phrase(x.a, t)} is on the drums of ${x.fr}`);
+    const { coquille } = memo(x, rouleaux(x.de), 'de');
+    assert.ok(coquille.traps.length, x.fr);
+    const dit = ['tu', 'nous', 'vous'].map((s) => ({ ...x.a, s })).filter(possible).map((e) => rouleaux(e).filter((w) => w !== VIDE).join(' '));
+    for (const trap of coquille.traps) assert.ok(!dit.includes(trap), `${coquille.a} ${trap} ${coquille.b}`);
+  }
+  assert.ok(ordres > 60);
 });
 
 test('nobody is said to be a man or a woman who is not', () => {
