@@ -119,6 +119,6 @@ def test_the_api_gives_them_and_writes_nothing(client: TestClient, catalog):  # 
     headers = {"Authorization": f"Bearer {token}"}
     before = [catalog.query(model).count() for model in (AtelierSession, UserGrammarProgress, ReviewLog, GoldLedgerEntry)]
     body = client.get("/api/v1/jour/games", headers=headers)
-    assert body.status_code == 200 and set(body.json()) == {"words", "rules", "mine"}
+    assert body.status_code == 200 and set(body.json()) == {"words", "rules", "mine", "aloud"}
     assert [catalog.query(model).count() for model in (AtelierSession, UserGrammarProgress, ReviewLog, GoldLedgerEntry)] == before
     assert client.get("/api/v1/jour/games").status_code == 401
