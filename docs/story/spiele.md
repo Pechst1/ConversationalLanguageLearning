@@ -82,4 +82,6 @@ themes nothing counts down and nobody is ranked.
 ## Open
 
 Whether a round counts for the review plan, whether friends may stand on the slate, voices for the lines of the slate, whether
-the shelf stays, and recorded voices for the 108 orders: until then the studio's one voice says them all.
+the shelf stays, and recorded voices for the 108 orders: until then the studio's one voice says them all. The ear
+sometimes writes down the right form where a wrong one was said that sounds nearly the same (tried on 29 December with a made
+voice: «trois cheval» became «trois chevaux», «mon clé» stayed); who types is read exactly.
