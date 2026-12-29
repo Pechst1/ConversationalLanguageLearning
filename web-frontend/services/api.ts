@@ -2389,6 +2389,10 @@ class ApiService {
     return this.get<{ publicKey: string | null }>('/notifications/vapid-public-key');
   }
 
+  async getNativePushStatus() {
+    return this.get<{ ready: boolean }>('/notifications/native');
+  }
+
   async subscribeToNotifications(subscription: any) {
     return this.post('/notifications/subscribe', subscription);
   }

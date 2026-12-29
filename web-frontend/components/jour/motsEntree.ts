@@ -2,6 +2,13 @@
 import type { Avis, Niveau } from './script/entree';
 import type { Lang, Version } from './types';
 
+/** «9 Uhr», «7:30 Uhr»; «9 am», «7:30 pm». */
+export const enHeure = (lang: Lang, time: string): string => {
+  const [h, m] = time.split(':').map(Number);
+  const minutes = m ? `:${String(m).padStart(2, '0')}` : '';
+  return lang === 'de' ? `${h}${minutes} Uhr` : `${h % 12 || 12}${minutes} ${h < 12 ? 'am' : 'pm'}`;
+};
+
 const de = {
   skip: 'Überspringen', next: 'Weiter', begin: 'Komm rein',
   maison: 'Willkommen in Paris!',
@@ -50,6 +57,15 @@ const de = {
   avisLevel: (n: Niveau) => `Alles klar. Deine Übungen sind jetzt schwerer: ${n}.`,
   avisSoft: 'Alles klar. Deine Übungen werden leichter.',
   avisTop: 'Alles klar. Schwerer als jetzt geht es noch nicht. Wir merken uns das.',
+
+  matin: (time: string) => `Soll dir morgen um ${enHeure('de', time)} jemand aus dem Haus schreiben?`,
+  matinOui: 'Ja, gern', matinNon: 'Nein, danke', matinEncore: 'Noch mal versuchen',
+  matinDit: {
+    ok: 'Abgemacht! Die Uhrzeit kannst du in den Einstellungen ändern.',
+    non: 'Alles klar. In den Einstellungen kannst du es dir jederzeit anders überlegen.',
+    refus: 'Dein Handy lässt keine Mitteilungen von L’Atelier zu. Das kannst du in den Einstellungen deines Handys ändern.',
+    panne: 'Das hat gerade nicht geklappt.',
+  } as Record<'ok' | 'non' | 'refus' | 'panne', string>,
 
   revue: 'Kleine Wiederholung', revueDit: 'Heute kannst du wiederholen, was du bisher gelernt hast. Nichts Neues, und du musst nicht.',
   revueDone: 'Für heute hast du wiederholt. Schön!',
@@ -103,6 +119,15 @@ const en: typeof de = {
   avisLevel: (n) => `Got it. Your exercises are harder now: ${n}.`,
   avisSoft: 'Got it. Your exercises get easier.',
   avisTop: 'Got it. It doesn’t get harder than this yet. We’ll remember that.',
+
+  matin: (time) => `Shall somebody from the house write to you tomorrow at ${enHeure('en', time)}?`,
+  matinOui: 'Yes, please', matinNon: 'No, thanks', matinEncore: 'Try again',
+  matinDit: {
+    ok: 'It’s a deal! You can change the time in the settings.',
+    non: 'All right. You can change your mind in the settings at any time.',
+    refus: 'Your phone doesn’t allow notifications from L’Atelier. You can change that in your phone’s settings.',
+    panne: 'That didn’t work just now.',
+  },
 
   revue: 'A short review', revueDit: 'Today you can review what you’ve learned so far. Nothing new, and you don’t have to.',
   revueDone: 'You’ve done your review for today. Lovely!',

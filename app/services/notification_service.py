@@ -19,6 +19,19 @@ from app.config import settings
 from app.db.models.push_subscription import PushSubscription
 
 
+def native_push_ready() -> bool:
+    """Whether this deployment can reach a phone at all: every one of Apple's keys is there."""
+
+    return all(
+        (
+            settings.APNS_TEAM_ID,
+            settings.APNS_KEY_ID,
+            settings.APNS_PRIVATE_KEY,
+            settings.APNS_BUNDLE_ID,
+        )
+    )
+
+
 class NotificationService:
     def __init__(self, db: Session):
         self.db = db
@@ -177,14 +190,7 @@ class NotificationService:
                 subscription_id=str(subscription.id),
             )
             return False
-        if not all(
-            (
-                settings.APNS_TEAM_ID,
-                settings.APNS_KEY_ID,
-                settings.APNS_PRIVATE_KEY,
-                settings.APNS_BUNDLE_ID,
-            )
-        ):
+        if not native_push_ready():
             logger.debug("APNs credentials not configured; skipping native push")
             return False
 

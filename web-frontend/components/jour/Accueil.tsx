@@ -7,8 +7,8 @@ import React, { useState } from 'react';
 import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 import type { AvatarConfig } from '@/lib/avatar';
 
-import { Aide, Question } from './Aide';
-import type { Suite } from './Aide';
+import { Aide, Matin, Question } from './Aide';
+import type { Lettre, Suite } from './Aide';
 import { BoutonHeft, Feuille, Folgen, Heft, trouvailles } from './Heft';
 import type { Folge } from './Heft';
 import { Lieux } from './Lieux';
@@ -46,6 +46,9 @@ export type AccueilProps = {
   /** how was this episode? and what came of the answer */
   avis: { n: number; suite: Suite | null } | null;
   onAvis: (a: Avis) => void;
+  /** may somebody write tomorrow morning? never beside the other question */
+  matin: Lettre | null;
+  onMatin: (oui: boolean) => void;
   /** the next episode is on its way, or cannot be had without a net */
   manque: 'charge' | 'absent' | null;
   onRetry: () => void;
@@ -87,7 +90,7 @@ export type AccueilProps = {
   onVersion?: (v: Version) => void;
 };
 
-export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
+export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, matin, onMatin, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
   const t = mots(lang);
   const e = motsEntree(lang);
   const [sheet, setSheet] = useState<'heft' | 'folgen' | 'rappel' | 'aide' | null>(premiere ? 'aide' : null);
@@ -151,6 +154,7 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revu
         ) : waiting ? null
           : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setSheet('rappel') : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, false, bilan?.ready_seconds))}</small></button>}
         {avis ? <Question n={avis.n} suite={avis.suite} lang={lang} onAvis={onAvis} /> : null}
+        {matin && (!avis || avis.suite) ? <Matin {...matin} lang={lang} onOui={() => onMatin(true)} onNon={() => onMatin(false)} /> : null}
         <div className="jr-accueil__pied">
           {repos ? <button type="button" className="jr-link" onClick={() => onSuite(day.n)}>{t.quandMeme}</button>
             : waiting && !manque ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}
