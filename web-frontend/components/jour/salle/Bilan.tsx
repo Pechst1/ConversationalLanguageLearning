@@ -9,7 +9,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { Acteur } from '../Acteur';
 import { serre } from '../Bulle';
 import type { Lang } from '../types';
-import { VoisinsContext } from '../voisinage';
+import { VoisinsContext, motsVoisins } from '../voisinage';
 import { bruit } from './bruits';
 import { calme } from './Cadre';
 import type { Fin } from './Cadre';
@@ -54,7 +54,7 @@ export function Ardoise({ jeu, avant, points, lang, avatar, tout }: { jeu: JeuId
           <li key={r.id} data-moi={r.moi || undefined} style={{ transform: `translateY(${y * 42}px)`, opacity: y < 0 || y >= shown ? 0 : 1 }} aria-hidden={y < 0 || y >= shown || undefined}>
             <em>{at + 1}</em>
             <span className="jr-tete" data-who={r.who}><Acteur who={r.who} width={34} crop="head" face={r.moi || r.voisin ? 'joie' : 'neutre'} avatar={r.voisin ? r.voisin.avatar : avatar} /></span>
-            <b><span>{r.moi ? t.toi : nomDe(r)}</span>{r.voisin ? <i className="jx-ici" aria-hidden="true" /> : null}</b>
+            <b><span>{r.moi ? t.toi : nomDe(r)}</span>{r.voisin ? <i className="jx-ici" role="img" aria-label={motsVoisins(lang).ici} /> : null}</b>
             <span>{r.pretend ? <s>{r.pretend}</s> : null}{compte(jeu, r.points)}</span>
           </li>
         );

@@ -106,16 +106,16 @@
     {
       "who": "lila",
       "face": "joie",
-      "fr": "Une faute de moins pour {nom}. Dix-huit sur vingt.",
-      "de": "Ein Fehler weniger für {nom}. Achtzehn von zwanzig.",
-      "en": "One mistake fewer for {nom}. Eighteen out of twenty."
+      "fr": "Encore une perle pour {nom}. Dix-huit sur vingt. Je note sévèrement.",
+      "de": "Noch eine Perle für {nom}. Achtzehn von zwanzig. Ich bewerte streng.",
+      "en": "Another pearl for {nom}. Eighteen out of twenty. I’m a strict marker."
     },
     {
       "who": "margaux",
       "face": "neutre",
-      "fr": "{nom} avait une faute. La faute est partie. Affaire classée.",
-      "de": "{nom} hatte einen Fehler. Der Fehler ist weg. Fall erledigt.",
-      "en": "{nom} had a mistake. The mistake is gone. Case closed."
+      "fr": "{nom} a trouvé une perle. J’ai proposé un café en échange. Refusé.",
+      "de": "{nom} hat eine Perle gefunden. Ich habe einen Kaffee dafür geboten. Abgelehnt.",
+      "en": "{nom} found a pearl. I offered a coffee for it. Declined."
     }
   ],
   "causerie": {

@@ -286,15 +286,46 @@ def test_whoever_is_said_tu_to_anyway_is_no_slip(db_session):
 
 
 def test_the_same_mistake_is_a_number_that_names_nobody(db_session):
-    people = [_in(db_session, name) for name in ("Mia", "Leon", "Ana", "Paul")]
+    people = [_in(db_session, name) for name in ("Mia", "Leon", "Ana", "Paul", "Ida")]
     for user in people[:3]:
         _round(db_session, user, wrong=["r:7"], right=["r:8"])
-    for user in people[1:3]:
+    for user in people[3:]:
+        _round(db_session, user, wrong=["r:9"])
+    for user in people[3:] + people[1:3]:
         assert _evening(db_session, user) is None, "one other is too few"
     told = _evening(db_session, people[0])
     assert told["kind"] == "pareil" and told["person"] is None and told["sentence"] == {"fr": "Phrase r:7.", "tr": "Satz r:7."}
     assert re.search(r"deux", told["line"]["fr"], re.IGNORECASE)
-    assert not any(name in json.dumps(told, ensure_ascii=False) for name in ("Leon", "Ana", "Paul"))
+    assert not any(name in json.dumps(told, ensure_ascii=False) for name in ("Leon", "Ana", "Paul", "Ida"))
+    assert _evening(db_session, people[0], at=1) is None, "the same sentence is not told twice"
+
+
+def test_whoever_has_not_practised_does_not_hide_who_it_was(db_session):
+    """Mia knows that Paul has only just moved in: «two others» would be Leon and Ana."""
+
+    mia, leon, ana, _paul, _ida = (_in(db_session, name) for name in ("Mia", "Leon", "Ana", "Paul", "Ida"))
+    for user in (mia, leon, ana):
+        _round(db_session, user, wrong=["r:7"])
+    assert [_evening(db_session, user) for user in (leon, ana, mia)] == [None, None, None]
+
+
+@pytest.mark.parametrize("name", ["\u3164", "Mia\u3164", "Mi\u0430", "\U0001d40c\U0001d422\U0001d41a", "\ufdfa" * 6, "Mia\u202e", "Mia\u200b"])
+def test_nobody_can_look_like_somebody_else_or_like_nobody(name):
+    with pytest.raises(voisins.NameRefused):
+        voisins.clean(name)
+
+
+def test_letters_that_look_alike_are_one_name(db_session):
+    _in(db_session, "Mia")
+    for name in ("M\u0131a", "MÍA", "m i a"):
+        with pytest.raises(voisins.NameTaken):
+            _in(db_session, name)
+    assert voisins.clean("Zoë Müller-Łuk") == "Zoë Müller-Łuk"
+
+
+def test_the_people_come_by_name_not_by_who_was_here_last(db_session):
+    mia, *_others = (_in(db_session, name) for name in ("Mia", "Zoé", "Ana", "Élie"))
+    assert [one["name"] for one in voisins.house(db_session, user=mia)["people"]] == ["Ana", "Élie", "Zoé"]
 
 
 def test_the_number_is_not_told_when_it_would_be_everybody(db_session):

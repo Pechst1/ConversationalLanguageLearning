@@ -214,6 +214,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const [ragot, setRagot] = useState<Ragot | null>(null);
   const [soir, setSoir] = useState<'ragot' | 'invite' | null>(null);
   const [chez, setChez] = useState(false);
+  const resteLa = useRef(false);
+  resteLa.current = playing !== null;
   const salle = ready && lieu === 'jeux';
   useEffect(() => {
     if (!salle || !source.voisins) return undefined;
@@ -358,16 +360,17 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   };
   const finish = async (resultat?: Resultat) => {
     const mine = runs.current;
+    const gens = resultat || playing?.n ? source.voisins?.lire() : null;
     const b = await source.finish((await round.current?.ronde) ?? null, resultat).catch(() => null);
     if (b) setBilan(b);
     habite(b?.house);
     // what was decided today, and what was kept up, may have brought something to wear
     const won = await vestiaire?.relire();
     if (won?.length && runs.current === mine) setCadeaux(won);
-    if (!resultat && !playing?.n) return;
-    const v = await source.voisins?.lire();
+    const v = await gens;
     if (v) setVoisins(v);
-    const told = v?.joined ? await source.voisins?.soir() : null;
+    // what is asked for is told: not to somebody who has gone already
+    const told = v?.joined && resteLa.current && runs.current === mine ? await source.voisins?.soir() : null;
     if (told && runs.current === mine) setRagot(told);
   };
   // the day is over: somebody may have something to tell, and once somebody asks whether one wants to be seen

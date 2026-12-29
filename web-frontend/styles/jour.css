@@ -882,6 +882,7 @@
 .jr-app .jr-duo button:active { transform: translateY(5px); box-shadow: none; }
 .jr-app .jr-duo button:disabled { color: var(--av2-muted); }
 .jr-app .jr-soir__in > .jr-soir__salue { align-self: center; display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 0 0; }
+.jr-soir__liens { display: flex; justify-content: center; gap: 0 8px; }
 .jr-soir .jr-tete { flex: none; width: 36px; height: 36px; margin: 0; }
 .jr-soir__nom { display: flex; align-items: flex-end; gap: 13px; }
 .jr-soir__nom .jr-tete { width: 52px; height: 52px; }

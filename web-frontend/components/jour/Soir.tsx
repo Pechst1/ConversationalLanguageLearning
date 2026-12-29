@@ -140,7 +140,10 @@ export function Chez({ voisins, maisonnee, avatar, lang, onVoisins, onLeave }: {
           {dedans ? (
             <>
               <button type="button" className="jr-go" disabled={attend || !name.trim()} onClick={() => void (name.trim() === voisins.name ? onLeave() : entrer())}>{name.trim() === voisins.name ? t.fermer : t.garder}</button>
-              <button type="button" className="jr-link" onClick={() => setPart(true)}>{t.partir}</button>
+              <div className="jr-soir__liens">
+                {name.trim() === voisins.name ? null : <button type="button" className="jr-link" onClick={onLeave}>{t.fermer}</button>}
+                <button type="button" className="jr-link" onClick={() => setPart(true)}>{t.partir}</button>
+              </div>
             </>
           ) : (
             <div className="jr-duo"><button type="button" disabled={attend} onClick={onLeave}>{t.non}</button><button type="button" disabled={attend || !name.trim()} onClick={() => void entrer()}>{attend ? t.attend : t.oui}</button></div>

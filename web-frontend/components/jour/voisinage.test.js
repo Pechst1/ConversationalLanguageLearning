@@ -77,6 +77,8 @@ test('they speak as the figure book has them, and tell nothing of the story', ()
     assert.ok(!secret.test(x.fr), x.fr);
     assert.ok(!/'/.test(x.fr + x.de + x.en), `${x.fr}: curly apostrophes`);
   }
+  // of a neighbour with a name nobody says that something was wrong
+  for (const x of all) if (/\{noms?\}/.test(x.fr)) assert.ok(!/faute|erreur|fehler|mistake|wrong/i.test(x.fr + x.de + x.en), x.fr);
   const asked = Object.values(RAGOTS.tu);
   for (const { ask, told } of asked) assert.ok(/\?$/.test(ask.fr) && !/\?/.test(told.fr) && told.fr.includes('{nom}'));
 });

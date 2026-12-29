@@ -45,8 +45,10 @@ A_DAY = timedelta(hours=36)
 #: Nobody is asked «Je le raconte ?» more often, and nobody a third time about the same thing.
 ASK_EVERY, ASK_TIMES = timedelta(days=7), 2
 PEARL_EVERY = timedelta(days=3)
-#: So many have to have missed the sentence, and at least one more person must not have.
+#: So many have to have missed the sentence, and as many who practise too must not have: else the number says who it was.
 SAME = 2
+#: The sentences somebody was last told this about; none of them twice.
+SAME_KEPT = 20
 MISSES = 80
 
 #: Whom one passes at how many points; the slate itself is ``components/jour/salle/tableau.ts``.
@@ -58,6 +60,8 @@ SLATE: dict[str, tuple[tuple[str, int], ...]] = {
 _TU = re.compile(r"\btu\b", re.IGNORECASE)
 _VOUS = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
 _QUOTE = re.compile(r"[«»\"“”„]")
+#: Letters that are no other letter with a mark, and look like one.
+_ALIKE = str.maketrans("ıłøđħŧ", "ilodht")
 _NUMBERS = {
     "fr": ("deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"),
     "de": ("zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn"),
@@ -94,14 +98,20 @@ def _utc(when: datetime) -> datetime:
 
 def clean(name: str) -> str:
     text = " ".join(unicodedata.normalize("NFC", name).split())
-    if not 0 < len(text) <= NAME or not any(ch.isalpha() for ch in text) or not all(ch.isalnum() or ch in " -.'’" for ch in text) or re.search(r"\.\S", text):
+    if not 0 < len(text) <= NAME or not any(ch.isalpha() for ch in text) or not all(_plain(ch) for ch in text) or re.search(r"\.\S", text):
         raise NameRefused(name)
     return text.replace("'", "’")
 
 
+def _plain(ch: str) -> bool:
+    """Latin letters only: with others somebody could look like somebody else, or like nobody."""
+
+    return ch in " -.'’0123456789" or (ch.isalpha() and unicodedata.name(ch, "").startswith("LATIN "))
+
+
 def _fold(name: str) -> str:
     bare = "".join(ch for ch in unicodedata.normalize("NFKD", name.casefold()) if not unicodedata.combining(ch))
-    return re.sub(r"\W+", "", bare)
+    return re.sub(r"\W+", "", bare.casefold().translate(_ALIKE))
 
 
 def _row(db: Session, user: User, *, lock: bool = False) -> JourNeighbour | None:
@@ -202,7 +212,9 @@ def house(db: Session, *, user: User) -> dict[str, Any]:
         .order_by(JourState.updated_at.desc().nulls_last(), JourNeighbour.joined_at)
         .limit(MOST)
     )
-    return {"on": True, "joined": True, "name": row.name, "count": count, "people": [{**_who(other, avatar), "best": _best({"best": best})} for other, avatar, best in rows]}
+    # by name: the order they come in would say who was here last
+    people = sorted(({**_who(other, avatar), "best": _best({"best": best})} for other, avatar, best in rows), key=lambda one: _fold(one["name"]))
+    return {"on": True, "joined": True, "name": row.name, "count": count, "people": people}
 
 
 def _first_name(user: User) -> str:
@@ -315,8 +327,8 @@ def evening(db: Session, *, user: User, now: datetime | None = None) -> dict[str
     last = (row.memo or {}).get("last")
     told = _question(db, user=user, row=row, now=now) or _hats(db, user=user)
     if told is None and last != "pareil":
-        told = _same(db, user=user, missed=missed)
-    told = told or _news(db, user=user, row=row, last=last, now=now) or _same(db, user=user, missed=missed)
+        told = _same(db, user=user, row=row, missed=missed)
+    told = told or _news(db, user=user, row=row, last=last, now=now) or _same(db, user=user, row=row, missed=missed)
     if told is not None:
         row.evening_on = today
         row.memo = {**row.memo, "last": told["kind"]}
@@ -398,16 +410,20 @@ def _counted(n: int, lang: str) -> str:
     return words[n - 2] if 2 <= n < len(words) + 2 else str(n)
 
 
-def _same(db: Session, *, user: User, missed: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
+def _same(db: Session, *, user: User, row: JourNeighbour, missed: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
     """How many others missed the same sentence: a number, and only while it leaves open who."""
 
-    items = {item["id"]: item for item in missed}
+    heard = list((row.memo or {}).get("pareil") or [])
+    items = {item["id"]: item for item in missed if item["id"] not in heard}
     if not items:
         return None
-    others = [set((memo or {}).get("missed") or {}) for memo in db.scalars(select(JourNeighbour.memo).where(JourNeighbour.user_id != user.id))]
+    # whoever has not practised lately cannot be the one, and everybody knows who is new
+    memos = db.scalars(select(JourNeighbour.memo).where(JourNeighbour.user_id != user.id))
+    others = [theirs for memo in memos if (theirs := set((memo or {}).get("missed") or {}))]
     counts = Counter(key for theirs in others for key in theirs if key in items)
     for key, n in counts.most_common():
-        if SAME <= n < len(others):
+        if SAME <= n <= len(others) - SAME:
+            row.memo = {**row.memo, "pareil": [key, *heard][:SAME_KEPT]}
             line = secrets.choice(book()["pareil"])
             item = items[key]
             return _item(
@@ -445,7 +461,7 @@ def _news(db: Session, *, user: User, row: JourNeighbour, last: str | None, now:
 def _namesake(name: str, news: JourNews, line: dict[str, Any]) -> bool:
     """«Camille a dépassé Camille» tells nobody anything."""
 
-    return _fold(name) in {_fold(line["who"]), _fold(str(news.payload.get("about") or ""))}
+    return not {_fold(name), *map(_fold, name.split())}.isdisjoint({_fold(line["who"]), _fold(str(news.payload.get("about") or ""))} - {""})
 
 
 # -- what the learner answers --------------------------------------------------
