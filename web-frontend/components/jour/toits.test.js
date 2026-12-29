@@ -14,7 +14,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
   return originalResolve.call(this, request, ...rest);
 };
-const { FICHES, FORMES, PALIER, Parcours, QUATRE, SUJETS, TOUS, VIDE, aussi, conjuguer, debut, dite, erreurs, formeDe, memo, phrase, possible, rouleaux, uniteDe, verbe } = require('./salle/formes.ts');
+const { FICHES, FORMES, PALIER, Parcours, QUATRE, SUJETS, TOUS, VIDE, aussi, conjuguer, debut, dite, erreurs, formeDe, memo, phrase, possible, pourquoi, rouleaux, uniteDe, verbe } = require('./salle/formes.ts');
 const { avecCoquilles } = require('./salle/memoire.ts');
 const { RIEN, combien } = require('./salle/matiere.ts');
 
@@ -38,9 +38,9 @@ test('the sentences are French, in every tense and mood up to B1', () => {
   const want = [
     [['prendre', 'pres', 'je'], 'En ce moment, je prends le métro.'], [['prendre', 'pc', 'je'], 'Hier, j’ai pris le métro.'], [['prendre', 'pc', 'nous', 'pas'], 'Hier, nous n’avons pas pris le métro.'],
     [['prendre', 'fp', 'elles', 'pas'], 'Dans cinq minutes, elles ne vont pas prendre le métro.'], [['prendre', 'imper', 'nous'], 'Allez, prenons le métro\u00a0!'], [['prendre', 'imper', 'vous', 'jamais'], 'Les amis, ne prenez jamais le métro\u00a0!'],
-    [['prendre', 'impf', 'ils'], 'Avant, ils prenaient le métro.'], [['prendre', 'fut', 'tu'], 'Dans dix ans, tu prendras le métro.'], [['prendre', 'cond', 'vous'], 'Dans une autre vie, vous prendriez le métro.'],
+    [['prendre', 'impf', 'ils'], 'Autrefois, ils prenaient le métro.'], [['prendre', 'fut', 'tu'], 'Dans dix ans, tu prendras le métro.'], [['prendre', 'cond', 'vous'], 'Dans un monde idéal, vous prendriez le métro.'],
     [['prendre', 'subj', 'ils'], 'Il faut qu’ils prennent le métro.'], [['prendre', 'subj', 'je'], 'Il faut que je prenne le métro.'], [['prendre', 'pqp', 'elle'], 'La veille, elle avait pris le métro.'],
-    [['manger', 'pres', 'nous'], 'En ce moment, nous mangeons les croissants.'], [['manger', 'impf', 'nous'], 'Avant, nous mangions les croissants.'],
+    [['manger', 'pres', 'nous'], 'En ce moment, nous mangeons les croissants.'], [['manger', 'impf', 'nous'], 'Autrefois, nous mangions les croissants.'],
   ];
   for (const [e, fr] of want) assert.equal(dite(etat(...e)), fr);
   assert.match(dite(etat('manger', 'imper', 'tu')), /^\S+, mange les croissants\u00a0!$/, 'with «tu» a verb in -er has no s');
@@ -71,8 +71,9 @@ test('three drums of four parts, and one of the sixty-four sentences is right', 
 });
 
 test('a second sentence that is good French as well is known, and never called wrong', () => {
-  const GOES = { pres: ['pres'], pc: ['pc', 'impf'], fp: ['fp', 'fut', 'pres'], imper: ['imper'], impf: ['impf'], fut: ['fut', 'fp', 'pres'], cond: ['cond'], subj: ['subj'], pqp: ['pqp', 'impf'] };
+  const GOES = { pres: ['pres'], pc: ['pc', 'impf'], fp: ['fp', 'fut', 'pres'], imper: ['imper', 'pres'], impf: ['impf', 'pc'], fut: ['fut', 'fp', 'pres'], cond: ['cond'], subj: ['subj'], pqp: ['pqp', 'impf', 'pc'] };
   const seen = new Set();
+  let ordres = 0;
   for (const x of ALL) {
     const others = GOES[x.a.f].flatMap((f) => SUJETS.map((s) => ({ ...x.a, f, s }))).filter(possible);
     for (const e of others) {
@@ -80,10 +81,13 @@ test('a second sentence that is good French as well is known, and never called w
       if (!t.every((w, i) => x.options[i].includes(w)) || phrase(x.a, t) === x.fr) continue;
       // another person is told by the sign, or by the sentence before
       if (e.s === x.a.s && !aussi(x, t)) seen.add(`${x.fr} / ${phrase(x.a, t)}`);
-      if (x.a.s === 'nous') assert.notEqual(e.s, 'on', `${x.fr}: «toi et moi» is «on» as well`);
+      if (x.a.s === 'nous') assert.notEqual(e.s, 'on', `${x.fr}: «Gus et moi» is «on» as well`);
+      if (e.f === 'imper' || x.a.f !== 'imper') continue;
+      ordres += 1;
     }
   }
   assert.deepEqual([...seen], []);
+  assert.ok(ordres > 20, '«Gus, tu manges les croissants !» is on the drums, and nobody is told it is wrong');
   for (const x of ALL) assert.equal(aussi(x, x.juste), false);
 });
 
@@ -135,6 +139,15 @@ test('a mistake becomes a sentence with a hole, for the other games too', () => 
     assert.equal(c.unit, uniteDe(x.a));
     assert.ok(regle.card.rule && formeDe(c.unit) === x.a.f, `${c.unit} is about ${x.a.f}`);
   }
+});
+
+test('where only the «ne … pas» stood wrong, that is what is explained', () => {
+  const de_ = { v: verbe('prendre'), f: 'pc', s: 'tu', n: null };
+  const x = { ...ALL[0], de: de_, a: { ...de_, n: 'pas' }, juste: ['tu', 'n’as', 'pas pris'] };
+  assert.match(pourquoi(x, ['tu', 'as', 'pris'], 'de'), /^ne und pas stehen um das Verb.*je n’ai pas pris/);
+  assert.match(pourquoi(x, ['tu', 'n’as', 'pris pas'], 'en'), /^ne and pas go around/);
+  assert.equal(pourquoi(x, ['tu', 'n’es', 'pas pris'], 'de'), FICHES.pc.dit.de);
+  assert.match(pourquoi({ ...x, a: de_, juste: ['tu', 'as', 'pris'] }, ['tu', 'n’as', 'pas pris'], 'de'), /^Ohne Verneinung/);
 });
 
 test('each form has its card, and each verb its forms', () => {

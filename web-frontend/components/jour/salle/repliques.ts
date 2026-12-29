@@ -152,9 +152,16 @@ function ecartMots(said: string, want: string): { n: number; manque: Array<[numb
   return { n: x.length + y.length - 2 * t[0][0], manque };
 }
 
+const ouvert = (x: string): string => x.replace(/[‐‑‒–-]/g, ' ');
+
 export function ecouter(r: Replique, said: string): Avis {
   const best = r.accept.map((fr) => ({ fr, ...ecartMots(said, fr) })).reduce((a, b) => (b.n < a.n ? b : a));
-  const j = juger(said, r.accept, { strict: r.strict });
+  let j = juger(said, r.accept, { strict: r.strict });
+  if (!j.ok && !r.strict) {
+    // «donne lui», «ou habitez vous»: a hyphen that a thumb leaves out is a slip and no other French
+    const [x, all] = [ouvert(said), r.accept.map(ouvert)];
+    if (juger(x, all).ok) j = { ok: true, note: 'typo', word: /[^\s,]+-[^\s.,!?]+/.exec(best.fr)?.[0].toLowerCase() };
+  }
   return { ...j, fr: best.fr, manque: j.ok ? [] : best.manque };
 }
 

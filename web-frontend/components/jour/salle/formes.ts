@@ -50,11 +50,11 @@ export const FICHES: Record<FormeId, Fiche> = {
   pres: { unit: 'FR2_A12_IR_RE_VERBS', nom: t('présent', 'Gegenwart', 'present'), mot: 'En ce moment,', dit: { de: 'Die Endung sagt, wer etwas tut: je prends, nous prenons, ils prennent.', en: 'The ending says who does it: je prends, nous prenons, ils prennent.' }, niveau: 'A1' },
   pc: { unit: 'FR2_A21_PC_AVOIR', nom: t('passé composé', 'Vergangenheit', 'past'), mot: 'Hier,', dit: { de: 'avoir oder être in der Gegenwart, dann das Partizip: j’ai pris, elle est partie.', en: 'avoir or être in the present, then the participle: j’ai pris, elle est partie.' }, niveau: 'A2' },
   fp: { unit: 'FR2_A12_FUTUR_PROCHE', nom: t('futur proche', 'gleich', 'going to'), mot: 'Dans cinq minutes,', dit: { de: 'aller in der Gegenwart, dann die Grundform: je vais prendre.', en: 'aller in the present, then the infinitive: je vais prendre.' }, niveau: 'A1' },
-  imper: { unit: 'FR2_A12_IMPERATIVE', nom: t('impératif', 'Aufforderung', 'imperative'), mot: '', dit: { de: 'Ohne Person davor: Prends ! Prenons ! Prenez ! Verben auf -er verlieren bei «du» das s: Mange !', en: 'Without the person: Prends ! Prenons ! Prenez ! Verbs in -er lose the s with «tu»: Mange !' }, niveau: 'A2' },
-  impf: { unit: 'FR2_A22_IMPARFAIT', nom: t('imparfait', 'früher immer', 'used to'), mot: 'Avant,', dit: { de: 'Der Stamm von «nous», dann -ais, -ais, -ait, -ions, -iez, -aient: nous prenons, je prenais.', en: 'The stem of «nous», then -ais, -ais, -ait, -ions, -iez, -aient: nous prenons, je prenais.' }, niveau: 'A2' },
+  imper: { unit: 'FR2_A12_IMPERATIVE', nom: t('impératif', 'Aufforderung', 'imperative'), mot: '', dit: { de: 'Ohne Person davor: Prends ! Prenons ! Prenez ! Verben auf -er, auch ouvrir und aller, verlieren bei «du» das s: Mange ! Ouvre ! Va !', en: 'Without the person: Prends ! Prenons ! Prenez ! Verbs in -er, and also ouvrir and aller, lose the s with «tu»: Mange ! Ouvre ! Va !' }, niveau: 'A2' },
+  impf: { unit: 'FR2_A22_IMPARFAIT', nom: t('imparfait', 'früher immer', 'used to'), mot: 'Autrefois,', dit: { de: 'Der Stamm von «nous», dann -ais, -ais, -ait, -ions, -iez, -aient: nous prenons, je prenais. Nur être ist eigen: j’étais.', en: 'The stem of «nous», then -ais, -ais, -ait, -ions, -iez, -aient: nous prenons, je prenais. Only être is special: j’étais.' }, niveau: 'A2' },
   fut: { unit: 'FR2_A22_FUTUR_SIMPLE', nom: t('futur simple', 'Zukunft', 'future'), mot: 'Dans dix ans,', dit: { de: 'Fast die Grundform, dann -ai, -as, -a, -ons, -ez, -ont: je prendrai. Manche haben einen eigenen Stamm: je serai, je ferai, j’irai.', en: 'Almost the infinitive, then -ai, -as, -a, -ons, -ez, -ont: je prendrai. Some have a stem of their own: je serai, je ferai, j’irai.' }, niveau: 'A2' },
-  cond: { unit: 'FR2_B11_CONDITIONAL', nom: t('conditionnel', 'würde', 'would'), mot: 'Dans une autre vie,', dit: { de: 'Der Stamm der Zukunft mit den Endungen des imparfait: je prendrai, je prendrais.', en: 'The stem of the future with the endings of the imparfait: je prendrai, je prendrais.' }, niveau: 'B1' },
-  subj: { unit: 'FR2_B12_SUBJ_FORM', nom: t('subjonctif', 'nach «il faut que»', 'after «il faut que»'), mot: 'Il faut que', dit: { de: 'Der Stamm von «ils», dann -e, -es, -e, -ions, -iez, -ent: ils prennent, que je prenne. Einige sind eigen: que je sois, que je fasse, que j’aille.', en: 'The stem of «ils», then -e, -es, -e, -ions, -iez, -ent: ils prennent, que je prenne. Some are special: que je sois, que je fasse, que j’aille.' }, niveau: 'B1' },
+  cond: { unit: 'FR2_B11_CONDITIONAL', nom: t('conditionnel', 'würde', 'would'), mot: 'Dans un monde idéal,', dit: { de: 'Der Stamm der Zukunft mit den Endungen des imparfait: je prendrai, je prendrais.', en: 'The stem of the future with the endings of the imparfait: je prendrai, je prendrais.' }, niveau: 'B1' },
+  subj: { unit: 'FR2_B12_SUBJ_FORM', nom: t('subjonctif', 'nach «il faut que»', 'after «il faut que»'), mot: 'Il faut que', dit: { de: 'je, tu, il, ils: der Stamm von «ils», dann -e, -es, -e, -ent: ils prennent, que je prenne. nous und vous wie im imparfait: que nous prenions. Einige sind eigen: que je sois, que je fasse, que j’aille.', en: 'je, tu, il, ils: the stem of «ils», then -e, -es, -e, -ent: ils prennent, que je prenne. nous and vous as in the imparfait: que nous prenions. Some are special: que je sois, que je fasse, que j’aille.' }, niveau: 'B1' },
   pqp: { unit: 'FR2_B11_PLUS_QUE_PARFAIT', nom: t('plus-que-parfait', 'noch davor', 'even earlier'), mot: 'La veille,', dit: { de: 'avoir oder être im imparfait, dann das Partizip: j’avais pris, elle était partie.', en: 'avoir or être in the imparfait, then the participle: j’avais pris, elle était partie.' }, niveau: 'B1' },
 };
 const [GUS, LILA, MARGAUX, MARIN, ROMY] = ['gus', 'lila', 'margaux', 'marin', 'romy'].map(nameOf);
@@ -65,7 +65,7 @@ export const SUJETS = Object.keys(RANG) as Sujet[];
 const [AVOIR, ETRE, ALLER] = ['avoir', 'être', 'aller'].map((inf) => verbe(inf) as Verbe);
 const COMPOSEES: readonly FormeId[] = ['pc', 'pqp'];
 /** What sounds natural with each of them. «Hier, je n’ai plus pris le métro» does not. */
-const NEGATIONS: Record<FormeId, Neg[]> = { pres: ['pas', 'plus', 'jamais'], pc: ['pas'], fp: ['pas', 'plus'], imper: ['pas', 'plus', 'jamais'], impf: ['pas', 'jamais'], fut: ['pas', 'plus'], cond: ['pas', 'jamais'], subj: ['pas', 'plus'], pqp: ['pas'] };
+const NEGATIONS: Record<FormeId, Neg[]> = { pres: ['pas', 'plus', 'jamais'], pc: ['pas'], fp: ['pas', 'plus'], imper: ['pas', 'plus', 'jamais'], impf: ['pas', 'jamais'], fut: ['pas', 'plus'], cond: ['pas', 'jamais'], subj: ['plus'], pqp: ['pas'] };
 
 const voyelle = (x: string): boolean => /^[aeiouhâàéèêîôûœ]/i.test(x);
 const impfOf = (v: Verbe, i: number): string => {
@@ -99,8 +99,8 @@ const ACCORD: Partial<Record<Sujet, string>> = { il: '', elle: 'e', nous: 's', i
 /** Nothing in the app says whether the learner is a man or a woman, so nobody is asked «je suis parti» or «partie». */
 export const possible = ({ v, f, s, n }: Etat): boolean =>
   !v.sans?.includes(f) && (f !== 'imper' || s in POUR) && !(v.etre && COMPOSEES.includes(f) && !(s in ACCORD)) && (n === null || NEGATIONS[f].includes(n))
-  // «Hier, elle a dû attendre»: yes. «Avant, on ne devait plus …»: nobody needs that one
-  && !(f === 'fp' && v.inf === 'aller');
+  // «ne pas devoir» is «not be allowed to» as often as «not have to»
+  && !(f === 'fp' && v.inf === 'aller') && !(v.inf === 'devoir' && n);
 
 const ne = (x: string): string => (voyelle(x) ? `n’${x}` : `ne ${x}`);
 const GRAND = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
@@ -130,7 +130,7 @@ export const dite = (e: Etat): string => phrase(e, rouleaux(e));
 export type Signe = { quoi: 'forme'; f: FormeId; mot: string } | { quoi: 'sujet'; mot: string } | { quoi: 'neg'; mot: string; /** it goes away again */ sans?: boolean };
 /** Who it is, by name: whoever is meant has to be turned into «il», «elles», «nous». */
 const NOMS: Record<Sujet, string[]> = {
-  je: ['moi'], tu: ['toi'], il: [GUS, MARIN], elle: [LILA, MARGAUX], on: ['on'], nous: ['toi et moi', `${LILA} et moi`], vous: [`toi et ${GUS}`, 'vous'], ils: [`${GUS} et ${MARIN}`, `${MARIN} et ${LILA}`], elles: [`${LILA} et ${MARGAUX}`, `${ROMY} et ${LILA}`],
+  je: ['moi'], tu: ['toi'], il: [GUS, MARIN], elle: [LILA, MARGAUX], on: ['on'], nous: [`${GUS} et moi`, `${MARIN} et moi`], vous: [`toi et ${GUS}`, 'vous'], ils: [`${GUS} et ${MARIN}`, `${MARIN} et ${LILA}`], elles: [`${LILA} et ${MARGAUX}`, `${ROMY} et ${LILA}`],
 };
 const ORDRES: Partial<Record<Sujet, string>> = { tu: GUS, nous: 'toi et moi', vous: 'les amis' };
 
@@ -180,7 +180,7 @@ export function options(from: Etat, to: Etat, alea: () => number = Math.random):
   return [like(qui, 0), like(verb, 1), like(suite, 2)];
 }
 /** Which other form could be said after the same first word. */
-const SOSIES: Record<FormeId, FormeId[]> = { pres: [], pc: ['impf'], fp: ['fut', 'pres'], imper: [], impf: [], fut: ['fp', 'pres'], cond: ['fut', 'pres'], subj: [], pqp: ['impf'] };
+const SOSIES: Record<FormeId, FormeId[]> = { pres: [], pc: ['impf'], fp: ['fut', 'pres'], imper: [], impf: ['pc'], fut: ['fp', 'pres'], cond: ['fut', 'pres'], subj: [], pqp: ['impf', 'pc'] };
 
 /** One jump. `id` names what is learnt by it: this verb, in this form. */
 export type Saut = { id: string; de: Etat; a: Etat; signe: Signe; options: [string[], string[], string[]]; juste: Trois; fr: string };
@@ -191,8 +191,19 @@ export function saut(from: Etat, to: Etat, alea: () => number = Math.random): Sa
 /** Which of the three stand wrong. */
 export const erreurs = (x: Saut, trois: Trois): number[] => [0, 1, 2].filter((i) => trois[i] !== x.juste[i]);
 
-/** Good French, though not the form that was asked for: «Dans cinq minutes, elle finit le gâteau.» That is no mistake. */
-export const aussi = (x: Saut, trois: Trois): boolean => x.a.f !== 'cond' && SOSIES[x.a.f].map((f): Etat => ({ ...x.a, f })).filter(possible).some((e) => rouleaux(e).every((w, i) => w === trois[i]));
+/** Good French, though not the form that was asked for: «Dans cinq minutes, elle finit le gâteau.», «Gus, tu manges les croissants !» That is no mistake. */
+export const aussi = (x: Saut, trois: Trois): boolean => x.a.f !== 'cond' && (x.a.f === 'imper' ? (['pres'] as FormeId[]) : SOSIES[x.a.f]).map((f): Etat => ({ ...x.a, f })).filter(possible).some((e) => rouleaux(e).every((w, i) => w === trois[i]));
+
+/** Without its «ne … pas». */
+const affirme = (trois: Trois): string => trois.map((w) => w.replace(/^(ne |n’)/, '').replace(/\b(pas|plus|jamais)\b/, '').replace('j’', 'je').replace(VIDE, '').trim()).join(' ');
+/** Why it is as it is: where only the «ne … pas» stood wrong it is about that, and else about the form. */
+export function pourquoi(x: Saut, trois: Trois, lang: Lang): string {
+  const { f, n } = x.a;
+  if (affirme(trois) !== affirme(x.juste)) return FICHES[f].dit[lang === 'de' ? 'de' : 'en'];
+  if (!n) return lang === 'de' ? 'Ohne Verneinung fallen beide weg: ne vor dem Verb und das Wort dahinter.' : 'Without the negative both go: ne before the verb and the word behind it.';
+  const ex = f === 'imper' ? `ne prends ${n} le métro` : COMPOSEES.includes(f) ? `je n’ai ${n} pris le métro` : f === 'fp' ? `je ne vais ${n} prendre le métro` : `je ne prends ${n} le métro`;
+  return lang === 'de' ? `ne und ${n} stehen um das Verb, das sich verändert: ${ex}.` : `ne and ${n} go around the verb that changes: ${ex}.`;
+}
 
 /** What it leaves behind when it went wrong: a sentence with a hole, for the other games too. The wrong ones are the same verb with other people. */
 export function memo(x: Saut, trois: Trois, lang: Lang): { coquille: Demande['coquille']; regle: Regle } {
@@ -202,13 +213,12 @@ export function memo(x: Saut, trois: Trois, lang: Lang): { coquille: Demande['co
   const others = [0, 1, 2, 3, 4, 5].filter((i) => i !== RANG[a.s]).map((i) => conjuguer(a.v, a.f, i)).filter((y): y is string => Boolean(y)).map((y) => colle([a.n ? ne(y) : y, suite])).filter((y, i, all) => y !== w && all.indexOf(y) === i);
   // «je a» would give itself away by the letter alone: with «j’» only what begins like that
   const traps = others.filter((y) => a.f === 'imper' || a.s !== 'je' || voyelle(y) === (qui === 'j’'));
-  const fiche = FICHES[a.f];
   return {
     coquille: {
       fr: x.fr, faux: phrase(a, trois), tr: `${a.v.inf}: ${lang === 'de' ? a.v.de : a.v.en}`, unit: uniteDe(a), titre: titre(a.f, lang),
       a: GRAND(colle([debut(a, qui), qui])), w, b: `${a.v.avec}${a.f === 'imper' ? '\u00a0!' : '.'}`, traps: (traps.length ? traps : others).slice(0, 2),
     },
-    regle: { title: titre(a.f, lang), card: { fr: x.fr, tr: '', rule: fiche.dit[lang === 'de' ? 'de' : 'en'], wrong: '', right: '' } },
+    regle: { title: titre(a.f, lang), card: { fr: x.fr, tr: '', rule: pourquoi(x, trois, lang), wrong: '', right: '' } },
   };
 }
 export const titre = (f: FormeId, lang: Lang): string => GRAND(`${FICHES[f].nom.fr}: ${FICHES[f].nom[lang]}`);
@@ -228,7 +238,7 @@ export const PALIER = 6;
 /** So many jumps with one verb, then the next. */
 const CHAINE = [4, 6];
 
-/** «Avant, nous venions» and «Il faut que nous venions»: nothing to turn, so it is no jump. */
+/** «Autrefois, nous venions» and «Il faut que nous venions»: nothing to turn, so it is no jump. */
 const tourne = (from: Etat, to: Etat): boolean => { const now = rouleaux(from); return rouleaux(to).some((w, i) => w !== now[i]); };
 
 /** The way over the roofs: which verb, and what changes next. What went wrong comes back a few jumps later. */

@@ -1,15 +1,19 @@
 # The games: the third place
 
-*Built on 27 December 2026 at the owner's request, for the owner to try. Code: `web-frontend/components/jour/salle/`,
+*Built on 27 December 2026 at the owner's request, for the owner to try; three more on 29 December. Code: `web-frontend/components/jour/salle/`,
 `app/services/jour/jeux.py`, `web-frontend/styles/salle.css`.*
 
-**In one sentence.** Three games that go on for as long as one is good at them, played with exactly what this learner got wrong.
+**In one sentence.** Six games that go on for as long as one is good at them, each for one thing French asks of people, and each
+beginning with what this learner got wrong.
 
 | Game | What it trains | The hand | Whose |
 | --- | --- | --- | --- |
 | **Napoléon sur le canal** | the form that belongs in the sentence | steer to one of the gates; after a right answer, swipe up to race | Napoléon, the duck |
 | **La chasse aux coquilles** | seeing a mistake, in printed sentences and in one's own | strike the wrong word out, or stamp «Bon à tirer», before the roller has it | Romy |
 | **Les valises perdues** | the words one has to learn, with spelling and gender | draw or tap the word on a ring of letters, then the lock: un or une | Marin |
+| **Lila sur les toits** | the forms of the verb: présent, passé composé, imparfait, futur, conditionnel, subjonctif, impératif, plus-que-parfait | turn three drums until the sentence fits the sign, then jump before the roof ends | Lila |
+| **Service compris** | understanding by ear, where a small word decides | tap what goes on the tray, carry the tray to the right table without a wobble | the whole Mistral |
+| **Le trou de mémoire** | whole sentences out of one's own head, said or typed | whisper the line in the moment he takes a breath | Gus |
 
 ## What they are played with
 
@@ -22,6 +26,29 @@ At the press only mistakes are printed that can be seen without knowing what was
 malade» is good French, whatever was asked for: such rules (`SENS` in `matiere.ts`) are for the canal, where the
 translation decides.
 
+## The three that bring their own material
+
+**Lila sur les toits** (`formes.ts`, `verbes.json`, 34 verbs). The sign changes one thing at a time: the time, the person, «ne … pas», what
+stands before («il faut que …»). At least one drum always has to move, and the forms on it are the mistakes people really
+make. A sentence that is good French in another tense is no mistake: she says so, and asks for the one on the sign. A form nobody
+has met here is shown on a card first, on another verb. A1 begins with présent, passé composé and futur proche; the others
+open as it goes well, and those of the rules that are due come first. Every form was compared with Verbiste
+(`tests/test_jour_formes.py`).
+
+**Service compris** (`commandes.ts`, `bons.json`, 108 orders in 50 families). An order is heard, never shown, and always has a brother
+that sounds nearly the same and means something else: avec and sans, encore and plus, pour lui and pour elle, deux and douze. On the
+counter lies exactly what somebody brings who has heard the brother. It can be said again as often as one likes. After a
+mistake the sentence is heard slowly and can be read, with the small word marked. Without sound it is shown for a moment instead.
+
+**Le trou de mémoire** (`repliques.ts`, `pieces.json`, 7 parts of 10 lines). The learner sees what Gus means to say, in their own language, and
+gives him the French. Every good way that was thought of is accepted; for the others there is «Das geht doch auch», which
+counts neither way and asks no AI. He says exactly what he was given, the house laughs, and he meant it like that. What went
+wrong comes again after three others, when it has to be remembered. Every third line is one of the learner's own: a shell, a
+rule that is due, or a sentence they once wrote with a mistake in it. Where it gets hard the first letters are shown. The word
+tiles are a help and count neither way. Speech becomes text by the same ear as in the day's round (`POST /jour/games/listen`),
+the text can be put right before it is whispered, nothing is said about how it sounded, and no recording is kept. It is booked
+against the day (`MAX_USD_PER_DAY_OF_GAMES`, five cents); after that, or where the ear is switched off, one types.
+
 ## What keeps one coming back
 
 - **The clock** gives back the time a right answer took: three quarters of it at first, all of it from the seventh in a row,
@@ -29,8 +56,8 @@ translation decides.
   about three minutes, with one in ten six and more (simulated). Waiting wins nothing. It stands still while a rule is
   explained. A mistake costs the row, never time or points.
 - **The slate at the Mistral.** Seven people of the café in each game; whoever is passed says one line and leaves
-  something of theirs on the shelf: 21 things, each with its French name and Marin's tag. No real person is on it. What
-  was reached stays.
+  something of theirs on the shelf: 21 things, each with its French name and Marin's tag. In the three newer games they say
+  their line and leave nothing: whether the shelf stays is open. No real person is on the slate. What was reached stays.
 - **Shells and pearls.** «Une coquille» is a shell and a misprint. Every mistake becomes a shell; right at the first try on
   three separate days it holds a pearl, for good. A mistake from the day's exercises counts too, as soon as it is met here.
   They have a place of their own, «Deine Fehler»; on the shelf stand only the things one has won.
@@ -43,7 +70,8 @@ translation decides.
    the day asks first.
 2. Nothing tells the plot, and nobody on the slate is Odile or Lucien.
 3. Nobody is angry or sad about a mistake. Nothing is lost, nothing expires, nobody is called back.
-4. Only the first try counts, and trying every answer never pays. A word Marin helped with counts neither way.
+4. Only the first try counts, and trying every answer never pays. A word Marin helped with counts neither way, nor does a
+   sentence that was put together from tiles.
 5. Everything can also be tapped or done from the keyboard; with reduced motion nothing shakes or flies.
 
 ## What the owner decided differently here
@@ -53,4 +81,5 @@ themes nothing counts down and nobody is ranked.
 
 ## Open
 
-Whether a round counts for the review plan, whether friends may stand on the slate, and voices for the lines of the slate.
+Whether a round counts for the review plan, whether friends may stand on the slate, voices for the lines of the slate, whether
+the shelf stays, and recorded voices for the 108 orders: until then the studio's one voice says them all.

@@ -218,7 +218,7 @@ export function Souffleur(props: JeuProps) {
         <div className="jx-theatre" role="img" aria-label={`${t.scene}: ${piece.titre[lang]}`}>
           <Scene piece={piece.id} />
           <Rideau /><Lambrequin />
-          <p className="jx-ecriteau" key={piece.id}><b lang="fr">{piece.titre.fr}</b></p>
+          {phase === 'mode' ? null : <p className="jx-ecriteau" key={piece.id}><b lang="fr">{piece.titre.fr}</b></p>}
           <div className="jx-gus" data-rate={(issue && !issue.ok) || undefined}><Acteur who="gus" face={geste.face} act={geste.act} take={geste.k} width={tete} crop="bust" avatar={avatar} /></div>
           {bulle ? (
             <div className="jx-bulle jx-bulle--gus" key={bulle.k} data-ton={bulle.ton}><p lang="fr">{bulle.ou ? marquer(bulle.fr, bulle.ou) : bulle.fr}</p>{bulle.tr ? <small>{bulle.tr}</small> : null}</div>

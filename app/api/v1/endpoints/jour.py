@@ -420,9 +420,8 @@ def read_games(
 ) -> dict[str, Any]:
     """What the games are played with: this learner's own weak spots. Nothing is written."""
 
-    from app.services.jour.jeux import play
-
     from app.services.jour.ear import enabled
+    from app.services.jour.jeux import play
 
     return {**play(db, user=current_user), "aloud": enabled()}
 

@@ -1,10 +1,10 @@
 [
-  {"id": "deux", "n": "A1", "unit": "FR2_A11_NUMBERS", "dit": {"de": "«deux» hat ein ö, «dix» ein i, «douze» ein u und am Ende ein z.", "en": "«deux» has the vowel of «feu», «dix» an ee, «douze» an oo and a z at the end."}, "v": [
+  {"id": "deux", "n": "A1", "unit": "FR2_A11_NUMBERS", "dit": {"de": "«deux» hat ein ö, «dix» ein i, «douze» ein u und am Ende ein summendes s.", "en": "«deux» has the vowel of «feu», «dix» an ee, «douze» an oo and a z at the end."}, "v": [
     {"who": "lila", "fr": "Deux croissants, s’il te plaît !", "de": "Zwei Croissants, bitte!", "en": "Two croissants, please!", "p": ["2croissant"], "pour": "moi", "cle": ["Deux"]},
     {"who": "lila", "fr": "Dix croissants, s’il te plaît !", "de": "Zehn Croissants, bitte!", "en": "Ten croissants, please!", "p": ["10croissant"], "pour": "moi", "cle": ["Dix"]},
     {"who": "lila", "fr": "Douze croissants, s’il te plaît !", "de": "Zwölf Croissants, bitte!", "en": "Twelve croissants, please!", "p": ["12croissant"], "pour": "moi", "cle": ["Douze"]}
   ]},
-  {"id": "trois", "n": "A1", "unit": "FR2_A11_NUMBERS", "dit": {"de": "«trois» endet offen, auf a. «treize» endet auf z.", "en": "«trois» ends open, on an ah. «treize» ends on a z."}, "v": [
+  {"id": "trois", "n": "A1", "unit": "FR2_A11_NUMBERS", "dit": {"de": "«trois» endet offen, auf a. «treize» endet auf ein summendes s.", "en": "«trois» ends open, on an ah. «treize» ends on a z."}, "v": [
     {"who": "marin", "fr": "Je prends trois cafés.", "de": "Ich nehme drei Kaffee.", "en": "I’ll have three coffees.", "p": ["3cafe"], "pour": "moi", "cle": ["trois"]},
     {"who": "marin", "fr": "Je prends treize cafés.", "de": "Ich nehme dreizehn Kaffee.", "en": "I’ll have thirteen coffees.", "p": ["13cafe"], "pour": "moi", "cle": ["treize"]}
   ]},
@@ -24,11 +24,11 @@
     {"who": "gus", "fr": "Il me manque un couteau.", "de": "Mir fehlt ein Messer.", "en": "I’m missing a knife.", "p": ["couteau"], "pour": "moi", "cle": ["un"]},
     {"who": "gus", "fr": "Il me manque des couteaux.", "de": "Mir fehlen Messer.", "en": "I’m missing some knives.", "p": ["3couteau"], "pour": "moi", "cle": ["des"]}
   ]},
-  {"id": "attend", "n": "A1", "unit": "FR2_A12_IR_RE_VERBS", "dit": {"de": "«Il attend»: einer. «Ils attendent»: mehrere, man hört ein z nach «ils» und ein d am Ende.", "en": "«Il attend»: one person. «Ils attendent»: several, with a z after «ils» and a d at the end."}, "v": [
+  {"id": "attend", "n": "A1", "unit": "FR2_A12_IR_RE_VERBS", "dit": {"de": "«Il attend»: einer. «Ils attendent»: mehrere, man hört ein summendes s nach «ils» und ein d am Ende.", "en": "«Il attend»: one person. «Ils attendent»: several, with a z after «ils» and a d at the end."}, "v": [
     {"who": "margaux", "fr": "Il attend sa soupe.", "de": "Er wartet auf seine Suppe.", "en": "He is waiting for his soup.", "p": ["soupe"], "pour": "lui", "cle": ["Il attend sa"]},
     {"who": "margaux", "fr": "Ils attendent leur soupe.", "de": "Sie warten auf ihre Suppe.", "en": "They are waiting for their soup.", "p": ["soupe"], "pour": "eux", "cle": ["Ils attendent leur"]}
   ]},
-  {"id": "froid", "n": "A1", "unit": "FR2_A11_AVOIR", "dit": {"de": "«Il a», «elle a»: einer. «Ils ont»: mehrere, mit einem z dazwischen.", "en": "«Il a», «elle a»: one person. «Ils ont»: several, with a z in between."}, "v": [
+  {"id": "froid", "n": "A1", "unit": "FR2_A11_AVOIR", "dit": {"de": "«Il a», «elle a»: einer. «Ils ont»: mehrere, mit einem summenden s dazwischen.", "en": "«Il a», «elle a»: one person. «Ils ont»: several, with a z in between."}, "v": [
     {"who": "marin", "fr": "Il a froid. Un thé, vite !", "de": "Ihm ist kalt. Einen Tee, schnell!", "en": "He is cold. A tea, quick!", "p": ["the"], "pour": "lui", "cle": ["Il a"]},
     {"who": "marin", "fr": "Elle a froid. Un thé, vite !", "de": "Ihr ist kalt. Einen Tee, schnell!", "en": "She is cold. A tea, quick!", "p": ["the"], "pour": "elle", "cle": ["Elle a"]},
     {"who": "marin", "fr": "Ils ont froid. Un thé, vite !", "de": "Ihnen ist kalt. Einen Tee, schnell!", "en": "They are cold. A tea, quick!", "p": ["the"], "pour": "eux", "cle": ["Ils ont"]}
@@ -41,7 +41,7 @@
     {"who": "gus", "fr": "Deux cafés et un croissant.", "de": "Zwei Kaffee und ein Croissant.", "en": "Two coffees and one croissant.", "p": ["2cafe", "croissant"], "pour": "moi", "cle": ["Deux", "un"]},
     {"who": "gus", "fr": "Un café et deux croissants.", "de": "Einen Kaffee und zwei Croissants.", "en": "One coffee and two croissants.", "p": ["cafe", "2croissant"], "pour": "moi", "cle": ["Un", "deux"]}
   ]},
-  {"id": "gateau", "n": "A1", "dit": {"de": "Der erste Laut entscheidet: «couteau» ist das Messer, «gâteau» der Kuchen.", "en": "The first sound decides: «couteau» is the knife, «gâteau» the cake."}, "v": [
+  {"id": "gateau", "n": "A1", "dit": {"de": "Die erste Silbe entscheidet: «cou-teau» ist das Messer, «gâ-teau» der Kuchen.", "en": "The first syllable decides: «cou-teau» is the knife, «gâ-teau» the cake."}, "v": [
     {"who": "lila", "fr": "Un couteau, s’il te plaît !", "de": "Ein Messer, bitte!", "en": "A knife, please!", "p": ["couteau"], "pour": "moi", "cle": ["couteau"]},
     {"who": "lila", "fr": "Un gâteau, s’il te plaît !", "de": "Einen Kuchen, bitte!", "en": "A cake, please!", "p": ["gateau"], "pour": "moi", "cle": ["gâteau"]}
   ]},
@@ -79,17 +79,17 @@
     {"who": "romy", "fr": "Quelque chose de sucré, vite !", "de": "Etwas Süßes, schnell!", "en": "Something sweet, quick!", "p": ["tarte"], "pour": "moi", "cle": ["sucré"]},
     {"who": "romy", "fr": "Quelque chose de salé, vite !", "de": "Etwas Salziges, schnell!", "en": "Something salty, quick!", "p": ["frites"], "pour": "moi", "cle": ["salé"]}
   ]},
-  {"id": "couper", "n": "A2", "unit": "FR2_B11_PREP_INFINITIVE", "dit": {"de": "«pour couper»: zum Schneiden. «pour manger la soupe»: zum Suppeessen.", "en": "«pour couper»: to cut with. «pour manger la soupe»: to eat the soup with."}, "x": ["fourchette", "verre", "serviette", "sel"], "seules": true, "v": [
+  {"id": "couper", "n": "A2", "unit": "FR2_B11_PREP_INFINITIVE", "dit": {"de": "«pour couper»: zum Schneiden. «pour manger la soupe»: um die Suppe zu essen.", "en": "«pour couper»: to cut with. «pour manger la soupe»: to eat the soup with."}, "x": ["fourchette", "verre", "serviette", "sel"], "seules": true, "v": [
     {"who": "marchand", "fr": "Il me faut quelque chose pour couper le pain.", "de": "Ich brauche etwas, um das Brot zu schneiden.", "en": "I need something to cut the bread with.", "p": ["couteau"], "pour": "moi", "cle": ["couper"]},
     {"who": "marchand", "fr": "Il me faut quelque chose pour manger la soupe.", "de": "Ich brauche etwas, um die Suppe zu essen.", "en": "I need something to eat the soup with.", "p": ["cuillere"], "pour": "moi", "cle": ["manger la soupe"]}
   ]},
-  {"id": "plus", "n": "A2", "unit": "FR2_A21_NEG_WORDS", "dit": {"de": "«plus de» mit hörbarem s heißt mehr. «ne … plus» ohne s heißt nicht mehr.", "en": "«plus de» with an s you can hear is more. «ne … plus» without it is no longer."}, "v": [
-    {"who": "marchand", "fr": "Je voudrais plus de pain, s’il vous plaît.", "de": "Ich hätte gern mehr Brot, bitte.", "en": "I would like more bread, please.", "p": ["pain"], "pour": "moi", "cle": ["plus de"]},
+  {"id": "plus", "n": "A2", "unit": "FR2_A21_NEG_WORDS", "dit": {"de": "«encore du pain»: noch mehr Brot. «ne … plus de pain»: kein Brot mehr.", "en": "«encore du pain»: some more bread. «ne … plus de pain»: no more bread."}, "v": [
+    {"who": "marchand", "fr": "Je voudrais encore du pain, s’il vous plaît.", "de": "Ich hätte gern mehr Brot, bitte.", "en": "I would like some more bread, please.", "p": ["pain"], "pour": "moi", "cle": ["encore"]},
     {"who": "marchand", "fr": "Je ne veux plus de pain. L’addition, s’il vous plaît.", "de": "Ich möchte kein Brot mehr. Die Rechnung, bitte.", "en": "I don’t want any more bread. The bill, please.", "p": ["addition"], "pour": "moi", "cle": ["ne veux plus"]}
   ]},
-  {"id": "encore", "n": "A2", "unit": "FR2_A21_NEG_WORDS", "dit": {"de": "«encore» heißt noch, «plus de» ohne s heißt kein mehr. Gebraucht wird, was nicht mehr da ist.", "en": "«encore» is still, «plus de» without the s is no more. What is gone is what is needed."}, "v": [
-    {"who": "margaux", "fr": "J’ai encore du pain, mais plus de beurre.", "de": "Brot habe ich noch, aber keine Butter mehr.", "en": "I still have bread, but no more butter.", "p": ["beurre"], "pour": "moi", "cle": ["plus de"]},
-    {"who": "margaux", "fr": "J’ai encore du beurre, mais plus de pain.", "de": "Butter habe ich noch, aber kein Brot mehr.", "en": "I still have butter, but no more bread.", "p": ["pain"], "pour": "moi", "cle": ["plus de"]}
+  {"id": "encore", "n": "A2", "unit": "FR2_A21_NEG_WORDS", "dit": {"de": "«encore» heißt noch, «ne … plus» heißt nicht mehr. Gebraucht wird, was nicht mehr da ist.", "en": "«encore» is still, «ne … plus» is no more. What is gone is what is needed."}, "v": [
+    {"who": "marin", "fr": "J’ai encore du pain, mais je n’ai plus de beurre.", "de": "Brot habe ich noch, aber keine Butter mehr.", "en": "I still have bread, but no more butter.", "p": ["beurre"], "pour": "moi", "cle": ["n’ai plus"]},
+    {"who": "marin", "fr": "J’ai encore du beurre, mais je n’ai plus de pain.", "de": "Butter habe ich noch, aber kein Brot mehr.", "en": "I still have butter, but no more bread.", "p": ["pain"], "pour": "moi", "cle": ["n’ai plus"]}
   ]},
   {"id": "deja", "n": "A2", "unit": "FR2_A21_EN_QUANTITY", "dit": {"de": "«en» steht für das, wovon eben die Rede war: J’en ai déjà, davon habe ich schon.", "en": "«en» stands for what was just mentioned: J’en ai déjà, I have some already."}, "v": [
     {"who": "romy", "fr": "Du fromage ? J’en ai déjà. Donne-moi du pain.", "de": "Käse? Davon habe ich schon. Gib mir Brot.", "en": "Cheese? I have some already. Give me bread.", "p": ["pain"], "pour": "moi", "cle": ["J’en ai déjà"]},
@@ -99,7 +99,7 @@
     {"who": "gus", "fr": "Des croissants ? J’en prends trois.", "de": "Croissants? Davon nehme ich drei.", "en": "Croissants? I’ll have three.", "p": ["3croissant"], "pour": "moi", "cle": ["croissants", "en"]},
     {"who": "gus", "fr": "Des cafés ? J’en prends trois.", "de": "Kaffee? Davon nehme ich drei.", "en": "Coffees? I’ll have three.", "p": ["3cafe"], "pour": "moi", "cle": ["cafés", "en"]}
   ]},
-  {"id": "donnelui", "n": "A2", "unit": "FR2_A21_COI", "dit": {"de": "«lui» ist einer, «leur» sind mehrere, «moi» bin ich selbst.", "en": "«lui» is one person, «leur» are several, «moi» is me."}, "coi": true, "v": [
+  {"id": "donnelui", "n": "A2", "unit": "FR2_A21_COI", "dit": {"de": "«lui» ist eine Person, er oder sie, «leur» sind mehrere, «moi» bin ich selbst.", "en": "«lui» is one person, he or she, «leur» are several, «moi» is me."}, "coi": true, "v": [
     {"who": "margaux", "fr": "Donne-lui l’addition.", "de": "Gib ihm die Rechnung.", "en": "Give him the bill.", "p": ["addition"], "pour": "lui", "cle": ["lui"]},
     {"who": "margaux", "fr": "Donne-leur l’addition.", "de": "Gib ihnen die Rechnung.", "en": "Give them the bill.", "p": ["addition"], "pour": "eux", "cle": ["leur"]},
     {"who": "margaux", "fr": "Donne-moi l’addition.", "de": "Gib mir die Rechnung.", "en": "Give me the bill.", "p": ["addition"], "pour": "moi", "cle": ["moi"]}
@@ -132,7 +132,7 @@
     {"who": "marin", "fr": "J’ai déjà la soupe, mais pas encore la cuillère.", "de": "Die Suppe habe ich schon, aber den Löffel noch nicht.", "en": "I already have the soup, but not the spoon yet.", "p": ["cuillere"], "pour": "moi", "cle": ["pas encore"]},
     {"who": "marin", "fr": "J’ai déjà la cuillère, mais pas encore la soupe.", "de": "Den Löffel habe ich schon, aber die Suppe noch nicht.", "en": "I already have the spoon, but not the soup yet.", "p": ["soupe"], "pour": "moi", "cle": ["pas encore"]}
   ]},
-  {"id": "fourchettes", "n": "A2", "unit": "FR2_A11_NEGATION", "dit": {"de": "Gebraucht wird, was nach «pas de» kommt: Das fehlt.", "en": "What comes after «pas de» is what is needed: it is missing."}, "x": ["2fourchette", "2couteau"], "v": [
+  {"id": "fourchettes", "n": "A2", "unit": "FR2_A11_NEGATION", "dit": {"de": "Gebraucht wird, was nach «pas de» kommt: Das fehlt.", "en": "What comes after «pas de» is what is needed: it is missing."}, "v": [
     {"who": "lila", "fr": "J’ai deux fourchettes et pas de couteau !", "de": "Ich habe zwei Gabeln und kein Messer!", "en": "I have two forks and no knife!", "p": ["couteau"], "pour": "moi", "cle": ["pas de"]},
     {"who": "lila", "fr": "J’ai deux couteaux et pas de fourchette !", "de": "Ich habe zwei Messer und keine Gabel!", "en": "I have two knives and no fork!", "p": ["fourchette"], "pour": "moi", "cle": ["pas de"]}
   ]},
@@ -145,11 +145,11 @@
     {"who": "gus", "fr": "C’est lui qui a commandé la tarte.", "de": "Er hat den Obstkuchen bestellt.", "en": "He is the one who ordered the pie.", "p": ["tarte"], "pour": "lui", "cle": ["lui"]},
     {"who": "gus", "fr": "C’est moi qui ai commandé la tarte.", "de": "Ich habe den Obstkuchen bestellt.", "en": "I am the one who ordered the pie.", "p": ["tarte"], "pour": "moi", "cle": ["moi"]}
   ]},
-  {"id": "rien", "n": "A2", "unit": "FR2_A12_STRESSED_PRONOUNS", "dit": {"de": "«rien pour moi»: für mich nichts. Der Tee geht an die andere Person.", "en": "«rien pour moi»: nothing for me. The tea goes to the other person."}, "v": [
+  {"id": "rien", "n": "A2", "unit": "FR2_A12_STRESSED_PRONOUNS", "dit": {"de": "«rien pour …»: für diese Person nichts. Der Tee geht an die andere.", "en": "«rien pour …»: nothing for that person. The tea goes to the other one."}, "v": [
     {"who": "marin", "fr": "Rien pour moi. Un thé pour elle.", "de": "Für mich nichts. Einen Tee für sie.", "en": "Nothing for me. A tea for her.", "p": ["the"], "pour": "elle", "cle": ["pour elle"]},
     {"who": "marin", "fr": "Rien pour elle. Un thé pour moi.", "de": "Für sie nichts. Einen Tee für mich.", "en": "Nothing for her. A tea for me.", "p": ["the"], "pour": "moi", "cle": ["pour moi"]}
   ]},
-  {"id": "regle", "n": "A2", "unit": "FR2_A21_NEG_WORDS", "dit": {"de": "«jamais de soupe sans pain»: nie ohne, also mit Brot.", "en": "«jamais de soupe sans pain»: never without, so with bread."}, "v": [
+  {"id": "regle", "n": "A2", "unit": "FR2_A21_NEG_WORDS", "dit": {"de": "«jamais de soupe sans pain»: nie ohne, also mit Brot. «jamais de pain»: nie Brot, also ohne.", "en": "«jamais de soupe sans pain»: never without, so with bread. «jamais de pain»: never bread, so without."}, "v": [
     {"who": "gus", "fr": "Une soupe. Règle numéro deux : jamais de soupe sans pain.", "de": "Eine Suppe. Regel Nummer zwei: nie Suppe ohne Brot.", "en": "A soup. Rule number two: never soup without bread.", "p": ["soupe", "pain"], "pour": "moi", "cle": ["jamais", "sans"]},
     {"who": "gus", "fr": "Une soupe. Règle numéro trois : jamais de pain dans la soupe.", "de": "Eine Suppe. Regel Nummer drei: nie Brot in die Suppe.", "en": "A soup. Rule number three: never bread in the soup.", "p": ["soupe"], "pour": "moi", "cle": ["jamais de pain"]}
   ]},
@@ -169,19 +169,19 @@
     {"who": "lila", "fr": "Tout le monde prend des frites, sauf moi : une salade !", "de": "Alle nehmen Pommes, nur ich nicht: einen Salat!", "en": "Everybody is having chips except me: a salad!", "p": ["salade"], "pour": "moi", "cle": ["sauf moi"]},
     {"who": "lila", "fr": "Tout le monde prend une salade, sauf moi : des frites !", "de": "Alle nehmen Salat, nur ich nicht: Pommes!", "en": "Everybody is having a salad except me: chips!", "p": ["frites"], "pour": "moi", "cle": ["sauf moi"]}
   ]},
-  {"id": "ni", "n": "B1", "unit": "FR2_B11_NEG_NI_AUCUN", "dit": {"de": "«ni … ni»: weder noch. Beides bleibt stehen.", "en": "«ni … ni»: neither nor. Both stay behind."}, "v": [
+  {"id": "ni", "n": "B1", "unit": "FR2_B11_NEG_NI_AUCUN", "dit": {"de": "«ni … ni»: weder … noch. Beides bleibt stehen.", "en": "«ni … ni»: neither … nor. Both stay behind."}, "v": [
     {"who": "marchand", "fr": "Ni sucre ni lait : un café, c’est tout.", "de": "Weder Zucker noch Milch: einen Kaffee, das ist alles.", "en": "Neither sugar nor milk: a coffee, that is all.", "p": ["cafe"], "pour": "moi", "cle": ["Ni", "ni"]},
     {"who": "marchand", "fr": "Un café, du sucre et du lait, c’est tout.", "de": "Einen Kaffee, Zucker und Milch, das ist alles.", "en": "A coffee, sugar and milk, that is all.", "p": ["cafe", "sucre", "lait"], "pour": "moi", "cle": ["sucre et du lait"]}
   ]},
-  {"id": "sil", "n": "B1", "unit": "FR2_B11_SI_TYPE1", "dit": {"de": "«S’il y a …, sinon …»: Schau nach, ob es da ist. Wenn nicht, gilt das zweite.", "en": "«S’il y a …, sinon …»: look whether it is there. If not, the second one counts."}, "seules": true, "v": [
+  {"id": "sil", "n": "B1", "unit": "FR2_B11_SI_TYPE1", "dit": {"de": "«S’il y a …, sinon …»: Schau nach, ob es da ist. Wenn nicht, gilt das Zweite.", "en": "«S’il y a …, sinon …»: look whether it is there. If not, the second one counts."}, "seules": true, "v": [
     {"who": "margaux", "fr": "S’il y a de la tarte, j’en prends. Sinon, un café.", "de": "Wenn Obstkuchen da ist, nehme ich welchen. Sonst einen Kaffee.", "en": "If there is any pie, I’ll have some. If not, a coffee.", "p": ["tarte"], "pour": "moi", "cle": ["S’il y a"], "x": ["cafe", "gateau", "the", "glace", "verre"]},
     {"who": "margaux", "fr": "S’il y a de la tarte, j’en prends. Sinon, un café.", "de": "Wenn Obstkuchen da ist, nehme ich welchen. Sonst einen Kaffee.", "en": "If there is any pie, I’ll have some. If not, a coffee.", "p": ["cafe"], "pour": "moi", "cle": ["Sinon"], "x": ["carte", "gateau", "the", "glace", "verre"]}
   ]},
-  {"id": "reste", "n": "B1", "unit": "FR2_B11_SI_TYPE1", "dit": {"de": "«S’il reste …»: Wenn noch etwas übrig ist. Schau nach, sonst gilt das zweite.", "en": "«S’il reste …»: if there is any left. Look, and if not, the second one counts."}, "seules": true, "v": [
+  {"id": "reste", "n": "B1", "unit": "FR2_B11_SI_TYPE1", "dit": {"de": "«S’il reste …»: Wenn noch etwas übrig ist. Schau nach, sonst gilt das Zweite.", "en": "«S’il reste …»: if there is any left. Look, and if not, the second one counts."}, "seules": true, "v": [
     {"who": "lila", "fr": "S’il reste de la soupe, j’en veux. Sinon, des frites !", "de": "Wenn noch Suppe da ist, will ich welche. Sonst Pommes!", "en": "If there is any soup left, I want some. If not, chips!", "p": ["soupe"], "pour": "moi", "cle": ["S’il reste"], "x": ["frites", "salade", "pain", "cuillere", "sel"]},
     {"who": "lila", "fr": "S’il reste de la soupe, j’en veux. Sinon, des frites !", "de": "Wenn noch Suppe da ist, will ich welche. Sonst Pommes!", "en": "If there is any soup left, I want some. If not, chips!", "p": ["frites"], "pour": "moi", "cle": ["Sinon"], "x": ["salade", "pain", "cuillere", "sel", "moutarde"]}
   ]},
-  {"id": "quilait", "n": "B1", "unit": "FR2_B12_SUBJ_NECESSITY", "dit": {"de": "«qu’il ait»: einer. «qu’ils aient»: mehrere, mit einem z nach «ils». Nach «il faut que» steht der Subjonctif.", "en": "«qu’il ait»: one person. «qu’ils aient»: several, with a z after «ils». «il faut que» asks for the subjunctive."}, "v": [
+  {"id": "quilait", "n": "B1", "unit": "FR2_B12_SUBJ_NECESSITY", "dit": {"de": "«qu’il ait»: einer. «qu’ils aient»: mehrere, mit einem summenden s nach «ils». Nach «il faut que» steht der Subjonctif.", "en": "«qu’il ait»: one person. «qu’ils aient»: several, with a z after «ils». «il faut que» asks for the subjunctive."}, "v": [
     {"who": "margaux", "fr": "Il faut qu’il ait sa soupe.", "de": "Er muss seine Suppe bekommen.", "en": "He has to get his soup.", "p": ["soupe"], "pour": "lui", "cle": ["qu’il ait sa"]},
     {"who": "margaux", "fr": "Il faut qu’ils aient leur soupe.", "de": "Sie müssen ihre Suppe bekommen.", "en": "They have to get their soup.", "p": ["soupe"], "pour": "eux", "cle": ["qu’ils aient leur"]}
   ]},
@@ -194,7 +194,7 @@
     {"who": "romy", "fr": "J’avais commandé une tarte et j’ai reçu une glace !", "de": "Ich hatte Obstkuchen bestellt und ein Eis bekommen!", "en": "I had ordered a pie and got an ice cream!", "p": ["tarte"], "pour": "moi", "cle": ["J’avais commandé"]},
     {"who": "romy", "fr": "J’avais commandé une glace et j’ai reçu une tarte !", "de": "Ich hatte ein Eis bestellt und Obstkuchen bekommen!", "en": "I had ordered an ice cream and got a pie!", "p": ["glace"], "pour": "moi", "cle": ["J’avais commandé"]}
   ]},
-  {"id": "bien", "n": "B1", "unit": "FR2_B11_CONDITIONAL", "dit": {"de": "«Je prendrais bien»: hätte ich gern, wird es aber nicht. Bestellt ist, was nach dem Doppelpunkt kommt.", "en": "«Je prendrais bien»: I would like to, but I won’t. What comes last is the order."}, "v": [
+  {"id": "bien", "n": "B1", "unit": "FR2_B11_CONDITIONAL", "dit": {"de": "«Je prendrais bien»: hätte ich gern, wird es aber nicht. Bestellt ist, was am Ende kommt.", "en": "«Je prendrais bien»: I would like to, but I won’t. What comes last is the order."}, "v": [
     {"who": "gus", "fr": "Je prendrais bien une glace, mais j’ai froid : une soupe.", "de": "Ich hätte Lust auf ein Eis, aber mir ist kalt: eine Suppe.", "en": "I would love an ice cream, but I’m cold: a soup.", "p": ["soupe"], "pour": "moi", "cle": ["prendrais bien"]},
     {"who": "gus", "fr": "Je prendrais bien une soupe, mais j’ai chaud : une glace.", "de": "Ich hätte Lust auf eine Suppe, aber mir ist warm: ein Eis.", "en": "I would love a soup, but I’m hot: an ice cream.", "p": ["glace"], "pour": "moi", "cle": ["prendrais bien"]}
   ]},

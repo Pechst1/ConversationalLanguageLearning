@@ -551,3 +551,7 @@
   .jx-bulle--gus::after { left: 22px; }
   .jx-bla { right: 38%; bottom: 36%; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .jx-gus, .jx-gus[data-rate], .jx-decor, .jx-public svg, .jx-trappe[data-attend], .jx-client, .jx-client[data-parle], .jx-tombe-la .jx-prov, .jx-dessus .jx-prov, .jx-porte[data-non], .jr-app .jx-cartes button { animation: none !important; }
+  .jx-souffleur[data-pause='1'] .jx-gus { transform: translateX(-50%); }
+}

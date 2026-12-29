@@ -45,16 +45,29 @@ test('every good way to say it is taken, typed as on any phone, and another tens
   for (const { r } of ALL) for (const fr of r.accept) {
     assert.ok(ecouter(r, fr).ok, fr);
     assert.ok(ecouter(r, fr.replace(/’/g, "'").replace(/\u00a0/g, ' ').replace(/[.!?]$/, '').toLowerCase()).ok, fr);
-    assert.ok(!ecouter(r, fr.split(' ').slice(1).join(' ')).ok, `${fr} without its beginning`);
+    const rest = fr.split(' ').slice(1).join(' ');
+    // «J’avais un chien» is whole without its «Avant,»
+    if (!r.accept.some((x) => x.toLowerCase() === rest.toLowerCase())) assert.ok(!ecouter(r, rest).ok, `${fr} without its beginning`);
   }
   const of = (id) => repliqueDe(...trouver(id), 'de');
   for (const [id, said] of [['t:lion:0', 'Hier, je voyais le lion.'], ['t:lion:0', 'Hier, j’ai vu la lion.'], ['t:tante:1', 'Nous avons arrivé trop tard.'], ['t:voleur:8', 'Je t’enverrai une carte.'], ['t:discours:0', 'Je veux que vous m’écoutez.'], ['t:roi:4', 'J’ai trois cheval et un chat.'], ['t:baguette:3', 'Je cherche un baguette.'], ['t:tante:0', 'J’ai perdu mon clé.']]) assert.ok(!ecouter(of(id), said).ok, said);
 });
 
+test('a hyphen a thumb leaves out is a slip and is shown; whoever speaks may be a woman or a man', () => {
+  const of = (id) => repliqueDe(...trouver(id), 'de');
+  for (const [id, said, word] of [['t:lion:6', 'Donne lui ta chaussure', 'donne-lui'], ['t:baguette:2', 'Où habitez vous ?', 'habitez-vous'], ['t:voleur:3', 'pourriez vous m’aider', 'pourriez-vous'], ['t:discours:9', 'Le chapeau ? Donne le moi !', 'donne-le-moi']]) {
+    const a = ecouter(of(id), said);
+    assert.deepEqual([a.ok, a.note, a.word], [true, 'typo', word], said);
+    assert.ok(a.fr.toLowerCase().includes(word), a.fr);
+  }
+  assert.ok(!ecouter({ ...of('t:lion:6'), strict: true }, 'Donne lui ta chaussure').ok, 'where the hyphen was the mistake it counts');
+  for (const [id, said] of [['t:voleur:1', 'Je suis entrée par la fenêtre.'], ['t:discours:5', 'La chaise sur laquelle je suis assise est cassée.'], ['t:discours:8', 'Personne ne m’a comprise.'], ['t:fantome:0', 'J’habite ici depuis que je suis morte.'], ['t:tante:7', 'S’il pleut, on reste là.']]) assert.ok(ecouter(of(id), said).ok, said);
+});
+
 test('the nearest good way is shown, with the words that were different', () => {
   const r = repliqueDe(...trouver('t:tante:7'), 'de');
   const look = (x, said) => { const a = ecouter(x, said); return [a.fr, a.manque.map(([i, j]) => a.fr.slice(i, j))]; };
-  assert.deepEqual(look(r, 'S’il pleut, nous resterons là.'), ['S’il pleut, nous resterons ici.', ['ici']]);
+  assert.deepEqual(look(r, 'S’il pleut, nous resterons.'), ['S’il pleut, nous resterons ici.', ['ici']]);
   assert.deepEqual(look(repliqueDe(...trouver('t:roi:3'), 'de'), 'Ce est pas mon chapeau'), ['Ce n’est pas mon chapeau.', ['n’']]);
   assert.deepEqual(look(repliqueDe(...trouver('t:voleur:7'), 'de'), 'Ne dites le pas à la police'), ['Ne le dites pas à la police\u00a0!', ['le']]);
   assert.deepEqual(look(repliqueDe(...trouver('t:roi:0'), 'de'), 'Euh'), ['Je suis le roi.', ['Je', 'suis', 'le', 'roi']]);
