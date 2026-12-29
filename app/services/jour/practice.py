@@ -45,7 +45,14 @@ from app.services.jour.cours import FRENCH, at_home, rounds_of, words_of
 from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
-from app.services.jour.preuve import asked_since, day_end, is_word_nailed, may_ask, recall_of, zone_of
+from app.services.jour.preuve import (
+    asked_since,
+    day_end,
+    is_word_nailed,
+    may_ask,
+    recall_of,
+    zone_of,
+)
 from app.services.jour.retour import CARDS, SENTENCE, TRY, pick, same, tried
 from app.services.jour.rythme import OPENS, STORY, Rappel, episode_of, rappels
 from app.services.jour.saison import lesson
