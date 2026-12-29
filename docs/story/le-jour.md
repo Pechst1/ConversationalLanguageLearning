@@ -129,7 +129,8 @@ cards and the rule from the time before, `regle` today's rule, `reste` the older
 Up to 14, 25 or 50 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
-put right before it counts. On the day of the check its five words take their place.
+put right before it counts. On the day of the check its five words take their place. First come the words that got a pearl in the
+games, once each (`spiele.md`), then those that need the fewest more days.
 
 - **Understood** is a word that was known on two reviews or more and should still be known now (`is_word_known`). The level counts this.
 - **Nailed** is an understood word that was written or said right on **three separate days** (`app/services/jour/preuve.py`; owner,

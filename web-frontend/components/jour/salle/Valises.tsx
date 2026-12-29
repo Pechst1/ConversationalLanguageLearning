@@ -19,8 +19,7 @@ import { Allure } from './partie';
 import type { Reglage } from './partie';
 import { textes } from './textes';
 
-/** A word one knows is quick to draw: its time runs down sooner than that of a sentence. */
-const REGLAGE: Reglage = { depart: 42, gain: 5.2, plein: 48, reste: 0.94 };
+const REGLAGE: Reglage = { depart: 60, plein: 75, rendu: 12 };
 const POINTS = { lettre: 8, genre: 20 };
 /** Seconds before Marin helps with a letter, and until his next one. */
 const AIDE = { first: 11, next: 4.5 };
@@ -136,7 +135,7 @@ export function Valises(props: JeuProps) {
     if (known || wrong) allure.note(known);
     const c = chose(g.v);
     if (known) {
-      j.juste(c, 0.62 + g.v.mot.length * 0.075);
+      j.juste(c);
       bruit.juste(Math.max(0, j.partie.serie - 1));
     } else {
       if (wrong) j.faux(c, { faux: '', fr: g.v.show, tr: g.v.tr, regle: null, mot: true });

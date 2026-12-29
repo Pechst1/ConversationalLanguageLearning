@@ -121,9 +121,9 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
     /** the clock stands still, and goes on */
     tenir: useCallback(() => { if (now.current === 'joue') setPhase('arret'); }, []),
     lacher: useCallback(() => { if (now.current === 'arret') setPhase('joue'); else if (now.current === 'pause') back.current = 'joue'; }, []),
-    juste: useCallback((c: Chose, part = 1): number => {
+    juste: useCallback((c: Chose): number => {
       asked.current.set(c.id, { id: c.id, coquille: c.memo });
-      const won = partie.juste(c.id, part);
+      const won = partie.juste(c.id);
       setSerie(partie.serie);
       eclat(`+${Math.max(1, Math.round(won))}\u00a0s`, 'temps');
       return won;

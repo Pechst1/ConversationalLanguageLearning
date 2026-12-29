@@ -17,7 +17,7 @@ import { Allure } from './partie';
 import type { Partie, Reglage } from './partie';
 import { textes } from './textes';
 
-const REGLAGE: Reglage = { depart: 50, gain: 5.4, plein: 60 };
+const REGLAGE: Reglage = { depart: 60, plein: 75, rendu: 14 };
 /** What finding it, putting it right and letting a good sentence through bring. */
 const POINTS = { trouve: 30, juste: 40, bon: 50 };
 /** So many of the sentences have a mistake in them. */
@@ -107,12 +107,12 @@ export function Presse(props: JeuProps) {
     passer('bute');
     j.tenir();
   }, [allure, sac, passer]);
-  const reussir = useCallback((points: number, part = 1) => {
+  const reussir = useCallback((points: number) => {
     const j = jeuRef.current;
     const x = w.current.e;
     if (!j || !x) return;
     allure.note(true);
-    j.juste(chose(x), part);
+    j.juste(chose(x));
     j.eclat(`+${j.partie.marque(points)}`, 'points');
     bruit.juste(Math.max(0, j.partie.serie - 1));
     setTimeout(bruit.rouleau, 260);
@@ -162,7 +162,7 @@ export function Presse(props: JeuProps) {
     if (x.faux) { rate('rate'); return; }
     bruit.tampon();
     setBon(true);
-    reussir(POINTS.bon, 0.9);
+    reussir(POINTS.bon);
   }, [court, rate, reussir]);
   const biffer = useCallback((from: number, to: number) => {
     const x = w.current.e;

@@ -1,7 +1,8 @@
 /**
  * Le jour · the back room of the Mistral: three posters on the wall, the slate, and Marin's shelf. A game may be
  * played as often as one likes, any day; it moves nothing in the plan, no level and no gold. What it does is the
- * learner's own: mistakes become shells, and shells become pearls (memoire.ts).
+ * learner's own: mistakes become shells, and shells become pearls (memoire.ts). They have a place of their own, apart
+ * from the shelf with the things one has won.
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -59,14 +60,13 @@ function Tableau({ jeu: start, jeux, lang, avatar, onClose }: { jeu: JeuId; jeux
   );
 }
 
-/** What the others left behind, and the learner's own shells and pearls. */
+/** What the others left behind. */
 function Regal({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
   const t = textes(lang);
   const all = JEUX.flatMap((jeu) => TABLEAU[jeu].map((r) => ({ ...r, jeu })));
   const [open, setOpen] = useState<string | null>(jeux.objets[jeux.objets.length - 1] ?? all[0].objet);
   const shown = all.find((r) => r.objet === open) ?? all[0];
   const mine = jeux.objets.includes(shown.objet);
-  const shells = Object.entries(jeux.coquilles).sort(([, a], [, b]) => b.jours.length - a.jours.length || (a.le < b.le ? 1 : -1));
   return (
     <Volet titre={t.regal} sous={t.objetsDit} lang={lang} onClose={onClose}>
       <div className="jx-fiche" data-la={mine || undefined} aria-live="polite">
@@ -81,8 +81,18 @@ function Regal({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () =>
           })}
         </div>
       ))}
+    </Volet>
+  );
+}
+
+/** The learner's own mistakes: the shells that are still open, and those that hold a pearl. */
+function Fautes({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
+  const t = textes(lang);
+  const shells = Object.entries(jeux.coquilles).sort(([, a], [, b]) => b.jours.length - a.jours.length || (a.le < b.le ? 1 : -1));
+  return (
+    <Volet titre={t.fautes} sous={t.coquillesDit} lang={lang} onClose={onClose}>
       <h3><Coquillage size={26} />{t.coquilles} <em>{shells.length}</em><Coquillage perle size={26} />{t.perles} <em>{combienDe(jeux)}</em></h3>
-      <p className="jx-volet__sous">{t.coquillesDit}</p>
+      <p className="jx-volet__sous">{t.perlesDit}</p>
       {shells.length || jeux.perles.length ? (
         <ul className="jx-coquillier">
           {shells.map(([id, c]) => (
@@ -115,7 +125,7 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
   const t = textes(lang);
   const [m, setM] = useState<Matiere | null>(null);
   const [vue, setVue] = useState<Vue>({ quoi: 'salle' });
-  const [volet, setVolet] = useState<'tableau' | 'regal' | null>(null);
+  const [volet, setVolet] = useState<'tableau' | 'regal' | 'fautes' | null>(null);
   // the one played last lies in front
   const [jeu, setJeu] = useState<JeuId>(() => JEUX.reduce((x, y) => ((jeux.n[y] ?? 0) > (jeux.n[x] ?? 0) ? y : x), 'canal' as JeuId));
   useEffect(() => { let on = true; void chercher().then((x) => { if (on && x) setM(x); }).catch(() => undefined); return () => { on = false; }; }, [chercher]);
@@ -172,7 +182,7 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
         <svg className="jx-lampions" viewBox="0 0 390 70" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-10 10q100 62 205 16t205-16" fill="none" stroke="#14110d" strokeWidth={2} />{[[34, 31], [78, 42], [124, 44], [170, 36], [218, 22], [262, 13], [308, 9], [352, 9]].map(([x, y], i) => <g key={x}><path d={`M${x} ${y - 3}v7`} stroke="#14110d" strokeWidth={2} /><circle cx={x} cy={y + 10} r={6.5} fill={['#f3c318', '#eba894', '#f8f3e8', '#7f9bd0'][i % 4]} /></g>)}</svg>
         {onReglages ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={mots(lang).reglages} onClick={onReglages}><GearIcon size={22} /></button> : extra}
         <button type="button" className="jx-etagere" onClick={() => setVolet('regal')} aria-label={`${t.regal}: ${jeux.objets.length} / 21`}>
-          <Objet id={jeux.objets[jeux.objets.length - 1] ?? 'couronne'} size={26} /><b>{jeux.objets.length}<small>/21</small></b>{ouvertes ? <i>{ouvertes}</i> : null}
+          <Objet id={jeux.objets[jeux.objets.length - 1] ?? 'couronne'} size={26} /><b>{jeux.objets.length}<small>/21</small></b>
         </button>
         <div className="jx-affiches" ref={mur} onScroll={defile}>
           {JEUX.map((j) => (
@@ -188,10 +198,10 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
         <h1 lang="fr">{TITRES[jeu].fr}</h1>
         <p className="jr-accueil__sous">{TITRES[jeu][lang]}</p>
         <button type="button" className="jr-go" disabled={!pret || !jouable(pret, jeu)} onClick={() => jouer(jeu)}>{pret ? t.jouer : t.charge}{pret ? <small>{next && best ? t.encoreJusqua(compte(jeu, next.points - best), nameOf(next.who)) : best ? t.sommet : t.duree}</small> : null}</button>
-        <div className="jr-accueil__pied"><button type="button" className="jr-link" onClick={() => setVolet('tableau')}>{t.tableau}</button><button type="button" className="jr-link" onClick={() => setVolet('regal')}>{t.regal}{ouvertes ? <i className="jx-point" aria-label={t.mures(ouvertes)} /> : null}</button></div>
+        <div className="jr-accueil__pied"><button type="button" className="jr-link" onClick={() => setVolet('tableau')}>{t.tableau}</button><button type="button" className="jr-link" onClick={() => setVolet('fautes')}>{t.fautes}{ouvertes ? <i className="jx-point" aria-label={t.mures(ouvertes)} /> : null}</button></div>
       </div>
       <Lieux lieu="jeux" lang={lang} onLieu={onLieu} />
-      {volet === 'tableau' ? <Tableau jeu={jeu} jeux={jeux} lang={lang} avatar={avatar} onClose={() => setVolet(null)} /> : volet === 'regal' ? <Regal jeux={jeux} lang={lang} onClose={() => setVolet(null)} /> : null}
+      {volet === 'tableau' ? <Tableau jeu={jeu} jeux={jeux} lang={lang} avatar={avatar} onClose={() => setVolet(null)} /> : volet === 'regal' ? <Regal jeux={jeux} lang={lang} onClose={() => setVolet(null)} /> : volet === 'fautes' ? <Fautes jeux={jeux} lang={lang} onClose={() => setVolet(null)} /> : null}
     </div>
   );
 }

@@ -5,7 +5,8 @@
  * «Une coquille» is a shell, and a misprint. Whatever goes wrong in a game becomes one, and so does what was wrong in
  * the day's exercises or in a sentence of the learner's own, as soon as it is met here. Right at the first try on
  * three separate days, it holds a pearl, for good. That is the same «three days» as for a word that is nailed, and it
- * is the learner's own mistake that is gone. It moves nothing else: no word in the review plan, no rule, no level.
+ * is the learner's own mistake that is gone. A pearl proves nothing in the review plan, for a rule or for the level; but a
+ * word that has one is soon among those the day asks to be written (app/services/jour/etat.py, practice.py).
  */
 import type { JeuId, Matiere, PhraseDue, RegleDue } from './matiere';
 import type { Essai } from './partie';

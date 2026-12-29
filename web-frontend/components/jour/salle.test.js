@@ -132,18 +132,41 @@ test('whoever has little of their own gets the season’s on top, and nothing tw
 
 // -- one round ---------------------------------------------------------------------
 
-test('a round ends by itself, even for somebody who never makes a mistake', () => {
-  for (const reglage of [{ depart: 45, gain: 7, plein: 60 }, { depart: 42, gain: 5.2, plein: 48, reste: 0.94 }]) {
-    const p = new Partie(reglage);
-    let n = 0;
-    for (p.tic(3); !p.finie && n < 1000; p.tic(3)) { p.juste(`i${n}`); p.marque(10); n += 1; }
-    assert.ok(p.finie && p.duree < 400, `${Math.round(p.duree)} seconds`);
+/** A round of questions that take `secs` each, until the clock is empty or half an hour is over. */
+const ronde = (ok, secs = 6) => {
+  const p = new Partie({ depart: 60, plein: 75, rendu: 15 });
+  for (let n = 0; p.duree < 1800; n += 1) {
+    p.tic(secs);
+    if (p.finie) break;
+    if (ok(n)) p.juste(`i${n}`); else p.faux(`i${n}`);
+  }
+  return p;
+};
+
+test('whoever keeps being right never runs out of time, whether quick or slow', () => {
+  for (const secs of [2, 6, 12]) {
+    const p = ronde(() => true, secs);
+    assert.ok(!p.finie && p.reste === 1, `${secs} s: the clock is full`);
     assert.equal(p.multi, MULTI);
   }
 });
 
+test('the better one plays, the longer it goes on', () => {
+  const long = (every) => ronde((n) => (n + 1) % every !== 0).duree;
+  const [half, three, four, five, ten] = [2, 3, 4, 5, 10].map(long);
+  assert.ok(half < three && three < four && four < five && five < ten, [half, three, four, five, ten].join(' < '));
+  assert.ok(half >= 90, `one in two wrong: ${half} s`);
+  assert.ok(five >= 150 && five < 420, `one in five wrong: ${five} s`);
+});
+
+test('waiting wins no time', () => {
+  const p = new Partie({ depart: 60, plein: 75, rendu: 12 });
+  p.tic(40);
+  assert.ok(p.juste('a') <= 12);
+});
+
 test('a mistake costs the row and no time, and only the first try is told', () => {
-  const p = new Partie({ depart: 45, gain: 7, plein: 60 });
+  const p = new Partie({ depart: 45, plein: 60, rendu: 15 });
   for (const id of ['a', 'b', 'c']) p.juste(id);
   assert.equal(p.multi, 2);
   const [temps, points] = [p.temps, p.points];
