@@ -27,14 +27,14 @@ globalThis.window = { localStorage: { getItem: (k) => kept.get(k) ?? null, setIt
 test.beforeEach(() => kept.clear());
 
 /** A phone, and the account behind it; `says` is what the learner answers when the phone itself asks. */
-function phone({ capability = 'native', permission = 'prompt', says = 'granted', reaches = true, settings = {} } = {}) {
-  const s = { asked: 0, saved: [], permission, reaches };
+function phone({ capability = 'native', permission = 'prompt', says = 'granted', reaches = true, settings = {}, refuses = null } = {}) {
+  const s = { asked: 0, saved: [], permission, reaches, refuses };
   s.reveil = leReveil({
     phone: {
       pushAvailability: async () => ({ capability, permission: s.permission }),
       enablePush: async () => { if (s.permission === 'prompt') { s.asked += 1; s.permission = says; } return s.permission === 'granted' && s.reaches; },
     },
-    api: { getSettings: async () => ({ reminder_time: '09:00', practice_reminders: true, notifications_enabled: true, ...settings }), updateSettings: async (x) => { s.saved.push(x); } },
+    api: { getSettings: async () => ({ reminder_time: '09:00', practice_reminders: true, notifications_enabled: true, ...settings }), updateSettings: async (x) => { if (s.refuses) throw s.refuses; s.saved.push(x); } },
   });
   return s;
 }
@@ -65,6 +65,18 @@ test('a phone that says no is believed; one that could not get through is asked 
   assert.equal(await line.reveil.demander(), '09:00', 'allowed, but the server does not know this phone yet');
   line.reaches = true;
   assert.equal(await line.reveil.oui(), 'ok');
+});
+
+test('the yes counts only once the hour is the hour where the phone is', async () => {
+  const s = phone({ refuses: new Error('Network Error') });
+  assert.equal(await s.reveil.oui(), 'panne');
+  assert.equal(await s.reveil.demander(), '09:00');
+  s.refuses = null;
+  assert.equal(await s.reveil.oui(), 'ok');
+  assert.deepEqual([s.asked, s.saved.length], [1, 1], 'the phone’s own question came once');
+  kept.clear();
+  const unknown = phone({ refuses: Object.assign(new Error('422'), { response: { status: 422 } }) });
+  assert.equal(await unknown.reveil.oui(), 'ok', 'a zone the server does not know is not asked about for ever');
 });
 
 test('nobody is asked where no letter can arrive, or who has switched it off', async () => {

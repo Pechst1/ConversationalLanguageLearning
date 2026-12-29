@@ -38,10 +38,12 @@ export const leReveil = ({ api = apiService, phone = telephone }: { api?: Pick<t
   oui: async () => {
     const { capability } = await phone.pushAvailability();
     if (await phone.enablePush(capability)) {
-      rememberOptInAnswer(memoire(), 'yes');
-      // nine o'clock is nine o'clock where the phone is
+      // nine o'clock is nine o'clock where the phone is: without that the hour just promised is another one,
+      // so the yes counts only once it is kept. A zone the server does not know (422) will not be known later either.
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (timezone) await api.updateSettings({ timezone }).catch(() => undefined);
+      const kept = !timezone || await api.updateSettings({ timezone }).then(() => true, (error) => error?.response?.status === 422);
+      if (!kept) return 'panne';
+      rememberOptInAnswer(memoire(), 'yes');
       return 'ok';
     }
     if ((await phone.pushAvailability()).permission !== 'denied') return 'panne';
