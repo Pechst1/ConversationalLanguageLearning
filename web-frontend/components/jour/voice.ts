@@ -50,6 +50,14 @@ export function setLui(value: boolean): void {
 }
 const clipOf = (all: Clips, who: Who, fr: string): Clip | undefined => (who === 'toi' && lui ? all[clipId('lui', fr)] : undefined) ?? all[clipId(who, fr)];
 
+/** How fast everybody speaks (Réglages, «Sprechtempo»); «langsamer» on a line comes on top, but nobody drawls. */
+let tempo = 1;
+export function setTempo(value: unknown): void {
+  const wanted = Number(value);
+  tempo = wanted >= 0.5 && wanted <= 1.5 ? wanted : 1;
+}
+const pace = (rate: number) => Math.max(0.5, rate * tempo);
+
 export function setMuted(value: boolean): void {
   muted = value;
   if (value) hush();
@@ -179,7 +187,7 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
     const said = line.live ? await Promise.race([fetched(line.live), wait(6000).then(() => null)]) : null; // empty: speech is off
     if (me !== turn) return false;
     // nobody has measured this one: the mouth goes at the pace of speech
-    const heard = said ? await sound(el, said, rate, me, () => { const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND); tell(line.who, mouthFor(beat % 7 === 6 ? 0 : 1 + (beat % 3), beat)); }) : false;
+    const heard = said ? await sound(el, said, pace(rate), me, () => { const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND); tell(line.who, mouthFor(beat % 7 === 6 ? 0 : 1 + (beat % 3), beat)); }) : false;
     if (me !== turn) return heard;
     tell(null, null);
     return heard || silent();
@@ -188,7 +196,7 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
   const data = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
   if (!clip || !data) return silent();
-  const heard = await sound(el, data.slice(clip[1], clip[1] + clip[2]), rate, me, () => {
+  const heard = await sound(el, data.slice(clip[1], clip[1] + clip[2]), pace(rate), me, () => {
     const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND);
     tell(line.who, mouthFor(Number(clip[3][beat] ?? 0), beat));
   });
@@ -283,11 +291,11 @@ export async function dire(fr: string, { good = false, rate = 1, who }: { good?:
   if (me !== turn) return false;
   const bouche = (mouth?: string) => (who ? () => { const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND); tell(who, mouthFor(mouth ? Number(mouth[beat] ?? 0) : beat % 7 === 6 ? 0 : 1 + (beat % 3), beat)); } : undefined);
   const fini = (heard: boolean) => { if (who && me === turn) tell(null, null); return heard; };
-  if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), rate, me, bouche(clip[3])).then(fini);
+  if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), pace(rate), me, bouche(clip[3])).then(fini);
   // nobody waits longer than for a live answer; what comes later is there for the next time
   const data = good ? await Promise.race([taken(fr), wait(6000).then(() => null)]) : null;
   if (me !== turn) return false;
-  if (data) return sound(el, data, rate, me, bouche()).then(fini);
+  if (data) return sound(el, data, pace(rate), me, bouche()).then(fini);
   const voice = deviceVoice();
   if (!voice) return false;
   const release = tenir();
@@ -295,7 +303,7 @@ export async function dire(fr: string, { good = false, rate = 1, who }: { good?:
     const u = new SpeechSynthesisUtterance(fr);
     u.voice = voice;
     u.lang = voice.lang;
-    u.rate = 0.95 * rate;
+    u.rate = 0.95 * pace(rate);
     const end = (ok: boolean) => () => { release(); done(ok); };
     u.onend = end(true);
     u.onerror = end(false);

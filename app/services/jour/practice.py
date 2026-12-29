@@ -225,8 +225,8 @@ def view(session: AtelierSession) -> dict[str, Any]:
         "check": meta.get("check") or [],
         "retour": meta.get("retour"),
         "answers": {key: value["result"] for key, value in (meta.get("answers") or {}).items()},
-        # whether the learner may say things aloud today
-        "aloud": enabled(),
+        # whether the learner may say things aloud today: speech is on, and so is «Laut antworten» in the settings
+        "aloud": enabled() and session.user.voice_input_enabled is not False,
     }
 
 

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api import deps
 from app.config import settings
 from app.db.models.user import User
-from app.services.notification_service import NotificationService
+from app.services.notification_service import NotificationService, native_push_ready
 from app.services.pilot_events import PilotEventService
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -21,6 +21,13 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 def get_vapid_public_key():
     key = (settings.VAPID_PUBLIC_KEY or "").strip()
     return {"publicKey": key or None}
+
+
+# Asked before the app offers a reminder (``lib/push.ts``): without Apple's keys every
+# push is skipped without a word, so nobody is asked for a permission that leads nowhere.
+@router.get("/native")
+def native_push_status(current_user: Annotated[User, Depends(deps.get_current_user)]) -> dict[str, bool]:
+    return {"ready": native_push_ready()}
 
 
 @router.post("/subscribe")

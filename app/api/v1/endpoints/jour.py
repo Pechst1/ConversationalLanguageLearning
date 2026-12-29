@@ -423,7 +423,8 @@ def read_games(
     from app.services.jour.ear import enabled
     from app.services.jour.jeux import play
 
-    return {**play(db, user=current_user), "aloud": enabled()}
+    # as in the day: whoever switched «Laut antworten» off in the settings writes here too
+    return {**play(db, user=current_user), "aloud": enabled() and current_user.voice_input_enabled is not False}
 
 
 @router.post("/games/listen")

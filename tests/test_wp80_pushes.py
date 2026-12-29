@@ -321,6 +321,21 @@ def test_the_review_reminder_is_scheduled_and_waits_for_the_scene(db_session, se
     assert _mine(sent, waiting) == []
 
 
+def test_whoever_plays_le_jour_gets_no_second_reminder_in_the_evening(db_session, sent, monkeypatch) -> None:
+    from app.db.models.jour import JourState
+    from app.services.unified_srs import UnifiedSRSService
+
+    monkeypatch.setattr(UnifiedSRSService, "get_due_summary", lambda self, user_id: SimpleNamespace(total_due=3))
+    player = _learner(db_session, tz="Europe/Paris")
+    _journey(db_session, player, date(2026, 9, 22), status="completed")
+    db_session.add(JourState(user_id=player.id, etat={"done": {"1": "2026-09-22T08:00:00.000Z"}}, bilans={}, rev=1))
+    db_session.commit()
+
+    tasks.send_daily_srs_reminders(now=(PARIS_1900 - timedelta(hours=1)).isoformat())
+
+    assert _mine(sent, player) == [], "their words come back inside the day"
+
+
 # ---------------------------------------------------------------------------
 # Copy rules
 # ---------------------------------------------------------------------------

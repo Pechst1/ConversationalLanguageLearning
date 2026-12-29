@@ -63,7 +63,7 @@ The operator supplies (Render dashboard, `sync: false`; or `.env.prod`):
 | `REGISTRATION_ALLOWED_EMAILS` | for sign-up | Only these emails can create an account. |
 | `LEGAL_CONTACT_EMAIL` | yes (boot) | The contact the privacy policy and the terms print; the repository only has a placeholder. The native release build needs the same address as `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL`. |
 | `SENTRY_DSN` | no | Sentry is off without it. |
-| `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | for push | |
+| `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | for push | On the API **and** the worker: the worker sends the morning reminder. The app offers the reminder only while the API has all three (`GET /notifications/native`). |
 | `GRAPHIC_NOVEL_IMAGE_STORAGE=s3` + `GRAPHIC_NOVEL_IMAGE_S3_*` | for panel art | Panel art stays off without durable storage. |
 | `PASSWORD_RESET_BASE_URL` | no | Only once a public web reset page exists; adds a link to the email. |
 

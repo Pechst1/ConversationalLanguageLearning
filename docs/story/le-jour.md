@@ -36,6 +36,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | The episodes and voices the server hands out | `app/data/jour/saison/`, `app/data/jour/voix/`, `app/services/jour/saison.py` |
 | How far one is, in the account | `compte.ts` on the phone, `app/services/jour/etat.py` and the table `jour_states` on the server |
 | The morning reminder | `app/services/jour/rappel.py` |
+| Whether somebody may write in the morning: asked once on each phone, after a day that was played, and only while the server has Apple's keys | `components/jour/reveil.ts`, `Matin` in `components/jour/Aide.tsx` |
 | Lucien's portrait game | `Jeux.tsx` (`recette` with `toile`), pictures in `portrait.tsx`; his objects in `studio.tsx` |
 | The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
 | The way in for somebody new, and the questions for the level | `Arrivee.tsx`, texts and questions in `script/entree.ts`, wording in `motsEntree.ts`; `app/services/jour/entree.py` sets the level |
@@ -311,6 +312,21 @@ Neither says anything about the other.
 - **Beginning again**: `tour` counts for the story, `repris` keeps for each journey when it was begun again. Neither touches the
   other. An older app counted both in `tour`; `fondre()` tells them apart, and `propre()` moves an old bookmark to its journey.
 - **Getting ready** comes in full once a day: the second round of a day has the words of its own story, an episode’s own rule, and nothing else (`open_round`).
+
+## What the settings change here
+
+While Le jour leads, `/settings` shows only what the story reads, and gathers the rest under «The earlier pages».
+`tests/test_settings_language.py` fails when the page sends a setting nothing in the app reads.
+
+| Setting | What it does here |
+| --- | --- |
+| Your own language | Everything that is not French. Saved with the rest; choosing it takes back nothing not saved yet |
+| Current level | Up or down, `begin_at` (`app/services/jour/entree.py`); after an exam or a placement the story keeps to what those said |
+| Answer out loud (`voice_input_enabled`) | Off: the round says `aloud: false`, and nobody is asked to speak |
+| Speaking speed (`tts_speed`) | `setTempo` in `voice.ts`: everybody's voice, never the learner's own recording |
+| Sounds (this device) | Off: no small tones (`sounds.ts`); the voices stay |
+| How the story addresses you | Whose voice the learner's lines are heard in |
+| Daily reminder | The morning message; connecting the device also keeps its time zone |
 
 ## How fast somebody goes
 

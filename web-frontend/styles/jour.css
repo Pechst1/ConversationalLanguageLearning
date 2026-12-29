@@ -895,4 +895,5 @@
 .jr-aide__pied { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; margin-top: 12px; }
 .jr-app .jr-avis { margin: 12px auto 0; padding-top: 12px; border-top: 1.5px solid var(--av2-line); max-width: 420px; font-weight: 600; }
 .jr-avis > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 9px; }
+.jr-avis--deux > div { grid-template-columns: repeat(2, 1fr); }
 .jr-app .jr-avis button { min-height: 46px; padding: 6px; border-radius: 14px; border: 2px solid var(--av2-line-2); border-bottom-width: 4px; background: var(--av2-card); font-weight: 600; font-size: 0.94rem; line-height: 1.2; }

@@ -104,6 +104,31 @@ def test_the_language_is_the_learners_and_never_flickers() -> None:
     assert "return 'en';" in resolver
 
 
+def test_choosing_another_language_never_reads_the_account_again() -> None:
+    """It did until 29 December 2026: the choice jumped back, and took everything not saved yet with it."""
+
+    page = _source(PAGE)
+    load = page.split("const fetchSettings = async () => {", 1)[1].split("useEffect(", 1)[0]
+    assert re.findall(r"\n    \}, \[(.*?)\]\);", load) == ["settingsReloadKey"]
+
+
+#: Sent back as it was loaded; the page has no switch for it.
+WITHOUT_A_SWITCH = {"achievement_notifications", "notifications_enabled"}
+
+
+def test_every_setting_on_the_page_is_read_by_something() -> None:
+    """A switch that is stored and read by nobody is a promise the app does not keep."""
+
+    payload = _source(PAGE).split("const payload = {", 1)[1].split("\n            };", 1)[0]
+    sent = set(re.findall(r"\b([a-z]+(?:_[a-z0-9]+)+):", payload)) - WITHOUT_A_SWITCH
+    assert len(sent) > 12, sent
+    stores = {ROOT / "app" / name for name in ("schemas/user.py", "db/models/user.py", "services/auth.py")}
+    readers = [path for path in (ROOT / "app").rglob("*.py") if path not in stores]
+    readers += list((FRONTEND / "components").rglob("*.ts*"))
+    text = "\n".join(path.read_text(encoding="utf-8") for path in readers)
+    assert sorted(key for key in sent if not re.search(rf"\b{key}\b", text)) == []
+
+
 # ---------------------------------------------------------------------------
 # 3. Nothing French was left behind in the page
 # ---------------------------------------------------------------------------

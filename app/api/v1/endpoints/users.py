@@ -92,8 +92,16 @@ def update_current_user_settings(
 ) -> UserSettingsRead:
     """Update the authenticated user's account and app preferences."""
 
-    service = UserService(db)
-    updated = service.update(current_user, payload)
+    from app.services.jour.entree import LEVELS, begin_at
+
+    level, goal = current_user.proficiency_level, current_user.cefr_target_level
+    updated = UserService(db).update(current_user, payload)
+    if updated.proficiency_level != level and updated.proficiency_level in LEVELS:
+        # The estimate is what the day goes by, and on its own it only ever follows upwards.
+        begin_at(db, user=updated, level=updated.proficiency_level, how="settings")
+        if payload.cefr_target_level not in (None, goal):
+            updated.cefr_target_level = payload.cefr_target_level
+        db.commit()
     _invalidate_user_cache(updated.id)
     return UserSettingsRead.model_validate(updated)
 
