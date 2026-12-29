@@ -1,7 +1,8 @@
-/** Le jour · the three posters in the back room, 300 × 420, in the flat shapes of the stage. */
+/** Le jour · the posters in the back room, 300 × 420, in the flat shapes of the stage. Two of them have somebody on them. */
 import React from 'react';
 import type { ReactElement } from 'react';
 
+import { Acteur } from '../Acteur';
 import { C, L, R } from '../decors/kit';
 import type { JeuId } from './matiere';
 
@@ -98,8 +99,70 @@ function Valises(): ReactElement {
   );
 }
 
-const DESSINS: Record<JeuId, () => ReactElement> = { canal: Canal, coquilles: Coquilles, valises: Valises, toits: Valises, service: Valises, trou: Valises };
+/** Zinc roofs under a big moon; she jumps over the title's own street. */
+function Toits(): ReactElement {
+  return (
+    <>
+      <R x={0} y={0} w={300} h={420} f="#7f9bd0" />
+      <circle cx={186} cy={202} r={106} fill={C.cream} /><circle cx={112} cy={196} r={13} fill="#e2d8c3" /><circle cx={246} cy={222} r={18} fill="#e2d8c3" /><circle cx={234} cy={156} r={8} fill="#e2d8c3" />
+      <path d="M0 300l22-10v-20h16v14l20-9 22 12v-26h14v20l26-11v-18h12v12l34-14 26 12v-22h16v16l28-10 24 14v-18h14v26l26-8v140H0Z" fill="#5f79b0" />
+      {/* the two roofs and the gap between them */}
+      <path d="M-10 420V338l24-34h72l14 34v82Z" fill="#9fb0bd" /><path d="M-10 338h112v10H-10Z" fill="#c3cfd8" /><path d="M22 306 10 338M44 304v34M66 304l8 34" stroke="#7d8f9d" strokeWidth={4} />
+      <path d="M182 420v-66l16-34h112v100Z" fill="#9fb0bd" /><path d="M176 354h134v10H176Z" fill="#c3cfd8" /><path d="M212 322l-8 32M238 320v34M266 320v34" stroke="#7d8f9d" strokeWidth={4} />
+      <R x={18} y={268} w={26} h={40} f="#c9745a" /><R x={14} y={262} w={34} h={9} f="#a85a43" />{[22, 34].map((x) => <R key={x} x={x} y={250} w={7} h={13} f={C.red} />)}
+      <R x={258} y={284} w={30} h={40} f="#c9745a" /><R x={254} y={278} w={38} h={9} f="#a85a43" />{[262, 276].map((x) => <R key={x} x={x} y={266} w={7} h={13} f={C.red} />)}
+      <path d="M12 356h30v26H12ZM56 356h30v26H56ZM202 376h30v26h-30ZM248 376h30v26h-30Z" fill={C.yellow} />
+      {/* her way through the air */}
+      <path d="M92 318Q140 214 214 318" fill="none" stroke={C.cream} strokeWidth={5} strokeDasharray="2 13" strokeLinecap="round" />
+      <Titre y={58} size={52} c={C.ink}>Lila</Titre><Sous y={84} c={C.ink}>sur les toits</Sous>
+    </>
+  );
+}
+
+/** A tray on a white glove, and far too much on it. */
+function Service(): ReactElement {
+  return (
+    <>
+      <R x={0} y={0} w={300} h={420} f={C.green} />
+      {Array.from({ length: 12 }, (_, i) => <path key={i} d="M150 262 L124 -170 L176 -170 Z" fill="#37796b" transform={`rotate(${i * 30} 150 262)`} />)}
+      <Titre y={62} size={50} c={C.cream}>Service</Titre><Titre y={106} size={46} c={C.yellow}>compris</Titre>
+      <g transform="rotate(-7 150 292)">
+        {/* what leans to the left, because the tray does */}
+        <g transform="translate(66 178) rotate(-10)"><path d="M0 0h34l-5 96H5Z" fill="#d5e6ea" /><path d="M3 38h28l-3 55H6Z" fill="#e58a2a" /><path d="M20-22 14 60" stroke={C.red} strokeWidth={5} strokeLinecap="round" /></g>
+        <g transform="translate(108 200)"><path d="M6 34h72q0 44-36 44T6 34Z" fill={C.cream} /><path d="M78 42q22-2 18 16-4 14-26 12" fill="none" stroke={C.cream} strokeWidth={8} /><ellipse cx={42} cy={34} rx={36} ry={8} fill="#5b3216" /><ellipse cx={42} cy={82} rx={46} ry={7} fill="#dcd3bf" /><path d="M28 18q-9-10 0-20t0-20M50 18q-9-10 0-20t0-20" stroke={C.cream} strokeWidth={4.5} strokeLinecap="round" fill="none" opacity={0.75} /></g>
+        <g transform="translate(200 236)"><path d="M0 44Q2 8 38 4q34 2 40 38-14-8-20-10-22-8-38 2Q8 38 0 44Z" fill="#dc9a3c" /><path d="M20 12l8 22M38 4v28M56 10l-8 24" stroke="#b87424" strokeWidth={4} strokeLinecap="round" /></g>
+        <ellipse cx={150} cy={298} rx={136} ry={17} fill="#8f99a3" /><ellipse cx={150} cy={291} rx={136} ry={17} fill="#e3e9ec" /><ellipse cx={150} cy={291} rx={114} ry={11} fill="#c5ced5" />
+      </g>
+      {/* the hand */}
+      <path d="M118 420v-54q-22-18-24-46 14-12 24 8v-20q10-12 20 0 10-13 21 0 11-11 20 2v24q12-18 24-4-6 34-27 46v44Z" fill={C.cream} /><path d="M138 308v26M159 308v26M179 312v24" stroke="#d6cbb2" strokeWidth={3.5} strokeLinecap="round" />
+      <path d="M108 384h80v36h-80Z" fill={C.ink} /><R x={108} y={378} w={80} h={12} r={4} f="#fff" /><circle cx={122} cy={402} r={4} fill={C.yellow} />
+      {/* and what is called out: only waves */}
+      <g transform="translate(222 134)"><path d="M0 0h52q14 0 14 14v18q0 14-14 14H26L10 62V46H0q-14 0-14-14V14Q-14 0 0 0Z" fill="#fffaf0" />{[[2, 12], [13, 24], [24, 30], [35, 18], [46, 8]].map(([x, h]) => <R key={x} x={x} y={23 - h / 2} w={6} h={h} r={3} f={C.blue} />)}</g>
+    </>
+  );
+}
+
+/** The curtain, the light, and an empty bubble. */
+function Trou(): ReactElement {
+  return (
+    <>
+      <R x={0} y={0} w={300} h={420} f={C.navy} />
+      <path d="M150-20 34 420h232Z" fill="#2c4a9c" /><ellipse cx={150} cy={384} rx={120} ry={22} fill="#ffe9a8" opacity={0.75} />
+      <path d="M0 0h54q-2 200-30 420H0ZM300 0h-54q2 200 30 420h24Z" fill={C.red} /><path d="M12 0h10Q22 220 8 420H0V0ZM36 0h9q-4 220-26 420h-7Q34 220 36 0ZM288 0h-10q0 220 14 420h8V0ZM264 0h-9q4 220 26 420h7Q266 220 264 0Z" fill={C.redDark} opacity={0.55} />
+      <Titre y={58} size={36} c={C.cream}>Le trou</Titre><Titre y={104} size={46} c={C.yellow}>de mémoire</Titre>
+      <path d="M176 138h64q16 0 16 16v24q0 16-16 16h-34l-24 20 4-20h-10q-16 0-16-16v-24q0-16 16-16Z" fill="#fffaf0" />{[186, 208, 230].map((x) => <circle key={x} cx={x} cy={167} r={6} fill={C.ink} />)}
+    </>
+  );
+}
+
+const DESSINS: Record<JeuId, () => ReactElement> = { canal: Canal, coquilles: Coquilles, valises: Valises, toits: Toits, service: Service, trou: Trou };
 export function Affiche({ jeu }: { jeu: JeuId }) {
   const Dessin = DESSINS[jeu];
-  return <svg className="jx-dessin" viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Dessin /></svg>;
+  return (
+    <>
+      <svg className="jx-dessin" viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Dessin /></svg>
+      {jeu === 'toits' ? <span className="jx-vedette" data-jeu="toits" aria-hidden="true"><Acteur who="lila" face="joie" act="bravo" width={150} crop="full" /></span> : null}
+      {jeu === 'trou' ? <span className="jx-vedette" data-jeu="trou" aria-hidden="true"><Acteur who="gus" face="surprise" width={150} crop="bust" /></span> : null}
+    </>
+  );
 }

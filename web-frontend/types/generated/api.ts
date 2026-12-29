@@ -2158,6 +2158,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/games/listen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Listen In A Game
+         * @description The same as ``listen`` for what is said in a game, which has no round.
+         */
+        post: operations["listen_in_a_game_api_v1_jour_games_listen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/house": {
         parameters: {
             query?: never;
@@ -6347,6 +6367,16 @@ export interface components {
         };
         /** Body_listen_api_v1_jour_practice__practice_id__listen_post */
         Body_listen_api_v1_jour_practice__practice_id__listen_post: {
+            /** Expected */
+            expected?: string[] | null;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_listen_in_a_game_api_v1_jour_games_listen_post */
+        Body_listen_in_a_game_api_v1_jour_games_listen_post: {
             /** Expected */
             expected?: string[] | null;
             /**
@@ -20854,6 +20884,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    listen_in_a_game_api_v1_jour_games_listen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_listen_in_a_game_api_v1_jour_games_listen_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

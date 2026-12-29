@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_llm_service
 from app.api.v1.endpoints.atelier import get_atelier_user
+from app.db.models.atelier import AtelierSession
 from app.db.models.user import User
 from app.services.llm_service import LLMService
 
@@ -234,18 +235,23 @@ def listen(
     The recording is not kept and nothing is said about how it was pronounced.
     """
 
-    from app.services.jour.ear import MAX_BYTES, NotHeard, hear
     from app.services.jour.practice import round_of
-    from app.services.llm_service import LLMProviderError
 
     session = round_of(db, user=current_user, round_id=practice_id, lock=False)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Practice round not found")
+    return _heard(db, user=current_user, session=session, file=file, expected=expected, llm=llm)
+
+
+def _heard(db: Session, *, user: User, session: AtelierSession | None, file: UploadFile, expected: list[str] | None, llm: LLMService) -> dict[str, str]:
+    from app.services.jour.ear import MAX_BYTES, NotHeard, hear
+    from app.services.llm_service import LLMProviderError
+
     if not (file.content_type or "").startswith("audio/"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not a recording")
     try:
         text = hear(
-            db, user=current_user, session=session, content=file.file.read(MAX_BYTES + 1), filename=file.filename,
+            db, user=user, session=session, content=file.file.read(MAX_BYTES + 1), filename=file.filename,
             content_type=file.content_type, expected=expected or [], llm=llm,
         )
     except NotHeard as refused:
@@ -416,7 +422,22 @@ def read_games(
 
     from app.services.jour.jeux import play
 
-    return play(db, user=current_user)
+    from app.services.jour.ear import enabled
+
+    return {**play(db, user=current_user), "aloud": enabled()}
+
+
+@router.post("/games/listen")
+def listen_in_a_game(
+    file: Annotated[UploadFile, File()],
+    expected: Annotated[list[str] | None, Form()] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+    llm: LLMService = Depends(get_llm_service),
+) -> dict[str, str]:
+    """The same as ``listen`` for what is said in a game, which has no round."""
+
+    return _heard(db, user=current_user, session=None, file=file, expected=expected, llm=llm)
 
 
 @router.get("/collection/grammar")

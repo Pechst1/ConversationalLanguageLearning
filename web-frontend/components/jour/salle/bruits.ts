@@ -31,6 +31,8 @@ export const bruit = {
   pose: () => play([[130, 0, 0.09, 0.12, 'triangle'], [196, 0.02, 0.08, 0.06, 'square']]),
   /** onto something that gives */
   rebond: () => { pulseAppHaptic('repair'); play([[330, 0, 0.12, 0.1, 'triangle'], [175, 0.1, 0.16, 0.13, 'triangle'], [262, 0.27, 0.16, 0.08, 'triangle']]); },
+  /** the house laughs */
+  rire: () => { pulseAppHaptic('repair'); play([[587, 0, 0.08, 0.08, 'triangle'], [523, 0.1, 0.08, 0.08, 'triangle'], [587, 0.2, 0.08, 0.08, 'triangle'], [494, 0.3, 0.08, 0.08, 'triangle'], [440, 0.4, 0.2, 0.08, 'triangle']]); },
   passe: () => { pulseAppHaptic('complete'); play([[523, 0, 0.12, 0.09, 'triangle'], [659, 0.09, 0.12, 0.09, 'triangle'], [784, 0.18, 0.12, 0.09, 'triangle'], [1047, 0.27, 0.5, 0.11, 'triangle']]); },
   presse: () => play([[880, 0, 0.05, 0.05, 'sine']]),
   fin: () => { pulseAppHaptic('complete'); play([[784, 0, 0.16, 0.11, 'triangle'], [784, 0.2, 0.16, 0.11, 'triangle'], [523, 0.4, 0.7, 0.13, 'triangle']]); },

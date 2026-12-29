@@ -47,6 +47,7 @@ const de = {
   sauter: 'Spring!', roule: 'Dreh die Walzen', walze: ['Wer', 'Verb', 'Was folgt'], ceciChange: 'Das ändert sich', sansNeg: 'ohne', cetteWalze: (n: number): string => (n === 1 ? 'Diese Walze stand falsch.' : 'Diese Walzen standen falsch.'), bord: 'Das Dach war zu Ende.', aussi: 'Geht auch. Gefragt ist:', aussiFin: (forme: string) => `Auch gutes Französisch. Gefragt war: ${forme}`, neuf: 'Neue Form', compris: 'Verstanden',
   // the Mistral when it is full
   encoreUneFois: 'Noch mal hören', comptoir: 'Was auf der Theke steht', plateau: 'Dein Tablett', table: (qui: string) => `Tisch von ${qui}`, voulu: 'Bestellt', apporte: 'Gebracht', pasCa: 'So war die Bestellung', lentement: 'Langsam hören', etE: 'und', rienDessus: 'nichts',
+  veutDire: 'Er will sagen', moiDit: (qui: string) => `Das hast du zu ${qui} gesagt. Wie heißt es richtig?`, souffler: 'Flüstern', attend: 'Er holt gleich Luft …', mots: 'Wörter', ecrire: 'Schreiben', parler: 'Sagen', aussiBon: 'Das geht doch auch', ilVoulait: 'Das wollte er sagen', scene: 'Die Bühne', rythme: 'Flüster, wenn er Luft holt', recu: 'Genau in die Pause', champ: 'Auf Französisch',
 };
 export type Textes = typeof de;
 
@@ -82,6 +83,7 @@ const en: Textes = {
   sur: (a, b) => `${a} of ${b} right at once`, charge: 'One moment …', rien: 'Play one day of the Jour first. Then there is something to play with here.', gauche: 'Left', droite: 'Right', melanger: 'Shuffle', lettre: 'Letter',
   sauter: 'Jump!', roule: 'Turn the drums', walze: ['Who', 'Verb', 'What follows'], ceciChange: 'This changes', sansNeg: 'without', cetteWalze: (n) => (n === 1 ? 'This drum was wrong.' : 'These drums were wrong.'), bord: 'The roof had come to its end.', aussi: 'Works too. Wanted here:', aussiFin: (forme) => `Good French as well. Wanted here: ${forme}`, neuf: 'New form', compris: 'Got it',
   encoreUneFois: 'Hear it again', comptoir: 'What is on the counter', plateau: 'Your tray', table: (qui) => `${qui}’s table`, voulu: 'Ordered', apporte: 'Brought', pasCa: 'This was the order', lentement: 'Hear it slowly', etE: 'and', rienDessus: 'nothing',
+  veutDire: 'He means to say', moiDit: (qui) => `You said this to ${qui}. How should it be?`, souffler: 'Whisper', attend: 'He is about to take a breath…', mots: 'Words', ecrire: 'Write', parler: 'Say it', aussiBon: 'That is right as well', ilVoulait: 'This is what he meant to say', scene: 'The stage', rythme: 'Whisper when he takes a breath', recu: 'Right in the pause', champ: 'In French',
 };
 
 export const textes = (lang: Lang): Textes => (lang === 'de' ? de : en);

@@ -129,5 +129,5 @@ export function avecCoquilles(m: Matiere, j: Jeux, jour: string): Matiere {
   const mine = [...m.mine.filter((r) => !pearls.has(r.id) && (open.has(r.id) || !j.coquilles[r.id])), ...due.filter(([id, c]) => c.who && !said.has(id)).map(([id, c]) => ({ id, who: c.who as string, on: '', was: c.faux, fr: c.fr, hint: null, why: null }))];
   const words = m.words.map(marked);
   for (const [id, c] of due) if (c.mot && !words.some((w) => w.id === id)) words.unshift({ id, fr: c.mot, show: c.fr, gender: c.genre, tr: c.tr, missed: true });
-  return { words, rules, mine, ...(due.length ? { dus: due.map(([id]) => id) } : {}) };
+  return { ...m, words, rules, mine, ...(due.length ? { dus: due.map(([id]) => id) } : {}) };
 }

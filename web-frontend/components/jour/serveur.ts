@@ -136,6 +136,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       } catch { return false; }
     },
     entendre: (ronde, take, lignes) => api.hearInJour(ronde.id as string, take, lignes),
+    dicter: (take, lignes) => api.hearInJour(null, take, lignes),
     sammlung: {
       grammatik: async () => { try { return (await api.getJourGrammar()) as Recueil; } catch { return null; } },
       woerter: async (ask) => {

@@ -261,26 +261,29 @@ export function Cadre({ j, avatar, muet, onSon, children }: { j: Jeu; avatar: Av
   );
 }
 
-/** The sentence with the parts that matter marked, each looked for after the one before it, and as a whole word first. */
-export function marquer(fr: string, parts: string[]): React.ReactNode {
+/** A part of a sentence: its words, looked for after the part before it and as whole words first, or just where it is. */
+export type Part = string | [number, number];
+/** The sentence with the parts that matter marked. */
+export function marquer(fr: string, parts: Part[]): React.ReactNode {
   const spans: Array<[number, number]> = [];
   let from = 0;
   const lettre = (x: string | undefined) => Boolean(x && /[a-zà-ÿœæ\d]/i.test(x));
   for (const part of parts) {
-    let at = fr.indexOf(part, from);
-    while (at >= 0 && (lettre(fr[at - 1]) || lettre(fr[at + part.length])) && fr.indexOf(part, at + 1) >= 0) at = fr.indexOf(part, at + 1);
+    const long = typeof part === 'string' ? part.length : part[1] - part[0];
+    let at = typeof part === 'string' ? fr.indexOf(part, from) : part[0];
+    while (typeof part === 'string' && at >= 0 && (lettre(fr[at - 1]) || lettre(fr[at + part.length])) && fr.indexOf(part, at + 1) >= 0) at = fr.indexOf(part, at + 1);
     if (at < 0) continue;
     const before = spans[spans.length - 1];
     // two parts side by side are one
-    if (before && !fr.slice(before[1], at).trim()) before[1] = at + part.length;
-    else spans.push([at, at + part.length]);
-    from = at + part.length;
+    if (before && /^[\s-]*$/.test(fr.slice(before[1], at))) before[1] = at + long;
+    else spans.push([at, at + long]);
+    from = at + long;
   }
   return <>{spans.map(([a, b], i) => <React.Fragment key={a}>{fr.slice(i ? spans[i - 1][1] : 0, a)}<mark>{fr.slice(a, b)}</mark></React.Fragment>)}{fr.slice(spans.length ? spans[spans.length - 1][1] : 0)}</>;
 }
 
 /** «falsch» with a line through it, the right sentence, what it means and why. */
-export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite, children }: { lang: Lang; faux: React.ReactNode; fr: string; /** the part to look at, or the parts, in their order */ juste?: string | string[]; tr?: string; regle: Regle | null; titre: string; onSuite: () => void; /** one more way out, or something to hear */ children?: React.ReactNode }) {
+export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite, children }: { lang: Lang; faux: React.ReactNode; fr: string; /** the part to look at, or the parts, in their order */ juste?: string | Part[]; tr?: string; regle: Regle | null; titre: string; onSuite: () => void; /** one more way out, or something to hear */ children?: React.ReactNode }) {
   const t = textes(lang);
   // a finger that was still playing must not close it
   const [pret, setPret] = useState(false);
@@ -297,7 +300,7 @@ export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite, 
     <div className="jx-pourquoi" role="alertdialog" aria-label={titre}>
       <p className="jr-label">{titre}</p>
       {faux ? <p className="jx-pourquoi__faux" lang="fr"><s>{faux}</s></p> : null}
-      <p className="jx-pourquoi__fr" lang="fr">{marquer(fr, juste ? [juste].flat() : [])}</p>
+      <p className="jx-pourquoi__fr" lang="fr">{marquer(fr, typeof juste === 'string' ? [juste] : juste ?? [])}</p>
       {tr ? <p className="jr-tr">{tr}</p> : null}
       {regle?.card?.rule ? <p className="jx-pourquoi__regle">{regle.card.rule}</p> : regle?.title ? <p className="jx-pourquoi__regle">{regle.title}</p> : null}
       {children}

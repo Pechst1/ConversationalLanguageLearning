@@ -23,7 +23,7 @@ export const JEUX: readonly JeuId[] = ['canal', 'coquilles', 'valises', 'toits',
 export type MotDu = { id: string; fr: string; show?: string; gender?: string | null; number?: string | null; tr: string; missed?: boolean };
 export type PhraseDue = Phrase & { missed?: boolean };
 export type RegleDue = { unit: string; title: string; card: Note | null; items: PhraseDue[] };
-export type Matiere = { words: MotDu[]; rules: RegleDue[]; /** sentences of the learner's own, with the mistake that was in them */ mine: Retour[]; /** every shell that can be asked today (memoire.ts), by its id */ dus?: string[] };
+export type Matiere = { words: MotDu[]; rules: RegleDue[]; /** sentences of the learner's own, with the mistake that was in them */ mine: Retour[]; /** every shell that can be asked today (memoire.ts), by its id */ dus?: string[]; /** whether the server listens (`/jour/games`) */ aloud?: boolean };
 export const RIEN: Matiere = { words: [], rules: [], mine: [] };
 
 /** Enough for a round that does not go in circles. */
