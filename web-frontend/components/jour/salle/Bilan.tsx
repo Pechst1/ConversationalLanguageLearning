@@ -2,21 +2,21 @@
  * Le jour · after a round: how far it went, the slate of the Mistral, what somebody left behind, and the mistakes with
  * their right side up. The one red button is another round; what it is worth stands on it.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from '../Acteur';
-import { nameOf } from '../mots';
 import { serre } from '../Bulle';
 import type { Lang } from '../types';
+import { VoisinsContext } from '../voisinage';
 import { bruit } from './bruits';
 import { calme } from './Cadre';
 import type { Fin } from './Cadre';
 import type { JeuId } from './matiere';
 import type { Nouvelles } from './memoire';
 import { Objet, TROUVES } from './objets';
-import { ardoise, devant } from './tableau';
+import { ardoise, devant, nomDe } from './tableau';
 import type { Rival } from './tableau';
 import { TITRES, compte, nombre, textes } from './textes';
 
@@ -38,22 +38,23 @@ export function Ardoise({ jeu, avant, points, lang, avatar, tout }: { jeu: JeuId
   const t = textes(lang);
   const [now, setNow] = useState(calme() ? points : avant);
   useEffect(() => { const id = setTimeout(() => setNow(points), 950); return () => clearTimeout(id); }, [points]);
-  const rows = ardoise(jeu, now);
+  const voisins = useContext(VoisinsContext);
+  const rows = ardoise(jeu, now, voisins);
   const me = rows.findIndex((r) => r.moi);
   const shown = tout ? rows.length : 5;
   const first = tout ? 0 : Math.max(0, Math.min(rows.length - shown, me - 2));
   // always the same order in the document: only the lines move
-  const fixed = [...rows].sort((a, b) => (a.who < b.who ? -1 : 1));
+  const fixed = [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
   return (
     <ol className="jx-ardoise" style={{ height: `${shown * 42 + 16}px` }} aria-label={t.tableau}>
       {fixed.map((r) => {
         const at = rows.indexOf(r);
         const y = at - first;
         return (
-          <li key={r.who} data-moi={r.moi || undefined} style={{ transform: `translateY(${y * 42}px)`, opacity: y < 0 || y >= shown ? 0 : 1 }} aria-hidden={y < 0 || y >= shown || undefined}>
+          <li key={r.id} data-moi={r.moi || undefined} style={{ transform: `translateY(${y * 42}px)`, opacity: y < 0 || y >= shown ? 0 : 1 }} aria-hidden={y < 0 || y >= shown || undefined}>
             <em>{at + 1}</em>
-            <span className="jr-tete" data-who={r.who}><Acteur who={r.who} width={34} crop="head" face={r.moi ? 'joie' : 'neutre'} avatar={avatar} /></span>
-            <b>{r.moi ? t.toi : nameOf(r.who)}</b>
+            <span className="jr-tete" data-who={r.who}><Acteur who={r.who} width={34} crop="head" face={r.moi || r.voisin ? 'joie' : 'neutre'} avatar={r.voisin ? r.voisin.avatar : avatar} /></span>
+            <b><span>{r.moi ? t.toi : nomDe(r)}</span>{r.voisin ? <i className="jx-ici" aria-hidden="true" /> : null}</b>
             <span>{r.pretend ? <s>{r.pretend}</s> : null}{compte(jeu, r.points)}</span>
           </li>
         );
@@ -82,11 +83,12 @@ export function Bilan({ jeu, fin, avant, news, gagne, lang, avatar, onEncore, on
   // a finger that was still playing must not begin another round
   const [pret, setPret] = useState(false);
   useEffect(() => { const id = setTimeout(() => setPret(true), 700); return () => clearTimeout(id); }, []);
-  const next = devant(jeu, best);
+  const voisins = useContext(VoisinsContext);
+  const next = devant(jeu, best, voisins);
   const right = fin.essais.filter((e) => e.ok).length;
   const rival = gagne[gagne.length - 1];
   const missed = useMemo(() => fin.manques.slice(0, 5), [fin.manques]);
-  const but = fin.points < best ? t.jusquaRecord(compte(jeu, best - fin.points)) : next ? t.encoreJusqua(compte(jeu, next.points - best), nameOf(next.who)) : t.sommet;
+  const but = fin.points < best ? t.jusquaRecord(compte(jeu, best - fin.points)) : next ? t.encoreJusqua(compte(jeu, next.points - best), nomDe(next)) : t.sommet;
   return (
     <div className="jx-bilan" data-jeu={jeu}>
       <div className="jx-bilan__corps">

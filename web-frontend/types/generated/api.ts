@@ -2195,6 +2195,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/neighbours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Neighbours
+         * @description Who else lives in the house, for whoever lives there; for anybody else only how many.
+         */
+        get: operations["read_neighbours_api_v1_jour_neighbours_get"];
+        /**
+         * Move In
+         * @description The learner wants to be seen under this name, and sees the others; or takes another name.
+         */
+        put: operations["move_in_api_v1_jour_neighbours_put"];
+        post?: never;
+        /**
+         * Move Out
+         * @description Nobody sees the learner any more; everything that was noted for the others is gone.
+         */
+        delete: operations["move_out_api_v1_jour_neighbours_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/neighbours/evening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell In The Evening
+         * @description The one thing somebody of the house tells at the end of a day; ``null`` when there is nothing good to tell.
+         */
+        post: operations["tell_in_the_evening_api_v1_jour_neighbours_evening_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/neighbours/news/{news_id}/hat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raise A Hat
+         * @description «Chapeau !» for something the learner has just been told.
+         */
+        post: operations["raise_a_hat_api_v1_jour_neighbours_news__news_id__hat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jour/neighbours/news/{news_id}/permission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer The Question
+         * @description «Je le raconte ?» Without a yes nobody is ever told.
+         */
+        post: operations["answer_the_question_api_v1_jour_neighbours_news__news_id__permission_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/practice": {
         parameters: {
             query?: never;
@@ -7725,6 +7813,10 @@ export interface components {
             /** Total Occurrences */
             total_occurrences: number;
         };
+        /** EveningView */
+        EveningView: {
+            item: components["schemas"]["Told"] | null;
+        };
         /**
          * EvidenceKind
          * @description How strong the observation is. Reading or tapping is never production.
@@ -10081,6 +10173,11 @@ export interface components {
             /** Span Fr */
             span_fr: string;
         };
+        /** MoveIn */
+        MoveIn: {
+            /** Name */
+            name: string;
+        };
         /**
          * NarrativeChoiceRequest
          * @description Request to make a narrative branching choice.
@@ -10099,6 +10196,48 @@ export interface components {
             next_chapter?: components["schemas"]["ChapterRead"] | null;
             /** Next Chapter Id */
             next_chapter_id: string;
+        };
+        /**
+         * Neighbour
+         * @description What the others see of a learner who said yes, and nothing else.
+         */
+        Neighbour: {
+            /** Avatar */
+            avatar: {
+                [key: string]: unknown;
+            } | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** NeighbourOnSlate */
+        NeighbourOnSlate: {
+            /** Avatar */
+            avatar: {
+                [key: string]: unknown;
+            } | null;
+            /** Best */
+            best: {
+                [key: string]: number;
+            };
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** NeighboursView */
+        NeighboursView: {
+            /** Count */
+            count: number;
+            /** Joined */
+            joined: boolean;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+            /** People */
+            people: components["schemas"]["NeighbourOnSlate"][];
         };
         /**
          * NewWordsPace
@@ -10300,6 +10439,11 @@ export interface components {
             reset_token?: string | null;
             /** Reset Url */
             reset_url?: string | null;
+        };
+        /** Permission */
+        Permission: {
+            /** Yes */
+            yes: boolean;
         };
         /**
          * PlacementEnvelope
@@ -14488,6 +14632,15 @@ export interface components {
              */
             outcome: "correct" | "incorrect" | "unscored";
         };
+        /** Said */
+        Said: {
+            /** De */
+            de: string;
+            /** En */
+            en: string;
+            /** Fr */
+            fr: string;
+        };
         /** SayRequest */
         SayRequest: {
             /**
@@ -14736,6 +14889,13 @@ export interface components {
             number: number;
             /** Title Fr */
             title_fr: string;
+        };
+        /** SentenceSaid */
+        SentenceSaid: {
+            /** Fr */
+            fr: string;
+            /** Tr */
+            tr: string;
         };
         /** SerialAvatarRequest */
         SerialAvatarRequest: {
@@ -15926,6 +16086,23 @@ export interface components {
              * @default bearer
              */
             token_type?: string;
+        };
+        /** Told */
+        Told: {
+            /** Face */
+            face: string;
+            /** Hat */
+            hat: boolean;
+            /** Id */
+            id: string | null;
+            /** Kind */
+            kind: string;
+            line: components["schemas"]["Said"];
+            person: components["schemas"]["Neighbour"] | null;
+            sentence: components["schemas"]["SentenceSaid"] | null;
+            told: components["schemas"]["Said"] | null;
+            /** Who */
+            who: string;
         };
         /** TranslateRequest */
         TranslateRequest: {
@@ -20903,6 +21080,168 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_neighbours_api_v1_jour_neighbours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeighboursView"];
+                };
+            };
+        };
+    };
+    move_in_api_v1_jour_neighbours_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeighboursView"];
+                };
+            };
+            /** @description Somebody in the house has this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_out_api_v1_jour_neighbours_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeighboursView"];
+                };
+            };
+        };
+    };
+    tell_in_the_evening_api_v1_jour_neighbours_evening_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EveningView"];
+                };
+            };
+        };
+    };
+    raise_a_hat_api_v1_jour_neighbours_news__news_id__hat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                news_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_the_question_api_v1_jour_neighbours_news__news_id__permission_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                news_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Permission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

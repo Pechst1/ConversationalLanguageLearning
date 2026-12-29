@@ -1,0 +1,250 @@
+{
+  "about": "What the people of the house tell the learners about each other at the end of a day (app/services/jour/voisins.py). Written by hand, no model. {nom} is the name a learner chose, {noms} several of them, {n} a number as a word. A line says nothing about whether somebody is a man or a woman, never ends a word on «de» or «que» before a name, tells nothing of the story, and never says who was away, slow or wrong. The phone only shows what it is sent: a new line needs no new app.",
+  "emmenage": [
+    {
+      "who": "margaux",
+      "face": "malice",
+      "fr": "Nouveau nom sur les boîtes aux lettres : {nom}.",
+      "de": "Neuer Name an den Briefkästen: {nom}.",
+      "en": "New name on the letterboxes: {nom}."
+    },
+    {
+      "who": "marchand",
+      "face": "joie",
+      "fr": "{nom} habite ici maintenant. J’ai ajouté une chaise.",
+      "de": "{nom} wohnt jetzt hier. Ich habe einen Stuhl dazugestellt.",
+      "en": "{nom} lives here now. I have added a chair."
+    },
+    {
+      "who": "gus",
+      "face": "fier",
+      "fr": "{nom} vient d’emménager. J’ai offert mon aide. Après les cartons.",
+      "de": "{nom} ist gerade eingezogen. Ich habe meine Hilfe angeboten. Nach den Kartons.",
+      "en": "{nom} has just moved in. I offered my help. After the boxes."
+    }
+  ],
+  "passe": {
+    "gus": [
+      {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "{nom} a dépassé Gus. Gus recompte.",
+        "de": "{nom} hat Gus überholt. Gus zählt noch mal nach.",
+        "en": "{nom} has passed Gus. Gus is counting again."
+      },
+      {
+        "who": "gus",
+        "face": "surprise",
+        "fr": "{nom} m’a dépassé. Officiellement, c’était un cadeau.",
+        "de": "{nom} hat mich überholt. Offiziell war das ein Geschenk.",
+        "en": "{nom} has passed me. Officially, it was a gift."
+      }
+    ],
+    "margaux": [
+      {
+        "who": "gus",
+        "face": "malice",
+        "fr": "{nom} a dépassé Margaux. Règle numéro quatre : on ne dépasse pas la patronne.",
+        "de": "{nom} hat Margaux überholt. Regel Nummer vier: Die Chefin überholt man nicht.",
+        "en": "{nom} has passed Margaux. Rule number four: you don’t pass the boss."
+      }
+    ],
+    "lila": [
+      {
+        "who": "lila",
+        "face": "malice",
+        "fr": "{nom} est devant moi. Dix-neuf sur vingt. J’enlève un point, par jalousie.",
+        "de": "{nom} ist vor mir. Neunzehn von zwanzig. Einen Punkt ziehe ich ab, aus Eifersucht.",
+        "en": "{nom} is ahead of me. Nineteen out of twenty. I’m taking one point off, out of jealousy."
+      }
+    ],
+    "marin": [
+      {
+        "who": "marin",
+        "face": "emu",
+        "fr": "{nom} m’a dépassé. C’est un signe. Je ne sais pas encore de quoi.",
+        "de": "{nom} hat mich überholt. Das ist ein Zeichen. Ich weiß noch nicht, wofür.",
+        "en": "{nom} has passed me. It’s a sign. I don’t know of what yet."
+      }
+    ],
+    "marchand": [
+      {
+        "who": "marchand",
+        "face": "neutre",
+        "fr": "{nom} m’a dépassé. J’ai levé mon chapeau. Puis je l’ai remis.",
+        "de": "{nom} hat mich überholt. Ich habe meinen Hut gezogen. Dann habe ich ihn wieder aufgesetzt.",
+        "en": "{nom} has passed me. I raised my hat. Then I put it back on."
+      }
+    ],
+    "romy": [
+      {
+        "who": "romy",
+        "face": "surprise",
+        "fr": "{nom} a plus de points que moi. J’ai vérifié deux fois. C’est vrai.",
+        "de": "{nom} hat mehr Punkte als ich. Ich habe es zweimal geprüft. Es stimmt.",
+        "en": "{nom} has more points than me. I checked twice. It’s true."
+      }
+    ],
+    "camille": [
+      {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "{nom} a dépassé Camille. Camille a mesuré l’écart. Deux fois.",
+        "de": "{nom} hat Camille überholt. Camille hat den Abstand gemessen. Zweimal.",
+        "en": "{nom} has passed Camille. Camille measured the gap. Twice."
+      }
+    ]
+  },
+  "perle": [
+    {
+      "who": "marin",
+      "face": "emu",
+      "fr": "{nom} a ouvert une coquille. Dedans, il y avait une perle. Et maintenant, je pleure ?",
+      "de": "{nom} hat eine Muschel geöffnet. Darin lag eine Perle. Und jetzt weine ich?",
+      "en": "{nom} opened a shell. There was a pearl inside. And now do I cry?"
+    },
+    {
+      "who": "lila",
+      "face": "joie",
+      "fr": "Une faute de moins pour {nom}. Dix-huit sur vingt.",
+      "de": "Ein Fehler weniger für {nom}. Achtzehn von zwanzig.",
+      "en": "One mistake fewer for {nom}. Eighteen out of twenty."
+    },
+    {
+      "who": "margaux",
+      "face": "neutre",
+      "fr": "{nom} avait une faute. La faute est partie. Affaire classée.",
+      "de": "{nom} hatte einen Fehler. Der Fehler ist weg. Fall erledigt.",
+      "en": "{nom} had a mistake. The mistake is gone. Case closed."
+    }
+  ],
+  "causerie": {
+    "marin": [
+      {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "{nom} a parlé longtemps avec Marin. J’ai sorti les mouchoirs.",
+        "de": "{nom} hat lange mit Marin geredet. Ich habe die Taschentücher geholt.",
+        "en": "{nom} talked with Marin for a long time. I got the tissues out."
+      }
+    ],
+    "gus": [
+      {
+        "who": "lila",
+        "face": "surprise",
+        "fr": "{nom} a parlé plus que Gus. Je ne savais pas que c’était possible.",
+        "de": "{nom} hat mehr geredet als Gus. Ich wusste nicht, dass das geht.",
+        "en": "{nom} talked more than Gus. I didn’t know that was possible."
+      }
+    ],
+    "margaux": [
+      {
+        "who": "gus",
+        "face": "surprise",
+        "fr": "{nom} a fait parler Margaux. Moi, j’essaie depuis des années.",
+        "de": "{nom} hat Margaux zum Reden gebracht. Ich versuche das seit Jahren.",
+        "en": "{nom} got Margaux to talk. I’ve been trying for years."
+      }
+    ],
+    "lila": [
+      {
+        "who": "marin",
+        "face": "joie",
+        "fr": "{nom} a beaucoup raconté à Lila. Lila a déjà fait trois dessins.",
+        "de": "{nom} hat Lila viel erzählt. Lila hat schon drei Zeichnungen gemacht.",
+        "en": "{nom} told Lila a lot. Lila has already made three drawings."
+      }
+    ],
+    "marchand": [
+      {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "Monsieur Marchand a écouté {nom}. Les croissants ont attendu.",
+        "de": "Monsieur Marchand hat {nom} zugehört. Die Croissants mussten warten.",
+        "en": "Monsieur Marchand listened to {nom}. The croissants had to wait."
+      }
+    ],
+    "camille": [
+      {
+        "who": "margaux",
+        "face": "surprise",
+        "fr": "Camille a discuté avec {nom}. Et Camille a ri. Une fois.",
+        "de": "Camille hat sich mit {nom} unterhalten. Und Camille hat gelacht. Einmal.",
+        "en": "Camille talked with {nom}. And Camille laughed. Once."
+      }
+    ]
+  },
+  "tu": {
+    "marchand": {
+      "ask": {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "Tu as dit « tu » à Monsieur Marchand. Je le raconte ?",
+        "de": "Du hast Monsieur Marchand geduzt. Soll ich das erzählen?",
+        "en": "You said « tu » to Monsieur Marchand. Shall I tell people?"
+      },
+      "told": {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "{nom} a dit « tu » à Monsieur Marchand. Monsieur Marchand s’est retourné. Derrière lui, il n’y avait personne.",
+        "de": "{nom} hat Monsieur Marchand geduzt. Monsieur Marchand hat sich umgedreht. Hinter ihm war niemand.",
+        "en": "{nom} said « tu » to Monsieur Marchand. Monsieur Marchand turned round. There was nobody behind him."
+      }
+    },
+    "camille": {
+      "ask": {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "Tu as dit « tu » à Camille. Je le raconte ?",
+        "de": "Du hast Camille geduzt. Soll ich das erzählen?",
+        "en": "You said « tu » to Camille. Shall I tell people?"
+      },
+      "told": {
+        "who": "margaux",
+        "face": "malice",
+        "fr": "{nom} a dit « tu » à Camille. Camille a réfléchi quatre secondes. Pas cinq.",
+        "de": "{nom} hat Camille geduzt. Camille hat vier Sekunden nachgedacht. Nicht fünf.",
+        "en": "{nom} said « tu » to Camille. Camille thought about it for four seconds. Not five."
+      }
+    }
+  },
+  "pareil": [
+    {
+      "who": "margaux",
+      "face": "malice",
+      "fr": "Cette phrase a piégé {n} autres personnes. Bienvenue au club.",
+      "de": "Über diesen Satz sind noch {n} andere gestolpert. Willkommen im Club.",
+      "en": "This sentence tripped up {n} other people. Welcome to the club."
+    },
+    {
+      "who": "marin",
+      "face": "emu",
+      "fr": "{n} autres personnes ont fait la même faute. Même les fautes ont des amis.",
+      "de": "{n} andere haben denselben Fehler gemacht. Sogar Fehler haben Freunde.",
+      "en": "{n} other people made the same mistake. Even mistakes have friends."
+    },
+    {
+      "who": "romy",
+      "face": "malice",
+      "fr": "Même faute chez {n} autres personnes. Et qui a écrit cette phrase ? C’est ça, la vraie question.",
+      "de": "Derselbe Fehler bei {n} anderen. Und wer hat diesen Satz geschrieben? Das ist die eigentliche Frage.",
+      "en": "Same mistake from {n} other people. And who wrote this sentence? That is the real question."
+    }
+  ],
+  "chapeau": [
+    {
+      "who": "gus",
+      "face": "joie",
+      "fr": "Un chapeau t’attend au comptoir. Signé : {noms}.",
+      "de": "An der Theke wartet ein Hut auf dich. Gezeichnet: {noms}.",
+      "en": "A hat is waiting for you at the bar. Signed: {noms}."
+    },
+    {
+      "who": "marchand",
+      "face": "joie",
+      "fr": "Quelqu’un a levé son chapeau pour vous. J’ai fait pareil. Signé : {noms}.",
+      "de": "Jemand hat den Hut vor Ihnen gezogen. Ich auch. Gezeichnet: {noms}.",
+      "en": "Somebody raised their hat to you. So did I. Signed: {noms}."
+    }
+  ]
+}
