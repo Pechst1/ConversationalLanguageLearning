@@ -6,7 +6,7 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, us
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Accueil } from './Accueil';
-import type { Suite } from './Aide';
+import type { Lettre, Suite } from './Aide';
 import { Arrivee } from './Arrivee';
 import { Examen } from './Examen';
 import { Stand } from './Stand';
@@ -31,6 +31,7 @@ import { AVIS_APRES, NIVEAUX, ajuster } from './script/entree';
 import type { Avis, Niveau } from './script/entree';
 import type { Folge } from './Heft';
 import { setSounds, sound, wakeSounds } from './sounds';
+import type { Reveil } from './reveil';
 import type { Bilan, Depart, How, Resultat, Source } from './source';
 import { minutesDe, spreads } from './engine';
 import type { Day, Lang, Lieu, PorteId, T, Version, Who } from './types';
@@ -38,7 +39,7 @@ import { VestiaireContext } from './vestiaire';
 import type { Piece } from './vestiaire';
 import { prepare, setMuted, unlock, warm } from './voice';
 
-export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** the episodes that do not come with the app */ saison?: Saison; /** the way to the settings */ onReglages?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean; /** open Romy's compartment, for today's paper */ journal?: boolean };
+export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** may somebody from the house write in the morning? */ reveil?: Reveil; /** the episodes that do not come with the app */ saison?: Saison; /** the way to the settings */ onReglages?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean; /** open Romy's compartment, for today's paper */ journal?: boolean };
 
 /** Whether the story has gone on after its first week: then what was decided there stays. */
 export const passee = (e: Etat): boolean => Object.keys(e.done).some((d) => episode(Number(d)) && Number(d) > SEMAINE) || (e.at !== null && episode(e.at.day) && e.at.day > SEMAINE);
@@ -82,7 +83,7 @@ function useVisible(): React.CSSProperties {
   return box;
 }
 
-export function JourApp({ lang, avatar, judge, store = local, source: given, presse, saison, onReglages, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing, journal: demande }: JourAppProps) {
+export function JourApp({ lang, avatar, judge, store = local, source: given, presse, reveil, saison, onReglages, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing, journal: demande }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [playing, setPlaying] = useState<Joue & { from: number; run: number; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2' } : null);
   // every time something is played has a number of its own: a chapter and then an episode are two rounds of exercises
@@ -265,6 +266,24 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     return () => { on = false; };
   }, [presse, lang, idle]);
 
+  // once today is played, whether somebody may write tomorrow: asked anew each time one comes home, until there is an answer
+  const [matin, setMatin] = useState<Lettre | null>(null);
+  const jouee = idle && ready && plan.waiting;
+  useEffect(() => {
+    setMatin(null);
+    if (!reveil || !jouee) return undefined;
+    let on = true;
+    void reveil.demander().catch(() => null).then((heure) => { if (on && heure) setMatin({ heure, dit: null }); });
+    return () => { on = false; };
+  }, [reveil, jouee]);
+  const repondre = async (oui: boolean) => {
+    if (!reveil || !matin) return;
+    if (!oui) { reveil.non(); setMatin({ ...matin, dit: 'non' }); return; }
+    setMatin({ ...matin, attend: true });
+    const dit = await reveil.oui().catch(() => 'panne' as const);
+    setMatin((m) => m && { heure: m.heure, dit });
+  };
+
   if (!etat) return <div className="jr-app" />;
   // the app's server answers; on the private page Claude does (juge.ts)
   const answers: Crew['judge'] = async (step, text, again, helped, spoken) => {
@@ -422,6 +441,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           revue={minutesDe(leJour({ n: repasse, version, doux: version === 'A1', revue: true }), false, bilan?.ready_seconds)} onRevue={() => void play(repasse)}
           premiere={finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison)} onExplique={() => keep((e) => voir(e, VU.maison))} onArrivee={(niveau) => setEntree(niveau ? 'niveau' : 'tout')}
           avis={avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null} onAvis={(a) => { if (avis) juger(avis, a); }}
+          matin={matin} onMatin={(oui) => void repondre(oui)}
           racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
         />
       )}

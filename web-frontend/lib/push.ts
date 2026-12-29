@@ -20,6 +20,15 @@ export type PushAvailability = { capability: PushCapability; permission: PushPer
 
 const NONE: PushAvailability = { capability: 'none', permission: 'unknown' };
 
+/** Whether the server can reach a phone at all: without Apple's keys nothing it sends would ever arrive. */
+async function serverReachesPhones(): Promise<boolean> {
+  try {
+    return (await apiService.getNativePushStatus()).ready === true;
+  } catch {
+    return false;
+  }
+}
+
 async function vapidPublicKey(): Promise<string | null> {
   try {
     const response: any = await apiService.getVapidPublicKey();
@@ -35,7 +44,7 @@ export async function pushAvailability(): Promise<PushAvailability> {
   if (typeof window === 'undefined') return NONE;
   try {
     if (Capacitor.isNativePlatform()) {
-      if (!nativePushIsAvailable()) return NONE;
+      if (!nativePushIsAvailable() || !(await serverReachesPhones())) return NONE;
       const status = await PushNotifications.checkPermissions();
       return { capability: 'native', permission: normalizePermission(status.receive) };
     }

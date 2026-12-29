@@ -122,6 +122,8 @@ test('native push is on by default in the native build; web push needs VAPID', (
   assert.match(build, /NEXT_PUBLIC_NATIVE_PUSH_ENABLED: process\.env\.NEXT_PUBLIC_NATIVE_PUSH_ENABLED === 'false' \? 'false' : 'true'/);
   const push = read('lib', 'push.ts');
   assert.match(push, /if \(!\(await vapidPublicKey\(\)\)\) return NONE;/);
+  // a permission that leads nowhere is not asked for: the server has to have Apple's keys
+  assert.match(push, /if \(!nativePushIsAvailable\(\) \|\| !\(await serverReachesPhones\(\)\)\) return NONE;/);
 });
 
 test('an absence of two days or more labels the short day «Reprise en douceur»', () => {

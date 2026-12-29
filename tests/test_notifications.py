@@ -48,6 +48,19 @@ def test_vapid_public_key_returns_configured_key(client: TestClient, monkeypatch
     assert response.json() == {"publicKey": "test-public-key"}
 
 
+def test_nobody_is_asked_for_a_permission_that_leads_nowhere(client: TestClient, monkeypatch) -> None:
+    keys = {"APNS_TEAM_ID": "team", "APNS_KEY_ID": "key", "APNS_PRIVATE_KEY": "pem", "APNS_BUNDLE_ID": "app"}
+    for name, value in keys.items():
+        monkeypatch.setattr(settings, name, value)
+    assert client.get("/api/v1/notifications/native").status_code == 401
+    headers = {"Authorization": f"Bearer {register_and_login(client, 'native-ready@example.com', 'verysecure')}"}
+    assert client.get("/api/v1/notifications/native", headers=headers).json() == {"ready": True}
+    for name, value in keys.items():
+        monkeypatch.setattr(settings, name, None)
+        assert client.get("/api/v1/notifications/native", headers=headers).json() == {"ready": False}, name
+        monkeypatch.setattr(settings, name, value)
+
+
 def test_notification_subscribe_persists_current_user_subscription(client: TestClient, db_session) -> None:
     token = register_and_login(client, "push@example.com", "verysecure")
 

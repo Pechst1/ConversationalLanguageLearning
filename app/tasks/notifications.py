@@ -385,8 +385,12 @@ def send_daily_srs_reminders(now: str | None = None) -> dict[str, int]:
     At the learner's local 18:00, once per local day, only when something is
     due — and, for a journey learner, only once today's scene is done: the
     review is the extra, never a second call to the day's main thing.
+
+    Not for whoever plays «Le jour»: their words come back inside the day, and
+    they were asked for one line in the morning, not for a second one at night.
     """
     from app.services.daily_journey import journey_enabled_for
+    from app.services.jour.rappel import plays as plays_le_jour
     from app.services.notification_service import NotificationService
     from app.services.streak import read_streak
     from app.services.unified_srs import UnifiedSRSService
@@ -405,7 +409,7 @@ def send_daily_srs_reminders(now: str | None = None) -> dict[str, int]:
             key = today.isoformat()
             total += 1
             try:
-                if _already_sent(db, user, REVIEW_REMINDER_EVENT, key):
+                if _already_sent(db, user, REVIEW_REMINDER_EVENT, key) or plays_le_jour(db, user):
                     continue
                 if journey_enabled_for(user) and not _day_done(
                     db, user, today, read_streak(user, today=today).today_done

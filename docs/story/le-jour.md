@@ -36,6 +36,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | The episodes and voices the server hands out | `app/data/jour/saison/`, `app/data/jour/voix/`, `app/services/jour/saison.py` |
 | How far one is, in the account | `compte.ts` on the phone, `app/services/jour/etat.py` and the table `jour_states` on the server |
 | The morning reminder | `app/services/jour/rappel.py` |
+| Whether somebody may write in the morning: asked once on each phone, after a day that was played, and only while the server has Apple's keys | `components/jour/reveil.ts`, `Matin` in `components/jour/Aide.tsx` |
 | Lucien's portrait game | `Jeux.tsx` (`recette` with `toile`), pictures in `portrait.tsx`; his objects in `studio.tsx` |
 | The days after the story | `web-frontend/components/jour/script/ordinaire.ts` |
 | The way in for somebody new, and the questions for the level | `Arrivee.tsx`, texts and questions in `script/entree.ts`, wording in `motsEntree.ts`; `app/services/jour/entree.py` sets the level |

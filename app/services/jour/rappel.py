@@ -38,6 +38,13 @@ def _due(gone: int) -> bool:
     return gone <= 4 or (gone % 3 == 0 if gone <= 14 else gone % 7 == 0)
 
 
+def plays(db: Session, user: User) -> bool:
+    """Whether this learner has ever finished a day of «Le jour»."""
+
+    state = etat.read(db, user=user)
+    return state is not None and etat.last_played(state.etat) is not None
+
+
 def morning(db: Session, user: User, *, today: date) -> tuple[bool, CharacterPush | None]:
     """Whether this learner plays «Le jour», and what to send them this morning, if anything."""
 
@@ -82,4 +89,4 @@ def _push(who: str, message: str, source: str) -> CharacterPush:
     )
 
 
-__all__ = ["callers", "morning"]
+__all__ = ["callers", "morning", "plays"]

@@ -1,11 +1,13 @@
 /**
  * Le jour · how the app works, on one page: what is where, and how what was learned comes back. It opens by itself
- * once, when somebody comes home from their first episode, and stays behind a link.
+ * once, when somebody comes home from their first episode, and stays behind a link. And the two small questions that
+ * may stand under the story: how an episode was, and whether somebody may write in the morning.
  */
 import React from 'react';
 
 import { Feuille } from './Heft';
 import { motsEntree } from './motsEntree';
+import type { Issue } from './reveil';
 import type { Avis, Niveau } from './script/entree';
 import type { Lang, Version } from './types';
 
@@ -37,6 +39,24 @@ export function Question({ n, suite, lang, onAvis }: { n: number; suite: Suite |
     <div className="jr-avis" role="group" aria-label={e.avis(n)}>
       <p>{e.avis(n)}</p>
       <div>{(['easy', 'right', 'hard'] as const).map((a) => <button key={a} type="button" onClick={() => onAvis(a)}>{e.avisDit[a]}</button>)}</div>
+    </div>
+  );
+}
+
+/** Whether somebody may write tomorrow morning, and what came of it; `dit` is null while it is still a question. */
+export type Lettre = { heure: string; dit: Issue | 'non' | null; attend?: boolean };
+
+export function Matin({ heure, dit, attend, lang, onOui, onNon }: Lettre & { lang: Lang; onOui: () => void; onNon: () => void }) {
+  const e = motsEntree(lang);
+  if (dit && dit !== 'panne') return <p className="jr-avis" role="status">{e.matinDit[dit]}</p>;
+  const ask = e.matin(heure);
+  return (
+    <div className="jr-avis jr-avis--deux" role="group" aria-label={ask} aria-busy={attend || undefined}>
+      <p role={dit ? 'status' : undefined}>{dit ? e.matinDit[dit] : ask}</p>
+      <div>
+        <button type="button" disabled={attend} onClick={onOui}>{dit ? e.matinEncore : e.matinOui}</button>
+        <button type="button" disabled={attend} onClick={onNon}>{e.matinNon}</button>
+      </div>
     </div>
   );
 }
