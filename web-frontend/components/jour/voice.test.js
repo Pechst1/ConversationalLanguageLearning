@@ -28,7 +28,7 @@ function phone(file, end = 'onended') {
     currentTime = 0;
     pause() {}
     load() {}
-    async play() { played.push({ src: this.src, session: session.type }); setTimeout(() => this[end](), 10); }
+    async play() { played.push({ src: this.src, session: session.type, rate: this.playbackRate }); setTimeout(() => this[end](), 10); }
   };
   delete require.cache[require.resolve('./voice.ts')];
   const voice = require('./voice.ts');
@@ -95,4 +95,41 @@ test('the learner is heard in a man’s voice when addressed as one, and in the 
     await voice.dire('Merci.');
   } finally { global.Blob = Blob0; }
   assert.deepEqual(heard, [[0, 1], [2, 3], [2, 3], [4, 5], [0, 1]]);
+});
+
+test('everybody speaks at the speed chosen in the settings, and «slower» comes on top of it', async () => {
+  const { voice, line, played } = phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }));
+  await voice.say(line);
+  voice.setTempo('0.8');
+  await voice.say(line);
+  await voice.say(line, { rate: 0.75 });
+  await voice.dire(line.fr);
+  await voice.rejouer(new Blob([new Uint8Array(4)]));
+  voice.setTempo('0.5');
+  await voice.say(line, { rate: 0.75 });
+  for (const nothing of [undefined, null, '', 'fast', 9]) { voice.setTempo(nothing); await voice.say(line); }
+  assert.deepEqual(played.map((p) => Math.round(p.rate * 100) / 100), [1, 0.8, 0.6, 0.8, 1, 0.5, 1, 1, 1, 1, 1], 'the learner’s own recording stays as it was said');
+});
+
+test('«Töne» switched off in the settings keeps the small sounds still', () => {
+  phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }));
+  let notes = 0;
+  const kept = {};
+  const gain = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  global.window = {
+    localStorage: { getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } },
+    AudioContext: class {
+      state = 'running'; currentTime = 0;
+      createOscillator() { notes += 1; return { frequency: {}, connect: (to) => to, start() {}, stop() {} }; }
+      createGain() { return { gain, connect: (to) => to }; }
+    },
+  };
+  const { play, wakeSounds } = require('./sounds.ts');
+  const { SOUND_PREFERENCE_KEY } = require('../../lib/sound.ts');
+  wakeSounds();
+  play([[440, 0, 0.1]]);
+  assert.equal(notes, 1);
+  window.localStorage.setItem(SOUND_PREFERENCE_KEY, 'off');
+  play([[440, 0, 0.1]]);
+  assert.equal(notes, 1);
 });

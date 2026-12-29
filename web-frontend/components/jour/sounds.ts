@@ -2,6 +2,7 @@
  * Le jour · the small sounds of an answer, made on the spot so there is nothing to load.
  */
 import { pulseAppHaptic } from '@/lib/haptics';
+import { readSoundPreference } from '@/lib/sound';
 
 let ctx: AudioContext | null = null;
 let off = false;
@@ -28,9 +29,9 @@ export const audioContext = (): AudioContext | null => {
 
 export type Note = [frequency: number, at: number, length: number, volume?: number, type?: OscillatorType];
 
-/** Some notes, unless the sound is off; the games have their own (salle/bruits.ts). */
+/** Some notes, unless the sound is off, here or in the settings («Töne»); the games have their own (salle/bruits.ts). */
 export function play(notes: Note[]): void {
-  if (off || !ctx || ctx.state !== 'running') return;
+  if (off || !ctx || ctx.state !== 'running' || readSoundPreference() === false) return;
   const now = ctx.currentTime;
   for (const [f, at, length, volume = 0.12, type = 'sine'] of notes) {
     const osc = ctx.createOscillator();

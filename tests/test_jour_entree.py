@@ -58,3 +58,18 @@ def test_the_api_sets_the_level_and_says_where_one_stands(client: TestClient, ca
     event = db.query(PilotEvent).filter(PilotEvent.event_type == "jour_level").one()
     assert event.payload["to"] == "B1" and event.payload["result"] == {"right": 7, "asked": 9}
     assert client.post("/api/v1/jour/level", json={"level": "C2", "how": "check"}, headers=headers).status_code == 422
+
+
+def test_another_level_in_the_settings_counts_whichever_way_it_goes(client: TestClient, catalog):  # noqa: F811
+    headers = {"Authorization": f"Bearer {_token(client)}"}
+
+    def choose(**changes):
+        kept = client.patch("/api/v1/users/me/settings", headers=headers, json=changes).json()
+        band = client.get("/api/v1/jour/standing", headers=headers).json()["level"]["band"]
+        return kept["proficiency_level"], kept["cefr_target_level"], band
+
+    assert choose(proficiency_level="B1") == ("B1", "B1.2", "B1.1")
+    # the page sends the goal it has loaded along with everything else
+    assert choose(proficiency_level="A1", cefr_target_level="B1.2") == ("A1", "A1.2", "A1.1")
+    assert choose(proficiency_level="A2", cefr_target_level="B1.1") == ("A2", "B1.1", "A2.1"), "a goal chosen by hand stays"
+    assert choose(proficiency_level="A2", theme="dark") == ("A2", "B1.1", "A2.1")
