@@ -30,10 +30,11 @@ model, a prompt, sign-in, privacy, a migration, `render.yaml`, or more than abou
 
 1. See it for yourself on today's `main`. If it is gone, comment on it and close it with the evidence.
 2. Write the test first and see it fail. Then the fix, where the fault begins and not only where it was seen.
-   `python scripts/loop/red_green.py --base origin/main` must say PROVEN.
 3. Run what `CLAUDE.md` says for the files you changed. If a screen changed, play it at 390×844 and 375×667 and look at the pictures.
 4. A second, fresh agent gets the finding and the change, not your opinion, and tries to refute it. What it finds is settled before the commit, or the repair is left out.
-5. Commit, `Reparatur: <what is different for a learner> (#<issue>)`. Comment on the issue; do not close it: the Prüfer does, once it has seen the fix live.
+5. Commit, `Reparatur: <what is different for a learner> (#<issue>)`. Then `python scripts/loop/red_green.py --base <the commit before this repair>` must say PROVEN: it
+   reads committed changes only and refuses a dirty tree. If it does not, take the commit out again before anything is pushed.
+6. Push, and comment on the issue; do not close it: the Prüfer does, once it has seen the fix live.
 
 A repair that fails twice goes back with what was learnt, and the next one is taken.
 
