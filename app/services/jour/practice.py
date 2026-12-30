@@ -43,7 +43,7 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.jour.cours import FRENCH, at_home, rounds_of, words_of
 from app.services.jour.familles import famille_de, units_beside
-from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
+from app.services.jour.items import FORMATS, OPEN, RIGHT, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
 from app.services.jour.preuve import (
     DAYS,
@@ -58,6 +58,7 @@ from app.services.jour.retour import CARDS, SENTENCE, TRY, pick, same, tried
 from app.services.jour.rythme import OPENS, STORY, Rappel, episode_of, rappels
 from app.services.jour.saison import lesson
 from app.services.jour.tempo import room_for_new, tempo_of
+from app.services.jour.varie import varied
 from app.services.word_examples import Example, example_of
 
 KEY = "jour"
@@ -960,7 +961,10 @@ def _bank_items(
     state = story_state_of(db, user)
     bank = item_bank.default_bank()
     out: list[dict[str, Any]] = []
-    spare: list[dict[str, Any]] = []
+
+    def built(candidate: Any) -> dict[str, Any] | None:
+        return None if candidate.fingerprint in blocked else rule_item(candidate, concept_id=concept.id, native=native)
+
     for unit in item_bank.units_for_external_id(concept.external_id):
         stream = bank.sample(
             unit,
@@ -969,23 +973,10 @@ def _bank_items(
             detector=only_met(item_bank.unit_detector(unit), state),
             speaker=item_bank.speaker_of(user),
         )
-        for tries, candidate in enumerate(stream):
-            if tries >= _MAX_TRIES or len(out) >= count:
-                break
-            built = rule_item(candidate, concept_id=concept.id, native=native)
-            if built is None or candidate.fingerprint in blocked:
-                continue
-            if akin(built, out):
-                spare.append(built)
-                continue
-            blocked.add(candidate.fingerprint)
-            out.append(built)
+        out += varied(stream, count=count - len(out), build=built, tries=_MAX_TRIES)
+        blocked.update(item["id"][2:] for item in out)
         if len(out) >= count:
             break
-    # a repeat is still better than a short round
-    for built in spare[: max(0, count - len(out))]:
-        blocked.add(built["id"][2:])
-        out.append(built)
     _pose_as_judged(out, random.Random(f"{seed}:{concept.external_id}:lie"))  # noqa: S311 - variety, not security
     return out
 

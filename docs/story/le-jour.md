@@ -154,6 +154,10 @@ The phone shows right or wrong at once; the server then reads the same answer it
 holds the cases both must read alike, so a change to one side goes into both. Answers wait on the phone while there
 is no connection.
 
+**Not five times «tu»** (`app/services/jour/varie.py`): of the sentences the bank offers, each place goes to the one least like those before it: another
+person, another answer, another beginning. Before, two rounds in five had the same person three times or more; now it is one in seven, and there the
+rule itself has only one («il y a», «on»).
+
 **When it goes wrong** both sentences stand below each other, the right one and the learner's own, with the words marked that differ,
 and one line says why: the short rule of the grammar plan (`why` on the sentence), or for a missing elision its own (`because`). The line is
 only there when the slip is one of the rule: «le tarte» in a sentence about avoir is marked and not explained with avoir. A tip of the
