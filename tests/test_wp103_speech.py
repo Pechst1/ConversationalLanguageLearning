@@ -26,7 +26,10 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -339,6 +342,60 @@ def test_a_line_leaves_the_backup_time_before_the_phone_stops_waiting() -> None:
     _say(_service())
     assert _Recorder.posts[-1]["timeout"] <= 3.0
     assert llm_module.ElevenLabsProvider.deadline_seconds("x" * 150) + 2.4 < 6.0
+
+
+def test_a_dozen_words_at_once_are_all_spoken_by_the_live_voice_three_at_a_time(monkeypatch) -> None:
+    """The subscription refuses a fourth line at the same time; a phone asks for a whole round of words."""
+
+    at_once, most, lock = 0, 0, threading.Lock()
+
+    class Busy(_Recorder):
+        def post(self, url: str, **kwargs: Any) -> Any:
+            nonlocal at_once, most
+            with lock:
+                at_once += 1
+                most = max(most, at_once)
+            time.sleep(0.05)
+            with lock:
+                at_once -= 1
+            return super().post(url, **kwargs)
+
+    monkeypatch.setattr(llm_module.httpx, "Client", Busy)
+    service = _service()
+    with ThreadPoolExecutor(12) as phones:
+        said = list(phones.map(lambda n: _say(service, text=f"Mot {n}."), range(12)))
+    assert [line.audio for line in said] == [b"mp3:eleven"] * 12
+    assert most == settings.ELEVENLABS_MAX_CONCURRENT == 3
+
+
+def test_without_a_free_place_the_backup_speaks_in_time_and_the_provider_is_not_blamed(monkeypatch) -> None:
+    monkeypatch.setattr(llm_module, "_speech_slots", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(llm_module, "_SPEECH_SECONDS", 2.95)  # the wait is what is left of the 3 s
+    service = _service()
+    with llm_module._speech_slots:
+        said = [_say(service) for _ in range(6)]
+    assert all(line.fell_back and line.audio == b"mp3:openai" for line in said)
+    assert not any("elevenlabs" in sent["url"] for sent in _Recorder.posts)
+    assert _say(service).fell_back is False, "six lines without a place are no outage"
+
+
+def test_the_wait_for_a_place_comes_off_the_lines_own_time(monkeypatch) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(llm_module, "_speech_slots", slots)
+    slots.acquire()
+    threading.Timer(0.3, slots.release).start()
+    assert _say(_service()).fell_back is False
+    assert 1.5 <= _Recorder.posts[-1]["timeout"] <= 2.75
+
+
+@pytest.mark.parametrize("status", [404, 500])
+def test_a_refused_line_gives_its_place_back(status: int, monkeypatch) -> None:
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(llm_module, "_speech_slots", slots)
+    monkeypatch.setattr(llm_module.time, "sleep", lambda _seconds: None)
+    _Recorder.refuse = {"elevenlabs": status}
+    assert _say(_service()).fell_back is True
+    assert slots.acquire(blocking=False)
 
 
 def test_a_backup_that_answers_the_line_instead_of_reading_it_is_refused() -> None:

@@ -763,6 +763,14 @@ def _same_words(line: str, said: str) -> bool:
     return there >= 0.75 * len(around) and len(heard) <= len(wanted) + spelled
 
 
+#: The lines this process may ask ElevenLabs for at the same time. One phone that opens a
+#: round wants a dozen words at once; what is over the subscription's limit was refused, and
+#: a word came in the backup's voice (28 and 29 December 2026).
+_speech_slots = threading.BoundedSemaphore(settings.ELEVENLABS_MAX_CONCURRENT)
+#: What a line needs once it is its turn (a whole one takes 0.8 s): nobody waits into this.
+_SPEECH_SECONDS = 1.5
+
+
 @dataclass
 class ElevenLabsProvider:
     """Generate speech audio using the ElevenLabs API."""
@@ -816,13 +824,24 @@ class ElevenLabsProvider:
             logger.info("Speech generated", provider=self.name, chars=len(text), voice=voice, model=model)
             return louder(response.content, ELEVEN_LOUDER.get(voice, 0))
 
-        return call_with_retries(
-            attempt,
-            breaker=self.breaker,
-            attempts=2,
-            deadline_seconds=self.deadline_seconds(text),
-            backoff_base_seconds=0.3,
-        )
+        # Waiting for a free place is part of the deadline: the phone does not wait longer
+        # because others are speaking. No place in time says nothing about the provider, so
+        # the breaker does not hear of it; the backup speaks.
+        self.breaker.before_call()
+        deadline = self.deadline_seconds(text)
+        started = time.monotonic()
+        if not _speech_slots.acquire(timeout=deadline - _SPEECH_SECONDS):
+            raise LLMProviderError("ElevenLabs speech: no free place in time", retryable=True)
+        try:
+            return call_with_retries(
+                attempt,
+                breaker=self.breaker,
+                attempts=2,
+                deadline_seconds=deadline - (time.monotonic() - started),
+                backoff_base_seconds=0.3,
+            )
+        finally:
+            _speech_slots.release()
 
 
 #: Floor for an Anthropic call's max_tokens (see ``AnthropicProvider._generate_once``).
