@@ -240,8 +240,10 @@ test('as long as only some episodes have their first words, the others are told 
 test('the day gets ready before the learner has to speak for themselves', () => {
   for (const d of BOTH) {
     const flat = engine.flat(d.steps, {}).map((s) => s.do);
-    assert.equal(flat.filter((x) => x === 'prep').length, 1, `day ${d.n}`);
-    assert.ok(flat.indexOf('prep') < flat.indexOf('free'), `day ${d.n}`);
+    // in one go, or the cards first and the rule after it has been heard in the scene
+    const parts = engine.flat(d.steps, {}).filter((s) => s.do === 'prep').map((s) => s.part ?? 'tout');
+    assert.ok(['tout', 'mots regle'].includes(parts.join(' ')), `day ${d.n}: ${parts}`);
+    assert.ok(flat.lastIndexOf('prep') < flat.indexOf('free'), `day ${d.n}`);
   }
 });
 
@@ -325,8 +327,28 @@ test('an episode without its voices is written, but no learner can open it', () 
   }
 });
 
+test('the sentences an episode brings for its rule can be told apart, and nothing wrong is accepted', () => {
+  const ids = new Set();
+  for (const d of [...LIVRE.A2, ...LIVRE.B1]) {
+    const { lecon, rules } = d.learn;
+    assert.ok(lecon || d.n < 11, `${nom(d)}: from the third week on an episode brings its own`);
+    if (!lecon) continue;
+    assert.equal(rules[0], lecon.unit, nom(d));
+    assert.ok(lecon.items.length === 5 && new Set(lecon.items.map((i) => i.format)).size >= 4, `${nom(d)}: five, asked in different ways`);
+    for (const lang of ['de', 'en']) for (const k of ['fr', 'tr', 'rule', 'wrong', 'right']) assert.ok(lecon.card[lang][k], `${nom(d)}: ${lang} ${k}`);
+    for (const i of lecon.items) {
+      assert.ok(!ids.has(i.id), i.id);
+      ids.add(i.id);
+      const good = [...i.accept, i.fr].map(engine.norm);
+      for (const x of i.traps) assert.ok(!i.fill.includes(x) && !good.includes(engine.norm([i.a, x, i.b].join(' '))), `${i.id}: ${x}`);
+      assert.ok(i.de && i.en && !good.includes(engine.norm(i.wrong)), i.id);
+      if (i.format === 'tiles') for (const x of i.spare) assert.ok(!/ /.test(x) && !engine.words(i.fr).map(engine.norm).includes(engine.norm(x)), `${i.id}: ${x}`);
+    }
+  }
+});
+
 test('every word has a meaning in both languages, names apart', () => {
-  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy', 'lucien', 'aubry', 'claire', 'l', 'o', 'saint-martin', "qu'odile",
+  const names = new Set(['mistral', 'marchand', 'marin', 'odile', "d'odile", 'gus', 'm', 'paris', 'margaux', 'napoléon', 'camille', 'lancry', 'lila', 'romy', 'lucien', 'aubry', 'claire', 'l', 'o', 'saint-martin', "qu'odile", 'bastien', 'roux', 'solvel',
     // whoever Gus and Marin talk about
     'auguste', 'augustin', 'gustave', 'roncourt', 'louis', 'xiv', 'versailles', 'louisiane', 'eiffel', 'victor', 'lustig', 'louvre', 'marseille', 'picasso', 'jeanne', "d'arc", 'yvonne', "d'yvonne", 'bretagne']);
   const missing = new Set();
@@ -470,6 +492,8 @@ test('every episode asks one question, and the French itself answers it', () => 
   const answers = {
     voleur: [/^Règle numéro deux :|^On prend toujours deux choses/], canape: [/passer devant sa porte|passe devant la porte|^La porte d’Odile, c’est trop triste/], signature: [/je ne signe rien/],
     revue: [/^Elle passait sur ce pont|elle est passée sous ma fenêtre/], nuit: [/je ne peux pas sonner|^Je voulais seulement voir/, /personne ne parle|n’a ouvert la bouche/], papi: [/grand-père, tu as du bleu/i],
+    droite: [/^C’est (notre|la) maison[.,]/],
+    photo: [/^C’est Odile qui l’a prise/], colere: [/et pas un mot/], roux: [/^Les gens vous aiment\. Parlez-leur pour moi|Travaillez pour nous/], retour: [/^Elle revient (pour ton anniversaire|tous les ans)/],
   };
   for (const d of [...LIVRE.A2, ...LIVRE.B1, ...LIVRE.A1]) {
     const bets = all(d.steps).filter((s) => s.do === 'bet');
@@ -743,7 +767,7 @@ test('on the private page an answer is checked before anybody sees it', () => {
 test('every set and every object is drawn, and everybody has the name the app gives them', () => {
   for (const d of Object.values(DECORS)) for (const Art of [d.Back, d.Front].filter(Boolean)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(Art, { night: true }))), /<path|<rect/);
   for (const o of Object.values(OBJETS)) assert.match(renderToStaticMarkup(React.createElement('svg', null, React.createElement(o.Art))), /<path|<rect/);
-  assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile', 'lucien'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile', 'Lucien']);
+  assert.deepEqual(['gus', 'marin', 'lila', 'margaux', 'marchand', 'camille', 'odile', 'lucien', 'roux'].map(nameOf), ['Gus', 'Marin', 'Lila', 'Margaux', 'M. Marchand', 'Camille', 'Odile', 'Lucien', 'Bastien Roux']);
 });
 
 // ---- the days after the story, and Romy's true story --------------------------------------------

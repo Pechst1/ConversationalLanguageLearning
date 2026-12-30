@@ -6,7 +6,7 @@ import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 
 import type { Heard } from './regie';
 
-export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'lucien' | 'toi';
+export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'lucien' | 'roux' | 'toi';
 export type SetId = 'mistral' | 'porte' | 'odile' | 'arret' | 'bus' | 'lac' | 'palier' | 'notaire' | 'cuisine' | 'cabinet' | 'gerance' | 'redaction' | 'atelier' | 'chezmoi' | 'lancry' | 'peintre';
 export type ObjId =
   | 'affiche' | 'carnet' | 'caisse' | 'ticket' | 'cle' | 'polaroid' | 'enveloppe' | 'page' | 'lettre'
@@ -14,7 +14,9 @@ export type ObjId =
   | 'programme' | 'toise' | 'vente' | 'une' | 'cadre'
   | 'assiette' | 'miette' | 'recette' | 'monnaie' | 'far'
   // with Lucien
-  | 'badge' | 'dos' | 'calcul' | 'mains';
+  | 'badge' | 'dos' | 'calcul' | 'mains'
+  // the week of the fire
+  | 'maquette' | 'alibi' | 'postale' | 'port';
 
 /** The doors of the house with a story behind them (portes.ts). */
 export type PorteId = 'gus' | 'marin';

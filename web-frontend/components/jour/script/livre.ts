@@ -18,6 +18,16 @@ import { day9 } from './day9';
 import { day9b } from './day9b';
 import { day10 } from './day10';
 import { day10b } from './day10b';
+import { day11 } from './day11';
+import { day11b } from './day11b';
+import { day12 } from './day12';
+import { day12b } from './day12b';
+import { day13 } from './day13';
+import { day13b } from './day13b';
+import { day14 } from './day14';
+import { day14b } from './day14b';
+import { day15 } from './day15';
+import { day15b } from './day15b';
 import { JOURS, JOURS_A1, JOURS_B1 } from './index';
 
 export const SAISON = 1;
@@ -32,7 +42,7 @@ export const LIVRE: Record<Version, Day[]> = { A1: JOURS_A1, A2: [...JOURS, ...S
  * (`node scripts/jour-lines.mjs attente` lists its lines), move it to `SUITE`, and write the season.
  * The first week at A1 comes with the app: its episodes move to `JOURS_A1` (index.ts), and `A1_ECRITS` (carnet.ts) counts them.
  */
-export const ATTENTE: Record<Version, Day[]> = { A1: [day2a, day3a, day4a, day5a], A2: [], B1: [] };
+export const ATTENTE: Record<Version, Day[]> = { A1: [day2a, day3a, day4a, day5a], A2: [day11, day12, day13, day14, day15], B1: [day11b, day12b, day13b, day14b, day15b] };
 /** Everything that is written, whether it can be heard yet or not. */
 export const ECRITS: Record<Version, Day[]> = { A1: [...LIVRE.A1, ...ATTENTE.A1], A2: [...LIVRE.A2, ...ATTENTE.A2], B1: [...LIVRE.B1, ...ATTENTE.B1] };
 /** What the app has to be able to do for an episode (`MOTEUR` in texte.ts), where that is more than the first version could. */

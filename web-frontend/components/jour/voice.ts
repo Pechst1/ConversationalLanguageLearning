@@ -272,7 +272,7 @@ export const fetched = (ref: string): Promise<ArrayBuffer | null> => {
 const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? pickFrenchVoice(window.speechSynthesis.getVoices()) : null);
 
 /** The learner's own voice if there is one, else whoever says it in the story. */
-const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'lucien', 'romy'];
+const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'lucien', 'romy', 'roux'];
 const recorded = (all: Clips, fr: string) => VOICES.map((who) => clipOf(all, who, fr)).find(Boolean);
 
 /**

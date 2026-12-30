@@ -116,6 +116,11 @@ test('nobody says before its episode what they never say', () => {
   }
 });
 
+test('nothing Camille says about Camille has an ending that tells', () => {
+  const tells = /\b(?:je (?:me |m’)?(?:suis|serai|serais|étais)|j’étais) (?:\p{L}+ment |déjà |encore |pas |toute? )?\p{L}+(?:é|ée|i|ie|u|ue|if|ive|eux|euse|ert|erte|is|ise)(?!\p{L})/iu;
+  none(each(EPISODES, (l) => l.who === 'camille' && tells.test(l.fr)), 'say it without the participle');
+});
+
 test('whoever is short stays short', () => {
   for (const [id, p] of Object.entries(people)) {
     if (!p.longest) continue;

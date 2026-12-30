@@ -14,6 +14,8 @@ export const C = voice('camille');
 export const O = voice('odile');
 export const R = voice('romy');
 export const U = voice('lucien');
+/** Bastien Roux, who buys houses */
+export const B = voice('roux');
 /** the learner, in a sentence of the script */
 export const V = voice('toi');
 
