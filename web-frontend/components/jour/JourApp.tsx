@@ -85,7 +85,7 @@ function useVisible(): React.CSSProperties {
 
 export function JourApp({ lang, avatar, judge, store = local, source: given, presse, reveil, saison, onReglages, now = () => new Date(), play: straight, from: at, version: voulu, extra, standing, journal: demande }: JourAppProps) {
   const [etat, setEtat] = useState<Etat | null>(null);
-  const [playing, setPlaying] = useState<Joue & { from: number; run: number; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2' } : null);
+  const [playing, setPlaying] = useState<Joue & { from: number; run: number; /** seen once more: nothing is decided and nothing counts */ revoir?: boolean } | null>(straight ? { n: straight, from: at ?? 0, run: 1, version: voulu ?? 'A2', doux: straight > 0 && voulu === 'A1' } : null);
   // every time something is played has a number of its own: a chapter and then an episode are two rounds of exercises
   const runs = useRef(1);
   const [muted, mute] = useState(false);

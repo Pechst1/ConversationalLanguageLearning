@@ -1,4 +1,7 @@
+import { jourFilmOn } from '@/lib/launch-flags';
+
 import { ENTRE, dite } from '../carnet';
+import { enFilm } from '../film/montage';
 import { DEHORS, soirDe } from '../portes';
 import type { Day, PorteId, Version } from '../types';
 import { day1 } from './day1';
@@ -36,7 +39,10 @@ export const versionDe = (band: string | null | undefined): Version => (/^(B|C)/
 const venus = new Map<string, Day>();
 export const installer = (day: Day, version: Version): void => { venus.set(`${day.n}-${version}`, day); };
 /** An episode of the season, if it is on this phone. */
-export const episodeDe = (n: number, version: Version): Day | null => venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
+export const episodeDe = (n: number, version: Version): Day | null => {
+  const day = venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
+  return day && jourFilmOn() ? avecFilm(day) : day;
+};
 /** The first `many` episodes, as far as they are here. */
 export const saison = (version: Version, many = JOURS.length): Day[] => Array.from({ length: many }, (_, i) => episodeDe(i + 1, version)).filter((d): d is Day => d !== null);
 
@@ -52,6 +58,8 @@ const refait = (change: (d: Day) => Day) => {
   const faits = new WeakMap<Day, Day>();
   return (d: Day): Day => { const made = faits.get(d) ?? change(d); faits.set(d, made); return made; };
 };
+/** With its silent film, where the episode has one (film/montage.ts). */
+const avecFilm = refait(enFilm);
 /** For somebody at A1 who plays what is only written at A2: the meaning stands under every line, and nothing is typed. */
 export const enDouceur = refait((d) => (d.doux ? d : { ...d, doux: true, aide: true }));
 /** A day without an episode while the story rests between two weeks: a scene, everything that was learned, a talk. No news, it brings new words. */
