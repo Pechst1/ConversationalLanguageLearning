@@ -150,7 +150,7 @@ def _next_stop(at: float, *, days: list[dict[str, Any]], weeks: list[int] | None
         span += WHOLE_WAY_DAYS
     if gained <= 0 or not span:
         return None
-    found = max(1, math.ceil((math.floor(at) + 1 - at) * span / gained * ON_TOP))
+    found = max(1, math.ceil((math.floor(at) + 1 - at) * span / gained * (ON_TOP if days else 1)))
     return found if found <= FAR_STOP_DAYS else None
 
 

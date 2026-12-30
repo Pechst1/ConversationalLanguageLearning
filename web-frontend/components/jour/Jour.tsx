@@ -271,7 +271,8 @@ function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler
   useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
   if (!v) return null;
   const fete = v.ok && !v.better && !v.repris && !v.why ? (v.mot?.jour === JOURS || enSerie(streak) ? 'grand' : v.fort ? 'petit' : null) : null;
-  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (v.mot?.jour === JOURS ? null : enSerie(streak) ? t.streak(streak) : v.fort ? t[v.fort === 'voix' ? 'byMouth' : 'byHand'] : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
+  const bravo = v.fort ? t[v.fort === 'voix' ? 'byMouth' : 'byHand'] : t.right;
+  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (v.mot?.jour === JOURS ? null : enSerie(streak) ? t.streak(streak) : bravo[(turn + regie.view.tour) % bravo.length]) : v.why ? t.fell : t.wrong;
   const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
   return (
     <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} data-fete={fete ?? undefined} role="status">
