@@ -46,6 +46,7 @@ from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
 from app.services.jour.preuve import (
+    DAYS,
     asked_since,
     day_end,
     is_word_nailed,
@@ -276,6 +277,12 @@ def _meta(session: AtelierSession) -> dict[str, Any]:
     return dict(payload.get(KEY) or {})
 
 
+def meta_of(session: AtelierSession) -> dict[str, Any]:
+    """What the round keeps: its cards, its rules, the answers, and where the line was when it ended."""
+
+    return _meta(session)
+
+
 # -- words ---------------------------------------------------------------------
 
 
@@ -373,13 +380,14 @@ def _asked_cards(
         if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone)
     ]
     out: list[dict[str, Any]] = []
-    for *_order, word in sorted(waiting, key=lambda row: row[:4]):
+    for _pearl, missing, _due, _id, word in sorted(waiting, key=lambda row: row[:4]):
         if len(out) >= ASKED_WORDS:
             break
         item = service._serialize_vocabulary_word_for_context(user=user, word=word, bucket="due", now=now)
         card = _deck_card(item, kind="due")
         if card is not None:
-            out.append(_asked(card, word))
+            # so many of the three days are there: a right answer today is the next one
+            out.append({**_asked(card, word), "days": DAYS - missing})
     return out
 
 
@@ -1190,6 +1198,7 @@ __all__ = [
     "finish_round",
     "gold_of",
     "language_of",
+    "meta_of",
     "native_of",
     "noun_fields",
     "open_round",

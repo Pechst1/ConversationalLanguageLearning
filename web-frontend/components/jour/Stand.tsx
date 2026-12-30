@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 
 import { Croix } from './Jour';
 import { curly } from './Exercices';
+import { Ligne, Loin } from './Ligne';
 import { Coche } from './Marques';
 import { jourDit, mots } from './mots';
 import { Recueil } from './Recueil';
@@ -50,9 +51,15 @@ function Chemin({ level, lang, onExam, needs }: { level: Niveau; lang: Lang; onE
   ];
   return (
     <section className="jr-stand__niveau">
-      <h3>{t.toLevel(to)}<b>{Math.round(level.percent)} %</b></h3>
-      <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level.percent)} aria-label={t.toLevel(to)}><i style={{ width: `${Math.min(100, level.percent)}%` }} /></div>
-      {exam ? <p className="jr-stand__reste">{open ? t.examReady : again ? t.examAgain(exam.retry_on ? jourDit(exam.retry_on, lang) : null) : t.missingFor(left.words, left.rules)}</p> : null}
+      <h3>{t.toLevel(to)}{level.line ? null : <b>{Math.round(level.percent)} %</b>}</h3>
+      {level.line ? (
+        <>
+          <Ligne line={level.line} band={level.band} next={to} lang={lang} />
+          <div className="jr-loin"><Loin level={level} lang={lang} /></div>
+          <p>{t.lineHow(level.line.stops, to)}</p>
+        </>
+      ) : <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level.percent)} aria-label={t.toLevel(to)}><i style={{ width: `${Math.min(100, level.percent)}%` }} /></div>}
+      {exam && !(open && level.line) ? <p className="jr-stand__reste">{open ? t.examReady : again ? t.examAgain(exam.retry_on ? jourDit(exam.retry_on, lang) : null) : t.missingFor(left.words, left.rules)}</p> : null}
       <ul className="jr-stand__pas">
         {steps.map(({ done, text }) => <li key={text} data-done={done || undefined}><i aria-hidden="true">{done ? <Coche /> : null}</i>{text}</li>)}
       </ul>
@@ -86,7 +93,7 @@ function Etapes({ steps, lang }: { steps: Etape[]; lang: Lang }) {
   );
 }
 
-export function Stand({ bilan, attend, lang, onLeave, onExam, sammlung, last }: { bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** everything met so far, where a server knows it */ sammlung?: Sammlung; /** the day's last page */ last?: boolean }) {
+export function Stand({ bilan, attend, lang, onLeave, onExam, sammlung }: { bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** everything met so far, where a server knows it */ sammlung?: Sammlung }) {
   const t = mots(lang);
   const w = bilan?.words;
   const r = bilan?.rules;
@@ -95,7 +102,7 @@ export function Stand({ bilan, attend, lang, onLeave, onExam, sammlung, last }: 
   return (
     <div className="jr-stand" role="dialog" aria-modal="true" aria-label={t.stand}>
       <div className="jr-stand__in">
-        <header><h2>{t.stand}</h2>{last ? null : <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>}</header>
+        <header><h2>{t.stand}</h2><button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button></header>
         {!bilan ? <p className="jr-tr">{attend ? t.loading : t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
           <>
             {sammlung ? null : (
@@ -132,7 +139,6 @@ export function Stand({ bilan, attend, lang, onLeave, onExam, sammlung, last }: 
           </>
         )}
       </div>
-      {last ? <div className="jr-stand__foot"><button type="button" className="jr-go" onClick={onLeave}>{t.finish}</button></div> : null}
     </div>
   );
 }

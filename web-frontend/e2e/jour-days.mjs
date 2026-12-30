@@ -290,6 +290,26 @@ try {
         await page.screenshot({ path: `${OUT}/${LANG}-${n}-worn.png` });
       }
     }
+    // the second page: where today has brought one. One thing to do on it, and all of it on one screen
+    await page.locator('.jr-fin > .jr-go').click();
+    await page.locator('.jr-avance .jr-trajet').waitFor({ timeout: 8000 }).catch(() => check(false, `day ${n}: the end of the day shows no way`));
+    await page.waitForTimeout(2600);
+    await page.screenshot({ path: `${OUT}/${LANG}-${n}-way.png` });
+    const way = await page.evaluate(() => {
+      const page_ = document.querySelector('.jr-avance .jr-stand__in');
+      const me = document.querySelector('.jr-trajet__moi')?.getBoundingClientRect();
+      return { red: document.querySelectorAll('.jr-avance .jr-go').length, rows: document.querySelectorAll('.jr-avance li').length, fits: page_ && page_.scrollHeight <= page_.clientHeight + 1, inside: me && me.left >= 0 && me.right <= window.innerWidth, text: document.querySelector('.jr-avance')?.innerText.replace(/\s+/g, ' ') };
+    });
+    check(way.red === 1 && way.fits && way.inside && way.rows > 0 && way.rows <= 3, `day ${n}: the page about the way is not right: ${JSON.stringify(way)}`);
+    console.log(`  way: ${way.text}`);
+    if (n === 1) {
+      await page.locator('.jr-avance .jr-link').click();
+      await page.locator('.jr-stand:not(.jr-avance)').waitFor({ timeout: 5000 });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}/${LANG}-stand.png` });
+      await page.locator('.jr-stand:not(.jr-avance) .jr-rondel').click();
+      check(await page.locator('.jr-avance').count() === 1, 'from everything there is no way back to the end of the day');
+    }
     const told = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.v1')).version);
     const lasted = await page.evaluate((d) => JSON.parse(localStorage.getItem('atelier.jour.v1')).duree?.[d], no);
     const real = Math.round((Date.now() - from) / 1000);

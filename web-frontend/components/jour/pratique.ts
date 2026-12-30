@@ -44,6 +44,8 @@ export type Carte = {
   ask?: FormatMot;
   /** with its article, as it is written in the notebook */
   show?: string;
+  /** a word to answer: on so many of its three days it was right before today */
+  days?: number;
 };
 
 /** One sentence of a rule, in every form it can be asked in. */
@@ -108,8 +110,12 @@ export type Verite = {
   word?: string;
   fr: string;
   tr: string;
+  /** a word that was written or said right at the first try: this was day so many of three */
+  jour?: number;
 };
 
+/** On so many separate days a word is written or said before it is nailed (app/services/jour/preuve.py). */
+export const JOURS = 3;
 export const CRANS = 5;
 export const NIVEAU = 2;
 /** One stair for the whole day: the story and the exercises go up and down together. */
@@ -328,7 +334,8 @@ const EASIER: Record<FormatRegle, FormatRegle> = { judge: 'choose', choose: 'cho
 
 /** One word: a missing article is fine, the wrong one is not, and one slip of the finger is forgiven. */
 function readWord({ carte }: Extract<Question, { kind: 'mot' }>, given: string): Verite {
-  return { ...juger(given, carte.accept, { gender: carte.gender, article: true }), fr: carte.show ?? carte.fr, tr: carte.tr };
+  const j = juger(given, carte.accept, { gender: carte.gender, article: true });
+  return { ...j, fr: carte.show ?? carte.fr, tr: carte.tr, ...(j.ok && carte.days !== undefined ? { jour: Math.min(JOURS, carte.days + 1) } : {}) };
 }
 
 function readRule(q: Extract<Question, { kind: 'regle' }>, given: string): Verite {

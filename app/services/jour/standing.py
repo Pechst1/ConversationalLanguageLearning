@@ -7,6 +7,9 @@ more). It is *nailed* when the learner has also written or said it on three sepa
 else that was met is *shaky*. The weekly check stands beside the claim: so many nailed words asked
 cold, so many still known.
 
+``level.line`` is the way to the next level as a line with stops, and how long it still takes
+(:mod:`app.services.jour.ligne`); ``today`` is what this day has added.
+
 It speaks of the French house: words and checks of another one are not counted. The level itself
 (:mod:`app.services.level_plan`) does not tell the houses apart yet.
 """
@@ -29,7 +32,8 @@ LISTED = 60
 
 
 def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[str, Any]:
-    from app.services.jour.practice import check_results, native_of, recent_rounds
+    from app.services.jour.ligne import line
+    from app.services.jour.practice import check_results, meta_of, native_of, recent_rounds
     from app.services.jour.tempo import ready_seconds
     from app.services.level_plan import build_level_plan
     from app.services.streak import local_today, read_streak
@@ -38,8 +42,12 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
     today = local_today(user, now)
     native = native_of(user)
     plan = build_level_plan(db, user, now=now)
-    checks = check_results(recent_rounds(db, user), since=today - timedelta(days=CHECK_WINDOW_DAYS), answered=True)
+    rounds = recent_rounds(db, user)
+    metas = [meta_of(session) for session in rounds]
+    checks = check_results(rounds, since=today - timedelta(days=CHECK_WINDOW_DAYS), answered=True)
     streak = read_streak(user, today=today)
+    fresh: list[Row] = []
+    words = _words(db, user=user, native=native, now=now, fresh=fresh)
     return {
         "level": {
             "band": plan["band"],
@@ -53,8 +61,12 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
                 "practised": _practisable(db, plan["rules"]["items"]),
             },
             "exam": _exam(plan["epreuve"], user=user),
+            "line": line(plan, user=user, metas=metas, today=today),
         },
-        "words": _words(db, user=user, native=native, now=now),
+        "today": _today(
+            [meta for meta in metas if meta.get("date") == today.isoformat()], items=plan["rules"]["items"], fresh=fresh, native=native
+        ),
+        "words": words,
         "rules": _rules(plan["rules"]["items"], native=native, today=today),
         "check": {"asked": len(checks), "known": sum(right for _day, right in checks)} if checks else None,
         "streak": {"days": streak.days, "today": streak.today_done},
@@ -65,11 +77,13 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
 Row = tuple[int, float, VocabularyWord]
 
 
-def grouped_words(db: Session, *, user: User, now: datetime | None = None, due: dict[str, int] | None = None) -> dict[str, list[Row]]:
+def grouped_words(
+    db: Session, *, user: User, now: datetime | None = None, due: dict[str, int] | None = None, fresh: list[Row] | None = None
+) -> dict[str, list[Row]]:
     """Every word that was met, ``(days it was written or said, chance to know it now, word)``, in its group.
 
     The understood ones that are nearly nailed first, of the others the weakest. ``due`` is filled with how many
-    are due now and tomorrow.
+    are due now and tomorrow, ``fresh`` with the words that were nailed today.
     """
 
     from app.services.jour.preuve import DAYS, day_end, recall_of, zone_of
@@ -94,7 +108,10 @@ def grouped_words(db: Session, *, user: User, now: datetime | None = None, due: 
         chance = word_retrievability(progress, now=now)
         recall = recall_of(progress, zone=zone)
         group = "shaky" if not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
-        groups[group].append((DAYS - recall.missing, 1.0 if chance is None else chance, word))
+        row = (DAYS - recall.missing, 1.0 if chance is None else chance, word)
+        groups[group].append(row)
+        if fresh is not None and group == "nailed" and not recall_of(progress, zone=zone, before=today).proven:
+            fresh.append(row)
         if due is None:
             continue
         if vocabulary_progress_is_due(progress, tonight):
@@ -122,9 +139,38 @@ def word_line(row: Row, *, native: str) -> dict[str, Any]:
     }
 
 
-def _words(db: Session, *, user: User, native: str, now: datetime) -> dict[str, Any]:
+def _today(metas: list[dict[str, Any]], *, items: list[dict[str, Any]], fresh: list[Row], native: str) -> dict[str, Any] | None:
+    """What this day has added: words met, words nailed, and how far the day's rule is. None before anything was answered."""
+
+    from app.services.concept_life import MISSING_FIRST_FREE_USE, STAGE_HELD
+    from app.services.jour.ligne import RULE_STEPS, steps_done
+
+    answered = [meta for meta in metas if meta.get("answers")]
+    if not answered:
+        return None
+    met = {card["word_id"] for meta in answered for card in meta.get("words") or [] if card.get("is_new") and card.get("word_id") and card["id"] in meta["answers"]}
+    played = [int(rule["concept_id"]) for meta in answered for rule in meta.get("rules") or [] if rule.get("role") == "today"]
+    # the one that needs most is the one whose step is worth telling
+    item = next((item for item in items if item["id"] in played), None)
+    return {
+        "met": len(met),
+        "nailed": [word_line(row, native=native) for row in fresh],
+        "rule": None if item is None else {
+            "title": _title(item, native),
+            "done": RULE_STEPS if item["stage"] == STAGE_HELD else steps_done(item, first=MISSING_FIRST_FREE_USE),
+            "steps": RULE_STEPS,
+        },
+    }
+
+
+def _title(item: dict[str, Any], native: str) -> str:
+    titles = item.get("titles") or {}
+    return str(titles.get(native) or titles.get("en") or item.get("name") or "")
+
+
+def _words(db: Session, *, user: User, native: str, now: datetime, fresh: list[Row]) -> dict[str, Any]:
     due = {"due_now": 0, "due_tomorrow": 0}
-    groups = grouped_words(db, user=user, now=now, due=due)
+    groups = grouped_words(db, user=user, now=now, due=due, fresh=fresh)
     return {
         **{group: len(words) for group, words in groups.items()},
         **due,
@@ -153,19 +199,15 @@ def _rules(items: list[dict[str, Any]], *, native: str, today: date) -> dict[str
     from app.services.concept_life import STAGE_HELD, STAGE_NEW
     from app.services.jour.niveau import steps
 
-    def title(item: dict[str, Any]) -> str:
-        titles = item.get("titles") or {}
-        return str(titles.get(native) or titles.get("en") or item.get("name") or "")
-
     groups: dict[str, list[str]] = {"nailed": [], "shaky": [], "ahead": []}
     for item in items:
         stage = item["stage"]
-        groups["nailed" if stage == STAGE_HELD else "ahead" if stage == STAGE_NEW else "shaky"].append(title(item))
+        groups["nailed" if stage == STAGE_HELD else "ahead" if stage == STAGE_NEW else "shaky"].append(_title(item, native))
     met = [item for item in items if item["stage"] not in {STAGE_HELD, STAGE_NEW}]
     return {
         **{key: len(names) for key, names in groups.items()},
         **{f"{key}_list": names for key, names in groups.items()},
-        "steps": [{**step, "title": title(item)} for step, item in zip(steps(met, today=today), met, strict=True)],
+        "steps": [{**step, "title": _title(item, native)} for step, item in zip(steps(met, today=today), met, strict=True)],
     }
 
 

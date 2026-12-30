@@ -352,12 +352,15 @@ def finish_day(
     from app.db.savepoint import run_best_effort
     from app.services.analytics import AnalyticsService
     from app.services.cefr_progress import measure_up
+    from app.services.jour.cours import FRENCH
     from app.services.jour.etat import garder_bilan
+    from app.services.jour.ligne import note
     from app.services.jour.maison import house
-    from app.services.jour.practice import finish_round, round_of
+    from app.services.jour.practice import finish_round, language_of, round_of
     from app.services.jour.standing import standing
-    from app.services.streak import record_practice_day
+    from app.services.streak import local_today, record_practice_day
 
+    session = None
     if payload.practice_id is not None:
         session = round_of(db, user=current_user, round_id=payload.practice_id)
         if session is None:
@@ -369,6 +372,9 @@ def finish_day(
     db.commit()
     AnalyticsService(db).invalidate_user_cache(current_user.id)  # the Relevé's numbers are kept for 15 minutes
     stand = standing(db, user=current_user)
+    if session is not None and language_of(session) == FRENCH:
+        note(session, stand=stand, today=local_today(current_user))
+        db.commit()
     if (played := payload.episode) is not None:
         garder_bilan(
             db, user=current_user, day=played.day, version=played.version, sentences=played.sentences, standing=stand,

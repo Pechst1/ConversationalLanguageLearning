@@ -66,6 +66,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     ...b,
     // a server from before «understood» was counted says nothing about it
     words: { ...b.words, understood: b.words.understood ?? 0, nailed_list: listed(b.words.nailed_list), understood_list: listed(b.words.understood_list), shaky_list: listed(b.words.shaky_list) },
+    ...(b.today ? { today: { ...b.today, nailed: listed(b.today.nailed) } } : {}),
   });
 
   return {

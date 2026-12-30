@@ -19,6 +19,7 @@ import type { Mise } from './numeros';
 import { OBJETS, Objet } from './objets';
 import { Regie } from './regie';
 import type { Crew, Tally } from './regie';
+import { JOURS } from './pratique';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
 import { CROWN, Scene } from './Scene';
@@ -27,7 +28,7 @@ import type { Signal } from './signal';
 import { paquets } from './script';
 import type { Head } from './Scene';
 import { compare } from './reprise';
-import { sound, wakeSounds } from './sounds';
+import { enSerie, sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
 import type { Day, Lang, Say, Who } from './types';
 import type { Piece } from './vestiaire';
@@ -72,6 +73,8 @@ export type JourProps = {
 };
 
 const RIEN = {};
+/** From so many right answers in a row on the bar shows that it is going well. */
+const ELAN = 3;
 const filmer = () => import('./film/Tournage');
 /** Only a day with a film brings it along; where it cannot be had the story goes on without. */
 const Tournage = lazy(() => filmer().then((m) => ({ default: m.Tournage })).catch(() => ({ default: SansFilm })));
@@ -208,7 +211,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
 
       <header className="jr-haut">
         <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>
-        <div className="jr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}><i style={{ width: `${Math.max(4, view.progress * 100)}%` }} /></div>
+        <div className="jr-barre" data-elan={view.streak >= ELAN || undefined} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}><i style={{ width: `${Math.max(4, view.progress * 100)}%` }} /></div>
         {leaves && !view.over ? <span className="jr-or" key={leaves} aria-label={t.leavesOf(leaves)}><GoldGlyph size={17} />{leaves}</span> : null}
         <button type="button" className="jr-rondel" aria-label={muted ? t.soundOn : t.soundOff} onClick={onMute}><Haut on={!muted} /></button>
       </header>
@@ -236,7 +239,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
           </div>
         ) : null}
         {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} signaler={signaler} /> : null}
-        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} cadeaux={cadeaux} lang={lang} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} cadeaux={cadeaux} lang={lang} more={Boolean(after)} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
@@ -267,13 +270,15 @@ function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler
   const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) || Boolean(v.why) : false;
   useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
   if (!v) return null;
-  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (streak > 0 && streak % 5 === 0 ? t.streak(streak) : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
+  const fete = v.ok && !v.better && !v.repris && !v.why ? (v.mot?.jour === JOURS || enSerie(streak) ? 'grand' : v.fort ? 'petit' : null) : null;
+  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (v.mot?.jour === JOURS ? null : enSerie(streak) ? t.streak(streak) : v.fort ? t[v.fort === 'voix' ? 'byMouth' : 'byHand'] : t.right[(turn + regie.view.tour) % t.right.length]) : v.why ? t.fell : t.wrong;
   const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
   return (
-    <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} role="status">
+    <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} data-fete={fete ?? undefined} role="status">
       <p className="jr-verdict__title">
-        <i aria-hidden="true">{v.ok || v.open ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
-        {title}
+        <i aria-hidden="true">{fete ? <Eclats n={fete === 'grand' ? 14 : 7} /> : null}{v.ok || v.open ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
+        {title ?? <><span lang="fr">{v.mot?.fr}</span> {t.sits}</>}
+        {v.ok && v.mot ? <span className="jr-points" role="img" aria-label={t.ofDays(v.mot.jour)}>{Array.from({ length: JOURS }, (_, d) => <b key={d} data-f={d < v.mot!.jour || undefined} data-neuf={d === v.mot!.jour - 1 || undefined} />)}</span> : null}
       </p>
       {v.better && v.repris ? (
         <>
@@ -293,6 +298,11 @@ function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler
   );
 }
 
+/** What flies up when something was really good: squares, circles and triangles, in the colour of a reward. Only upwards, so the word stays readable. */
+function Eclats({ n }: { n: number }) {
+  return <span className="jr-eclats">{Array.from({ length: n }, (_, i) => <b key={i} data-forme={i % 3} style={{ '--a': `${-42 + (112 / (n - 1)) * i}deg`, '--d': `${40 + ((i * 17) % 30)}px` } as React.CSSProperties} />)}</span>;
+}
+
 /** A number that counts up to what it really is. */
 function Compte({ to }: { to: number }) {
   const [n, setN] = useState(0);
@@ -304,15 +314,14 @@ function Compte({ to }: { to: number }) {
   return <>{n}</>;
 }
 
-function Fin({ tally, objects, leaves, cadeaux, lang, doux, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
+/** The end of a day, first page: one thing that was done, and what it has brought. Where that leads to is on the next (Ligne.tsx). */
+function Fin({ tally, objects, leaves, cadeaux, lang, doux, more, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; /** another page follows */ more: boolean; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
+  const n = tally.oral || tally.said;
   return (
     <div className="jr-fin">
       <h2>{t.over}</h2>
-      {tally.oral || tally.said ? <p className="jr-fin__n"><strong><Compte to={tally.oral || tally.said} /></strong> {tally.oral ? t.spoken(tally.oral) : (doux ? t.built : t.sentences)(tally.said)}</p> : null}
-      {tally.oral && tally.said ? <p className="jr-tr jr-fin__first">{(doux ? t.alsoBuilt : t.alsoWrote)(tally.said)}</p> : null}
-      {tally.cartes.vu ? <p className="jr-tr jr-fin__first">{t.cards(tally.cartes.su, tally.cartes.vu)}</p> : null}
-      {tally.first.asked ? <p className="jr-tr jr-fin__first">{t.firstTry(tally.first.right, tally.first.asked)}</p> : null}
+      {n ? <p className="jr-fin__n"><strong><Compte to={n} /></strong> {tally.oral ? t.spoken(n) : (doux ? t.built : t.sentences)(n)}</p> : null}
       {leaves ? (
         <div className="jr-fin__or">
           <p><GoldGlyph size={24} /><b>+<Compte to={leaves} /></b> {t.leaves}</p>
@@ -320,7 +329,7 @@ function Fin({ tally, objects, leaves, cadeaux, lang, doux, onDone }: { /** noth
       ) : null}
       <Cadeaux pieces={cadeaux} lang={lang} />
       <div className="jr-fin__obj" data-cadeaux={cadeaux.length > 0 || undefined}>{objects.map((o) => <span key={o}><Objet id={o} width={OBJETS[o].h > OBJETS[o].w ? 84 : 128} /></span>)}</div>
-      <button type="button" className="jr-go" onClick={onDone}>{t.finish}</button>
+      <button type="button" className="jr-go" onClick={onDone}>{more ? t.next : t.finish}</button>
     </div>
   );
 }

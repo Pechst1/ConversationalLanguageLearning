@@ -47,6 +47,10 @@ export function play(notes: Note[]): void {
   }
 }
 
+/** So many right answers in a row are worth more than a nod. */
+const SERIE = 5;
+export const enSerie = (streak: number): boolean => streak > 0 && streak % SERIE === 0;
+
 const SCALE = [523.25, 587.33, 659.25, 698.46, 783.99, 880];
 
 export const sound = {
@@ -54,11 +58,17 @@ export const sound = {
     pulseAppHaptic('selection');
     play([[520, 0, 0.06, 0.05, 'triangle']]);
   },
-  /** two notes up; each right answer in a row starts a little higher */
-  right: (streak = 0) => {
-    pulseAppHaptic('correct');
+  /** two notes up; each right answer in a row starts a little higher. What was written or said by oneself is felt more, and a fifth in a row most */
+  right: (streak = 0, fort = false) => {
+    const serie = enSerie(streak + 1);
+    pulseAppHaptic(serie ? 'complete' : fort ? 'token' : 'correct');
     const f = SCALE[Math.min(streak, SCALE.length - 1)];
-    play([[f, 0, 0.18, 0.11, 'triangle'], [f * 1.5, 0.09, 0.32, 0.12, 'triangle']]);
+    play([[f, 0, 0.18, 0.11, 'triangle'], [f * 1.5, 0.09, 0.32, 0.12, 'triangle'], ...(serie || fort ? [[f * 2, 0.18, 0.42, serie ? 0.12 : 0.07, 'sine'] as Note] : [])]);
+  },
+  /** the third day: the word is the learner's now */
+  nailed: () => {
+    pulseAppHaptic('complete');
+    play([[587, 0, 0.16, 0.11, 'triangle'], [784, 0.1, 0.16, 0.11, 'triangle'], [1175, 0.2, 0.6, 0.12, 'triangle']]);
   },
   /** low and soft: something to look at, not a punishment */
   wrong: () => {
@@ -70,7 +80,20 @@ export const sound = {
     play([[659, 0, 0.2, 0.09, 'triangle'], [880, 0.1, 0.2, 0.09, 'triangle'], [1318, 0.2, 0.5, 0.09, 'sine']]);
   },
   /** a leaf of gold falls into the hand */
-  leaf: () => play([[1568, 0, 0.12, 0.045, 'sine'], [2093, 0.06, 0.3, 0.05, 'sine']]),
+  leaf: () => {
+    pulseAppHaptic('token');
+    play([[1568, 0, 0.12, 0.045, 'sine'], [2093, 0.06, 0.3, 0.05, 'sine']]);
+  },
+  /** on the line to the next level: some way further … */
+  pas: () => {
+    pulseAppHaptic('correct');
+    play([[784, 0, 0.3, 0.07, 'sine']]);
+  },
+  /** … and a stop reached: the two notes of a train */
+  halt: () => {
+    pulseAppHaptic('complete');
+    play([[659, 0, 0.5, 0.11, 'triangle'], [880, 0.28, 0.9, 0.12, 'triangle']]);
+  },
   /** a key, a latch, and light */
   door: () => {
     pulseAppHaptic('complete');

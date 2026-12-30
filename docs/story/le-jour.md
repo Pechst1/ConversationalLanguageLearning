@@ -64,6 +64,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 | Asking the model, checking its answer, memory, cost | `app/services/jour/talk.py`; the same for the separate page in `juge.ts` |
 | Reading a typed answer | `jugement.ts` on the phone, `app/services/jour/items.py` on the server |
 | «Where you stand» | `Stand.tsx`, numbers from `app/services/jour/standing.py` |
+| The end of a day, and the line to the next level | first page `Fin` in `Jour.tsx`, second page and line `Ligne.tsx`; where the learner is on it `app/services/jour/ligne.py` |
+| What a right answer looks, sounds and feels like | `Verdict` in `Jour.tsx`, `sounds.ts` (with the vibration), when in `regie.ts` |
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
 | The silent film of episode 7 | `film/`: where it stands in the day `montage.ts`, its stops `Tournage.tsx`, what a sentence shows `recit.ts`, the pictures `plans.tsx`; looks in `styles/film.css` |
@@ -479,7 +481,16 @@ Nothing is lost by playing: no level, no rule that was held. Gold and days playe
   the phone shows its own short lists instead.
 - Rules about pronouns are asked in short exchanges («Tu cherches le carnet ? Oui, je le cherche.»): the learner
   answers, and what was said before stands beside the meaning.
-- Simulated with 85 % right answers and daily play from nothing: A1.1 takes about 140 days, A2.1 about 207.
+- **The line** (`Ligne.tsx`, `ligne.py`). The percent counts only what is finished and stands still for the first two weeks, because no
+  rule can be held before. The line counts the way there too: a word that was met is half a word, a rule goes in four steps. Nine stops
+  are words and rules, the tenth is the exam; the ninth is reached exactly when the exam opens. After every day the round keeps where
+  the line was (`quote_payload["jour"]["ligne"]`). From that come what moved today, the days to the next stop and the weeks to the level;
+  until there are six such days, from the speed that was chosen. What cannot be known (more than a year, more than four weeks to a stop) is not said.
+- **The end of a day** has two pages with one thought each. The first says what was done today: one number, the leaves, what is new to
+  wear. The second says where it has led: the line, how far the next stop is, and at most three things that were added, words that
+  became nailed first. Everything else is behind «See everything».
+- Simulated in December 2026 at A2.1 with 82 to 85 % right answers and six played days a week: the exam opens after about 7 weeks at «Schnell», 12 at
+  «Normal», and about 36 at «Ruhig».
 
 ## One rule for one episode
 

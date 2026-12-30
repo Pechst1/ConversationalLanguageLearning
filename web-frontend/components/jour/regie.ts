@@ -7,7 +7,7 @@ import type { Playing } from './Scene';
 import { RETRY, answerOf, flat, isAsk, meaning, sentence, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { juger } from './jugement';
-import { Cran } from './pratique';
+import { Cran, JOURS } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question, Retour } from './pratique';
 import { lieux, pareille } from './reprise';
@@ -31,7 +31,13 @@ export type Verdict = {
   why?: Native;
   /** neither: one way to say it, next to the learner's own */
   open?: boolean;
+  /** right, and nothing was there to choose from: written, or said aloud */
+  fort?: 'main' | 'voix';
+  /** the word was right on so many of its three days, today included; on the third it is nailed */
+  mot?: { fr: string; jour: number };
 };
+/** How long a right answer stands before it goes on by itself. */
+const DUREE = { note: 1700, sitzt: 1700, mot: 1000, fort: 800, juste: 520 };
 
 export type View = {
   shot: Shot;
@@ -88,7 +94,7 @@ export type Crew = {
   say: (line: Say) => Promise<unknown>;
   hush: () => void;
   wait: (ms: number) => Promise<void>;
-  sound: { right: (streak: number) => void; wrong: () => void; found: () => void; end: () => void };
+  sound: { right: (streak: number, fort?: boolean) => void; wrong: () => void; found: () => void; end: () => void; nailed?: () => void };
   /** what a typed sentence means, and what is said to it; without it the written patterns and lines do */
   judge?: (step: StepOf<'free'>, text: string, again: boolean, helped: boolean, spoken: boolean) => Promise<Heard | null>;
   /** what they made of their own sentence at the second try */
@@ -361,12 +367,13 @@ export class Regie {
     this.tally.asked += 1;
     if (v.ok) {
       this.tally.right += 1;
-      this.crew.sound.right(streak - 1);
+      if (v.mot?.jour === JOURS && this.crew.sound.nailed) this.crew.sound.nailed();
+      else this.crew.sound.right(streak - 1, Boolean(v.fort));
     } else this.crew.sound.wrong();
     this.set({ verdict: v, streak });
     // the one who asked answers with their whole body: always when it went wrong, now and then when it went right
     if (act && (!v.ok || streak % 3 === 0)) this.react(v.ok);
-    if (v.ok && !v.better && !v.why) await this.crew.wait(v.note ? 1700 : 520);
+    if (v.ok && !v.better && !v.why) await this.crew.wait(v.note ? DUREE.note : v.mot ? (v.mot.jour === JOURS ? DUREE.sitzt : DUREE.mot) : v.fort ? DUREE.fort : DUREE.juste);
   }
 
   /** Getting ready: one exercise after another until everything has been right once. */
@@ -399,7 +406,8 @@ export class Regie {
       const { ok, open, fr, tr } = truth;
       const note = truth.note ? { kind: truth.note, word: truth.word } : null;
       const heard = this.crew.utter?.(fr) ?? Promise.resolve();
-      await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr } });
+      const own = ex.kind === 'mot' || (ex.kind === 'regle' && (ex.format === 'write' || ex.format === 'type' || ex.format === 'fix'));
+      await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr }, ...(ok && own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}), ...(ok && truth.jour ? { mot: { fr, jour: truth.jour } } : {}) });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);
       else await this.tapped();
       if (ex.kind !== 'regle' || !ok) continue;
@@ -550,7 +558,8 @@ export class Regie {
     }
     const tip = 'tip' in step ? step.tip ?? null : null;
     this.set({ veiled: false });
-    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip, note: ok && j.note ? { kind: j.note, word: j.word } : null });
+    const own = ok && !this.view.helped && typed(step, this.view.cran);
+    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip, note: ok && j.note ? { kind: j.note, word: j.word } : null, ...(own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}) });
     if (!ok) await this.tapped();
     if (ok && step.do === 'build') {
       this.tally.said += 1;
