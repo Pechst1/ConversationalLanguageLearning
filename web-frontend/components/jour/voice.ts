@@ -329,7 +329,16 @@ export async function prete(fr: string, who?: Who): Promise<boolean> {
   return Boolean(await Promise.race([taken(fr), wait(6000).then(() => null)])) || Boolean(deviceVoice());
 }
 
-/** Ask for a voice before it is needed. */
+let ahead: Promise<unknown> = Promise.resolve();
+
+/**
+ * Ask for a voice before it is needed: one after the other. The studio speaks only a few lines at a
+ * time for everybody, and a round has a dozen words. Whoever taps one does not wait for its turn (`dire`).
+ */
 export const prepare = (fr: string): void => {
-  if (!muted) void clips().then((all) => (recorded(all, fr) ? undefined : taken(fr)));
+  if (muted) return;
+  ahead = ahead
+    .then(clips)
+    .then((all) => (muted || recorded(all, fr) ? undefined : Promise.race([taken(fr), wait(6000)])))
+    .catch(() => undefined);
 };

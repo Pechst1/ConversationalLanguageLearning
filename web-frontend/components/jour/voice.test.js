@@ -133,3 +133,33 @@ test('«Töne» switched off in the settings keeps the small sounds still', () =
   play([[440, 0, 0.1]]);
   assert.equal(notes, 1);
 });
+
+test('a round of words is asked for one after the other, and whoever taps one does not wait', async () => {
+  const { voice, played } = phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }));
+  const asked = [];
+  const finish = {};
+  voice.setStudio((fr) => {
+    asked.push(fr);
+    return new Promise((ok, no) => { finish[fr] = (good = true) => (good ? bytes().then(ok) : no(new Error('refused'))); });
+  });
+  const soon = () => new Promise((done) => setTimeout(done, 10));
+  ['un', 'deux', 'trois', 'quatre'].forEach(voice.prepare);
+  await soon();
+  assert.deepEqual(asked, ['un'], 'the studio speaks a few lines at a time, for everybody');
+
+  const heard = voice.dire('quatre', { good: true });
+  await soon();
+  assert.deepEqual(asked, ['un', 'quatre'], 'a tap goes past the words that are only for later');
+  finish.quatre();
+  assert.equal(await heard, true);
+  assert.equal(played.length, 1);
+
+  finish.un(false);
+  await soon();
+  assert.deepEqual(asked, ['un', 'quatre', 'deux'], 'one that is refused does not hold up the others');
+  finish.deux();
+  await soon();
+  finish.trois();
+  await soon();
+  assert.deepEqual(asked, ['un', 'quatre', 'deux', 'trois'], 'and nothing is asked for twice');
+});
