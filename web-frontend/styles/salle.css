@@ -271,7 +271,8 @@
 .jr-app .jx-ardoise { position: relative; margin: 0; padding: 0; list-style: none; border: 9px solid #8a5a32; border-radius: 16px; background: #26312e; color: #f8f3e8; overflow: hidden; box-sizing: content-box; }
 .jx-ardoise li { position: absolute; left: 0; right: 0; top: 8px; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 16px 0 12px; box-sizing: border-box; font-family: 'JourHand', cursive; font-size: 1.36rem; line-height: 1; transition: transform 0.75s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.4s; }
 .jx-ardoise em { width: 20px; font-style: normal; text-align: right; opacity: 0.6; }
-.jx-ardoise b { flex: 1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 0; }
+.jx-ardoise b { flex: 1; display: flex; align-items: center; min-width: 0; font-weight: 400; white-space: nowrap; }
+.jx-ardoise b span { overflow: hidden; text-overflow: ellipsis; padding: 6px 0; }
 .jx-ardoise s { margin-right: 9px; opacity: 0.62; text-decoration-thickness: 2px; text-decoration-color: #eba894; }
 .jx-ardoise .jr-tete { width: 32px; height: 32px; margin: 0; background: #e8dcc0; }
 .jx-ardoise li[data-moi] { z-index: 2; color: #14110d; }
@@ -343,3 +344,12 @@
   .jx-bilan header { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 14px; margin-bottom: 14px; }
   .jx-bilan header strong { font-size: 3.3rem; }
 }
+
+/* ---- the neighbours: real people on the slate ------------------------------------------------- */
+.jx-ici { display: inline-block; flex: none; width: 9px; height: 9px; margin-left: 9px; border-radius: 50%; background: var(--av2-yellow); vertical-align: middle; }
+.jx-voisins { display: grid; gap: 2px; margin-top: 14px; font-size: 0.96rem; line-height: 1.4; color: var(--av2-ink-2); }
+.jx-voisins .jx-ici { margin: -2px 9px 0 2px; box-shadow: 0 0 0 1px var(--av2-ink); }
+.jr-app .jx-voisins .jr-link { margin: 0; padding: 0 6px; }
+.jr-app .jx-inviter { display: grid; gap: 2px; width: 100%; margin-top: 18px; padding: 14px 18px 15px; border-radius: 17px; background: var(--av2-card); box-shadow: 0 4px 0 var(--av2-line-2); text-align: left; }
+.jr-app .jx-inviter b { font-weight: 700; font-size: 1.06rem; color: var(--av2-blue); }
+.jr-app .jx-inviter small { font-size: 0.94rem; line-height: 1.35; color: var(--av2-muted); }
