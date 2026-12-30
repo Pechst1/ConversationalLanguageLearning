@@ -64,6 +64,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | «Where you stand» | `Stand.tsx`, numbers from `app/services/jour/standing.py` |
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
+| The silent film of episode 7 | `film/`: where it stands in the day `montage.ts`, its stops `Tournage.tsx`, what a sentence shows `recit.ts`, the pictures `plans.tsx`; looks in `styles/film.css` |
 | The keyboard of the house | `Clavier.tsx`, what its keys do in `frappe.ts`, looks in `styles/clavier.css`; whether it is on in `lib/clavier.ts` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
@@ -270,6 +271,24 @@ Darstellung › Tastatur, for this device and at once (`localStorage['atelier.cl
 
 `Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
 the script and the exercises expect can be written with its keys.
+
+## The silent film
+
+In episode 7, right after the bet whether Lucien ever saw her again, a silent film plays what the learner writes. It
+is **off** in a build (`jourFilm` in `web-frontend/launch-flags.json`) until the owner has decided; `localStorage['atelier.jourFilm']`
+= `on` or `off` decides for one device.
+
+- **The sentence comes first, the picture after.** The film stops, the learner writes, and it shows exactly that. Where the
+  story went another way Lucien objects and the sentence is changed. Who has no sentence can ask to be shown.
+- It stops twice: at the bet, written out as a sentence, and at his hand on the window. At A1 the sentence is laid from tiles.
+- `recit.ts` reads the sentence on the phone, by the words and forms it knows. No model is asked.
+- **What would tell it a second time goes out**: the dictation, and at A2 the search for the window. `montage.ts` does this on
+  the phone; the episode and its voices stay as they are, so an app without the film plays it whole.
+- A typed sentence is kept with the day's own sentences, a laid one is not. Nothing in the film counts as a wrong answer.
+- If the film cannot be loaded, the story goes on without it.
+
+`node web-frontend/scripts/film-page.mjs <folder> folge` builds episode 7 with the film as a page of its own, without a login;
+without `folge` only the film.
 
 ## The way in
 

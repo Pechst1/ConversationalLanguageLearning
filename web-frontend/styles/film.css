@@ -1,0 +1,69 @@
+/* Le film: the silent film of «Le jour», which plays what the learner writes. */
+.fl { position: absolute; inset: 0; overflow: hidden; background: var(--av2-ink); }
+.fl-oeil, .fl-plan, .fl-cam { position: absolute; inset: 0; }
+.fl-plan[hidden] { display: none; }
+.av2 .fl-couche { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; }
+.fl-cam { will-change: transform; }
+.fl-oeil[data-arret] .tv, .fl-oeil[data-arret] .tv * { animation-play-state: paused !important; }
+.fl-titre { display: grid; place-items: center; background: var(--av2-ink); color: var(--av2-on-ink); text-align: center; }
+.fl-titre b { display: block; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 4.4rem; line-height: 1; padding: 0 0.25em; }
+/* the figure's own tear sits half behind the pupil: this large it is a blot, and he does not need it */
+.fl-mains path[fill='#1d3a8a'] { display: none; }
+.fl-titre small { display: block; margin-top: 14px; font-family: var(--av2-sans); font-weight: 500; font-size: 1.05rem; }
+.av2 .fl-mots { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: calc(30px + env(safe-area-inset-bottom)); margin: 0; text-align: center; animation: fl-mots 0.4s both; }
+.fl-mots span { display: inline-block; padding: 11px 18px 13px; border-radius: 18px; background: var(--av2-ink); color: var(--av2-on-ink); font-family: var(--av2-serif); font-style: italic; font-size: 1.5rem; line-height: 1.24; text-wrap: balance; }
+@keyframes fl-mots { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---- the film the learner directs ---- */
+.fp { display: grid; justify-items: center; }
+/* in the day: over the stage, under the day's own bar */
+.jr-film { position: absolute; inset: 0; z-index: 5; background: var(--av2-ink); animation: jr-film 0.35s both; }
+@keyframes jr-film { from { opacity: 0; } }
+.jr-jour[data-film] .jr-scene { visibility: hidden; }
+.fp-salle, .fp-recit, .fp-page { position: relative; width: 100%; height: 100%; }
+/* on a wide screen the film keeps the shape of a telephone */
+.fp-salle { max-width: calc(100dvh * 0.6); }
+.fp-recit, .fp-page { max-width: 560px; display: flex; flex-direction: column; }
+.av2 .fp .fp-tap { position: absolute; inset: 0; z-index: 2; }
+.fp-barre { background: rgba(248, 243, 232, 0.55); height: 10px; }
+.fp-barre i { width: 0; background: var(--av2-blue); transition: none; box-shadow: none; }
+.fp-pause { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--av2-paper); display: flex; flex-direction: column; }
+
+.av2 .fp .fp-image { position: relative; flex: 1 1 0; min-height: 150px; margin-bottom: -22px; overflow: hidden; }
+.av2 .fp .fp-replique { margin-top: 4px; font-family: var(--av2-serif); font-style: italic; font-size: 1.52rem; line-height: 1.2; text-wrap: balance; }
+.av2 .fp .fp-de { margin: 6px 0 0; }
+.av2 .fp .fp-veut { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--av2-line-2); font-size: 1rem; line-height: 1.42; color: var(--av2-ink-2); }
+.fp-veut b { margin-right: 4px; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 1.2em; color: var(--av2-blue); white-space: nowrap; }
+.fp-panneau { position: relative; z-index: 4; flex: none; max-height: calc(100% - 76px); overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--av2-paper); }
+.fp-panneau[data-tone] { background: var(--av2-tint-correct); }
+.fp .fp-go { margin-top: 16px; }
+.fp .jr-consigne { margin-bottom: 11px; }
+.fp .jr-liens .jr-link { margin-top: 2px; padding: 0 8px; font-size: 0.98rem; }
+.fp .fp-message { margin: 9px 2px 0; color: var(--av2-ink-2); }
+.fp-mots { display: flex; gap: 8px; margin: 0 -16px 10px; padding: 0 16px 4px; overflow-x: auto; scrollbar-width: none; }
+.av2 .fp .fp-mots button { flex: none; padding: 7px 13px 9px; border-radius: 13px; border: 2px solid var(--av2-line-2); border-bottom-width: 4px; background: var(--av2-card); text-align: left; }
+.fp-mots b { display: block; font-family: var(--av2-serif); font-style: italic; font-weight: 500; font-size: 1.16rem; line-height: 1.15; }
+.fp-mots small { font-size: 0.82rem; color: var(--av2-muted); }
+
+.fp-page { overflow-y: auto; }
+.fp-affiche { position: relative; flex: 1 1 0; min-height: 210px; }
+.fp-page main { position: relative; flex: none; box-sizing: border-box; width: 100%; margin-top: -22px; padding: 24px 20px calc(14px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--av2-paper); display: flex; flex-direction: column; }
+.fp-page h1 { margin: 4px 0 8px; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 2.05rem; line-height: 1.1; letter-spacing: 0; text-wrap: balance; }
+.fp-page main > p:not(.jr-label) { margin-bottom: 20px; font-size: 1.04rem; line-height: 1.45; color: var(--av2-ink-2); }
+.jr-app .fp-dits { list-style: none; display: grid; gap: 12px; margin: 6px 0 20px; }
+.fp-dits p { font-family: var(--av2-serif); font-style: italic; font-size: 1.34rem; line-height: 1.24; }
+.fp-dits small { display: block; margin-top: 2px; font-size: 0.86rem; color: var(--av2-muted); }
+/* groups of words, not single ones: every tile as wide as it is long */
+.fp .jr-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: none; }
+.fp .fp-panneau .jr-consigne { padding-right: 0; }
+.fp .jr-consigne .jr-label { max-width: none; }
+.fp-bande { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0 20px; }
+.av2 .fp .fp-bande button { display: grid; gap: 5px; min-width: 0; text-align: center; }
+.fp-bande i { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 13px; background: var(--av2-ink); color: var(--av2-on-ink); font-family: var(--av2-serif); font-weight: 600; font-size: 1.7rem; }
+.fp-bande small { font-size: 0.78rem; line-height: 1.15; color: var(--av2-ink-2); }
+.fp-bande [data-noir] small { font-weight: 600; color: var(--av2-blue); }
+@media (max-height: 600px) { .fp-affiche { min-height: 120px; } .av2 .fp .fp-image { min-height: 122px; } .fp .jr-ligne { min-height: 62px; } .fp .jr-atelier { gap: 8px; } .fp .jr-foot { margin-top: 8px; padding-top: 0; } }
+@media (max-height: 700px) { .fp .jr-panneau, .fp-panneau.jr-tache { padding-top: 14px; } .fp-page h1 { font-size: 1.75rem; } .fp .jr-consigne { margin-bottom: 8px; } }
+.fp-niveaux { display: flex; gap: 8px; margin-bottom: 16px; }
+.av2 .fp .fp-niveaux button { min-width: 64px; min-height: 44px; border-radius: 13px; border: 2px solid var(--av2-line-2); background: var(--av2-card); font-weight: 600; }
+.av2 .fp .fp-niveaux button[aria-pressed='true'] { border-color: var(--av2-blue); color: var(--av2-blue); }

@@ -87,6 +87,26 @@ export function leJourOn(): boolean {
   return Boolean((launchFlags as Record<string, unknown>).leJour);
 }
 
+/** This device's override of `jourFilm` (`on`/`off`), for the owner's phone. */
+export const JOUR_FILM_STORAGE_KEY = 'atelier.jourFilm';
+
+/**
+ * The silent film of episode 7, which plays what the learner writes (`components/jour/film`). Off until the
+ * owner has seen it in the day: `jourFilm` in `launch-flags.json`, or `atelier.jourFilm` = `on` on one device.
+ */
+export function jourFilmOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_FILM_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourFilm);
+}
+
 /** Where the app opens and where «home» leads: Le jour, or La Une where it is off. */
 export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/atelier');
 
