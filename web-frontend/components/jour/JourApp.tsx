@@ -216,6 +216,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const [soir, setSoir] = useState<'ragot' | 'invite' | null>(null);
   const [chez, setChez] = useState(false);
   const resteLa = useRef(false);
+  /** what somebody has to tell, while it is on its way: the server tells it once an evening, so nobody walks past it */
+  const raconte = useRef<Promise<Ragot | null> | null>(null);
+  const enPartant = useRef(false);
   resteLa.current = playing !== null;
   const salle = ready && lieu === 'jeux';
   useEffect(() => {
@@ -332,6 +335,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     setLeaves(0);
     setCadeaux([]);
     setRagot(null);
+    raconte.current = null;
+    enPartant.current = false;
     setSoir(null);
     setNeuve(null);
     if (back) keep((e) => encore(e, n));
@@ -389,13 +394,21 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const v = await gens;
     if (v) setVoisins(v);
     // what is asked for is told: not to somebody who has gone already
-    const told = v?.joined && resteLa.current && runs.current === mine ? await source.voisins?.soir() : null;
+    if (!v?.joined || !resteLa.current || runs.current !== mine) return;
+    raconte.current = source.voisins?.soir().catch(() => null) ?? null;
+    const told = await raconte.current;
     if (told && runs.current === mine) setRagot(told);
   };
   // the day is over: somebody may have something to tell, and once somebody asks whether one wants to be seen
-  const rentrer = () => {
+  const rentrer = async () => {
+    if (enPartant.current) return;
+    enPartant.current = true;
+    const mine = runs.current;
+    const dit = ragot ?? (await Promise.race([raconte.current ?? Promise.resolve(null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE))]));
+    enPartant.current = false;
+    if (runs.current !== mine || !resteLa.current) return;
     const seul = voisins?.on && !voisins.joined && !(latest.current.vu ?? []).includes(VU.voisins) && Object.keys(latest.current.done).map(Number).filter(episode).length >= INVITE_APRES;
-    if (ragot) setSoir('ragot');
+    if (dit) { setRagot(dit); setSoir('ragot'); }
     else if (seul) { keep((e) => voir(e, VU.voisins)); setSoir('invite'); } else setPlaying(null);
   };
   const open = maison ? ouvertes(maison) : etat.portes ?? [];
@@ -437,7 +450,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           leaves={leaves} cadeaux={cadeaux}
           after={!day.n ? null : soir === 'ragot' && ragot && source.voisins ? <Soir ragot={ragot} maisonnee={source.voisins} lang={lang} onLeave={() => setPlaying(null)} />
             : soir === 'invite' && voisins && source.voisins ? <Chez voisins={voisins} maisonnee={source.voisins} avatar={avatar} lang={lang} onVoisins={setVoisins} onLeave={() => setPlaying(null)} />
-              : <Stand bilan={bilan} attend={attend} lang={lang} onLeave={rentrer} onExam={passer} sammlung={source.sammlung} last />}
+              : <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => void rentrer()} onExam={passer} sammlung={source.sammlung} last />}
           onVie={vie} signaler={source.signaler ? (shown) => source.signaler!({ ...shown, day: day.n, version: playing.version, step: pas.current }) : undefined}
           onMute={taire}
           choose={(key, value) => note((e) => ({ ...e, chosen: { ...e.chosen, [key]: value } }))}
@@ -459,7 +472,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           onSkip={() => { keep((e) => voir(e, VU.arrivee)); setEntree(null); }} onFini={arriver}
         />
       ) : lieu === 'jeux' ? (
-        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} voisins={voisins} onChez={source.voisins ? () => setChez(true) : undefined} now={now} />
+        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} niveau={version} entendre={source.dicter} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} voisins={voisins} onChez={source.voisins ? () => setChez(true) : undefined} now={now} />
       ) : lieu === 'themes' ? (
         <Themes
           porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>} hauts={PORTE_IDS.filter((p) => tropHaut(p, etat))}

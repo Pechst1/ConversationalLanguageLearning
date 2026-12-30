@@ -45,7 +45,14 @@ from app.services.jour.cours import FRENCH, at_home, rounds_of, words_of
 from app.services.jour.familles import famille_de, units_beside
 from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
-from app.services.jour.preuve import day_end, is_word_nailed, may_ask, recall_of, zone_of
+from app.services.jour.preuve import (
+    asked_since,
+    day_end,
+    is_word_nailed,
+    may_ask,
+    recall_of,
+    zone_of,
+)
 from app.services.jour.retour import CARDS, SENTENCE, TRY, pick, same, tried
 from app.services.jour.rythme import OPENS, STORY, Rappel, episode_of, rappels
 from app.services.jour.saison import lesson
@@ -336,11 +343,18 @@ def _word_cards(
 def _asked_cards(
     db: Session, service: Any, *, user: User, language: str, without: set[int], now: datetime
 ) -> list[dict[str, Any]]:
-    """The words to answer in French today: those that need the fewest more days come first."""
+    """The words to answer in French today: those that need the fewest more days come first.
 
+    Before them, once, the ones that got a pearl in the games: what was practised there is proven here. The pearl
+    itself counts for nothing, and it does not make a word ripe that is not (``may_ask``).
+    """
+
+    from app.services.jour import etat
     from app.services.streak import local_today
 
     zone, today = zone_of(user), local_today(user, now)
+    state = etat.read(db, user=user)
+    pearls = etat.pearls(state.etat if state else None)
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
@@ -351,12 +365,15 @@ def _asked_cards(
         .all()
     )
     waiting = [
-        (recall_of(progress, zone=zone).missing, str(progress.due_date or ""), int(word.id), word)
+        (
+            int(word.id) not in pearls or asked_since(progress, pearls[int(word.id)]),
+            recall_of(progress, zone=zone).missing, str(progress.due_date or ""), int(word.id), word,
+        )
         for progress, word in rows
         if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone)
     ]
     out: list[dict[str, Any]] = []
-    for _missing, _due, _id, word in sorted(waiting, key=lambda row: row[:3]):
+    for *_order, word in sorted(waiting, key=lambda row: row[:4]):
         if len(out) >= ASKED_WORDS:
             break
         item = service._serialize_vocabulary_word_for_context(user=user, word=word, bucket="due", now=now)

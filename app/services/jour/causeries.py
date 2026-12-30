@@ -84,10 +84,12 @@ def causeries(db: Session, user: User) -> list[Causerie]:
         .where(AtelierSession.user_id == user.id, AtelierSession.status.in_([OPENED, DONE]))
         .order_by(AtelierSession.started_at, AtelierSession.id)
     )
-    return [had for talks in rows if isinstance(talks, dict) for key in sorted(talks) if (had := _read(key, talks[key]))]
+    return [had for talks in rows if isinstance(talks, dict) for key in sorted(talks) if (had := lire(key, talks[key]))]
 
 
-def _read(key: str, entries: object) -> Causerie | None:
+def lire(key: str, entries: object) -> Causerie | None:
+    """One conversation as it was kept, or nothing while it says nothing yet."""
+
     talk = book()["talks"].get(key)
     if talk is None or not isinstance(entries, list):
         return None

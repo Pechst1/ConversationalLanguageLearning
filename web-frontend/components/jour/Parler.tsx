@@ -64,14 +64,23 @@ export function useMicro({ oral, lang, lignes = [], max, onTexte }: Ecoute) {
       if (!here()) return;
       const panne = error instanceof ErreurMicro ? error.panne : null;
       const status = (error as { response?: { status?: number } })?.response?.status;
-      if (status === 404 || status === 429) { oral.taire(); return; }
+      if (status === 404 || status === 429) { setEtat('pret'); oral.taire(); return; }
       said = panne === 'refus' ? t.microRefus : panne === 'sans' ? t.microSans : panne === 'rien' ? t.microRien : t.microPanne;
     }
     button.current?.style.setProperty('--voix', '0');
     setNote(said || null);
     setEtat('pret');
   };
-  return { etat, note, tap: () => void tap(), button, mots: etat === 'ecoute' ? t.microEcoute : etat === 'lit' ? t.microLit : note, nom: etat === 'ecoute' ? t.microFini : t.microPret };
+  /** Never mind: nothing is sent, and what is still on its way is not wanted any more. */
+  const drop = useCallback(() => {
+    if (!prise.current) return;
+    prise.current.drop();
+    prise.current = null;
+    button.current?.style.setProperty('--voix', '0');
+    setNote(null);
+    setEtat('pret');
+  }, []);
+  return { etat, note, tap: () => void tap(), drop, button, mots: etat === 'ecoute' ? t.microEcoute : etat === 'lit' ? t.microLit : note, nom: etat === 'ecoute' ? t.microFini : t.microPret };
 }
 
 export function Micro({ row, idle, ...ecoute }: Ecoute & { oral: Oral; /** beside its words, not above them */ row?: boolean; idle?: string }) {

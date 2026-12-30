@@ -1,25 +1,29 @@
 /**
- * Le jour · what the three games are played with: the learner's own weak spots, and nothing else. The server
+ * Le jour · what the games are played with: the learner's own weak spots, and nothing else. The server
  * says which (`app/services/jour/jeux.py`), without one the notebook on the phone (cahier.ts).
  *
  *  - «Napoléon»: a sentence with a hole, two or three doors, one of them right.
  *  - «Les coquilles»: a sentence as it is printed, with the mistake the rule is about, or without one.
  *  - «Les valises»: a word, to be put together from its letters.
  *
+ * The three others bring their own: «Les toits» the forms of the verb (formes.ts), «Service compris» orders to be
+ * heard (commandes.ts), «Le trou de mémoire» whole sentences (repliques.ts). They too begin with what went wrong.
+ *
  * Pure: no screen, no clock, no network.
  */
 import { shuffled } from '../engine';
 import { ecart, sentenceOf } from '../pratique';
 import type { Note, Phrase, Retour } from '../pratique';
+import { formeDe } from './formes';
 
-export type JeuId = 'canal' | 'coquilles' | 'valises';
-export const JEUX: readonly JeuId[] = ['canal', 'coquilles', 'valises'];
+export type JeuId = 'canal' | 'coquilles' | 'valises' | 'toits' | 'service' | 'trou';
+export const JEUX: readonly JeuId[] = ['canal', 'coquilles', 'valises', 'toits', 'service', 'trou'];
 
 /** A word to work on; `missed`: it was not known the last time. */
 export type MotDu = { id: string; fr: string; show?: string; gender?: string | null; number?: string | null; tr: string; missed?: boolean };
 export type PhraseDue = Phrase & { missed?: boolean };
 export type RegleDue = { unit: string; title: string; card: Note | null; items: PhraseDue[] };
-export type Matiere = { words: MotDu[]; rules: RegleDue[]; /** sentences of the learner's own, with the mistake that was in them */ mine: Retour[] };
+export type Matiere = { words: MotDu[]; rules: RegleDue[]; /** sentences of the learner's own, with the mistake that was in them */ mine: Retour[]; /** every shell that can be asked today (memoire.ts), by its id */ dus?: string[]; /** whether the server listens (`/jour/games`) */ aloud?: boolean };
 export const RIEN: Matiere = { words: [], rules: [], mine: [] };
 
 /** Enough for a round that does not go in circles. */
@@ -207,14 +211,22 @@ export class Sac<X extends { id: string }> {
   }
 }
 
+/** The shells of one game: each has its own letter in front. */
+export const dus = (m: Matiere, lettre: 'f:' | 'o:' | 't:'): string[] => (m.dus ?? []).filter((id) => id.startsWith(lettre));
+/** Three of the games bring what they are played with. */
+const SEULS: readonly JeuId[] = ['toits', 'service', 'trou'];
+
 /** How much of it is really due: rules, mistakes, words. */
 export function combien(m: Matiere): Record<JeuId, number> {
   return {
     canal: m.rules.filter((r) => r.items.length).length,
     coquilles: m.mine.filter((r) => epreuveAMoi(r)).length + m.rules.reduce((n, r) => n + (seVoit(r.unit) ? r.items.filter((i) => i.missed).length : 0), 0),
     valises: m.words.filter((w) => valiseDe(w)).length,
+    toits: new Set([...m.rules.map((r) => formeDe(r.unit)), ...dus(m, 'f:').map((id) => id.split(':')[2])].filter(Boolean)).size,
+    service: dus(m, 'o:').length,
+    trou: dus(m, 't:').length + m.rules.reduce((n, r) => n + r.items.filter((i) => i.missed && !i.id.startsWith('f:')).length, 0),
   };
 }
 
 /** Whether there is anything to play with: misprints can be hunted by somebody who has not made one yet. */
-export const jouable = (m: Matiere, jeu: JeuId): boolean => (jeu === 'valises' ? m.words.some((w) => valiseDe(w)) : m.rules.some((r) => r.items.length) || (jeu === 'coquilles' && m.mine.some((r) => epreuveAMoi(r))));
+export const jouable = (m: Matiere, jeu: JeuId): boolean => SEULS.includes(jeu) || (jeu === 'valises' ? m.words.some((w) => valiseDe(w)) : m.rules.some((r) => r.items.length) || (jeu === 'coquilles' && m.mine.some((r) => epreuveAMoi(r))));

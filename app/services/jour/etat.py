@@ -95,6 +95,24 @@ def _dress(db: Session, *, user: User, told: tuple[dict[str, Any], ...]) -> None
         run_best_effort(db, "jour: wardrobe", lambda etat=etat: AchievementService(db).unlock_story(user=user, etat=etat), default=None)
 
 
+def pearls(etat: dict[str, Any] | None) -> dict[int, datetime]:
+    """The words that got a pearl in the games (``salle/memoire.ts``), and when. The phone wrote this: whatever is odd is left out."""
+
+    jeux = (etat or {}).get("jeux")
+    listed = jeux.get("perles") if isinstance(jeux, dict) else None
+    out: dict[int, datetime] = {}
+    for pearl in listed if isinstance(listed, list) else []:
+        kind, _, number = str(pearl.get("id") if isinstance(pearl, dict) else "").partition(":")
+        if kind != "w" or not (number.isascii() and number.isdigit()):
+            continue
+        try:
+            at = datetime.fromisoformat(str(pearl.get("le")))
+        except ValueError:
+            continue
+        out[int(number)] = at if at.tzinfo else at.replace(tzinfo=UTC)
+    return out
+
+
 def _days(etat: dict[str, Any]) -> dict[int, str]:
     done = etat.get("done")
     return {int(day): str(when) for day, when in done.items() if str(day).isdigit()} if isinstance(done, dict) else {}

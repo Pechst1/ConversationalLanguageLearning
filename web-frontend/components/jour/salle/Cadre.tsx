@@ -1,5 +1,5 @@
 /**
- * Le jour · what the three games have in common: the clock and its bar, the row, whoever is next on the slate, the
+ * Le jour · what the games have in common: the clock and its bar, the row, whoever is next on the slate, the
  * three seconds before it begins, the pause, and the card that says why. While that card is open the clock stands
  * still: nobody is hurried while they are learning.
  */
@@ -8,19 +8,19 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from '../Acteur';
-import type { Lang } from '../types';
+import type { Lang, Version } from '../types';
 import { VoisinsContext } from '../voisinage';
 import { hush } from '../voice';
 import { bruit } from './bruits';
 import type { JeuId, Matiere, Regle } from './matiere';
 import type { Demande } from './memoire';
-import { Partie } from './partie';
-import type { Essai, Reglage } from './partie';
+import { Partie, Registre } from './partie';
+import type { Essai, Manque, Reglage } from './partie';
 import { devant, nomDe } from './tableau';
 import { TITRES, compte, textes } from './textes';
 
-export type Manque = { id: string; faux: string; fr: string; tr: string; regle: Regle | null; /** a word that was put together with help */ mot?: boolean };
-export type Fin = { points: number; essais: Essai[]; asked: Demande[]; longue: number; justes: number; manques: Manque[] };
+export type { Manque } from './partie';
+export type Fin = { points: number; essais: Essai[]; asked: Demande[]; longue: number; justes: number; manques: Manque[]; /** forms of the verb whose card was shown */ formes?: string[] };
 export type JeuProps = {
   matiere: Matiere; lang: Lang; avatar: AvatarConfig | null;
   /** the best so far */
@@ -28,8 +28,14 @@ export type JeuProps = {
   /** never played: it is shown first how it goes */
   premiere: boolean;
   muet: boolean; onSon: () => void;
+  /** the level the story is told at, and the forms of the verb whose card has been shown */
+  niveau: Version; vues: string[];
+  /** what was said in a recording, as text; without it everything is written */
+  entendre?: (take: Blob, lignes: string[]) => Promise<string>;
   onFin: (f: Fin) => void; onQuit: () => void;
 };
+/** Why the clock stands still. */
+type Raison = 'carte' | 'fiche' | 'voix' | 'micro';
 type Phase = 'mode' | 'compte' | 'joue' | 'arret' | 'pause' | 'fini';
 type Eclat = { id: number; text: string; tone: 'temps' | 'points' | 'passe' };
 /** `memo` is what this becomes if it goes wrong. */
@@ -46,14 +52,16 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
   const [phase, setPhase] = useState<Phase>(premiere ? 'mode' : 'compte');
   const now = useRef(phase);
   now.current = phase;
-  const back = useRef<Phase>('joue');
-  const asked = useRef(new Map<string, Demande>());
-  const manques = useRef(new Map<string, Manque>());
+  // whoever stops the clock says what for: a card, a voice that is still on its way, the microphone. It goes on once none of them is left
+  const tenus = useRef(new Set<string>());
+  const [tenu, setTenu] = useState(false);
+  const registre = useMemo(() => new Registre(), []);
   const [eclats, setEclats] = useState<Eclat[]>([]);
   const count = useRef(0);
   const [serie, setSerie] = useState(0);
   const voisins = useContext(VoisinsContext);
   const passe = useRef(devant(jeu, 0, voisins));
+  const formes = useRef<string[]>([]);
   const over = useRef(false);
   const go = useRef(tic);
   go.current = tic;
@@ -67,11 +75,12 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
   const finir = useCallback(() => {
     if (over.current) return;
     over.current = true;
+    registre.regler();
     hush();
     setPhase('fini');
     bruit.fin();
-    setTimeout(() => onFin({ points: Math.floor(partie.points), essais: partie.essais, asked: Array.from(asked.current.values()), longue: partie.longue, justes: partie.justes, manques: Array.from(manques.current.values()) }), 1250);
-  }, [onFin, partie]);
+    setTimeout(() => onFin({ points: Math.floor(partie.points), essais: partie.essais, asked: registre.demandes, longue: partie.longue, justes: partie.justes, manques: registre.manques, formes: formes.current }), 1250);
+  }, [onFin, partie, registre]);
 
   // one loop for everything that moves
   useEffect(() => {
@@ -82,7 +91,7 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
       id = requestAnimationFrame(loop);
       const dt = Math.min(PAS_MAX, last ? (at - last) / 1000 : 0);
       last = at;
-      if (now.current !== 'joue') return;
+      if (now.current !== 'joue' || tenus.current.size) return;
       const before = partie.temps;
       partie.tic(dt);
       go.current(dt, partie);
@@ -100,7 +109,6 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
 
   const pauser = useCallback(() => {
     if (now.current === 'fini' || now.current === 'mode' || now.current === 'pause') return;
-    back.current = now.current;
     setPhase('pause');
   }, []);
   // whoever looks away loses nothing
@@ -110,32 +118,37 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
     return () => document.removeEventListener('visibilitychange', see);
   }, [pauser]);
 
+  // held while it is still being counted down: the card first, then three, two, one
+  const vue: Phase = tenu && (phase === 'joue' || phase === 'compte') ? 'arret' : phase;
   return {
-    jeu, lang, best, partie, phase, serie, eclats, eclat, finir, pauser,
-    court: phase === 'joue',
+    jeu, lang, best, partie, phase: vue, serie, eclats, eclat, finir, pauser,
+    court: vue === 'joue',
+    /** the card of a form was shown */
+    montree: useCallback((f: string) => { formes.current.push(f); }, []),
     partir: useCallback(() => setPhase('compte'), []),
     commencer: useCallback(() => setPhase('joue'), []),
-    reprendre: useCallback(() => setPhase(back.current === 'joue' ? 'compte' : back.current), []),
+    reprendre: useCallback(() => setPhase('compte'), []),
     /** stops for good, with what is there */
-    arreter: useCallback(() => { if (partie.essais.length) finir(); else onQuit(); }, [partie, finir, onQuit]),
-    /** the clock stands still, and goes on */
-    tenir: useCallback(() => { if (now.current === 'joue') setPhase('arret'); }, []),
-    lacher: useCallback(() => { if (now.current === 'arret') setPhase('joue'); else if (now.current === 'pause') back.current = 'joue'; }, []),
-    juste: useCallback((c: Chose, part = 1): number => {
-      asked.current.set(c.id, { id: c.id, coquille: c.memo });
-      const won = partie.juste(c.id, part);
+    arreter: useCallback(() => { registre.regler(); if (partie.essais.length) finir(); else onQuit(); }, [partie, registre, finir, onQuit]),
+    /** the clock stands still, and goes on: each for its own reason */
+    tenir: useCallback((pour: Raison = 'carte') => { tenus.current.add(pour); setTenu(true); }, []),
+    lacher: useCallback((pour: Raison = 'carte') => { tenus.current.delete(pour); setTenu(tenus.current.size > 0); }, []),
+    /** should the round end before this has been settled, it is done then; null: it is settled */
+    suspendre: useCallback((fn: (() => void) | null) => registre.suspendre(fn), [registre]),
+    juste: useCallback((c: Chose): number => {
+      registre.juste(c.id, c.memo);
+      const won = partie.juste(c.id);
       setSerie(partie.serie);
       eclat(`+${Math.max(1, Math.round(won))}\u00a0s`, 'temps');
       return won;
-    }, [partie, eclat]),
+    }, [partie, registre, eclat]),
     /** right, but not alone: it counts neither way */
     aide: useCallback((c: Chose) => partie.aide(c.id), [partie]),
     faux: useCallback((c: Chose, m: Omit<Manque, 'id'>) => {
-      asked.current.set(c.id, { id: c.id, coquille: c.memo });
+      registre.faux(c.id, c.memo, m);
       partie.faux(c.id);
       setSerie(0);
-      if (!manques.current.has(c.id)) manques.current.set(c.id, { id: c.id, ...m });
-    }, [partie]),
+    }, [partie, registre]),
   };
 }
 
@@ -152,6 +165,12 @@ const SIGNES: Record<string, React.ReactElement> = {
   raye: <><Trait d="M4 9h20M4 19h13" w={2.2} /><path d="M3 11.5 25 7" stroke="var(--av2-red)" strokeWidth={3.6} strokeLinecap="round" /></>,
   bon: <><Trait d="M10 5.4a4 4 0 0 1 8 0c0 3-2 4.6-2 8.6h6v5H6v-5h6c0-4-2-5.6-2-8.6ZM6 23.6h16" /></>,
   relie: <><circle cx={6.5} cy={20} r={3} fill="currentColor" /><circle cx={13} cy={8} r={3} fill="currentColor" /><circle cx={22} cy={17} r={3} fill="currentColor" /><Trait d="M6.5 20 13 8l9 9" /></>,
+  rouleaux: <><rect x={3} y={5} width={6.4} height={18} rx={3} fill="none" stroke="currentColor" strokeWidth={2.4} /><rect x={10.8} y={5} width={6.4} height={18} rx={3} fill="currentColor" /><rect x={18.6} y={5} width={6.4} height={18} rx={3} fill="none" stroke="currentColor" strokeWidth={2.4} /></>,
+  saut: <><Trait d="M2 22h7M20 22h6M6 17q8-15 16-3M22 14l1-5M22 14l-5-1" /></>,
+  oreille: <><Trait d="M9 11a6 6 0 1 1 11 3.4c-1.6 2.4-3.4 3-3.6 5.6a3.6 3.6 0 0 1-6.6 1.6M12.4 11a2.6 2.6 0 0 1 5 1" /></>,
+  plateau: <><Trait d="M3 19h22M7 23h14" /><path d="M8 16h5V9H8Zm7 0q0-5 4-5t4 5Z" fill="currentColor" /></>,
+  souffle: <><Trait d="M4 10q5-5 10 0-5 6-10 0ZM17 9h6M17 14h8M17 19h5" /></>,
+  pause: <><Trait d="M4 14h3l2-6 3 12 2-6h2" /><Trait d="M20 7v14M24.6 7v14" w={3} /></>,
   loquet: <><rect x={5} y={12} width={18} height={12} rx={3} fill="none" stroke="currentColor" strokeWidth={2.6} /><Trait d="M9 12V9a5 5 0 0 1 10 0v3M14 17v3" /></>,
 };
 function Mode({ jeu, lang }: { jeu: JeuId; lang: Lang }) {
@@ -249,10 +268,32 @@ export function Cadre({ j, avatar, muet, onSon, children }: { j: Jeu; avatar: Av
   );
 }
 
+/** A part of a sentence: its words, looked for after the part before it and as whole words first, or just where it is. */
+export type Part = string | [number, number];
+/** The sentence with the parts that matter marked. */
+export function marquer(fr: string, parts: Part[]): React.ReactNode {
+  const spans: Array<[number, number]> = [];
+  let from = 0;
+  const lettre = (x: string | undefined) => Boolean(x && /[a-zà-ÿœæ\d]/i.test(x));
+  for (const part of parts) {
+    const long = typeof part === 'string' ? part.length : part[1] - part[0];
+    // a word too many: in the right sentence there is nothing to look at
+    if (long <= 0) continue;
+    let at = typeof part === 'string' ? fr.indexOf(part, from) : part[0];
+    while (typeof part === 'string' && at >= 0 && (lettre(fr[at - 1]) || lettre(fr[at + part.length])) && fr.indexOf(part, at + 1) >= 0) at = fr.indexOf(part, at + 1);
+    if (at < 0) continue;
+    const before = spans[spans.length - 1];
+    // two parts side by side are one
+    if (before && /^[\s-]*$/.test(fr.slice(before[1], at))) before[1] = at + long;
+    else spans.push([at, at + long]);
+    from = at + long;
+  }
+  return <>{spans.map(([a, b], i) => <React.Fragment key={a}>{fr.slice(i ? spans[i - 1][1] : 0, a)}<mark>{fr.slice(a, b)}</mark></React.Fragment>)}{fr.slice(spans.length ? spans[spans.length - 1][1] : 0)}</>;
+}
+
 /** «falsch» with a line through it, the right sentence, what it means and why. */
-export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite }: { lang: Lang; faux: string | null; fr: string; /** the part to look at */ juste?: string; tr?: string; regle: Regle | null; titre: string; onSuite: () => void }) {
+export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite, children }: { lang: Lang; faux: React.ReactNode; fr: string; /** the part to look at, or the parts, in their order */ juste?: string | Part[]; tr?: string; regle: Regle | null; titre: string; onSuite: () => void; /** one more way out, or something to hear */ children?: React.ReactNode }) {
   const t = textes(lang);
-  const at = juste ? fr.indexOf(juste) : -1;
   // a finger that was still playing must not close it
   const [pret, setPret] = useState(false);
   useEffect(() => { const id = setTimeout(() => setPret(true), 380); return () => clearTimeout(id); }, []);
@@ -260,7 +301,7 @@ export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite }
   suite.current = onSuite;
   useEffect(() => {
     if (!pret) return undefined;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); suite.current(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { if ((e.target as HTMLElement).closest?.('button')) return; e.preventDefault(); suite.current(); } };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [pret]);
@@ -268,9 +309,10 @@ export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite }
     <div className="jx-pourquoi" role="alertdialog" aria-label={titre}>
       <p className="jr-label">{titre}</p>
       {faux ? <p className="jx-pourquoi__faux" lang="fr"><s>{faux}</s></p> : null}
-      <p className="jx-pourquoi__fr" lang="fr">{at >= 0 && juste ? <>{fr.slice(0, at)}<mark>{juste}</mark>{fr.slice(at + juste.length)}</> : fr}</p>
+      <p className="jx-pourquoi__fr" lang="fr">{marquer(fr, typeof juste === 'string' ? [juste] : juste ?? [])}</p>
       {tr ? <p className="jr-tr">{tr}</p> : null}
       {regle?.card?.rule ? <p className="jx-pourquoi__regle">{regle.card.rule}</p> : regle?.title ? <p className="jx-pourquoi__regle">{regle.title}</p> : null}
+      {children}
       <button type="button" className="jr-go" disabled={!pret} onClick={onSuite}>{t.suite}</button>
     </div>
   );

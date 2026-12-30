@@ -56,6 +56,9 @@ SLATE: dict[str, tuple[tuple[str, int], ...]] = {
     "canal": (("marin", 250), ("gus", 600), ("marchand", 950), ("camille", 1250), ("romy", 1550), ("margaux", 1900), ("lila", 2400)),
     "coquilles": (("marin", 400), ("gus", 1000), ("marchand", 1700), ("margaux", 2400), ("lila", 3200), ("camille", 4200), ("romy", 5500)),
     "valises": (("gus", 200), ("lila", 600), ("marchand", 1100), ("margaux", 1800), ("romy", 2600), ("camille", 3600), ("marin", 5000)),
+    "toits": (("marin", 300), ("gus", 800), ("marchand", 1500), ("camille", 2300), ("margaux", 3300), ("romy", 4600), ("lila", 6200)),
+    "service": (("gus", 300), ("marin", 800), ("lila", 1500), ("camille", 2300), ("romy", 3300), ("marchand", 4600), ("margaux", 6200)),
+    "trou": (("marchand", 300), ("camille", 800), ("marin", 1500), ("romy", 2300), ("margaux", 3300), ("lila", 4600), ("gus", 6200)),
 }
 _TU = re.compile(r"\btu\b", re.IGNORECASE)
 _VOUS = re.compile(r"\b(vous|votre|vos)\b", re.IGNORECASE)
@@ -264,7 +267,7 @@ def notice(db: Session, *, user: User, etat: dict[str, Any], now: datetime | Non
 def _look_back(db: Session, *, user: User, row: JourNeighbour, now: datetime) -> list[dict[str, Any]]:
     """The day that has just ended: a long conversation, a «tu» that slipped out. Gives back the sentences that were missed."""
 
-    from app.services.jour.causeries import causeries, longues
+    from app.services.jour.causeries import causeries, lire, longues
     from app.services.jour.jeux import _missed
     from app.services.jour.practice import _meta, recent_rounds
     from app.services.jour.talk import book as talks
@@ -274,9 +277,10 @@ def _look_back(db: Session, *, user: User, row: JourNeighbour, now: datetime) ->
     rounds = [one for one in recent_rounds(db, user, limit=6) if _utc(one.started_at) >= since]
     spoken = {key: entries for one in reversed(rounds) for key, entries in (_meta(one).get("talks") or {}).items() if key in talks()["talks"]}
     if spoken:
-        scenes = {scene(key) for key in spoken}
+        # all of them say what is usual for somebody; told is only one that was itself had since then
+        lately = [had for one in rounds for key, entries in (_meta(one).get("talks") or {}).items() if (had := lire(key, entries))]
         for one in longues(causeries(db, user)):
-            if one.scene in scenes and one.who in book()["causerie"]:
+            if one in lately and one.who in book()["causerie"]:
                 _note(db, user=user, kind="causerie", key=f"causerie:{one.scene}", lines=book()["causerie"][one.who], about=one.who, now=now)
     memo = dict(row.memo or {})
     for key, entries in spoken.items():

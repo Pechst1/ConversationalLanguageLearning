@@ -2590,12 +2590,12 @@ class ApiService {
     return answer;
   }
 
-  /** What the learner has just said aloud, as text; `lines` are the ones on the screen. */
-  async hearInJour(id: string, take: Blob, lines: string[]): Promise<string> {
+  /** What the learner has just said aloud, as text; `lines` are the ones on the screen. Without a round it was said in a game. */
+  async hearInJour(id: string | null, take: Blob, lines: string[]): Promise<string> {
     const form = new FormData();
     form.append('file', take, audioUploadFilename(take));
     lines.forEach((line) => form.append('expected', line));
-    const { data } = await this.api.post<{ text: string }>(`/jour/practice/${id}/listen`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 15000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
+    const { data } = await this.api.post<{ text: string }>(id ? `/jour/practice/${id}/listen` : '/jour/games/listen', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 15000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
     return data.text;
   }
 

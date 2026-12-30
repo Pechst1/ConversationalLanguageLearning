@@ -345,6 +345,7 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # Le jour: a character answers, the learner is heard, the answer is spoken
         ("POST", "/jour/practice/{practice_id}/talk"),
         ("POST", "/jour/practice/{practice_id}/listen"),
+        ("POST", "/jour/games/listen"),
         ("GET", "/jour/practice/{practice_id}/voice/{clip_id}"),
         # companions
         ("POST", "/intake/text"),
@@ -385,6 +386,7 @@ OWN_BUDGET_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "/jour/practice/{practice_id}/talk"),
         ("POST", "/jour/practice/{practice_id}/listen"),
+        ("POST", "/jour/games/listen"),
         ("GET", "/jour/practice/{practice_id}/voice/{clip_id}"),
     }
 )

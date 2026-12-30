@@ -72,6 +72,12 @@ def recall_of(progress: UserVocabularyProgress, *, zone: ZoneInfo) -> Recall:
     return Recall(days=len(days), holds=bool(right) and (missed is None or max(right) > missed))
 
 
+def asked_since(progress: UserVocabularyProgress, at: datetime) -> bool:
+    """Whether the word was written or said after this moment, right or wrong."""
+
+    return any(review.format in RECALLED and (when := _aware(review.review_date)) is not None and when > at for review in progress.reviews)
+
+
 def is_word_nailed(progress: UserVocabularyProgress, *, now: datetime, zone: ZoneInfo) -> bool:
     from app.services.level_coverage import is_word_known
 
@@ -99,4 +105,4 @@ def _aware(at: datetime | None) -> datetime | None:
     return at.replace(tzinfo=UTC) if at is not None and at.tzinfo is None else at
 
 
-__all__ = ["APART", "DAYS", "RECALLED", "Recall", "day_end", "is_word_nailed", "may_ask", "recall_of", "zone_of"]
+__all__ = ["APART", "DAYS", "RECALLED", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "recall_of", "zone_of"]

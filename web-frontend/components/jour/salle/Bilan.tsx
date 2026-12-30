@@ -104,10 +104,10 @@ export function Bilan({ jeu, fin, avant, news, gagne, lang, avatar, onEncore, on
               <span className="jx-gagne__qui"><Acteur who={rival.who} face={rival.dit.face} width={96} crop="bust" avatar={avatar} /></span>
               <p><q lang="fr">{serre(rival.dit.fr)}</q><small>{rival.dit[lang]}</small></p>
             </div>
-            <div className="jx-gagne__objets">
-              {gagne.slice(-3).map((r) => <figure key={r.objet} data-grand={r === rival || undefined}><Objet id={r.objet} size={r === rival ? 74 : 46} /></figure>)}
+            {rival.objet ? <div className="jx-gagne__objets">
+              {gagne.slice(-3).map((r) => <figure key={r.who} data-grand={r === rival || undefined}><Objet id={r.objet as string} size={r === rival ? 74 : 46} /></figure>)}
               <p>{t.gagne}<b lang="fr">{TROUVES[rival.objet].nom.fr}</b><small>{TROUVES[rival.objet].nom[lang]}</small></p>
-            </div>
+            </div> : null}
           </section>
         ) : null}
         {news.perles.length ? <p className="jx-perle" data-perle=""><Coquillage perle size={40} /><span><b>{t.perle(news.perles.length)}</b>{news.perles.slice(0, 2).map((p) => <em key={p.id} lang="fr">{p.fr}</em>)}</span></p> : null}

@@ -220,6 +220,17 @@ def test_a_long_conversation_is_told_without_a_word_of_it(db_session):
     assert "lettre" not in json.dumps([one.payload for one in db_session.query(JourNews)])
 
 
+def test_a_long_conversation_from_before_is_not_told_when_the_scene_is_played_again_in_few_words(db_session):
+    key, talk = next((key, talk) for key, talk in talks()["talks"].items() if talk["who"] == "margaux")
+    turns = range(max(2, len(talk["turns"])))
+    words = "je cherche une vieille lettre bleue dans le petit café parce que mon amie pense encore souvent à cette belle histoire triste"
+    mia, leon = _in(db_session, "Mia"), _in(db_session, "Leon")
+    _round(db_session, leon, talks={key: [_entry(turn, words) for turn in turns]}, at=-5)
+    _round(db_session, leon, talks={key: [_entry(turn, "Oui, merci.") for turn in turns]})
+    _evening(db_session, leon)
+    assert _evening(db_session, mia) is None
+
+
 # -- «Je le raconte ?» ---------------------------------------------------------
 
 

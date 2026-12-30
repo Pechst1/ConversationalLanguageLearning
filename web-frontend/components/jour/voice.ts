@@ -280,19 +280,22 @@ const recorded = (all: Clips, fr: string) => VOICES.map((who) => clipOf(all, who
  * to be understood from the ear alone (`good`) the studio's voice; else the phone's own. Resolves
  * when it is over, false when nothing could be heard.
  */
-export async function dire(fr: string, { good = false, rate = 1 } = {}): Promise<boolean> {
+export async function dire(fr: string, { good = false, rate = 1, who }: { good?: boolean; rate?: number; /** whose mouth goes with it */ who?: Who } = {}): Promise<boolean> {
   hush();
   const me = turn;
   const el = audio();
   if (muted || !el) return false;
-  const clip = recorded(await clips(), fr);
+  const all = await clips();
+  const clip = (who && clipOf(all, who, fr)) ?? recorded(all, fr);
   const own = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
-  if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), pace(rate), me);
+  const bouche = (mouth?: string) => (who ? () => { const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND); tell(who, mouthFor(mouth ? Number(mouth[beat] ?? 0) : beat % 7 === 6 ? 0 : 1 + (beat % 3), beat)); } : undefined);
+  const fini = (heard: boolean) => { if (who && me === turn) tell(null, null); return heard; };
+  if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), pace(rate), me, bouche(clip[3])).then(fini);
   // nobody waits longer than for a live answer; what comes later is there for the next time
   const data = good ? await Promise.race([taken(fr), wait(6000).then(() => null)]) : null;
   if (me !== turn) return false;
-  if (data) return sound(el, data, pace(rate), me);
+  if (data) return sound(el, data, pace(rate), me, bouche()).then(fini);
   const voice = deviceVoice();
   if (!voice) return false;
   const release = tenir();
@@ -315,6 +318,15 @@ export async function rejouer(take: Blob): Promise<boolean> {
   hush();
   const el = audio();
   return muted || !el ? false : sound(el, take, 1, turn);
+}
+
+/** Fetches it, and says whether it is going to be heard: whoever has to understand by ear alone is not left with silence. */
+export async function prete(fr: string, who?: Who): Promise<boolean> {
+  if (muted || !audio()) return false;
+  const all = await clips();
+  const clip = (who && clipOf(all, who, fr)) ?? recorded(all, fr);
+  if (clip && (await pack(clip[0]))) return true;
+  return Boolean(await Promise.race([taken(fr), wait(6000).then(() => null)])) || Boolean(deviceVoice());
 }
 
 /** Ask for a voice before it is needed. */

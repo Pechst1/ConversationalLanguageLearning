@@ -15,7 +15,9 @@ Module._resolveFilename = function resolve(request, ...rest) {
   return originalResolve.call(this, request, ...rest);
 };
 const { JEUX, Sac, combien, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, jouable, nu, porteDe, seVoit, valiseDe } = require('./salle/matiere.ts');
-const { Allure, MULTI, Partie } = require('./salle/partie.ts');
+const { Allure, MULTI, Partie, Registre } = require('./salle/partie.ts');
+const { marquer } = require('./salle/Cadre.tsx');
+const { renderToStaticMarkup } = require('react-dom/server');
 const { AUCUN, OUVERTES, apres, avecCoquilles, combienDe, fondreJeux, mures } = require('./salle/memoire.ts');
 const { TABLEAU, ardoise, derriere, devant, gagnes, place } = require('./salle/tableau.ts');
 const { TROUVES } = require('./salle/objets.tsx');
@@ -132,18 +134,41 @@ test('whoever has little of their own gets the season’s on top, and nothing tw
 
 // -- one round ---------------------------------------------------------------------
 
-test('a round ends by itself, even for somebody who never makes a mistake', () => {
-  for (const reglage of [{ depart: 45, gain: 7, plein: 60 }, { depart: 42, gain: 5.2, plein: 48, reste: 0.94 }]) {
-    const p = new Partie(reglage);
-    let n = 0;
-    for (p.tic(3); !p.finie && n < 1000; p.tic(3)) { p.juste(`i${n}`); p.marque(10); n += 1; }
-    assert.ok(p.finie && p.duree < 400, `${Math.round(p.duree)} seconds`);
+/** A round of questions that take `secs` each, until the clock is empty or half an hour is over. */
+const ronde = (ok, secs = 6) => {
+  const p = new Partie({ depart: 60, plein: 75, rendu: 15 });
+  for (let n = 0; p.duree < 1800; n += 1) {
+    p.tic(secs);
+    if (p.finie) break;
+    if (ok(n)) p.juste(`i${n}`); else p.faux(`i${n}`);
+  }
+  return p;
+};
+
+test('whoever keeps being right never runs out of time, whether quick or slow', () => {
+  for (const secs of [2, 6, 12]) {
+    const p = ronde(() => true, secs);
+    assert.ok(!p.finie && p.reste === 1, `${secs} s: the clock is full`);
     assert.equal(p.multi, MULTI);
   }
 });
 
+test('the better one plays, the longer it goes on', () => {
+  const long = (every) => ronde((n) => (n + 1) % every !== 0).duree;
+  const [half, three, four, five, ten] = [2, 3, 4, 5, 10].map(long);
+  assert.ok(half < three && three < four && four < five && five < ten, [half, three, four, five, ten].join(' < '));
+  assert.ok(half >= 90, `one in two wrong: ${half} s`);
+  assert.ok(five >= 150 && five < 420, `one in five wrong: ${five} s`);
+});
+
+test('waiting wins no time', () => {
+  const p = new Partie({ depart: 60, plein: 75, rendu: 12 });
+  p.tic(40);
+  assert.ok(p.juste('a') <= 12);
+});
+
 test('a mistake costs the row and no time, and only the first try is told', () => {
-  const p = new Partie({ depart: 45, gain: 7, plein: 60 });
+  const p = new Partie({ depart: 45, plein: 60, rendu: 15 });
   for (const id of ['a', 'b', 'c']) p.juste(id);
   assert.equal(p.multi, 2);
   const [temps, points] = [p.temps, p.points];
@@ -249,7 +274,9 @@ test('two phones: the better score, everything won on either, and of a shell wha
 // -- the slate -----------------------------------------------------------------------
 
 test('the slate goes up step by step, and everybody on it leaves something of their own', () => {
-  const objets = JEUX.flatMap((j) => TABLEAU[j].map((r) => r.objet));
+  // the first three games are the shelf's: there is something to win from everybody. The others are played for the slate alone
+  const objets = ['canal', 'coquilles', 'valises'].flatMap((j) => TABLEAU[j].map((r) => r.objet));
+  assert.ok(['toits', 'service', 'trou'].every((j) => TABLEAU[j].every((r) => !r.objet)));
   assert.equal(new Set(objets).size, objets.length);
   assert.deepEqual([...objets].sort(), Object.keys(TROUVES).sort());
   for (const jeu of JEUX) {
@@ -261,7 +288,8 @@ test('the slate goes up step by step, and everybody on it leaves something of th
     assert.equal(devant(jeu, 1e6), null);
     assert.equal(devant(jeu, row[0].points).who, row[1].who, 'level with somebody is past them');
     assert.equal(derriere(jeu, row[2].points).length, 3);
-    assert.deepEqual(gagnes(jeu, row[1].points, [row[0].objet]).map((r) => r.who), [row[1].who]);
+    if (row[0].objet) assert.deepEqual(gagnes(jeu, row[1].points, [row[0].objet]).map((r) => r.who), [row[1].who]);
+    else assert.deepEqual(gagnes(jeu, row[1].points, [], row[0].points).map((r) => r.who), [row[1].who], 'without a thing it is the best so far that counts');
     const lignes = ardoise(jeu, row[3].points);
     assert.equal(lignes.length, 8);
     assert.equal(lignes.findIndex((l) => l.moi), place(jeu, row[3].points) - 1);
@@ -277,8 +305,8 @@ test('they speak as the figure book has them, and tell nothing of the story', ()
       assert.ok(p.to_learner === 'vous' ? !tutoie(dit.fr) : !vouvoie(dit.fr), says);
       if (p.law?.words) assert.ok(!motif(p.law.words).test(dit.fr), `${says}\n${p.law.what}`);
       if (p.longest && who === 'margaux') for (const s of dit.fr.split(/[.!?]/)) assert.ok(s.trim().split(/\s+/).length <= p.longest.words, says);
-      const fiche = TROUVES[objet];
-      for (const x of [dit, fiche.nom, fiche.fiche]) {
+      const fiche = objet ? TROUVES[objet] : null;
+      for (const x of [dit, ...(fiche ? [fiche.nom, fiche.fiche] : [])]) {
         assert.ok(x.fr && x.de && x.en, says);
         assert.ok(!secret.test(x.fr), says);
         assert.ok(!/'| [?!:;]/.test(x.fr.replace(/ (?=[?!:;])/g, '')), `${x.fr}: curly apostrophes`);
@@ -297,4 +325,38 @@ test('everything the games say is there in every language, and with «du»', () 
   }
   for (const line of flat(de)) assert.ok(!/\b(Sie|Ihr|Ihre|Ihnen)\b/.test(line), line);
   for (const jeu of JEUX) assert.ok(TITRES[jeu].fr && TITRES[jeu].de && TITRES[jeu].en);
+});
+
+test('a mistake stays the one it was, though it is right later in the round', () => {
+  const r = new Registre();
+  const coquille = (faux) => ({ fr: 'Je vais bien.', faux, tr: '' });
+  const m = { faux: 'Je suis bien.', fr: 'Je vais bien.', tr: '', regle: null };
+  r.faux('a', coquille('Je suis bien.'), m);
+  r.juste('a', coquille('Je vais bien.'));
+  r.faux('a', coquille('Je va bien.'), { ...m, faux: 'Je va bien.' });
+  r.juste('b', coquille('x'));
+  assert.deepEqual(r.demandes.map((d) => [d.id, d.coquille.faux]), [['a', 'Je suis bien.'], ['b', 'x']]);
+  assert.deepEqual(r.manques.map((x) => [x.id, x.faux]), [['a', 'Je suis bien.']]);
+});
+
+test('a mistake that is still being explained when the clock runs out counts, and only once', () => {
+  const r = new Registre();
+  let n = 0;
+  r.suspendre(() => { n += 1; });
+  r.regler();
+  r.regler();
+  assert.equal(n, 1);
+  // «that works too»: nothing is left of it
+  r.suspendre(() => { n += 1; });
+  r.suspendre(null);
+  r.regler();
+  assert.equal(n, 1);
+});
+
+test('what is marked in the right sentence: nothing where a word was too many', () => {
+  const html = (fr, parts) => renderToStaticMarkup(marquer(fr, parts));
+  assert.equal(html('Je vais bien.', ['']), 'Je vais bien.');
+  assert.equal(html('Je vais bien.', [[3, 3]]), 'Je vais bien.');
+  assert.equal(html('Je vais bien.', ['vais']), 'Je <mark>vais</mark> bien.');
+  assert.equal(html('Tu as un as.', ['un', '', 'as']), 'Tu as <mark>un as</mark>.');
 });

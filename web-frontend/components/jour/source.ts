@@ -95,6 +95,8 @@ export type Source = {
   payer?: (step: StepOf<'free'>, text: string, helped: boolean) => void;
   /** what was said in a recording; only where the round allows it (`Ronde.aloud`) */
   entendre?: (ronde: Ronde, take: Blob, lignes: string[]) => Promise<string>;
+  /** the same for a game, which has no round */
+  dicter?: (take: Blob, lignes: string[]) => Promise<string>;
   /** somebody answers the learner's own sentence; null where the written answer has to do */
   parler?: (ronde: Ronde, step: StepOf<'free'>, text: string, how: How, lang: Lang) => Promise<Heard | null>;
 };

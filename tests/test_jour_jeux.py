@@ -36,7 +36,9 @@ def _met(db, user, external_id: str, *, stability: float, held: bool = False) ->
 
 def _said(db, user, *entries: dict, ago: int) -> None:
     day = NOW - timedelta(days=ago)
-    db.add(AtelierSession(user_id=user.id, selected_concept_ids=[], recap_payload={}, status=DONE, started_at=day, quote_payload={KEY: {"day": 100 + ago, "date": local_today(user, day).isoformat(), "words": [], "talks": {"margaux-3": list(entries)}}}))
+    # the day as it is where the learner is: at 23:30 UTC it is tomorrow in Paris
+    here = local_today(user, day)
+    db.add(AtelierSession(user_id=user.id, selected_concept_ids=[], recap_payload={}, status=DONE, started_at=day, quote_payload={KEY: {"day": 100 + ago, "date": here.isoformat(), "words": [], "talks": {"margaux-3": list(entries)}}}))
     db.commit()
 
 
@@ -120,6 +122,6 @@ def test_the_api_gives_them_and_writes_nothing(client: TestClient, catalog):  # 
     headers = {"Authorization": f"Bearer {token}"}
     before = [catalog.query(model).count() for model in (AtelierSession, UserGrammarProgress, ReviewLog, GoldLedgerEntry)]
     body = client.get("/api/v1/jour/games", headers=headers)
-    assert body.status_code == 200 and set(body.json()) == {"words", "rules", "mine"}
+    assert body.status_code == 200 and set(body.json()) == {"words", "rules", "mine", "aloud"}
     assert [catalog.query(model).count() for model in (AtelierSession, UserGrammarProgress, ReviewLog, GoldLedgerEntry)] == before
     assert client.get("/api/v1/jour/games").status_code == 401

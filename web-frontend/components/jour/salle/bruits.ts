@@ -25,6 +25,14 @@ export const bruit = {
   tampon: () => { pulseAppHaptic('correct'); play([[82, 0, 0.16, 0.24, 'square'], [120, 0.01, 0.08, 0.12, 'triangle']]); },
   rouleau: () => play([[110, 0, 0.09, 0.07, 'square'], [138, 0.09, 0.09, 0.07, 'square'], [110, 0.18, 0.09, 0.07, 'square'], [138, 0.27, 0.12, 0.07, 'square']]),
   loquet: () => { pulseAppHaptic('correct'); play([[1200, 0, 0.03, 0.09, 'square'], [700, 0.05, 0.05, 0.09, 'square']]); },
+  /** a drum, one notch further */
+  cran: () => { pulseAppHaptic('selection'); play([[1050, 0, 0.025, 0.05, 'square']]); },
+  saut: () => play([[330, 0, 0.1, 0.07, 'sine'], [495, 0.06, 0.12, 0.07, 'sine'], [742, 0.14, 0.2, 0.06, 'sine']]),
+  pose: () => play([[130, 0, 0.09, 0.12, 'triangle'], [196, 0.02, 0.08, 0.06, 'square']]),
+  /** onto something that gives */
+  rebond: () => { pulseAppHaptic('repair'); play([[330, 0, 0.12, 0.1, 'triangle'], [175, 0.1, 0.16, 0.13, 'triangle'], [262, 0.27, 0.16, 0.08, 'triangle']]); },
+  /** the house laughs */
+  rire: () => { pulseAppHaptic('repair'); play([[587, 0, 0.08, 0.08, 'triangle'], [523, 0.1, 0.08, 0.08, 'triangle'], [587, 0.2, 0.08, 0.08, 'triangle'], [494, 0.3, 0.08, 0.08, 'triangle'], [440, 0.4, 0.2, 0.08, 'triangle']]); },
   passe: () => { pulseAppHaptic('complete'); play([[523, 0, 0.12, 0.09, 'triangle'], [659, 0.09, 0.12, 0.09, 'triangle'], [784, 0.18, 0.12, 0.09, 'triangle'], [1047, 0.27, 0.5, 0.11, 'triangle']]); },
   presse: () => play([[880, 0, 0.05, 0.05, 'sine']]),
   fin: () => { pulseAppHaptic('complete'); play([[784, 0, 0.16, 0.11, 'triangle'], [784, 0.2, 0.16, 0.11, 'triangle'], [523, 0.4, 0.7, 0.13, 'triangle']]); },
