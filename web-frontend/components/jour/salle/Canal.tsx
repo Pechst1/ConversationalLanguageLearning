@@ -129,7 +129,7 @@ export function Canal(props: JeuProps) {
         j.faux(chose, { faux: p.options[here], fr: p.fr, tr: p.tr, regle: p.regle });
         portes.encore(p);
         bruit.heurt();
-        j.tenir();
+        j.tenir('carte');
       }
     }
     if (w.jugee) {
@@ -287,7 +287,7 @@ export function Canal(props: JeuProps) {
       ) : null}
       <p className="jx-miettes" aria-label={t.miettes}>{Array.from({ length: MIETTES }, (_, i) => <i key={i} data-on={i < miettes || undefined} />)}</p>
       {j.phase === 'arret' && p && verdict ? (
-        <Explication lang={lang} titre={t.etait} faux={p.options[verdict.i]} fr={p.fr} juste={p.w} tr={p.tr} regle={p.regle} onSuite={j.lacher} />
+        <Explication lang={lang} titre={t.etait} faux={p.options[verdict.i]} fr={p.fr} juste={p.w} tr={p.tr} regle={p.regle} onSuite={() => j.lacher('carte')} />
       ) : null}
       <span className="jx-lu" role="status">{verdict?.ok && p ? p.fr : ''}</span>
     </Cadre>

@@ -2,7 +2,7 @@
  * Le jour · one day on the screen: the stage, the balloon, and the panel that comes up when it is
  * the learner's turn. What happens next is decided in regie.ts; this only shows it.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { GoldGlyph } from '@/components/gold/GoldGlyph';
 import type { AvatarConfig } from '@/lib/avatar';
@@ -72,6 +72,14 @@ export type JourProps = {
 };
 
 const RIEN = {};
+const filmer = () => import('./film/Tournage');
+/** Only a day with a film brings it along; where it cannot be had the story goes on without. */
+const Tournage = lazy(() => filmer().then((m) => ({ default: m.Tournage })).catch(() => ({ default: SansFilm })));
+function SansFilm({ onFin }: { onFin: () => void }) {
+  const fin = useRef(onFin);
+  useEffect(() => fin.current(), []);
+  return null;
+}
 const SANS: Piece[] = [];
 /** So many episodes long everybody of the house has their name beside the first thing they say. The others are introduced by the story. */
 const PRESENTES = 5;
@@ -117,6 +125,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
     started.current = regie;
     paquets(day).forEach(warm);
     if (day.steps.some((s) => s.do === 'nouvelle')) warm(0);
+    if (day.steps.some((s) => s.do === 'film')) void filmer().catch(() => undefined);
     void regie.play(from, (n, fait) => crew.current.onAt(n, fait));
     return undefined;
     // starts once: `from` is where the day was left, not where it is now
@@ -164,7 +173,8 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const [mise, setMise] = useState<Mise | null>(null);
   const [stand, setStand] = useState(false);
   const searching = ask?.do === 'find' && !view.obj && !view.over;
-  const panel = view.over || (ask !== null && !(line?.who === 'toi' && view.live));
+  const film = ask?.do === 'film' && !view.over ? ask : null;
+  const panel = view.over || (ask !== null && !film && !(line?.who === 'toi' && view.live));
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
@@ -183,12 +193,18 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const objects = useMemo(() => clueObject(day.steps), [day]);
 
   return (
-    <div className="jr-jour" ref={area} data-panel={panel || undefined}>
+    <div className="jr-jour" ref={area} data-panel={panel || undefined} data-film={film ? '' : undefined}>
       <Scene shot={mise?.shot ?? view.shot} playing={mise ? RIEN : view.playing} devant={mise ? <Accessoires mise={mise} /> : null} court={mise?.court} vise={mise ? mise.vise ?? (mise.shot.cast.length ? 232 : null) : undefined} speaker={mise ? null : view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={mise ? 'wide' : searching ? 'room' : ask?.do === 'prep' || (ask && view.ex) ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
         avatar={avatar} onHead={onHead} onSpot={searching ? regie.answer : null} spotName={(id) => spotName(id, lang)} found={view.found} missed={view.missed} hint={searching && view.helped ? ask.ok : null} sought={searching ? ask.ok : null} />
       {ask === null && !view.over ? <button type="button" className="jr-tap" aria-label={t.next} onClick={tap} /> : null}
 
       {view.obj && !view.shot.cast.length && ask?.do !== 'clue' && !view.over ? <div className="jr-montre" data-side={panel || undefined} key={view.obj}><Objet id={view.obj} /></div> : null}
+
+      {film ? (
+        <div className="fp jr-film" key={`film${view.turn}`}>
+          <Suspense fallback={null}><Tournage lang={lang} muted={muted} doux={view.doux} pari={film.pari} onPhrase={(fr, ecrit) => regie.answer(`${ecrit ? 'e' : 't'}:${fr}`)} onFin={() => regie.answer('fin')} /></Suspense>
+        </div>
+      ) : null}
 
       <header className="jr-haut">
         <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>

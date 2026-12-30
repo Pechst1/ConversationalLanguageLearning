@@ -3,20 +3,20 @@
  * three seconds before it begins, the pause, and the card that says why. While that card is open the clock stands
  * still: nobody is hurried while they are learning.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from '../Acteur';
-import { nameOf } from '../mots';
 import type { Lang, Version } from '../types';
+import { VoisinsContext } from '../voisinage';
 import { hush } from '../voice';
 import { bruit } from './bruits';
 import type { JeuId, Matiere, Regle } from './matiere';
 import type { Demande } from './memoire';
-import { Partie, Registre } from './partie';
-import type { Essai, Manque, Reglage } from './partie';
-import { devant } from './tableau';
+import { Arrets, Partie, Registre } from './partie';
+import type { Essai, Manque, Raison, Reglage } from './partie';
+import { devant, nomDe } from './tableau';
 import { TITRES, compte, textes } from './textes';
 
 export type { Manque } from './partie';
@@ -34,8 +34,6 @@ export type JeuProps = {
   entendre?: (take: Blob, lignes: string[]) => Promise<string>;
   onFin: (f: Fin) => void; onQuit: () => void;
 };
-/** Why the clock stands still. */
-type Raison = 'carte' | 'fiche' | 'voix' | 'micro';
 type Phase = 'mode' | 'compte' | 'joue' | 'arret' | 'pause' | 'fini';
 type Eclat = { id: number; text: string; tone: 'temps' | 'points' | 'passe' };
 /** `memo` is what this becomes if it goes wrong. */
@@ -52,14 +50,14 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
   const [phase, setPhase] = useState<Phase>(premiere ? 'mode' : 'compte');
   const now = useRef(phase);
   now.current = phase;
-  // whoever stops the clock says what for: a card, a voice that is still on its way, the microphone. It goes on once none of them is left
-  const tenus = useRef(new Set<string>());
+  const arrets = useMemo(() => new Arrets(), []);
   const [tenu, setTenu] = useState(false);
   const registre = useMemo(() => new Registre(), []);
   const [eclats, setEclats] = useState<Eclat[]>([]);
   const count = useRef(0);
   const [serie, setSerie] = useState(0);
-  const passe = useRef(devant(jeu, 0));
+  const voisins = useContext(VoisinsContext);
+  const passe = useRef(devant(jeu, 0, voisins));
   const formes = useRef<string[]>([]);
   const over = useRef(false);
   const go = useRef(tic);
@@ -90,22 +88,21 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
       id = requestAnimationFrame(loop);
       const dt = Math.min(PAS_MAX, last ? (at - last) / 1000 : 0);
       last = at;
-      if (now.current !== 'joue' || tenus.current.size) return;
+      if (now.current !== 'joue' || arrets.tenu) return;
       const before = partie.temps;
       partie.tic(dt);
       go.current(dt, partie);
       if (partie.temps < 5 && Math.ceil(partie.temps) < Math.ceil(before) && Math.ceil(partie.temps) !== beep && partie.temps > 0) { beep = Math.ceil(partie.temps); bruit.presse(); }
       // somebody on the slate has been passed
       while (passe.current && partie.points >= passe.current.points) {
-        const { who, points } = passe.current;
-        if (points > best) { eclat(textes(lang).passe(nameOf(who)), 'passe'); bruit.passe(); }
-        passe.current = devant(jeu, partie.points);
+        if (passe.current.points > best) { eclat(textes(lang).passe(nomDe(passe.current)), 'passe'); bruit.passe(); }
+        passe.current = devant(jeu, partie.points, voisins);
       }
       if (partie.finie) finir();
     };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
-  }, [partie, jeu, lang, best, eclat, finir]);
+  }, [partie, arrets, jeu, lang, best, eclat, finir, voisins]);
 
   const pauser = useCallback(() => {
     if (now.current === 'fini' || now.current === 'mode' || now.current === 'pause') return;
@@ -131,8 +128,8 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
     /** stops for good, with what is there */
     arreter: useCallback(() => { registre.regler(); if (partie.essais.length) finir(); else onQuit(); }, [partie, registre, finir, onQuit]),
     /** the clock stands still, and goes on: each for its own reason */
-    tenir: useCallback((pour: Raison = 'carte') => { tenus.current.add(pour); setTenu(true); }, []),
-    lacher: useCallback((pour: Raison = 'carte') => { tenus.current.delete(pour); setTenu(tenus.current.size > 0); }, []),
+    tenir: useCallback((pour: Raison) => { arrets.tenir(pour); setTenu(arrets.tenu); }, [arrets]),
+    lacher: useCallback((pour: Raison) => { arrets.lacher(pour); setTenu(arrets.tenu); }, [arrets]),
     /** should the round end before this has been settled, it is done then; null: it is settled */
     suspendre: useCallback((fn: (() => void) | null) => registre.suspendre(fn), [registre]),
     juste: useCallback((c: Chose): number => {
@@ -201,7 +198,8 @@ export function Cadre({ j, avatar, muet, onSon, children }: { j: Jeu; avatar: Av
   const barre = useRef<HTMLElement>(null);
   const points = useRef<HTMLElement>(null);
   const reste = useRef<HTMLElement>(null);
-  const [cible, setCible] = useState(() => devant(jeu, 0));
+  const voisins = useContext(VoisinsContext);
+  const [cible, setCible] = useState(() => devant(jeu, 0, voisins));
   const { partir, reprendre } = j;
   useEffect(() => {
     if (phase !== 'mode' && phase !== 'pause') return undefined;
@@ -223,13 +221,13 @@ export function Cadre({ j, avatar, muet, onSon, children }: { j: Jeu; avatar: Av
       if (text === was) return;
       was = text;
       if (points.current) points.current.textContent = text;
-      const next = devant(jeu, partie.points);
-      setCible((old) => (old?.who === next?.who ? old : next));
+      const next = devant(jeu, partie.points, voisins);
+      setCible((old) => (old?.id === next?.id ? old : next));
       if (reste.current && next) reste.current.textContent = compte(jeu, next.points - Math.floor(partie.points));
     };
     paint();
     return () => cancelAnimationFrame(id);
-  }, [partie, jeu]);
+  }, [partie, jeu, voisins]);
   return (
     <div className="jx-jeu" data-jeu={jeu} data-phase={phase}>
       {children}
@@ -243,9 +241,9 @@ export function Cadre({ j, avatar, muet, onSon, children }: { j: Jeu; avatar: Av
           <svg width={13} height={16} viewBox="0 0 13 16" aria-hidden="true"><path d="M7.6 0 1 9h4.2L4 16l8-9.6H7.2Z" fill="currentColor" /></svg><b>{j.serie}</b>{jeu !== 'canal' && partie.multi > 1 ? <em>×{partie.multi}</em> : null}
         </p>
         {cible ? (
-          <p className="jx-cible" key={cible.who} data-vieux={best >= cible.points || undefined}>
-            <span className="jr-tete" data-who={cible.who}><Acteur who={cible.who} face="malice" width={34} crop="head" avatar={avatar} /></span>
-            <span><b>{nameOf(cible.who)}</b> <em ref={reste}>{compte(jeu, cible.points)}</em></span>
+          <p className="jx-cible" key={cible.id} data-vieux={best >= cible.points || undefined}>
+            <span className="jr-tete" data-who={cible.who}><Acteur who={cible.who} face="malice" width={34} crop="head" avatar={cible.voisin ? cible.voisin.avatar : avatar} /></span>
+            <span><b>{nomDe(cible)}</b> <em ref={reste}>{compte(jeu, cible.points)}</em></span>
           </p>
         ) : <p className="jx-cible"><b>{t.sommet}</b></p>}
       </div>
@@ -312,7 +310,7 @@ export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite, 
       {tr ? <p className="jr-tr">{tr}</p> : null}
       {regle?.card?.rule ? <p className="jx-pourquoi__regle">{regle.card.rule}</p> : regle?.title ? <p className="jx-pourquoi__regle">{regle.title}</p> : null}
       {children}
-      <button type="button" className="jr-go" disabled={!pret} onClick={onSuite}>{t.suite}</button>
+      <button type="button" className="jr-go" disabled={!pret} onClick={() => onSuite()}>{t.suite}</button>
     </div>
   );
 }

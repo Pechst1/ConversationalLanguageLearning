@@ -729,6 +729,14 @@ class Settings(BaseSettings):
             "Unset, or its provider has no key: STORY_LIVE_MODEL."
         ),
     )
+    JOUR_VOISINS_ENABLED: bool = Field(
+        True,
+        description=(
+            "Learners who said yes see each other in «Le jour»: names on the slate of the games, "
+            "one line of news at the end of a day. Off: nobody sees anybody and nothing is noted. "
+            "All of them live in one house, so it is for invited learners only."
+        ),
+    )
     STORY_PLAN_THEN_WRITE: bool = Field(
         False,
         description=(

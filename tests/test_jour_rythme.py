@@ -126,7 +126,11 @@ def test_every_text_knows_its_episode():
         for n, voix in re.findall(r"^\s*n: (\d+),(?: voix: (\d+))?", path.read_text(encoding="utf-8"), re.MULTILINE):
             seen[int(voix or n)] = int(n)
     assert len(seen) >= 20
-    assert {number: episode_of(number) for number in seen} == seen
+    # written, and not recorded yet (``ATTENTE`` in ``livre.ts``): the server does not know these, so no learner gets one with gaps
+    waiting = re.search(r"^export const ATTENTE\b.*?= (\{.*\});$", (SCRIPTS / "livre.ts").read_text(encoding="utf-8"), re.MULTILINE).group(1)
+    waits = {int(n) + (300 if b1 else 200) for n, b1 in re.findall(r"\bday(\d+)(b?)\b", waiting)}
+    assert waits <= set(seen)
+    assert {number: episode_of(number) for number in seen} == {number: None if number in waits else n for number, n in seen.items()}
     journeys = [int(v) for name in ("gus", "marin") for v in re.findall(r"voix: (\d+)", (SCRIPTS / f"{name}.ts").read_text(encoding="utf-8"))]
     assert journeys and not any(episode_of(number) for number in [*journeys, 501, 901])
 

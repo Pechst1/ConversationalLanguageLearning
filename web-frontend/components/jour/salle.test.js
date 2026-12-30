@@ -15,7 +15,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   return originalResolve.call(this, request, ...rest);
 };
 const { JEUX, Sac, combien, completer, enOrdre, epreuveAMoi, epreuveDe, imprime, jouable, nu, porteDe, seVoit, valiseDe } = require('./salle/matiere.ts');
-const { Allure, MULTI, Partie, Registre } = require('./salle/partie.ts');
+const { Allure, Arrets, MULTI, Partie, Registre } = require('./salle/partie.ts');
 const { marquer } = require('./salle/Cadre.tsx');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { AUCUN, OUVERTES, apres, avecCoquilles, combienDe, fondreJeux, mures } = require('./salle/memoire.ts');
@@ -359,4 +359,15 @@ test('what is marked in the right sentence: nothing where a word was too many', 
   assert.equal(html('Je vais bien.', [[3, 3]]), 'Je vais bien.');
   assert.equal(html('Je vais bien.', ['vais']), 'Je <mark>vais</mark> bien.');
   assert.equal(html('Tu as un as.', ['un', '', 'as']), 'Tu as <mark>un as</mark>.');
+});
+
+test('the clock goes on once nobody holds it any more, whoever lets go first', () => {
+  const a = new Arrets();
+  assert.equal(a.tenu, false);
+  a.tenir('carte'); a.tenir('voix'); a.tenir('voix');
+  a.lacher('voix');
+  assert.equal(a.tenu, true, 'the card is still open');
+  a.lacher('micro');
+  a.lacher('carte');
+  assert.equal(a.tenu, false);
 });

@@ -16,6 +16,7 @@ import type { Maison } from './portes';
 import { completer } from './salle/matiere';
 import type { Matiere } from './salle/matiere';
 import type { Day, Lang, Native, T } from './types';
+import type { Ragot, Voisins } from './voisinage';
 
 type Replique = { on: boolean; fr: string | null; tr: string | null; face: ExpressionId | null; better: string | null; why: string | null; hint?: string | null; clip: string | null; help: { fr: string; tr: string } | null };
 type Attente = { ronde: string; reponse: Reponse };
@@ -34,7 +35,7 @@ const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : 
 /** So long the games wait for what the server knows. */
 const PATIENCE = 4000;
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'setJourLevel' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'setJourLevel' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport' | 'getJourNeighbours' | 'moveIntoJour' | 'moveOutOfJour' | 'getJourEvening' | 'permitJourNews' | 'raiseHatInJour'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -161,6 +162,22 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
       let clock: ReturnType<typeof setTimeout> | undefined;
       const late = new Promise<Matiere | null>((done) => { clock = setTimeout(() => done(own), PATIENCE); });
       return Promise.race(own ? [theirs, late] : [theirs]).finally(() => clearTimeout(clock));
+    },
+    // nobody waits for the neighbours: without an answer the day ends as it always did
+    voisins: {
+      lire: async () => { try { return (await api.getJourNeighbours()) as Voisins; } catch { return null; } },
+      entrer: async (name) => {
+        try {
+          return (await api.moveIntoJour(name)) as Voisins;
+        } catch (error) {
+          const status = (error as { response?: { status?: number } }).response?.status;
+          return status === 409 ? 'pris' : status === 422 ? 'refuse' : null;
+        }
+      },
+      partir: async () => { try { return (await api.moveOutOfJour()) as Voisins; } catch { return null; } },
+      soir: async () => { try { return ((await api.getJourEvening()) as { item: Ragot | null }).item; } catch { return null; } },
+      permettre: async (id, yes) => { try { await api.permitJourNews(id, yes); } catch { /* not answered: it is not told, and asked once more */ } },
+      chapeau: async (id) => { try { await api.raiseHatInJour(id); } catch { /* a hat less */ } },
     },
     standing: async () => {
       try {

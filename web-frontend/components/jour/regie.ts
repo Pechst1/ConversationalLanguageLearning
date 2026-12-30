@@ -120,7 +120,7 @@ const REPETE = { scene: 3, prep: 2 };
 const CONNU = 1;
 
 /** How much of the day a step is, for the bar at the top. */
-const weight = (step: Step): number => (step.do === 'prep' ? (step.part ? 4 : 8) : step.do === 'nouvelle' ? 12 : 1);
+const weight = (step: Step): number => (step.do === 'prep' ? (step.part ? 4 : 8) : step.do === 'nouvelle' ? 12 : step.do === 'film' ? 4 : 1);
 
 export class Regie {
   view: View;
@@ -445,6 +445,7 @@ export class Regie {
 
   private async ask(step: Ask, asked = false): Promise<boolean> {
     if (step.do === 'nouvelle') return this.nouvelle();
+    if (step.do === 'film') return this.film(step);
     this.set({
       ask: step, ex: null, cran: this.niveau, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: step.do === 'free' && this.view.doux, incompris: null, veiled: step.do === 'hear' || step.do === 'write',
       ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who, traduit: this.view.doux } : {}),
@@ -484,7 +485,8 @@ export class Regie {
         await this.crew.wait(1100);
         return true;
       case 'bet': {
-        this.crew.choose(step.key, await this.wanted());
+        this.pari = [step.key, await this.wanted()];
+        this.crew.choose(...this.pari);
         this.crew.sound.right(0);
         await this.crew.wait(500);
         return true;
@@ -499,6 +501,29 @@ export class Regie {
       }
       default: return this.graded(step);
     }
+  }
+
+  /** what was bet today; an episode that is only seen again keeps nothing of it */
+  private pari: [key: string, id: string] | null = null;
+
+  /**
+   * The silent film: it asks, listens and answers by itself (film/Tournage.tsx). Here every sentence that became
+   * a film arrives, `e:` typed or `t:` laid, and anything else when it is over.
+   */
+  private async film(step: StepOf<'film'>): Promise<boolean> {
+    this.crew.hush();
+    const pari = this.pari?.[0] === step.key ? this.pari[1] : this.crew.chosen[step.key];
+    this.set({ ask: { ...step, pari }, ex: null, turn: this.view.turn + 1, verdict: null, line: null, speaker: null, incompris: null });
+    for (let n = 1; ; n += 1) {
+      const [, how, fr] = /^([et]):(.+)$/.exec(await this.wanted()) ?? [];
+      if (this.closed || !fr) break;
+      this.tally.said += 1;
+      if (how === 'e') this.tally.phrases.push(fr);
+      this.within(Math.min(n, 4) / 5);
+    }
+    this.tally.asked += 1;
+    this.tally.right += 1;
+    return true;
   }
 
   /** One right answer: words in order, a missing word, a meaning. */

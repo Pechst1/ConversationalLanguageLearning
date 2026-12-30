@@ -198,7 +198,7 @@ export function Souffleur(props: JeuProps) {
   // right: on with the play; wrong: they laugh, he has meant it, and then it is explained
   useEffect(() => {
     if (!issue || montre || !court) return undefined;
-    const id = setTimeout(() => { if (issue.ok) avancer(); else { setMontre(true); tenir(); } }, issue.ok ? 900 : 2600);
+    const id = setTimeout(() => { if (issue.ok) avancer(); else { setMontre(true); tenir('carte'); } }, issue.ok ? 900 : 2600);
     return () => clearTimeout(id);
   }, [issue, montre, court, avancer, tenir]);
   const reprendre = (aussi: boolean) => {
@@ -210,7 +210,7 @@ export function Souffleur(props: JeuProps) {
     setBulle(null);
     setGeste((g) => ({ face: 'neutre', act: null, k: g.k + 1 }));
     avancer();
-    lacher();
+    lacher('carte');
   };
   // the right one is heard as well as seen
   const bon = montre && issue ? issue.avis.fr : null;

@@ -139,6 +139,63 @@ class StateView(BaseModel):
     etat: dict[str, Any] | None
 
 
+class Said(BaseModel):
+    fr: str
+    de: str
+    en: str
+
+
+class Neighbour(BaseModel):
+    """What the others see of a learner who said yes, and nothing else."""
+
+    id: str
+    name: str
+    avatar: dict[str, Any] | None
+
+
+class NeighbourOnSlate(Neighbour):
+    best: dict[str, int]
+
+
+class NeighboursView(BaseModel):
+    on: bool
+    joined: bool
+    #: The learner's own name in the house; before they move in, the one to suggest.
+    name: str
+    count: int
+    people: list[NeighbourOnSlate]
+
+
+class MoveIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+
+
+class SentenceSaid(BaseModel):
+    fr: str
+    tr: str
+
+
+class Told(BaseModel):
+    kind: str
+    id: str | None
+    who: str
+    face: str
+    line: Said
+    #: What the others would be told, where the learner is asked first.
+    told: Said | None
+    person: Neighbour | None
+    sentence: SentenceSaid | None
+    hat: bool
+
+
+class EveningView(BaseModel):
+    item: Told | None
+
+
+class Permission(BaseModel):
+    yes: bool
+
+
 @router.post("/practice")
 def open_practice(
     payload: PracticeRequest,
@@ -358,7 +415,8 @@ def write_state(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_atelier_user),
 ) -> Any:
-    from app.services.jour import etat
+    from app.db.savepoint import run_best_effort
+    from app.services.jour import etat, voisins
 
     try:
         state = etat.write(db, user=current_user, owner=payload.owner, rev=payload.rev, etat=payload.etat)
@@ -370,6 +428,7 @@ def write_state(
         db.rollback()
         return JSONResponse(kept, status_code=status.HTTP_409_CONFLICT)
     view = etat.view(current_user, state)
+    run_best_effort(db, "jour: neighbours", lambda: voisins.notice(db, user=current_user, etat=payload.etat), default=None)
     db.commit()
     return view
 
@@ -534,3 +593,99 @@ def open_a_door(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="jour_not_enough_gold") from exc
     db.commit()
     return opened
+
+
+# -- the neighbours (app/services/jour/voisins.py) -----------------------------
+
+
+@router.get("/neighbours", response_model=NeighboursView)
+def read_neighbours(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """Who else lives in the house, for whoever lives there; for anybody else only how many."""
+
+    from app.services.jour import voisins
+
+    return voisins.house(db, user=current_user)
+
+
+@router.put("/neighbours", response_model=NeighboursView, responses={409: {"description": "Somebody in the house has this name"}})
+def move_in(
+    payload: MoveIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The learner wants to be seen under this name, and sees the others; or takes another name."""
+
+    from app.services.jour import voisins
+
+    if not voisins.enabled():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="neighbours_off")
+    try:
+        voisins.move_in(db, user=current_user, name=payload.name)
+    except voisins.NameRefused as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="neighbour_name_refused") from exc
+    except voisins.NameTaken as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="neighbour_name_taken") from exc
+    db.commit()
+    return voisins.house(db, user=current_user)
+
+
+@router.delete("/neighbours", response_model=NeighboursView)
+def move_out(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """Nobody sees the learner any more; everything that was noted for the others is gone."""
+
+    from app.services.jour import voisins
+
+    voisins.move_out(db, user=current_user)
+    db.commit()
+    return voisins.house(db, user=current_user)
+
+
+@router.post("/neighbours/evening", response_model=EveningView)
+def tell_in_the_evening(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The one thing somebody of the house tells at the end of a day; ``null`` when there is nothing good to tell."""
+
+    from app.services.jour import voisins
+
+    item = voisins.evening(db, user=current_user)
+    db.commit()
+    return {"item": item}
+
+
+@router.post("/neighbours/news/{news_id}/permission", status_code=status.HTTP_204_NO_CONTENT)
+def answer_the_question(
+    news_id: UUID,
+    payload: Permission,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> None:
+    """«Je le raconte ?» Without a yes nobody is ever told."""
+
+    from app.services.jour import voisins
+
+    if not voisins.permit(db, user=current_user, news_id=news_id, yes=payload.yes):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nothing was asked")
+    db.commit()
+
+
+@router.post("/neighbours/news/{news_id}/hat", status_code=status.HTTP_204_NO_CONTENT)
+def raise_a_hat(
+    news_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> None:
+    """«Chapeau !» for something the learner has just been told."""
+
+    from app.services.jour import voisins
+
+    if not voisins.raise_hat(db, user=current_user, news_id=news_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nothing was told")
+    db.commit()

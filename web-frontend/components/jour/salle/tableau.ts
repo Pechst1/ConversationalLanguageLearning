@@ -1,13 +1,16 @@
 /**
  * Le jour · «Le tableau du Mistral»: whom one plays against. The people of the café have a place on the slate in each
- * game, and whoever is passed says one thing and leaves something of theirs at Marin's lost property office. Nobody
- * real is on it, and nobody ever falls: what was reached stays.
+ * game, and whoever is passed says one thing and leaves something of theirs at Marin's lost property office. Between
+ * them stand the neighbours with their best rounds, for whoever has said yes (`voisinage.ts`): real people, who say
+ * nothing and leave nothing. Whoever of the café has been passed stays behind; a neighbour may come past again.
  *
  * What they say follows the book (docs/story/figuren.md) and tells nothing of the story; `jeux.test.js` reads it.
  */
 import type { ExpressionId } from '@/components/cast/vivant/kit';
 
+import { nameOf } from '../mots';
 import type { T, Who } from '../types';
+import type { Voisin } from '../voisinage';
 import type { JeuId } from './matiere';
 
 export type Rival = {
@@ -82,17 +85,25 @@ export const TABLEAU: Record<JeuId, Rival[]> = {
 
 /** Everybody one has left behind with so many points, the last one passed at the end. */
 export const derriere = (jeu: JeuId, points: number): Rival[] => TABLEAU[jeu].filter((r) => points >= r.points);
+/** Somebody who has a line on the slate: one of the café, or a neighbour, drawn as the learner's own figure is. */
+export type Place = { id: string; who: Who; points: number; pretend?: string; voisin?: Voisin };
+export const nomDe = ({ who, voisin }: Place): string => voisin?.name ?? nameOf(who);
+/** Everybody but the learner, from the bottom to the top. */
+const echelle = (jeu: JeuId, voisins: Voisin[]): Place[] => [
+  ...TABLEAU[jeu].map(({ who, points, pretend }) => ({ id: who, who, points, pretend })),
+  ...voisins.flatMap((v) => (v.best[jeu] ? [{ id: v.id, who: 'toi' as Who, points: v.best[jeu] as number, voisin: v }] : [])),
+].sort((a, b) => a.points - b.points);
 /** The next one ahead; null at the top. */
-export const devant = (jeu: JeuId, points: number): Rival | null => TABLEAU[jeu].find((r) => points < r.points) ?? null;
+export const devant = (jeu: JeuId, points: number, voisins: Voisin[] = []): Place | null => echelle(jeu, voisins).find((r) => points < r.points) ?? null;
 /** One's own place, 1 at the top. */
-export const place = (jeu: JeuId, points: number): number => TABLEAU[jeu].filter((r) => points < r.points).length + 1;
+export const place = (jeu: JeuId, points: number, voisins: Voisin[] = []): number => echelle(jeu, voisins).filter((r) => points < r.points).length + 1;
 
-export type Ligne = { who: Who; points: number; moi: boolean; pretend?: string };
+export type Ligne = Place & { moi: boolean };
 /** The slate from the top, with the learner on it. */
-export const ardoise = (jeu: JeuId, points: number): Ligne[] => {
-  const all: Ligne[] = TABLEAU[jeu].map(({ who, points: p, pretend }) => ({ who, points: p, pretend, moi: false }));
+export const ardoise = (jeu: JeuId, points: number, voisins: Voisin[] = []): Ligne[] => {
+  const all: Ligne[] = echelle(jeu, voisins).map((r) => ({ ...r, moi: false }));
   const at = all.filter((l) => l.points <= points).length;
-  all.splice(at, 0, { who: 'toi', points, moi: true });
+  all.splice(at, 0, { id: 'moi', who: 'toi', points, moi: true });
   return all.reverse();
 };
 /** Whom the points of a round have passed for the first time: by what they left behind, else by the best score before it. */

@@ -118,7 +118,7 @@ A new season sets `now` on, and every age and every «depuis trois ans» that is
 | **Romy** | the learner: tu; Monsieur Marchand: vous; Lucien Aubry: vous; Camille: vous |
 | **Odile** | the learner: tu; Monsieur Marchand: vous |
 | **Claire** | the learner: vous; Lila: tu; Odile: tu; everybody else: vous |
-| **Bastien Roux** | the learner: vous |
+| **Bastien Roux** | the learner: vous; everybody else: vous |
 | **Hervé** | the learner: tu |
 
 ### What happened when
@@ -131,7 +131,7 @@ A new season sets `now` on, and every age and every «depuis trois ans» that is
 | 1996 | M. Marchand buys the house. |
 | 2004 | Margaux takes over the café. Odile comes with a hammer and hangs up the picture, five minutes from Lucien's door: «Ne regarde jamais derrière.» The same year she takes a Polaroid of a boy of fifteen who does his homework at the counter: Gus. |
 | March 2023 | Sunday 12 March, on the 46: M. Marchand asks Odile to live with him. «Je vais réfléchir.» |
-| March 2023 | Night of 14 March: a small fire in Odile's kitchen, third floor. Margaux puts it out and says it was in her bar. |
+| March 2023 | Night of 14 March: a small fire in Odile's kitchen, third floor. Margaux puts it out with a soda siphon, burns her left hand through the oven glove, paints the wall over the same night and tells the insurance company it was in her bar. |
 | March 2023 | Marin's grandmother. Her room in Douarnenez is empty. |
 | April 2023 | Three weeks after his question. Margaux drives her to Douarnenez and gives her word. |
 

@@ -18,7 +18,7 @@ if (process.argv[2] === 'blind') {
   if (!folder) throw new Error('blind needs a folder');
   const { build } = await import('esbuild');
   const { outputFiles } = await build({
-    stdin: { contents: `export { LIVRE } from './components/jour/script/livre'; export { shuffled, spoken } from './components/jour/engine';`, resolveDir: root, loader: 'ts' },
+    stdin: { contents: `export { ECRITS as LIVRE } from './components/jour/script/livre'; export { shuffled, spoken } from './components/jour/engine';`, resolveDir: root, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': root }, external: ['@capacitor/*'], logLevel: 'error',
   });
   const { LIVRE, shuffled, spoken } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);

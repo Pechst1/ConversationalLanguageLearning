@@ -149,9 +149,9 @@ export function Valises(props: JeuProps) {
     g.etape = 'ouvre';
     setEtape('ouvre');
     setMarin((r) => (known ? { face: 'joie', act: j.partie.serie % 4 === 0 ? 'bravo' : null, take: r.take + 1 } : { face: 'surprise', act: null, take: r.take + 1 }));
-    j.tenir();
+    j.tenir('carte');
     if (!props.muet) void dire(g.v.show);
-    suite.current = setTimeout(() => { setEtape('part'); suite.current = setTimeout(() => { suivante(); jeuRef.current?.lacher(); }, 260); }, known ? 1050 : 1900);
+    suite.current = setTimeout(() => { setEtape('part'); suite.current = setTimeout(() => { suivante(); jeuRef.current?.lacher('carte'); }, 260); }, known ? 1050 : 1900);
   }, [allure, sac, suivante, props.muet]);
 
   const tic = useCallback((dt: number) => {

@@ -350,6 +350,26 @@
   "mains": {
    "dire": "The learner told Lucien last night that Lila is his granddaughter.",
    "laisser": "Lila went to Lucien on her own at midnight and showed him her hands."
+  },
+  "figurine": {
+   "maison": "The learner asked Camille to put their little figure at their own window in the model.",
+   "mistral": "The learner asked Camille to put their little figure in the Mistral, with the others."
+  },
+  "enquete": {
+   "chercher": "Romy may keep asking about the fire; the learner told her to ask Margaux directly.",
+   "attendre": "The learner asked Romy to wait until Margaux talks by herself."
+  },
+  "feu": {
+   "moi": "The learner told Camille about the fire in Odile's kitchen, with Margaux standing next to them.",
+   "margaux": "Margaux told Camille about the fire herself, with the learner sitting next to her."
+  },
+  "carte": {
+   "garder": "The learner kept the business card of the man who wants to buy the house.",
+   "rendre": "The learner gave the man who wants to buy the house his card back."
+  },
+  "colis": {
+   "ouvrir": "The learner told Lila to open her last birthday parcel.",
+   "garder": "The learner told Lila to keep her last birthday parcel closed until Odile is found."
   }
  },
  "talks": {
@@ -1492,6 +1512,302 @@
     },
     {
      "asked": "tell him what they would say to Odile first",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "camille-e11": {
+   "who": "camille",
+   "day": 11,
+   "choices": [
+    "promesse",
+    "figurine"
+   ],
+   "scene": "Saturday, on the landing outside Camille's flat. Gus has opened the wrong door and found what Camille builds in secret every morning at five: a model of the house, 1:50, with everybody who lives there in it, down to the duck. Camille is embarrassed and a little relieved. For a moment the two are alone.",
+   "facts": [
+    "The model stands in Camille's flat on the second floor.",
+    "Camille says it is for the calculations. It is not.",
+    "The learner's own little figure had no place in it until today."
+   ],
+   "secret": "Camille does not say how much the model matters, only that it is for the calculations. Camille does not talk about a fire, about the report to the insurance company or about why Odile left.",
+   "never": "mémoire|elle oubli|douarnenez|le feu|l’incendie|assurance|rapport",
+   "turns": [
+    {
+     "asked": "tell Camille what they like doing when they are alone",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say what they do when somebody opens the door",
+     "must": null,
+     "next": "react",
+     "lead": "Mon grand-père ne sait rien. Je lui montre la maquette, ou pas ?"
+    },
+    {
+     "asked": "say whether Camille should show the model to the grandfather",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "camille-e11b": {
+   "like": "camille-e11",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell Camille about something they only do when nobody can see them",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say what they would do if somebody walked in without knocking",
+     "must": null,
+     "next": "react",
+     "lead": "Mon grand-père croit que je compte ses factures. Est-ce que je devrais la lui montrer ?"
+    },
+    {
+     "asked": "advise Camille whether to show the model to the grandfather, and give a reason",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "margaux-e12": {
+   "who": "margaux",
+   "day": 12,
+   "choices": [
+    "promesse"
+   ],
+   "scene": "Sunday, at the counter of the Mistral. Margaux says a fire was her fault, and nobody believes her: a photo shows her at a microphone in front of the bar at that very hour, in a borrowed sequin jacket. She is tired of questions and turns the talk to the learner. For a moment the two are alone.",
+   "facts": [
+    "Margaux sang for an hour in front of the bar, on the evening of the photo.",
+    "Gus had the idea, the microphone and the jacket.",
+    "Officially, Margaux does not sing."
+   ],
+   "secret": "Margaux protects somebody. She does not say whom, nor why she claims the fire was hers. If the learner asks about it, she asks back about singing or about secrets.",
+   "never": "mémoire|elle oubli|douarnenez|odile a|le gaz",
+   "turns": [
+    {
+     "asked": "say where or when they sing, or why they never do",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say what they do when somebody takes a photo of them singing",
+     "must": null,
+     "next": "react",
+     "lead": "Et un secret ? Tu le gardes pendant combien de temps ?"
+    },
+    {
+     "asked": "say how long they keep a secret",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "margaux-e12b": {
+   "like": "margaux-e12",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell Margaux when and where they sing, or why they never do",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say what they would do if somebody held out a microphone to them now",
+     "must": null,
+     "next": "react",
+     "lead": "Et un secret qui n’est pas le tien ? Tu l’as gardé combien de temps ?"
+    },
+    {
+     "asked": "tell her about a secret that was not theirs: how long they kept it and what that was like",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "margaux-e13": {
+   "who": "margaux",
+   "day": 13,
+   "choices": [
+    "enquete"
+   ],
+   "scene": "Monday evening, the Mistral is closed. Margaux has just told the learner the truth: the fire was in Odile's kitchen, she ran up and put it out with a soda siphon, and she said it was in her bar, because Odile was afraid of losing her home. It is the first time she has told anybody. The two are alone.",
+   "facts": [
+    "Margaux put the fire out with a soda siphon, in Gus's sequin jacket.",
+    "Odile was afraid that they would take her home away and asked Margaux to say nothing.",
+    "Margaux has kept quiet ever since."
+   ],
+   "secret": "Margaux does not say why Odile left or where she is now. She has given her word. She does not say that anybody is ill.",
+   "never": "mémoire|elle oubli|malad|douarnenez",
+   "turns": [
+    {
+     "asked": "tell Margaux what they are afraid of",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say why they are afraid of it",
+     "must": null,
+     "next": "react",
+     "lead": "J’ai menti pour elle. C’était bien, ou pas ?"
+    },
+    {
+     "asked": "say whether it was right to lie for a friend, and why",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "margaux-e13b": {
+   "like": "margaux-e13",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell Margaux what they are afraid of losing, or of",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "explain where that fear comes from",
+     "must": null,
+     "next": "react",
+     "lead": "Et si une amie te demandait de mentir pour elle ? Tu le ferais ?"
+    },
+    {
+     "asked": "say honestly whether they would lie for a friend, and give a reason",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "marchand-e14": {
+   "who": "marchand",
+   "day": 14,
+   "choices": [
+    "promesse"
+   ],
+   "scene": "Tuesday, in M. Marchand's office. A very charming buyer wants his house, brings sweets, praises everything and offers a lot of money, less in a fortnight. The tenants would have to leave. The buyer is on the phone on the stairs. M. Marchand uses the moment to ask the learner about compliments, and then the question that keeps him awake.",
+   "facts": [
+    "The buyer wants to turn the house into a hotel.",
+    "M. Marchand has not signed anything.",
+    "He wants to talk to the people in the house first."
+   ],
+   "secret": "M. Marchand does not say how lonely he would be without the house; he talks about chairs instead. He knows nothing about a fire upstairs and does not talk about it.",
+   "never": "mémoire|elle oubli|douarnenez|le feu|l’incendie|assurance",
+   "turns": [
+    {
+     "asked": "tell M. Marchand about a compliment that made them happy",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say who paid them that compliment",
+     "must": null,
+     "next": "react",
+     "lead": "Il m’offre beaucoup d’argent. Et moi, qu’est-ce que je perds ?"
+    },
+    {
+     "asked": "say what M. Marchand would lose if he sold the house",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "marchand-e14b": {
+   "like": "marchand-e14",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell M. Marchand about a compliment that was priceless, and why it did them good",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say who it came from and whether that person had anything to gain",
+     "must": null,
+     "next": "react",
+     "lead": "Il a chiffré tout ce que je gagnerais. Et ce que je perdrais ?"
+    },
+    {
+     "asked": "say what M. Marchand would lose if he sold the house, and why it matters",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "lila-e15": {
+   "who": "lila",
+   "day": 15,
+   "choices": [
+    "feu"
+   ],
+   "scene": "Wednesday, on the stairs, just after the quarrel. Lila has learnt that her grandmother Odile comes back every year on her birthday, and that Margaux knew and watched her search for three years. She has said to Margaux: you are not my family. She is hurt, quick and a little unfair, and she does not want anybody to defend Margaux. With the learner she is not angry at all.",
+   "facts": [
+    "Odile left a parcel outside Lila's door on each of three birthdays.",
+    "Lila always thought the parcels came from Margaux.",
+    "Lila and Margaux do not speak to each other now."
+   ],
+   "secret": "Lila does not take back what she said to Margaux and does not say that she is sorry. She does not know where Odile lives.",
+   "never": "mémoire|elle oubli|malad|douarnenez|j’ai eu tort|je regrette",
+   "turns": [
+    {
+     "asked": "tell Lila about something that was once kept from them",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say how they reacted when they found out",
+     "must": null,
+     "next": "react",
+     "lead": "C’est quoi, pour toi, une famille ?"
+    },
+    {
+     "asked": "say what a family is for them",
+     "must": null,
+     "next": "react",
+     "lead": ""
+    }
+   ]
+  },
+  "lila-e15b": {
+   "like": "lila-e15",
+   "band": "B1",
+   "turns": [
+    {
+     "asked": "tell Lila about something that was kept from them for their own good, and how they found out",
+     "must": null,
+     "next": "follow",
+     "lead": ""
+    },
+    {
+     "asked": "say how they took it and whether it lasted long",
+     "must": null,
+     "next": "react",
+     "lead": "Alors, dis-moi. Une famille, à quoi ça se reconnaît ?"
+    },
+    {
+     "asked": "say how, in their opinion, one recognises a family",
      "must": null,
      "next": "react",
      "lead": ""

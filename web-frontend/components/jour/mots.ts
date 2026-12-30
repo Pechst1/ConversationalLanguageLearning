@@ -127,6 +127,7 @@ const SPOTS: Record<string, [string, string]> = {
   initiale: ['Buchstabe', 'Letter'], goutte: ['Tropfen', 'Drops'], couteau: ['Messer', 'Knife'], bouton: ['Knopf', 'Button'], fil: ['Faden', 'Thread'], miette: ['Krümel', 'Crumb'], farine: ['Mehl', 'Flour'], oeufs: ['Eier', 'Eggs'], tache: ['Fleck', 'Stain'], derniere: ['Letzte Zeile', 'Last line'],
   metier: ['Beruf', 'Job'], tableau: ['Bild', 'Picture'], tableaux: ['Bilder', 'Pictures'], chevalet: ['Staffelei', 'Easel'], theiere: ['Teekanne', 'Teapot'], sonnette: ['Klingeln', 'Bells'], pont: ['Brücke', 'Bridge'],
   depart: ['Erste Zeile', 'First line'], naissance: ['Zweite Zeile', 'Second line'], pouce: ['Daumen', 'Thumb'], doigts: ['Finger', 'Fingers'],
+  toit: ['Dach', 'Roof'], bar: ['Bar', 'Bar'], canape: ['Sofa', 'Sofa'], micro: ['Mikrofon', 'Microphone'], veste: ['Jacke', 'Jacket'], siphon: ['Siphon', 'Siphon'], adresse: ['Adresse', 'Address'], timbre: ['Briefmarke', 'Stamp'], casiers: ['Fächer', 'Pigeonholes'], piano: ['Klavier', 'Piano'],
   recu: ['Nachricht', 'Message'], pieces: ['Münzen', 'Coins'], toi: ['Du', 'You'],
 };
 export const spotName = (id: string, lang: Lang): string => SPOTS[id]?.[lang === 'de' ? 0 : 1] ?? nameOf(id);

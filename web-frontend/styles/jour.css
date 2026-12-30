@@ -556,8 +556,10 @@
   .jr-app .jr-opt { min-height: 50px; padding: 8px 14px 9px; }
   .jr-app .jr-mot { min-height: 42px; padding: 4px 11px 6px; font-size: 1.18rem; }
   .jr-ligne { min-height: 96px; background: repeating-linear-gradient(transparent 0 46px, var(--av2-line-2) 46px 48px); }
-  /* three rows of words: one line to begin with, so that the question stays in sight */
+  /* seven words and more: one line to begin with, so that the question stays in sight */
   .jr-ligne:has(~ .jr-table > :nth-child(7)) { min-height: 48px; }
+  /* and when the sentence has filled three lines the button is still there, over the places its words have left */
+  .jr-tache .jr-atelier + .jr-foot { position: sticky; bottom: 0; z-index: 2; padding: 8px 0 6px; background: linear-gradient(transparent, var(--av2-paper) 8px); }
   .jr-atelier { gap: 12px; }
   .jr-tete { width: 76px; height: 76px; }
 }
@@ -719,7 +721,7 @@
 .jr-paquet__source a { color: var(--av2-blue); }
 .jr-app .jr-verdict__why { font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }
 .jr-cuisine { display: grid; gap: 6px; justify-items: center; }
-.jr-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: 100%; max-width: 400px; }
+.jr-cuisine .jr-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: 100%; max-width: 400px; }
 .jr-app .jr-ingredient { display: grid; justify-items: center; align-content: center; min-height: 82px; padding: 6px 4px; border-radius: 17px; background: var(--av2-card); box-shadow: 0 4px 0 var(--av2-line-2); transition: transform 0.1s, opacity 0.25s; }
 .jr-app .jr-ingredient:active { transform: translateY(4px); box-shadow: none; }
 .jr-ingredient svg { width: 58px; height: 58px; overflow: visible; }
@@ -869,6 +871,31 @@
 .jr-app .jr-folgen__fins { margin-top: 6px; padding: 12px 14px 6px; border-radius: 16px; background: var(--av2-card); }
 .jr-app .jr-folgen__fins .jr-fins { display: flex; margin: 8px 0; }
 .jr-app .jr-folgen__fins .jr-fins li { display: grid; gap: 0; padding: 6px 12px; border-radius: 12px; }
+
+/* ---- the evening: somebody tells something, or asks (Soir.tsx) -------------------------------- */
+.jr-soir { z-index: 21; background: var(--av2-paper); }
+.jr-app .jr-soir:focus, .jr-app .jr-soir:focus-visible { outline: none; box-shadow: none; }
+.jr-soir__in { gap: 12px; padding-top: 24px; }
+.jr-soir__in h2 { font-size: 1.4rem; line-height: 1.2; }
+.jr-app .jr-soir__in > p { font-size: 1rem; line-height: 1.42; color: var(--av2-ink-2); }
+.jr-app .jr-soir__in blockquote { margin: 0; padding: 12px 16px 13px; border-radius: 15px; background: var(--av2-card); font-size: 1.04rem; line-height: 1.4; }
+.jr-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; padding-bottom: 6px; }
+.jr-app .jr-duo button { min-height: 56px; padding: 8px 10px; border-radius: 17px; background: var(--av2-card); color: var(--av2-ink); font-weight: 700; font-size: 1.02rem; line-height: 1.2; box-shadow: 0 5px 0 var(--av2-line-2); }
+.jr-app .jr-duo button:active { transform: translateY(5px); box-shadow: none; }
+.jr-app .jr-duo button:disabled { color: var(--av2-muted); }
+.jr-app .jr-soir__in > .jr-soir__salue { align-self: center; display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 0 0; }
+.jr-soir__liens { display: flex; justify-content: center; gap: 0 8px; }
+.jr-soir .jr-tete { flex: none; width: 36px; height: 36px; margin: 0; }
+.jr-soir__nom { display: flex; align-items: flex-end; gap: 13px; }
+.jr-soir__nom .jr-tete { width: 52px; height: 52px; }
+.jr-soir__nom > span:last-child { flex: 1; display: grid; gap: 5px; font-size: 0.92rem; font-weight: 600; color: var(--av2-muted); }
+.jr-app .jr-soir__nom .jr-champ { padding: 9px 14px; font-size: 1.24rem; }
+.jr-app .jr-soir__in > .jr-soir__mal { color: var(--av2-red-deep); font-weight: 600; }
+.jr-app .jr-soir__prive { position: relative; display: inline; color: var(--av2-blue); font: inherit; font-weight: 600; }
+.jr-soir__prive::after { content: ''; position: absolute; inset: -12px -8px; }
+.jr-app .jr-soir__in > .jr-soir__phrase { display: grid; gap: 3px; padding: 11px 16px 13px; border-radius: 15px; background: var(--av2-card); }
+.jr-soir__phrase b { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 1.3rem; line-height: 1.25; color: var(--av2-ink); }
+.jr-soir__phrase small { font-size: 0.94rem; color: var(--av2-muted); }
 
 /* ---- the way in, the page that explains the app, and how an episode was -------------------- */
 .jr-app .jr-passer { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--av2-card); font-weight: 600; font-size: 0.94rem; box-shadow: 0 3px 0 rgba(20, 17, 13, 0.16); }

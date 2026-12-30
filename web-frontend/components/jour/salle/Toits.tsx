@@ -180,7 +180,7 @@ export function Toits(props: JeuProps) {
       if (f >= 1 && m.store === 0) { bruit.rebond(); m.store = 0.01; }
       if (f >= 1) m.store = Math.abs(Math.sin(((k - 0.55) / 0.45) * Math.PI * 1.5)) * (1.1 - (k - 0.55) / 0.45) + 0.02;
       m.lean = 26 * f;
-      if (k >= 1) { m.etape = 'terre'; m.store = 0.3; m.y = -STORE + 2; j.tenir(); }
+      if (k >= 1) { m.etape = 'terre'; m.store = 0.3; m.y = -STORE + 2; j.tenir('carte'); }
     } else if (m.etape === 'rebond') {
       const k = Math.min(1, m.t / (SAUT + 0.1));
       const mid = (m.bord + next.de) / 2;
@@ -255,7 +255,7 @@ export function Toits(props: JeuProps) {
     if (m.etape === 'terre') { m.etape = 'rebond'; m.t = 0; bruit.saut(); }
     setVerdict(null);
     setLila((l) => ({ ...l, face: 'malice' }));
-    j.lacher();
+    j.lacher('carte');
   };
   const trois = x ? (x.options.map((o, i) => o[at[i]]) as Trois) : null;
   const tete = x && trois ? debut(x.a, trois[0]) : '';
