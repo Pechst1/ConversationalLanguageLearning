@@ -62,16 +62,16 @@ second waits, or merges `main` after the first one is in.
 
 ## Now
 
-*30 December 2026. The Leitstelle keeps this table current.*
+*31 December 2026. The Leitstelle keeps this table current.*
 
 | Lane | Task | Waits for |
 | --- | --- | --- |
-| Geschichte | 1. Week 3, «Le feu du 14 mars»: being recorded · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner's yes to the brief |
+| Geschichte | 1. Week 3, «Le feu du 14 mars»: recorded (#1396) · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner: play week 3, say yes to the brief |
 | Spiel & Lernen | The way at the end of the day, a speed to choose, a reason after a mistake (#1393) | the owner |
 | All three | The next iPhone build (#1394): «Napoléon sur le canal» goes on after a mistake, never more than three voices at once, a right tip in episode 4. It holds #1392 and #1387 | the owner |
 | Fundament | 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
 | Reparatur | The open findings about Le jour, then the five below | #1393 and #1394 are in: they change the same files |
-| Prüfer | The new rhythm | — |
+| Prüfer | Twice a week since 31 December | — |
 
 Held: another speech recogniser (#1355), until several have been compared; the old one ends on 26 February 2027.
 

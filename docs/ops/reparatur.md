@@ -9,6 +9,7 @@ fix he does not want is taken out by reverting its commit.
 
 ## Before anything else
 
+0. Look at the row «Reparatur» of the table «Now» in `lanes.md`. Is a pull request named there under «Waits for» still open? Then fix nothing. Say so in one line and stop.
 1. Is last week's «Reparatur» pull request still open? Then fix nothing. Say so and stop.
 2. Does this week's already hold ten repairs? The same.
 3. Which files do the other open pull requests change? A finding in one of them waits.
