@@ -19,7 +19,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
 };
 const engine = require('../engine.ts');
 const { HISTOIRES, ORDINAIRES } = require('./index.ts');
-const { LIVRE } = require('./livre.ts');
+const { ECRITS: LIVRE } = require('./livre.ts');
 const { chiffre, dits, feuille, motif, own, tutoie, vouvoie, vu } = require('./figures.js');
 
 const BOOK = JSON.parse(fs.readFileSync(path.join(REPO, 'app/data/jour/figures.json'), 'utf8'));
