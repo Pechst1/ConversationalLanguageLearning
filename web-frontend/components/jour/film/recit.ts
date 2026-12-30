@@ -281,14 +281,16 @@ export function lire(scene: Scene, text: string, lang: Lang = 'de'): Lecture {
       const elleObjet = m.slice(Math.max(0, x.at - 1), x.at).some((y) => y.k === "l'") && x.s?.f === false && ['appeler', 'voir', 'revoir', 'regarder', 'attendre', 'aimer', 'saluer', 'oublier', 'ouvrir', 'suivre', 'chercher', 'retrouver'].includes(x.v.inf);
       if (elleObjet && form === x.v.part) { dire(t.objet(x.v.inf === 'ouvrir', part.w)); form = `${x.v.part}e`; }
       if (form !== part.k) poser(part, form);
-      if (!x.past && PASSAGE.has(x.v.inf) && !has('pendant', 'fois') && (scene === 'matins' || (scene === 'revue' && habitude && !niee(m, x)))) {
+      const encore = !x.past && PASSAGE.has(x.v.inf) && !has('pendant', 'fois') && (scene === 'matins' || (scene === 'revue' && habitude && !niee(m, x)));
+      if (encore) {
         dire(scene === 'revue' && !has('matin', 'matins') ? t.encore : t.matins);
         poser(aux, imparfait(x.v, p));
         part.w = '';
         const l = m[x.at - 1];
         if (l?.k === "l'" && !VOYELLE.test(aux.w)) { poser(l, x.s?.f ? 'le' : 'la'); aux.pre = ' '; }
       }
-      temps.push('pc');
+      // the tense of the sentence as it now stands, not of the one that was written
+      temps.push(encore ? 'imp' : 'pc');
       continue;
     }
     const good = x.kind === 'imp' || x.kind === 'ps' ? imparfait(x.v, p) : '';

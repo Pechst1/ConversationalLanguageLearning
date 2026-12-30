@@ -105,7 +105,7 @@ type Textes = {
   autres: Record<Autre, { lucien: string; veut: string; et: string }>; reveEncore: string; veut: (what: string) => string;
   noms: Record<Version, string>; scenes: Record<Version, string>; debut: string;
   reprise: string; essai: string; neuf: string; juste: string; du: string; mots: string; tuiles: string; ecrire: string; montre: string; montreVrai: string; changer: string; traduire: string;
-  titre: string; titreLui: string; genre: string; genreLui: string; deLui: string; soignes: string; inconnus: string; temps: (arret: Arret, x: 'pc' | 'imp') => string; tournees: (n: number, all: number) => string; tourner: string; tout: string; toutLui: string; suite: string;
+  titre: string; titreLui: string; genre: string; genreLui: string; deLui: string; soignes: string; inconnus: string; temps: (x: 'pc' | 'imp', /** the sentence says «pendant» */ pendant: boolean) => string; tournees: (n: number, all: number) => string; tourner: string; tout: string; toutLui: string; suite: string;
 };
 export const TEXTES: Record<Lang, Textes> = {
   de: {
@@ -132,7 +132,7 @@ export const TEXTES: Record<Lang, Textes> = {
     debut: 'Stummer Film: Eines Abends im Jahr 1970 geht Odile mit dem Pinsel aus dem Atelier. Auf dem Bild fehlt ihr Gesicht. Am Morgen steht Lucien am Fenster.',
     reprise: 'Verstanden! Eins stimmt noch nicht', essai: 'Eine andere Fassung', neuf: 'Neuer Satz, neuer Film', juste: 'Verstanden. So stimmt der Satz', du: 'Du:', mots: 'Wörter', tuiles: 'Satz legen', ecrire: 'Selbst schreiben', montre: 'Zeig es mir', montreVrai: 'Zeig mir, wie es war', changer: 'Satz ändern', traduire: 'Auf Deutsch',
     titre: 'Regie: du', titreLui: 'So erzählt es Lucien', genre: 'Regie: du', genreLui: 'Erzählt von Lucien', deLui: 'Dieser Satz ist von Lucien', soignes: 'Ausgebessert:', inconnus: 'Nicht geprüft, dieses Wort kennt der Film nicht:',
-    temps: (arret, x) => (x === 'imp' ? 'Imparfait: so war es, immer wieder' : arret === 'fenetre' ? 'Passé composé: ein Blick zurück auf die ganze Zeit' : 'Passé composé mit „pendant“: die ganze Zeit in einem Blick'),
+    temps: (x, pendant) => (x === 'imp' ? 'Imparfait: so war es, immer wieder' : pendant ? 'Passé composé mit „pendant“: die ganze Zeit in einem Blick' : 'Passé composé: ein Blick zurück auf die ganze Zeit'),
     tournees: (n, all) => `${n} von ${all} Fassungen gedreht`, tourner: 'Drehen', tout: 'Ganzer Film mit deinen Sätzen', toutLui: 'Ganzer Film mit Untertiteln', suite: 'Weiter',
   },
   en: {
@@ -159,7 +159,7 @@ export const TEXTES: Record<Lang, Textes> = {
     debut: 'Silent film: one evening in 1970 Odile walks out of the studio with the brush. In the picture her face is missing. In the morning Lucien stands at the window.',
     reprise: 'Got it! One thing isn’t right yet', essai: 'Another version', neuf: 'New sentence, new film', juste: 'Got it. This is the right sentence', du: 'You:', mots: 'Words', tuiles: 'Use tiles', ecrire: 'Write it myself', montre: 'Show me', montreVrai: 'Show me how it was', changer: 'Change the sentence', traduire: 'In English',
     titre: 'Directed by you', titreLui: 'As Lucien tells it', genre: 'Directed by you', genreLui: 'Told by Lucien', deLui: 'This sentence is Lucien’s', soignes: 'Put right:', inconnus: 'Not checked, the film doesn’t know this word:',
-    temps: (arret, x) => (x === 'imp' ? 'Imparfait: how it was, again and again' : arret === 'fenetre' ? 'Passé composé: looking back at the whole time' : 'Passé composé with “pendant”: the whole time at one glance'),
+    temps: (x, pendant) => (x === 'imp' ? 'Imparfait: how it was, again and again' : pendant ? 'Passé composé with “pendant”: the whole time at one glance' : 'Passé composé: looking back at the whole time'),
     tournees: (n, all) => `${n} of ${all} versions filmed`, tourner: 'Film it', tout: 'The whole film with your sentences', toutLui: 'The whole film with subtitles', suite: 'Continue',
   },
 };

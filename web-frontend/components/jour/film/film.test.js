@@ -133,6 +133,16 @@ test('a tense that does not go with its word gets a hint, and then the word deci
     assert.deepEqual(lire('revue', r.mieux).indices, [], r.mieux);
   }
 });
+test('the tense named at the end is the one of the sentence that is shown', () => {
+  const said = [...Object.values(JUSTES).flat(), ...Object.values(FAUX).flat().map(([x]) => x), ...Object.values(FILMS).flatMap((f) => Object.values(f)).flat(), 'Elle est passée tous les matins', 'Il l’a revue tous les matins'];
+  for (const stop of ['revue', 'fenetre', 'matins', 'soir']) for (const x of said) {
+    const r = lire(stop, x);
+    if (!r.message) assert.deepEqual([...r.temps].sort(), [...lire(stop, r.mieux).temps].sort(), `${stop}: ${x} → ${r.mieux}`);
+  }
+  assert.deepEqual(lire('revue', 'Elle est passée tous les matins').temps, ['imp']);
+  assert.deepEqual(lire('revue', 'Elle est passée tous les matins pendant cinquante ans').temps, ['pc']);
+  for (const t of Object.values(TEXTES)) { assert.match(t.temps('pc', true), /pendant/); for (const x of ['pc', 'imp']) assert.doesNotMatch(t.temps(x, false), /pendant/); }
+});
 test('what the film cannot show is answered, not filmed', () => {
   const dit = (stop, said) => { const r = lire(stop, said); return r.message ?? sens(stop, r.mieux).message; };
   assert.match(dit('revue', 'Jamais.'), /ganzen Satz/);

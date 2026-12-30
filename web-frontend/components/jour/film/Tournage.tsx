@@ -266,7 +266,7 @@ export function Tournage({ lang, muted, doux, pari, onPhrase, onFin, barre, ici 
         <main>
           <h1>{mien ? t.titre : t.titreLui}</h1>
           <ul className="fp-dits">{ARRETS.map((a) => { const dit = vrais[a]; return dit ? (
-            <li key={a}><p lang="fr">{serre(dit.fr)}</p>{dit.lui ? <small>{t.deLui}</small> : null}{dit.temps.map((x) => <small key={x}>{t.temps(a, x)}</small>)}
+            <li key={a}><p lang="fr">{serre(dit.fr)}</p>{dit.lui ? <small>{t.deLui}</small> : null}{dit.temps.map((x) => <small key={x}>{t.temps(x, /\bpendant\b/i.test(dit.fr))}</small>)}
               {dit.soignes.length ? <small>{t.soignes} <span lang="fr">{dit.soignes.join(', ')}</span></small> : null}{dit.inconnus.length ? <small>{t.inconnus} <span lang="fr">{dit.inconnus.join(', ')}</span></small> : null}</li>
           ) : null; })}</ul>
           <p className="jr-label">{t.tournees(ORDRE.filter((v) => faits[v]).length, ORDRE.length)}</p>
