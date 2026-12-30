@@ -556,8 +556,10 @@
   .jr-app .jr-opt { min-height: 50px; padding: 8px 14px 9px; }
   .jr-app .jr-mot { min-height: 42px; padding: 4px 11px 6px; font-size: 1.18rem; }
   .jr-ligne { min-height: 96px; background: repeating-linear-gradient(transparent 0 46px, var(--av2-line-2) 46px 48px); }
-  /* three rows of words: one line to begin with, so that the question stays in sight */
+  /* seven words and more: one line to begin with, so that the question stays in sight */
   .jr-ligne:has(~ .jr-table > :nth-child(7)) { min-height: 48px; }
+  /* and when the sentence has filled three lines the button is still there, over the places its words have left */
+  .jr-tache .jr-atelier + .jr-foot { position: sticky; bottom: 0; z-index: 2; padding: 8px 0 6px; background: linear-gradient(transparent, var(--av2-paper) 8px); }
   .jr-atelier { gap: 12px; }
   .jr-tete { width: 76px; height: 76px; }
 }
@@ -719,7 +721,7 @@
 .jr-paquet__source a { color: var(--av2-blue); }
 .jr-app .jr-verdict__why { font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }
 .jr-cuisine { display: grid; gap: 6px; justify-items: center; }
-.jr-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: 100%; max-width: 400px; }
+.jr-cuisine .jr-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: 100%; max-width: 400px; }
 .jr-app .jr-ingredient { display: grid; justify-items: center; align-content: center; min-height: 82px; padding: 6px 4px; border-radius: 17px; background: var(--av2-card); box-shadow: 0 4px 0 var(--av2-line-2); transition: transform 0.1s, opacity 0.25s; }
 .jr-app .jr-ingredient:active { transform: translateY(4px); box-shadow: none; }
 .jr-ingredient svg { width: 58px; height: 58px; overflow: visible; }
