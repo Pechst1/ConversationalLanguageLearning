@@ -56,7 +56,7 @@ from app.services.jour.preuve import (
 from app.services.jour.retour import CARDS, SENTENCE, TRY, pick, same, tried
 from app.services.jour.rythme import OPENS, STORY, Rappel, episode_of, rappels
 from app.services.jour.saison import lesson
-from app.services.jour.tempo import tempo_of
+from app.services.jour.tempo import room_for_new, tempo_of
 from app.services.word_examples import Example, example_of
 
 KEY = "jour"
@@ -286,11 +286,11 @@ def _word_cards(
     from app.services.level_coverage import WORD_KNOWN_RETRIEVABILITY, is_word_known
     from app.services.progress import ProgressService
     from app.services.streak import local_today
-    from app.services.vocabulary_pace import journey_new_word_room, journey_reservation
+    from app.services.vocabulary_pace import journey_reservation
 
     service = ProgressService(db)
     language = _language(user)
-    room = 0 if review else journey_new_word_room(db, user, now=now)
+    room = 0 if review else room_for_new(db, user, now=now)
     tempo = tempo_of(user)
 
     story: list[dict[str, Any]] = []

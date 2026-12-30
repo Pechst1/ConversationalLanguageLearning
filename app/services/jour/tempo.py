@@ -7,13 +7,18 @@ keep that promise, so its deck and its rules grow with the speed; the story stay
 In the larger decks what is due comes before what is new: when the reviews fill the deck, only the story's own
 words are new, and nobody is buried who was away. The two larger ones were 35 and 60 until 28 December 2026: ten cards
 fewer pay for the sentences with which the rules of the episodes come back (:mod:`app.services.jour.rythme`; owner).
-The new words of a day stay inside the day's dose (:func:`app.services.vocabulary_pace.journey_new_word_room`).
+The new words of a day stay inside the day's dose (:func:`room_for_new`).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.services.daily_session import PaceName, pace_of
 
 #: Seconds for a card to turn, for a word to write or say, and for a sentence of a rule.
@@ -46,6 +51,42 @@ def tempo_of(user: Any) -> Tempo:
     return TEMPI[pace_of(user)]
 
 
+def remembered(db: Session, user: Any, *, now: datetime) -> float | None:
+    """The share of the last week's reviews that were right; None while there are too few to say.
+
+    A word met for the first time and not known is no miss. Counted as one, whoever meets words every day looks
+    like somebody who forgets: until December 2026 that held every speed at two or three new words a day.
+    """
+
+    from app.services.intake_throttle import ACCURACY_MIN_REVIEWS, ACCURACY_WINDOW_DAYS
+
+    ratings = db.execute(
+        select(ReviewLog.rating)
+        .join(UserVocabularyProgress, ReviewLog.progress_id == UserVocabularyProgress.id)
+        .where(
+            UserVocabularyProgress.user_id == user.id, ReviewLog.elapsed_days_exact.is_not(None),
+            ReviewLog.review_date > now - timedelta(days=ACCURACY_WINDOW_DAYS), ReviewLog.review_date <= now,
+        )
+    ).scalars().all()
+    if len(ratings) < ACCURACY_MIN_REVIEWS:
+        return None
+    return sum(1 for rating in ratings if int(rating or 0) > 0) / len(ratings)
+
+
+def room_for_new(db: Session, user: Any, *, now: datetime) -> int:
+    """How many new words today may still bring: the dose of the speed, less what was met today already.
+
+    Less of it while what was learned slips, by degrees (:func:`app.services.intake_throttle.accuracy_factor`).
+    A pile of reviews needs no brake of its own: what is due takes its place in the deck before what is new.
+    """
+
+    from app.services.intake_throttle import accuracy_factor
+    from app.services.vocabulary_pace import effective_new_word_cap, introduced_today
+
+    cap = effective_new_word_cap(db, user, now=now, factor=accuracy_factor(remembered(db, user, now=now)))
+    return max(0, cap - len(introduced_today(db, user, now=now)))
+
+
 def ready_seconds(user: Any) -> int:
     """How long «Getting ready» takes at this speed once the deck is full, for the minutes on the button."""
 
@@ -56,4 +97,4 @@ def ready_seconds(user: Any) -> int:
     return tempo.deck * CARD_SECONDS + ASKED_WORDS * WORD_SECONDS + items * ITEM_SECONDS
 
 
-__all__ = ["TEMPI", "Tempo", "ready_seconds", "tempo_of"]
+__all__ = ["TEMPI", "Tempo", "ready_seconds", "remembered", "room_for_new", "tempo_of"]

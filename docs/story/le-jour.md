@@ -372,7 +372,12 @@ story, the conversation, the exam and the five words to write or say are the sam
 
 - The rules of the episodes come on top of the new rules a week, and so do the sentences written when they come back.
 - The two larger decks were 35 and 60 until 28 December 2026; ten cards pay for the sentences of the rules that come back. Simulated
-  over eight weeks at «Normal», as many words are met and understood with 25 cards as with 35: the deck is seldom full.
+  over eight weeks at «Normal», as many words are met and understood with 25 cards as with 35: the deck was seldom full. That was
+  measured with the brake described next, which held every speed at two or three new words a day; since then the decks are full.
+- **New words a day** are the dose of the speed (`PACES`), less what was met today already, and less by degrees while reviews go
+  wrong (`room_for_new`). A word seen for the first time and not known is no review that went wrong. Until December 2026 it was counted
+  as one, and so everybody who met words looked like somebody who forgets: in twelve simulated weeks «Schnell» met 178 words and
+  «Normal» 180. Now it is 837, 420 and 164 at «Ruhig», with as many right answers as before.
 - In the two larger decks everything that is due comes first. After a pause there are reviews and the story's words, nothing else new.
 - The written sentences follow the speed because a rule is held only after two of them, a week apart: with one a day, three
   or four rules a week would be held at any speed.
