@@ -13,6 +13,7 @@ from app.db.models.progress import ReviewLog
 from app.services.jour import practice
 from app.services.jour.jeux import ITEMS, MINE, RULES, play
 from app.services.jour.practice import DONE, KEY
+from app.services.streak import local_today
 from tests.test_atelier import _token
 from tests.test_jour import (  # noqa: F401 - the catalogue is a fixture
     _learner,
@@ -35,7 +36,7 @@ def _met(db, user, external_id: str, *, stability: float, held: bool = False) ->
 
 def _said(db, user, *entries: dict, ago: int) -> None:
     day = NOW - timedelta(days=ago)
-    db.add(AtelierSession(user_id=user.id, selected_concept_ids=[], recap_payload={}, status=DONE, started_at=day, quote_payload={KEY: {"day": 100 + ago, "date": day.date().isoformat(), "words": [], "talks": {"margaux-3": list(entries)}}}))
+    db.add(AtelierSession(user_id=user.id, selected_concept_ids=[], recap_payload={}, status=DONE, started_at=day, quote_payload={KEY: {"day": 100 + ago, "date": local_today(user, day).isoformat(), "words": [], "talks": {"margaux-3": list(entries)}}}))
     db.commit()
 
 
