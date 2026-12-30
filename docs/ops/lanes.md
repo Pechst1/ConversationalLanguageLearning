@@ -1,19 +1,51 @@
 # The lanes
 
 Work is split by result, not by front end and back end: nearly every improvement of «Le jour» needs both. The rules for
-everybody are in `CLAUDE.md`. At most three lanes build at the same time; the Prüfer runs beside them.
+everybody are in `CLAUDE.md`. Three lanes build, on order; three run by the clock; the Leitstelle keeps them in step.
 
 ## Whose files are whose
 
 | Lane | Owns | Reads first |
 | --- | --- | --- |
-| **Geschichte** | `web-frontend/components/jour/script/`, `components/jour/decors/`, `components/cast/vivant/`, `studio.tsx`, `portrait.tsx`, `objets.tsx`, `app/data/jour/`, `web-frontend/public/jour/`, `scripts/art/jour_*`, `docs/story/` | `docs/story/staffel-1.md`, `docs/story/le-jour.md` |
+| **Geschichte** | `web-frontend/components/jour/script/`, `components/jour/decors/`, `components/cast/vivant/`, `studio.tsx`, `portrait.tsx`, `objets.tsx`, `app/data/jour/`, `web-frontend/public/jour/`, `scripts/art/jour_*`, `docs/story/` | `docs/story/staffel-1.md`, `docs/story/le-jour.md`, `docs/story/folgenwerkstatt.md` |
 | **Spiel & Lernen** | everything else in `web-frontend/components/jour/`, `styles/jour.css`, `components/atelier-v2/home/`, `app/services/jour/`, `app/api/v1/endpoints/jour.py`, `app/data/grammar_templates/`, the level (`cefr_progress`, `level_*`, `can_do`, `placement`), the review plan and gold | `docs/story/le-jour.md`, `docs/story/themen.md`, `docs/story/la-maison.md` |
 | **Fundament** | the rest of `app/`, `alembic/`, `render.yaml`, `.github/`, `scripts/`, `tests/` of old surfaces, and the old surfaces themselves, to switch them off and remove them | `docs/ops/backend-audit-2026-12-23.md` |
-| **Prüfer** | reports in `docs/ops/`, `web-frontend/e2e/`, issues. Never changes the app | `docs/ops/walk-rubric.md` |
-| **Leitstelle** | `CLAUDE.md`, this file, the order of work. Builds nothing | everything above |
+| **Prüfer** | reports, `web-frontend/e2e/`, issues. Never changes the app | `docs/ops/live-walk.md`, `docs/ops/walk-rubric.md` |
+| **Reparatur** | no files of its own: small fixes in every lane's files, for findings only | `docs/ops/reparatur.md` |
+| **Wächter** | nothing. Reads the server, the costs and the reports, and tells the owner | its own instruction |
+| **Leitstelle** | `CLAUDE.md`, this file, `docs/ops/`, the order of work. Builds nothing | everything above |
 
 A new kind of game is Spiel & Lernen's; which episode plays it, and with what, is Geschichte's.
+
+## Who runs when
+
+| Lane | When (Berlin) | Stops by itself when |
+| --- | --- | --- |
+| Wächter | every morning | — |
+| Prüfer | Tuesday and Friday night, and before a weekly train when asked | ten or more findings about Le jour are open: then it only checks what was fixed |
+| Reparatur | every morning, at most three findings | last week's repairs are not merged yet |
+| Geschichte | one week of five episodes at a time | the owner has not said yes to the brief, or not played the silent version |
+| Spiel & Lernen, Fundament | on order, one task each | their last pull request waits for the owner |
+
+**A clock is for looking and for small repairs, an order is for building.** What runs by the clock lives in the cloud and needs
+nobody's computer. A task with a result of its own is a chat of its own. A piece inside a task is a subagent: at most four at
+once, and never two that write the same files.
+
+**Two limits hold for everybody.** At most five things wait for the owner at one time; after that nobody opens anything
+new, and the Leitstelle clears up. Two finished, recorded weeks of story lie ready ahead of the fastest learner; when there are
+fewer, Geschichte goes first.
+
+## The weekly train
+
+What learners notice is collected and goes out together, once a week:
+
+1. The Leitstelle merges the finished pull requests into one branch, `claude/zug-<date>`, solves the conflicts there and runs everything.
+2. The owner gets one page: what is different, in the order to play it. He plays it and says yes or no to each part.
+3. Merge when green. If the app itself changed: a new TestFlight build.
+4. Old pull requests: whatever has waited for three weeks is closed or written down as a task. Its branch stays.
+
+Not between 23:00 and 24:00 UTC: the Paris day and the UTC day differ then, and tests of the day fail for no reason. A change
+to `render.yaml` deploys at once, without waiting for the checks on `main`. Something that is broken for learners now does not wait for the train.
 
 ## Shared places
 
@@ -30,14 +62,26 @@ second waits, or merges `main` after the first one is in.
 
 ## Now
 
+*30 December 2026. The Leitstelle keeps this table current.*
+
 | Lane | Task | Waits for |
 | --- | --- | --- |
-| Spiel & Lernen | A learner can move up a level through Le jour alone. The app opens in Le jour now, so nobody passes the older surfaces on the way any more | — |
-| Fundament | 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
-| Geschichte | 1. Week 3, «Le feu du 14 mars»: written in A2 and B1, waits for its voices | the owner has read or played it, and Roux has a voice |
-| Prüfer | The nightly walk plays Le jour instead of the old serial | the owner has read the new instruction |
+| Geschichte | 1. Week 3, «Le feu du 14 mars»: being recorded · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner's yes to the brief |
+| Spiel & Lernen | «Napoléon sur le canal» goes on after a mistake (#1392) · the way at the end of the day, a speed to choose (#1393) | the owner |
+| Fundament | 1. Never more than three voices at once (#1387) · 2. Home without the old surfaces' requests · 3. Remove code nothing uses | — |
+| Reparatur | The open findings about Le jour, then the four below | #1392 and #1393 are in: they change the same files |
+| Prüfer | The new rhythm | — |
 
-Next, in this order: the old serial off for two weeks by its switch and then removed (only after the level no longer hangs on it);
-the privacy and cost work that must be done before the app opens to everybody; week 4 with the map; an own beginning for A1.
+Held: another speech recogniser (#1355), until several have been compared; the old one ends on 26 February 2027.
 
-The Leitstelle keeps this table current.
+Taken over from the old pull requests. The code of each still stands on `main` and Le jour reaches it; see the fault on Le jour before repairing it:
+
+1. A call that failed once leaves a story of Romy's without its talk for good (from #1015).
+2. Romy's desk drops right corrections: «que un → qu'un», «les tomates sont devenues» (from #1019).
+3. The exercises make Margaux 40 to 50, the figure book says born in 1968; Lila, Gus and Romy differ too. One source: `figures.json` (from #1185).
+4. «excusez» is a word card of its own beside «pardon» (from #1165).
+
+Ideas kept from there, not decided: a look back at the week (#983), more right answers accepted for written exercises (#985).
+
+Next, in this order: week 4; the old serial off for two weeks by its switch and then removed; the privacy and cost work that must
+be done before the app opens to everybody; weeks 5 and 6; an own beginning for A1.

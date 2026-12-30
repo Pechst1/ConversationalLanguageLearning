@@ -1,0 +1,42 @@
+# The workshop: how a week of episodes is made
+
+A week is five episodes, in A2 and B1. This is the way from the season plan to the phone. The owner decides twice, before the writing and
+before the recording, because those are the two places where a no is cheap.
+
+| Step | Who | Done when |
+| --- | --- | --- |
+| 1. **Brief** | the writer | one page in German, below. **The owner says yes** |
+| 2. **Draw** | an illustrator, beside the writing | new people, places and objects stand on the stage; the owner has seen each new person once |
+| 3. **Write** | one writer, all five episodes, A2 and then B1 | `jour.test.js`, `figures.test.js` and the walk pass; the episodes stand in `ATTENTE` |
+| 4. **Read** | four readers at once, each alone | every point is settled or answered |
+| 5. **Silent version** | the writer | it is on the owner's iPhone without voices. **The owner has played it** |
+| 6. **Record** | the script, at most three requests at a time | every line is transcribed again and compared with its text; the bad ones are redone |
+| 7. **Out** | the weekly train | `le-jour.md`, «Written, and not recorded yet» |
+
+**One writer.** Five episodes by five agents have five tones, and the joke of Monday is not remembered on Thursday. What is shared out is the
+reading: somebody who wrote a line cannot hear any more whether it is good.
+
+## The brief
+
+One page. Per episode: what happens, in two sentences; what the learner decides; the bet; the rule for A2 and B1, and **what the wrong form makes happen in the story**; the last line.
+It is kept in `docs/story/briefe/`. Then: who is new, what has to be drawn, what comes back from earlier weeks, who is angry with whom, and at most two open questions with a recommendation.
+
+## The four readers
+
+They are agents in `.claude/agents/` and get the episodes, not the writer's reasons. They do not see each other's notes.
+
+| Reader | Asks |
+| --- | --- |
+| `leser-sprache` | Would somebody in Paris say this? Is it A2, is it B1? Are the German and the English right and natural? |
+| `leser-figuren` | Who speaks, with the names covered? Does anything contradict the figure book or an earlier episode? |
+| `leser-lehrkraft` | Is the rule needed or only mentioned? Can an exercise be solved by trying? Is a right answer refused? |
+| `leser-lernende` | Plays both versions as a learner: where was it dull, where was I lost, where did I laugh, would I come back tomorrow? |
+
+The writer answers every point: changed, or why not. Two readers who contradict each other are a question for the owner, not a compromise.
+
+## What always holds
+
+- Two recorded weeks lie ready ahead of the fastest learner. Fewer: this comes before everything else.
+- Nothing is recorded before the owner has played the silent version. Before recording: count the characters and compare them with what the account has left.
+- A changed line after the recording costs a new recording. Collect such wishes in `next_recording` and do them together.
+- Nobody reads their own French alone: a person who grew up with French should read a week before the app opens to everybody.

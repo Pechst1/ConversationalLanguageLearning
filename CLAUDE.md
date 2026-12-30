@@ -40,11 +40,14 @@ Change one only when the owner says so.
 
 - One chat, one task, one branch, one pull request. Start from the newest `main`; use the branch your session gives you.
 - Be done in one to three days. Something bigger is cut into parts that are each worth merging.
-- The title of the pull request starts with the lane: `Geschichte:`, `Spiel:`, `Fundament:` or `Prüfer:`.
+- The title of the pull request starts with the lane: `Geschichte:`, `Spiel:`, `Fundament:`, `Prüfer:`, `Reparatur:` or `Leitstelle:`.
 - Change only files of your own lane. If you need something from another one, write it in the pull request or tell the
   owner; do not do it on the side.
 - Shared places (list in `docs/ops/lanes.md`) belong to one open pull request at a time. Look at the open ones first.
 - Do not start new work while your last pull request waits for the owner.
+- The project folder itself stays on `main` and nobody works in it: every chat that changes a file does so in its own
+  worktree. A chat that starts on an old copy reads old rules.
+- Finished work that learners notice rides in the weekly train (`docs/ops/lanes.md`). Only what is broken for learners now goes alone.
 
 ### Who merges
 
@@ -61,13 +64,16 @@ When in doubt it is the owner's. A merge to `main` deploys by itself once its ch
 - Write to the production database, or change production settings, without the owner's word for that change.
 - Skip, loosen or quarantine a test to get green.
 - Delete a table, a branch or a file of learners' data without the owner's word.
+- Move or delete painted art before the owner's second yes.
 - Put names, addresses, keys, or a security or privacy gap that is still open into this repository, an issue or a pull
   request: **they are public.** Tell the owner in the chat instead.
 
 ## Checks
 
 A cloud session builds its environment by itself; if not: `bash scripts/loop/setup_env.sh`, then
-`source ~/.venvs/atelier/bin/activate`.
+`source ~/.venvs/atelier/bin/activate`. By hand: `pip install -c constraints.txt -e '.[dev]'`, so that the pinned versions apply. To
+upgrade a package change its line in `constraints.txt`, install again and run the suite. The backend tests run on an
+in-memory SQLite engine (`tests/conftest.py`).
 
 | When | What |
 | --- | --- |
