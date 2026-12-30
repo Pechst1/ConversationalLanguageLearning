@@ -1,16 +1,24 @@
 /**
- * Le jour · one round of a game: its clock, its row and its points. The clock runs out sooner or later (each right
- * answer gives a little less time than the one before), it stands still while something is explained, and a mistake
- * takes nothing away but the row.
+ * Le jour · one round of a game: its clock, its row and its points. A right answer gives back the time it took: a part of
+ * it at first, all of it from the seventh in a row, and more after that. So whoever keeps being right plays on for as long
+ * as they like, and whoever has one in five wrong plays about three minutes. The clock stands still while something is
+ * explained, and a mistake takes nothing away but the row.
  */
 
-export type Reglage = { /** seconds at the start */ depart: number; /** seconds for the first right answer */ gain: number; /** the bar is full at so many */ plein: number; /** what is left of the time won, from one right answer to the next */ reste?: number };
+import type { Regle } from './matiere';
+import type { Demande } from './memoire';
+
+export type Reglage = { /** seconds at the start */ depart: number; /** the bar is full at so many */ plein: number; /** at most so many seconds of one question are given back: waiting wins nothing */ rendu: number };
 
 /** What was asked, and how it went the first time: only that says something about the learner. */
 export type Essai = { id: string; ok: boolean };
 
 const PAS = 3;
 export const MULTI = 5;
+/** What part of its time a right answer gives back, by the row it stands in: one step for each step of `multi`. */
+export const RENDU = [0.75, 0.9, 1, 1.1, 1.2];
+/** A right answer never gives less than this, however quick it was. */
+const GAIN_MIN = 1.5;
 
 export class Partie {
   temps: number;
@@ -20,6 +28,8 @@ export class Partie {
   justes = 0;
   /** how long it has been going on */
   duree = 0;
+  /** seconds since the last answer */
+  private depuis = 0;
   readonly premiers = new Map<string, boolean>();
   private readonly aides = new Set<string>();
 
@@ -44,14 +54,16 @@ export class Partie {
   tic(dt: number): void {
     this.temps = Math.max(0, this.temps - dt);
     this.duree += dt;
+    this.depuis += dt;
   }
 
   /** Right: more time, and the row grows. Returns the seconds that were won. */
-  juste(id: string, part = 1): number {
+  juste(id: string): number {
+    const won = Math.max(GAIN_MIN, RENDU[this.multi - 1] * Math.min(this.depuis, this.reglage.rendu));
+    this.depuis = 0;
     this.premier(id, true);
     this.serie += 1;
     this.longue = Math.max(this.longue, this.serie);
-    const won = Math.max(1, this.reglage.gain * (this.reglage.reste ?? 0.955) ** this.justes) * part;
     this.justes += 1;
     this.plus(won);
     return won;
@@ -60,11 +72,13 @@ export class Partie {
   faux(id: string): void {
     this.premier(id, false);
     this.serie = 0;
+    this.depuis = 0;
   }
 
   /** Somebody helped: that says neither that it is known nor that it is not, and the row stays as it was. */
   aide(id: string): void {
     this.aides.add(id);
+    this.depuis = 0;
   }
 
   /** A present: a little time, a few points. */
@@ -84,6 +98,46 @@ export class Partie {
 
   get essais(): Essai[] {
     return Array.from(this.premiers, ([id, ok]) => ({ id, ok }));
+  }
+}
+
+/** What went wrong, for «Deine Fehler» at the end of the round. */
+export type Manque = { id: string; faux: string; fr: string; tr: string; regle: Regle | null; /** a word that was put together with help */ mot?: boolean };
+
+/** What was asked in a round, and what each of it leaves behind. */
+export class Registre {
+  private readonly asked = new Map<string, Demande>();
+  private readonly rates = new Map<string, Manque>();
+  private suspens: (() => void) | null = null;
+
+  /** Right. The mistake it was made with before stays, however often it is right after that. */
+  juste(id: string, coquille: Demande['coquille']): void {
+    if (!this.rates.has(id)) this.asked.set(id, { id, coquille });
+  }
+
+  faux(id: string, coquille: Demande['coquille'], m: Omit<Manque, 'id'>): void {
+    if (this.rates.has(id)) return;
+    this.asked.set(id, { id, coquille });
+    this.rates.set(id, { id, ...m });
+  }
+
+  /** An answer that is still being explained: if the round ends before that is over, `fn` says what it counts. */
+  suspendre(fn: (() => void) | null): void {
+    this.suspens = fn;
+  }
+
+  regler(): void {
+    const fn = this.suspens;
+    this.suspens = null;
+    fn?.();
+  }
+
+  get demandes(): Demande[] {
+    return Array.from(this.asked.values());
+  }
+
+  get manques(): Manque[] {
+    return Array.from(this.rates.values());
   }
 }
 

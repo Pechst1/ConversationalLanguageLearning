@@ -1,4 +1,7 @@
+import { jourFilmOn } from '@/lib/launch-flags';
+
 import { ENTRE, dite } from '../carnet';
+import { enFilm } from '../film/montage';
 import { DEHORS, soirDe } from '../portes';
 import type { Day, PorteId, Version } from '../types';
 import { day1 } from './day1';
@@ -36,7 +39,10 @@ export const versionDe = (band: string | null | undefined): Version => (/^(B|C)/
 const venus = new Map<string, Day>();
 export const installer = (day: Day, version: Version): void => { venus.set(`${day.n}-${version}`, day); };
 /** An episode of the season, if it is on this phone. */
-export const episodeDe = (n: number, version: Version): Day | null => venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
+export const episodeDe = (n: number, version: Version): Day | null => {
+  const day = venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
+  return day && jourFilmOn() ? avecFilm(day) : day;
+};
 /** The first `many` episodes, as far as they are here. */
 export const saison = (version: Version, many = JOURS.length): Day[] => Array.from({ length: many }, (_, i) => episodeDe(i + 1, version)).filter((d): d is Day => d !== null);
 
@@ -52,6 +58,8 @@ const refait = (change: (d: Day) => Day) => {
   const faits = new WeakMap<Day, Day>();
   return (d: Day): Day => { const made = faits.get(d) ?? change(d); faits.set(d, made); return made; };
 };
+/** With its silent film, where the episode has one (film/montage.ts). */
+const avecFilm = refait(enFilm);
 /** For somebody at A1 who plays what is only written at A2: the meaning stands under every line, and nothing is typed. */
 export const enDouceur = refait((d) => (d.doux ? d : { ...d, doux: true, aide: true }));
 /** A day without an episode while the story rests between two weeks: a scene, everything that was learned, a talk. No news, it brings new words. */
@@ -60,7 +68,7 @@ export const enRevue = refait((d) => ({ ...d, revue: true, steps: d.steps.filter
 /**
  * Which file a day's voices are in (`voice.ts`). In the app: 0 is what Romy says every day, 1 to 5 the
  * first week, 6 to 13 the days without an episode, 21 to 25 the first week at B1, 31 to 40 the doors,
- * 41 the first episode at A1.
+ * 41 to 45 the first week at A1 (42 to 45 are not recorded yet, see `ATTENTE` in livre.ts).
  * From the server: 200 and 300 more than the episode, at A2 and at B1.
  */
 export const paquet = ({ n, voix }: Pick<Day, 'n' | 'voix'>): number => voix ?? (n <= JOURS.length ? Math.max(0, n) : JOURS.length + 1 + ((n - ENTRE - 1) % ORDINAIRES.length));

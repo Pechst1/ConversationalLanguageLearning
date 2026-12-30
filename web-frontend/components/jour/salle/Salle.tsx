@@ -1,7 +1,8 @@
 /**
- * Le jour · the back room of the Mistral: three posters on the wall, the slate, and Marin's shelf. A game may be
+ * Le jour · the back room of the Mistral: six posters on the wall, the slate, and Marin's shelf. A game may be
  * played as often as one likes, any day; it moves nothing in the plan, no level and no gold. What it does is the
- * learner's own: mistakes become shells, and shells become pearls (memoire.ts).
+ * learner's own: mistakes become shells, and shells become pearls (memoire.ts). They have a place of their own, apart
+ * from the shelf with the things one has won.
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -11,7 +12,9 @@ import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 import { Lieux } from '../Lieux';
 import { mots, nameOf } from '../mots';
 import { wakeSounds } from '../sounds';
-import type { Lang, Lieu } from '../types';
+import type { Lang, Lieu, Version } from '../types';
+import { VoisinsContext, motsVoisins } from '../voisinage';
+import type { Voisins } from '../voisinage';
 import { hush, unlock } from '../voice';
 import { Affiche } from './affiches';
 import { Ardoise, Bilan, Coquillage } from './Bilan';
@@ -23,12 +26,15 @@ import { JOURS_PERLE, apres, avecCoquilles, combienDe, mures } from './memoire';
 import type { Jeux, Nouvelles } from './memoire';
 import { Objet, TROUVES } from './objets';
 import { Presse } from './Presse';
-import { TABLEAU, devant, gagnes, place } from './tableau';
+import { Service } from './Service';
+import { Souffleur } from './Souffleur';
+import { TABLEAU, devant, gagnes, nomDe, place } from './tableau';
 import type { Rival } from './tableau';
 import { TITRES, compte, textes } from './textes';
+import { Toits } from './Toits';
 import { Valises } from './Valises';
 
-const SCENES = { canal: Canal, coquilles: Presse, valises: Valises };
+const SCENES = { canal: Canal, coquilles: Presse, valises: Valises, toits: Toits, service: Service, trou: Souffleur };
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function Volet({ titre, sous, lang, onClose, children }: { titre: string; sous: string; lang: Lang; onClose: () => void; children: React.ReactNode }) {
@@ -47,42 +53,60 @@ function Volet({ titre, sous, lang, onClose, children }: { titre: string; sous: 
 }
 
 /** The slate of every game, one at a time. */
-function Tableau({ jeu: start, jeux, lang, avatar, onClose }: { jeu: JeuId; jeux: Jeux; lang: Lang; avatar: AvatarConfig | null; onClose: () => void }) {
+function Tableau({ jeu: start, jeux, voisins, onChez, lang, avatar, onClose }: { jeu: JeuId; jeux: Jeux; lang: Lang; avatar: AvatarConfig | null; onClose: () => void } & Pick<SalleProps, 'voisins' | 'onChez'>) {
   const t = textes(lang);
+  const v = motsVoisins(lang);
   const [jeu, setJeu] = useState(start);
   const best = jeux.best[jeu] ?? 0;
   return (
     <Volet titre={t.tableau} sous={t.tableauDit} lang={lang} onClose={onClose}>
       <div className="jx-onglets" role="tablist">{JEUX.map((j) => <button key={j} type="button" role="tab" aria-selected={j === jeu} onClick={() => setJeu(j)}>{t.court[j]}</button>)}</div>
       <Ardoise key={jeu} jeu={jeu} avant={best} points={best} lang={lang} avatar={avatar} tout />
+      {!voisins?.on || !onChez ? null : voisins.joined ? (
+        <div className="jx-voisins">
+          <p>{voisins.people.some((p) => p.best[jeu]) ? <><i className="jx-ici" />{v.ici}</> : v.seul}</p>
+          <p>{v.comme(voisins.name)} <button type="button" className="jr-link" onClick={onChez}>{v.changer}</button></p>
+        </div>
+      ) : (
+        <button type="button" className="jx-inviter" onClick={onChez}><b>{v.inviter}</b><small>{v.combien(voisins.count)}</small></button>
+      )}
     </Volet>
   );
 }
 
-/** What the others left behind, and the learner's own shells and pearls. */
+/** What the others left behind. */
 function Regal({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
   const t = textes(lang);
-  const all = JEUX.flatMap((jeu) => TABLEAU[jeu].map((r) => ({ ...r, jeu })));
+  const all = JEUX.flatMap((jeu) => TABLEAU[jeu].flatMap((r) => (r.objet ? [{ ...r, objet: r.objet, jeu }] : [])));
   const [open, setOpen] = useState<string | null>(jeux.objets[jeux.objets.length - 1] ?? all[0].objet);
   const shown = all.find((r) => r.objet === open) ?? all[0];
   const mine = jeux.objets.includes(shown.objet);
-  const shells = Object.entries(jeux.coquilles).sort(([, a], [, b]) => b.jours.length - a.jours.length || (a.le < b.le ? 1 : -1));
   return (
     <Volet titre={t.regal} sous={t.objetsDit} lang={lang} onClose={onClose}>
       <div className="jx-fiche" data-la={mine || undefined} aria-live="polite">
         <span><Objet id={shown.objet} size={84} /></span>
         <p>{mine ? <><b lang="fr">{TROUVES[shown.objet].nom.fr}</b><small>{TROUVES[shown.objet].nom[lang]} · {t.de(nameOf(shown.who))}</small><q lang="fr">{TROUVES[shown.objet].fiche.fr}</q><small>{TROUVES[shown.objet].fiche[lang]}</small></> : t.verrouille(nameOf(shown.who), compte(shown.jeu, shown.points))}</p>
       </div>
-      {JEUX.map((jeu) => (
+      {JEUX.filter((jeu) => all.some((r) => r.jeu === jeu)).map((jeu) => (
         <div className="jx-planche" key={jeu}>
-          {TABLEAU[jeu].map((r) => {
+          {all.filter((r) => r.jeu === jeu).map((r) => {
             const la = jeux.objets.includes(r.objet);
             return <button key={r.objet} type="button" data-la={la || undefined} aria-pressed={open === r.objet} aria-label={la ? TROUVES[r.objet].nom.fr : t.verrouille(nameOf(r.who), compte(jeu, r.points))} onClick={() => setOpen(r.objet)}><Objet id={r.objet} size={40} /></button>;
           })}
         </div>
       ))}
+    </Volet>
+  );
+}
+
+/** The learner's own mistakes: the shells that are still open, and those that hold a pearl. */
+function Fautes({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
+  const t = textes(lang);
+  const shells = Object.entries(jeux.coquilles).sort(([, a], [, b]) => b.jours.length - a.jours.length || (a.le < b.le ? 1 : -1));
+  return (
+    <Volet titre={t.fautes} sous={t.coquillesDit} lang={lang} onClose={onClose}>
       <h3><Coquillage size={26} />{t.coquilles} <em>{shells.length}</em><Coquillage perle size={26} />{t.perles} <em>{combienDe(jeux)}</em></h3>
-      <p className="jx-volet__sous">{t.coquillesDit}</p>
+      <p className="jx-volet__sous">{t.perlesDit}</p>
       {shells.length || jeux.perles.length ? (
         <ul className="jx-coquillier">
           {shells.map(([id, c]) => (
@@ -102,20 +126,25 @@ export type SalleProps = {
   /** what there is to play with; null while it is on its way */
   matiere: () => Promise<Matiere | null>;
   jeux: Jeux; /** the learner's own day */ jour: string;
+  /** the level the story is told at */ niveau: Version;
+  /** what was said in a recording, as text; without it everything is written */ entendre?: (take: Blob, lignes: string[]) => Promise<string>;
   lang: Lang; avatar: AvatarConfig | null;
   muet: boolean; onSon: () => void;
   onJeux: (change: (j: Jeux) => Jeux) => void;
   onLieu: (l: Lieu) => void; onReglages?: () => void; extra?: React.ReactNode;
+  /** the other learners of the house, and the way in to them and out again */
+  voisins?: Voisins | null; onChez?: () => void;
   now?: () => Date;
 };
+const PERSONNE: Voisins['people'] = [];
 
 type Vue = { quoi: 'salle' } | { quoi: 'jeu'; jeu: JeuId; tour: number; m: Matiere } | { quoi: 'bilan'; jeu: JeuId; tour: number; fin: Fin; avant: number; news: Nouvelles & { avance: number }; gagne: Rival[] };
 
-export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon, onJeux, onLieu, onReglages, extra, now = () => new Date() }: SalleProps) {
+export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, avatar, muet, onSon, onJeux, onLieu, onReglages, extra, voisins, onChez, now = () => new Date() }: SalleProps) {
   const t = textes(lang);
   const [m, setM] = useState<Matiere | null>(null);
   const [vue, setVue] = useState<Vue>({ quoi: 'salle' });
-  const [volet, setVolet] = useState<'tableau' | 'regal' | null>(null);
+  const [volet, setVolet] = useState<'tableau' | 'regal' | 'fautes' | null>(null);
   // the one played last lies in front
   const [jeu, setJeu] = useState<JeuId>(() => JEUX.reduce((x, y) => ((jeux.n[y] ?? 0) > (jeux.n[x] ?? 0) ? y : x), 'canal' as JeuId));
   useEffect(() => { let on = true; void chercher().then((x) => { if (on && x) setM(x); }).catch(() => undefined); return () => { on = false; }; }, [chercher]);
@@ -146,39 +175,41 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
   };
   const fini = (j: JeuId, tour: number, played: Matiere, fin: Fin) => {
     hush();
-    const manquees = new Set([...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
+    const manquees = new Set([...(played.dus ?? []).map((id) => ({ id, missed: true })), ...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
     const avant = jeux.best[j] ?? 0;
     const known = new Map(Object.entries(jeux.coquilles).map(([id, c]) => [id, c.jours.length]));
     const at = now();
-    const compter = (from: Jeux) => ({ ...apres(from, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, at), won: gagnes(j, fin.points, from.objets) });
+    const vues = (from: Jeux) => (fin.formes?.length ? { formes: Array.from(new Set([...(from.formes ?? []), ...fin.formes])) } : {});
+    const compter = (from: Jeux) => ({ ...apres(from, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, at), won: gagnes(j, fin.points, from.objets, from.best[j] ?? 0), vues: vues(from) });
     const { jeux: next, news, won } = compter(jeux);
     const avance = Object.entries(next.coquilles).filter(([id, c]) => known.has(id) && c.jours.length > (known.get(id) ?? 0)).length;
     // counted again on what is there now: another phone may have sent something in the meantime
-    onJeux((current) => { const x = compter(current); return { ...x.jeux, objets: [...x.jeux.objets, ...x.won.map((r) => r.objet)] }; });
+    onJeux((current) => { const x = compter(current); return { ...x.jeux, ...x.vues, objets: [...x.jeux.objets, ...x.won.flatMap((r) => r.objet ?? [])] }; });
     setVue({ quoi: 'bilan', jeu: j, tour, fin, avant, news: { ...news, avance }, gagne: won });
   };
 
+  const gens = voisins?.people ?? PERSONNE;
   if (vue.quoi === 'jeu') {
     const Scene = SCENES[vue.jeu];
-    return <Scene key={vue.tour} matiere={vue.m} lang={lang} avatar={avatar} best={jeux.best[vue.jeu] ?? 0} premiere={!jeux.n[vue.jeu]} muet={muet} onSon={onSon} onFin={(f) => fini(vue.jeu, vue.tour, vue.m, f)} onQuit={() => { hush(); setVue({ quoi: 'salle' }); }} />;
+    return <VoisinsContext.Provider value={gens}><Scene key={vue.tour} matiere={vue.m} lang={lang} avatar={avatar} best={jeux.best[vue.jeu] ?? 0} premiere={!jeux.n[vue.jeu]} niveau={niveau} vues={jeux.formes ?? []} entendre={entendre} muet={muet} onSon={onSon} onFin={(f) => fini(vue.jeu, vue.tour, vue.m, f)} onQuit={() => { hush(); setVue({ quoi: 'salle' }); }} /></VoisinsContext.Provider>;
   }
-  if (vue.quoi === 'bilan') return <Bilan jeu={vue.jeu} fin={vue.fin} avant={vue.avant} news={vue.news} gagne={vue.gagne} lang={lang} avatar={avatar} onEncore={() => jouer(vue.jeu, vue.tour + 1)} onSalle={() => setVue({ quoi: 'salle' })} />;
+  if (vue.quoi === 'bilan') return <VoisinsContext.Provider value={gens}><Bilan jeu={vue.jeu} fin={vue.fin} avant={vue.avant} news={vue.news} gagne={vue.gagne} lang={lang} avatar={avatar} onEncore={() => jouer(vue.jeu, vue.tour + 1)} onSalle={() => setVue({ quoi: 'salle' })} /></VoisinsContext.Provider>;
 
   const best = jeux.best[jeu] ?? 0;
-  const next = devant(jeu, best);
+  const next = devant(jeu, best, gens);
   return (
     <div className="jr-accueil jx-salle" data-lieu="jeux">
       <div className="jr-accueil__scene jx-mur">
         <svg className="jx-lampions" viewBox="0 0 390 70" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-10 10q100 62 205 16t205-16" fill="none" stroke="#14110d" strokeWidth={2} />{[[34, 31], [78, 42], [124, 44], [170, 36], [218, 22], [262, 13], [308, 9], [352, 9]].map(([x, y], i) => <g key={x}><path d={`M${x} ${y - 3}v7`} stroke="#14110d" strokeWidth={2} /><circle cx={x} cy={y + 10} r={6.5} fill={['#f3c318', '#eba894', '#f8f3e8', '#7f9bd0'][i % 4]} /></g>)}</svg>
         {onReglages ? <button type="button" className="jr-rondel jr-accueil__x" aria-label={mots(lang).reglages} onClick={onReglages}><GearIcon size={22} /></button> : extra}
         <button type="button" className="jx-etagere" onClick={() => setVolet('regal')} aria-label={`${t.regal}: ${jeux.objets.length} / 21`}>
-          <Objet id={jeux.objets[jeux.objets.length - 1] ?? 'couronne'} size={26} /><b>{jeux.objets.length}<small>/21</small></b>{ouvertes ? <i>{ouvertes}</i> : null}
+          <Objet id={jeux.objets[jeux.objets.length - 1] ?? 'couronne'} size={26} /><b>{jeux.objets.length}<small>/21</small></b>
         </button>
         <div className="jx-affiches" ref={mur} onScroll={defile}>
           {JEUX.map((j) => (
             <button key={j} type="button" data-jeu={j} data-on={j === jeu || undefined} aria-label={TITRES[j].fr} onClick={() => (j === jeu ? jouer(j) : centrer(j))}>
               <Affiche jeu={j} />
-              {jeux.best[j] ? <span className="jx-meilleur"><b>{compte(j, jeux.best[j] as number)}</b><small>{t.place(place(j, jeux.best[j] as number))}</small></span> : null}
+              {jeux.best[j] ? <span className="jx-meilleur"><b>{compte(j, jeux.best[j] as number)}</b><small>{t.place(place(j, jeux.best[j] as number, gens))}</small></span> : null}
             </button>
           ))}
         </div>
@@ -187,11 +218,11 @@ export function Salle({ matiere: chercher, jeux, jour, lang, avatar, muet, onSon
         <p className="jr-label">{t.matiere[jeu]}{dus?.[jeu] ? ` · ${t.attendent[jeu](dus[jeu])}` : ''}</p>
         <h1 lang="fr">{TITRES[jeu].fr}</h1>
         <p className="jr-accueil__sous">{TITRES[jeu][lang]}</p>
-        <button type="button" className="jr-go" disabled={!pret || !jouable(pret, jeu)} onClick={() => jouer(jeu)}>{pret ? t.jouer : t.charge}{pret ? <small>{next && best ? t.encoreJusqua(compte(jeu, next.points - best), nameOf(next.who)) : best ? t.sommet : t.duree}</small> : null}</button>
-        <div className="jr-accueil__pied"><button type="button" className="jr-link" onClick={() => setVolet('tableau')}>{t.tableau}</button><button type="button" className="jr-link" onClick={() => setVolet('regal')}>{t.regal}{ouvertes ? <i className="jx-point" aria-label={t.mures(ouvertes)} /> : null}</button></div>
+        <button type="button" className="jr-go" disabled={!pret || !jouable(pret, jeu)} onClick={() => jouer(jeu)}>{pret ? t.jouer : t.charge}{pret ? <small>{next && best ? t.encoreJusqua(compte(jeu, next.points - best), nomDe(next)) : best ? t.sommet : t.duree}</small> : null}</button>
+        <div className="jr-accueil__pied"><button type="button" className="jr-link" onClick={() => setVolet('tableau')}>{t.tableau}</button><button type="button" className="jr-link" onClick={() => setVolet('fautes')}>{t.fautes}{ouvertes ? <i className="jx-point" aria-label={t.mures(ouvertes)} /> : null}</button></div>
       </div>
       <Lieux lieu="jeux" lang={lang} onLieu={onLieu} />
-      {volet === 'tableau' ? <Tableau jeu={jeu} jeux={jeux} lang={lang} avatar={avatar} onClose={() => setVolet(null)} /> : volet === 'regal' ? <Regal jeux={jeux} lang={lang} onClose={() => setVolet(null)} /> : null}
+      {volet === 'tableau' ? <VoisinsContext.Provider value={gens}><Tableau jeu={jeu} jeux={jeux} voisins={voisins} onChez={onChez} lang={lang} avatar={avatar} onClose={() => setVolet(null)} /></VoisinsContext.Provider> : volet === 'regal' ? <Regal jeux={jeux} lang={lang} onClose={() => setVolet(null)} /> : volet === 'fautes' ? <Fautes jeux={jeux} lang={lang} onClose={() => setVolet(null)} /> : null}
     </div>
   );
 }

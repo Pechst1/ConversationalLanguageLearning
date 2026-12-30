@@ -126,7 +126,12 @@ Nobody says in front of M. Marchand that Odile forgets things.
 10. **La même erreur** · the studio. They draw together and both begin with the hands, which is wrong. She calls him «Lucien». Then once, by accident, not.
    Last line, CAMILLE on the stairs with a folding rule: «Le feu de 2023 n'a jamais commencé dans le bar. J'ai mesuré.»
 
-### Week 3 · «Le feu du 14 mars»
+### Week 3 · «Le feu du 14 mars» · written (A2 and B1), not recorded
+
+As written it differs from the plan in small things only. Every day has a decision, so three are new: `figurine` (11: where your little figure stands), `enquete` (12: Romy asks
+Margaux, or waits) and `colis` (15: the last parcel, opened or kept; in the quarrel itself there is still nothing to choose). The live conversation of 14 is with M. Marchand while
+Roux telephones on the stairs; the evening with Roux comes in 23. In 15 the first two parcels hold the same pencils. Lila makes a joke of it, and nobody draws the conclusion.
+No line names Douarnenez yet: the postmark has been in the water.
 
 *Who lied, and for whom? Subject: the house, insurance, a proper interrogation. True story: the letter every tenant in France must be able to write, the* constat *and the five days one has to report damage.*
 
@@ -207,8 +212,11 @@ Nobody says in front of M. Marchand that Odile forgets things.
 | `fin` (5) | 6–8: M. Marchand is back from the terminus without her · waits for the post · keeps the second cup warm. 30: where Odile lives: he moves to the sea · they write, and she comes for one Sunday a month · she comes home to the third floor, with help |
 | `attente` (6) | 7: Lucien puts his brushes away, or gets a second cup out. 16: what he gives you for her |
 | `mains` (9) | 10: who says it first. 18: whom Odile talks about when she hears his name |
-| `feu` (13) | 21 and 29: whether Camille votes with you |
-| `carte` (14) | 23: whether Roux rings you or somebody else. 29: the terms of `cinquieme` |
+| `figurine` (11) | 12: what Camille says about the model |
+| `enquete` (12) | 14: what Romy got for her question |
+| `feu` (13) | 15: what Margaux says to you after the quarrel. 21 and 29: whether Camille votes with you |
+| `carte` (14) | 15: what Marin says about it. 23: whether Roux rings you or somebody else. 29: the terms of `cinquieme` |
+| `colis` (15) | 16: whether a closed parcel travels with you. If it does, it is opened with Odile |
 | `place` (16) | 18–20: who stands in the garden. 28: who already knows, and who meets her now |
 | `dimanche` (19) | 28: whether dinner is on a Sunday (it is a Wednesday) |
 | `retour` (20) | 27: what is ready for her in the third floor: her kitchen, or a chair by the window |
@@ -284,6 +292,7 @@ the same way; (4) the map with «Romy sur place» right after week 4; (5) the Fe
 | --- | --- | --- |
 | Week 2 | A motorway was planned over the Canal Saint-Martin in the 1960s and given up in 1971. Number of lanes differs by source (4, or 6 to 8): do not name one | paris.fr, «Le canal Saint-Martin fête ses 200 ans»; Wikipedia, «Canal Saint-Martin» |
 | Week 3 | A tenant reports a fire to their insurer within five working days of learning of it | service-public.gouv.fr, A15917 |
+| Weeks 3 and 5 | An insurer who paid on a false report may claim the money back, for five years from the day the truth is known. What the policy itself says about false statements was not checked: name no other sum and no penalty | Cour de cassation, 2nd civil chamber, 13 March 2025, no. 23-13.219; mediation-assurance.org |
 | Weeks 4 and 5 | An adult who disappears and is found is free to get in touch with the family or not. That the police pass on an address only with consent is stated for the old, abolished procedure: read the current page in full before Claire says it | justice.fr, «Disparition d'un adulte» (seen as a search result only) |
 | Week 5 | First-time bidders show an identity card; rules differ by auction house, and some ask for it before the sale, not after | conditions of sale of a house at Drouot (seen as a search result only) |
 | Week 4 | Strike of the sardine workers of Douarnenez, from 21 November 1924 to the first days of January 1925; it ended with a pay rise. Hourly wages differ by source: check before use | Théo Bernard, *Cahiers d'histoire*, 2022, journals.openedition.org/chrhc/19929 |
@@ -291,5 +300,5 @@ the same way; (4) the map with «Romy sur place» right after week 4; (5) the Fe
 | Week 5 | Cafés run by their inhabitants as a co-operative: Locmélar and Le Tréhou, both in Finistère | banquedesterritoires.fr |
 | Week 6 | First *fête des voisins* in 1999 in the 17th arrondissement, started by Atanase Périfan | connexionfrance.com; icalendrier.fr |
 
-Still to be checked before it goes into a script: what an insurer may claim back, and whether tenants sign at a sale. Where the law does
+Still to be checked before it goes into a script: whether tenants sign at a sale. Where the law does
 not play along, the scene changes, not the law.

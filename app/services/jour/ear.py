@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import UTC, datetime
 from time import monotonic
 from typing import Any
-from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,9 @@ FALLBACK_MODEL = "whisper-1"
 MAX_BYTES = 2 * 1024 * 1024
 #: About ten minutes of talking: several times what a day asks for, played twice.
 MAX_USD_PER_ROUND = 0.03
+#: The games have no round: what is said in them is booked against the day, a quarter of an hour of talking.
+GAMES_ENTITY_TYPE = "jour_games"
+MAX_USD_PER_DAY_OF_GAMES = 0.05
 MAX_EXPECTED, MAX_EXPECTED_CHARS, MAX_TEXT = 4, 200, 300
 #: Both tries together. The phone stops waiting after 15 seconds (``hearInJour``) and lets the
 #: learner type; nothing may still be listened to, and paid for, after that.
@@ -61,7 +64,7 @@ def enabled() -> bool:
     return bool(settings.ATELIER_SPOKEN_REPLY_ENABLED)
 
 
-def spent_usd(db: Session, *, user: User, round_id: UUID) -> float:
+def spent_usd(db: Session, *, user: User, entity_type: str, entity_id: str) -> float:
     from sqlalchemy import func, select
 
     from app.db.models.pilot_event import PilotEvent
@@ -71,8 +74,8 @@ def spent_usd(db: Session, *, user: User, round_id: UUID) -> float:
         select(func.coalesce(func.sum(PilotEvent.cost_usd), 0.0)).where(
             PilotEvent.user_id == user.id,
             PilotEvent.event_type == TRANSCRIPTION_EVENT_TYPE,
-            PilotEvent.entity_type == ENTITY_TYPE,
-            PilotEvent.entity_id == str(round_id),
+            PilotEvent.entity_type == entity_type,
+            PilotEvent.entity_id == entity_id,
         )
     )
     return float(total or 0.0)
@@ -82,14 +85,15 @@ def hear(
     db: Session,
     *,
     user: User,
-    session: AtelierSession,
+    session: AtelierSession | None,
     content: bytes,
     filename: str | None,
     content_type: str | None,
     expected: list[str],
     llm: Any,
 ) -> str:
-    """What was said, or an empty string for silence. ``expected``: the lines the learner chooses from."""
+    """What was said, or an empty string for silence. ``expected``: the lines the learner chooses from.
+    Without a ``session`` it was said in a game."""
 
     from app.services.jour.talk import _budget_reached
     from app.services.spoken_reply import FakeTranscriber, fake_transcriber_active
@@ -102,9 +106,13 @@ def hear(
     seconds = estimate_audio_seconds(len(content), content_type, measured_seconds=measured)
     if len(content) > MAX_BYTES or seconds > float(settings.ATELIER_SPOKEN_REPLY_MAX_SECONDS):
         raise NotHeard(413, "jour_ear_too_long")
-    if spent_usd(db, user=user, round_id=session.id) >= MAX_USD_PER_ROUND or _budget_reached(db, user):
+    if session is None:
+        entity_type, entity_id, ceiling = GAMES_ENTITY_TYPE, datetime.now(UTC).date().isoformat(), MAX_USD_PER_DAY_OF_GAMES
+    else:
+        entity_type, entity_id, ceiling = ENTITY_TYPE, str(session.id), MAX_USD_PER_ROUND
+    if spent_usd(db, user=user, entity_type=entity_type, entity_id=entity_id) >= ceiling or _budget_reached(db, user):
         raise NotHeard(429, "jour_ear_ceiling")
-    round_id, user_id = session.id, user.id
+    user_id = user.id
     # Listening takes a second: nothing is held in the meantime.
     db.commit()
 
@@ -127,7 +135,7 @@ def hear(
         price = USD_PER_MINUTE
     record_transcription_cost(
         db, user_id=user_id, byte_count=len(content), content_type=content_type, measured_seconds=measured,
-        surface=SURFACE, entity_type=ENTITY_TYPE, entity_id=str(round_id), usd_per_minute=price,
+        surface=SURFACE, entity_type=entity_type, entity_id=entity_id, usd_per_minute=price,
     )
     db.commit()
     return said(text, hint=hint)

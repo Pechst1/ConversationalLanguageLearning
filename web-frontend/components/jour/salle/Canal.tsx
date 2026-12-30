@@ -18,11 +18,11 @@ import type { Reglage } from './partie';
 import { TABLEAU } from './tableau';
 import { compte, textes } from './textes';
 
-const REGLAGE: Reglage = { depart: 45, gain: 5.2, plein: 60 };
+const REGLAGE: Reglage = { depart: 60, plein: 75, rendu: 15 };
 /** Metres a second at the slowest and at the fastest, and how much faster he is when he dashes. */
 const VITESSE = { min: 8, max: 14, elan: 2.3 };
 const VOIES: Record<number, number[]> = { 2: [-1.75, 1.75], 3: [-2.35, 0, 2.35] };
-/** So many crumbs make a little time. */
+/** So many crumbs make a second: they are a present, the answers are what keeps a round going. */
 const MIETTES = 8;
 
 /** Seconds to read a sentence and its answers, for somebody who is learning. */
@@ -106,7 +106,7 @@ export function Canal(props: JeuProps) {
       if (o.quoi === 'bouee') { w.sonne = 0.7; w.frein = 0.7; w.elan = false; bruit.heurt(); continue; }
       w.miettes += 1;
       bruit.miette(w.miettes - 1);
-      if (w.miettes >= MIETTES) { w.miettes = 0; partie.plus(2); j.eclat('+2\u00a0s', 'temps'); bruit.temps(); }
+      if (w.miettes >= MIETTES) { w.miettes = 0; partie.plus(1); j.eclat('+1\u00a0s', 'temps'); bruit.temps(); }
       setMiettes(w.miettes);
     }
     const lock = w.ecluse;

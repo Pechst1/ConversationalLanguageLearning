@@ -5,7 +5,8 @@
  * «Une coquille» is a shell, and a misprint. Whatever goes wrong in a game becomes one, and so does what was wrong in
  * the day's exercises or in a sentence of the learner's own, as soon as it is met here. Right at the first try on
  * three separate days, it holds a pearl, for good. That is the same «three days» as for a word that is nailed, and it
- * is the learner's own mistake that is gone. It moves nothing else: no word in the review plan, no rule, no level.
+ * is the learner's own mistake that is gone. A pearl proves nothing in the review plan, for a rule or for the level; but a
+ * word that has one is soon among those the day asks to be written (app/services/jour/etat.py, practice.py).
  */
 import type { JeuId, Matiere, PhraseDue, RegleDue } from './matiere';
 import type { Essai } from './partie';
@@ -34,6 +35,8 @@ export type Jeux = {
   perles: Perle[];
   /** how many pearls there have ever been: only the latest are kept by name */
   total?: number;
+  /** the forms of the verb whose card has been shown (formes.ts) */
+  formes?: string[];
 };
 export const AUCUN: Jeux = { best: {}, n: {}, objets: [], coquilles: {}, perles: [] };
 
@@ -100,7 +103,8 @@ export function fondreJeux(a?: Jeux, b?: Jeux): Jeux | undefined {
     if (perles.some((p) => p.id === id && p.le >= c.le)) continue;
     if (!coquilles[id] || coquilles[id].le < c.le) coquilles[id] = c;
   }
-  return { best: most(a.best, b.best), n: most(a.n, b.n), objets: Array.from(new Set([...a.objets, ...b.objets])), coquilles: garder(coquilles), perles: perles.slice(0, PERLES), total: Math.max(combienDe(a), combienDe(b), perles.length) };
+  const formes = Array.from(new Set([...(a.formes ?? []), ...(b.formes ?? [])]));
+  return { ...(formes.length ? { formes } : {}), best: most(a.best, b.best), n: most(a.n, b.n), objets: Array.from(new Set([...a.objets, ...b.objets])), coquilles: garder(coquilles), perles: perles.slice(0, PERLES), total: Math.max(combienDe(a), combienDe(b), perles.length) };
 }
 
 /** The open shells that can be asked today: not the ones that were right or wrong today already. */
@@ -125,5 +129,5 @@ export function avecCoquilles(m: Matiere, j: Jeux, jour: string): Matiere {
   const mine = [...m.mine.filter((r) => !pearls.has(r.id) && (open.has(r.id) || !j.coquilles[r.id])), ...due.filter(([id, c]) => c.who && !said.has(id)).map(([id, c]) => ({ id, who: c.who as string, on: '', was: c.faux, fr: c.fr, hint: null, why: null }))];
   const words = m.words.map(marked);
   for (const [id, c] of due) if (c.mot && !words.some((w) => w.id === id)) words.unshift({ id, fr: c.mot, show: c.fr, gender: c.genre, tr: c.tr, missed: true });
-  return { words, rules, mine };
+  return { ...m, words, rules, mine, ...(due.length ? { dus: due.map(([id]) => id) } : {}) };
 }

@@ -7,12 +7,14 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.db.models.gold import GoldLedgerEntry
+from app.db.models.jour import JourState
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
-from app.services.jour import practice, preuve
+from app.services.jour import etat, practice, preuve
 from app.services.jour.items import RIGHT, WRONG
 from app.services.jour.standing import standing
 from app.services.jour.tempo import TEMPI
 from app.services.level_coverage import is_word_known
+from app.services.progress import ProgressService
 from app.services.word_review import review_card
 from tests.test_jour import _learner, _open, _progress, _word, catalog  # noqa: F401
 
@@ -153,3 +155,33 @@ def test_an_imported_card_remembers_how_it_was_answered(catalog):  # noqa: F811
     db.commit()
     assert review.progress.scheduler == "anki"
     assert [(log.format, log.rating) for log in db.query(ReviewLog).filter(ReviewLog.progress_id == review.progress.id)] == [("typed", 2)]
+
+
+def test_a_word_with_a_pearl_from_the_games_is_asked_first_and_once(catalog):  # noqa: F811
+    db, user, now = catalog, _learner(catalog), datetime.now(UTC)
+    for i in range(8):
+        _recalled(db, _progress(db, user, _word(db, f"près{i}", f"nah {i}", rank=100 + i), days_ago=4, stability=60, due_in=30), 8, 4)
+    word = _word(db, "phare", "der Leuchtturm", rank=400)
+    unripe = _word(db, "écluse", "die Schleuse", rank=401)
+    progress = _progress(db, user, word, days_ago=9, stability=60, due_in=30)
+
+    def asked(*perles) -> list[int]:
+        db.merge(JourState(user_id=user.id, etat={"jeux": {"perles": list(perles)}}, bilans={}, rev=1))
+        db.commit()
+        cards = practice._asked_cards(db, ProgressService(db), user=user, language="fr", without=set(), now=now)
+        return [card["word_id"] for card in cards]
+
+    pearl = {"id": f"w:{word.id}", "fr": "le phare", "le": (now - timedelta(days=5)).isoformat().replace("+00:00", "Z")}
+    assert word.id not in asked()
+    first = asked(pearl, {"id": f"w:{unripe.id}", "fr": "l’écluse", "le": pearl["le"]})
+    assert first[0] == word.id and unripe.id not in first and len(first) == practice.ASKED_WORDS
+    _recalled(db, progress, 3)
+    assert word.id not in asked(pearl), "it was asked since: it waits with the others again"
+
+
+def test_what_the_phone_says_about_pearls_is_read_with_care():
+    le = "2026-12-20T10:00:00.000Z"
+    odd = [{"id": "w:7", "le": le}, {"id": "w:x", "le": le}, {"id": "i:3", "le": le}, {"id": "w:8", "le": "gestern"}, {"id": "w:9"}, None, "w:5"]
+    assert list(etat.pearls({"jeux": {"perles": odd}})) == [7]
+    for nothing in (None, {}, {"jeux": None}, {"jeux": {"perles": {}}}):
+        assert etat.pearls(nothing) == {}

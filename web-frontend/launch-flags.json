@@ -6,5 +6,6 @@
   "quartierOnHome": false,
   "grammarPilot": true,
   "leJour": true,
-  "clavier": true
+  "clavier": true,
+  "jourFilm": false
 }

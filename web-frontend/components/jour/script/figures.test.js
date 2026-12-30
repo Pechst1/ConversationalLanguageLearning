@@ -19,7 +19,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
 };
 const engine = require('../engine.ts');
 const { HISTOIRES, ORDINAIRES } = require('./index.ts');
-const { LIVRE } = require('./livre.ts');
+const { ECRITS: LIVRE } = require('./livre.ts');
 const { chiffre, dits, feuille, motif, own, tutoie, vouvoie, vu } = require('./figures.js');
 
 const BOOK = JSON.parse(fs.readFileSync(path.join(REPO, 'app/data/jour/figures.json'), 'utf8'));
@@ -114,6 +114,11 @@ test('nobody says before its episode what they never say', () => {
   for (const { name, n, lines } of EPISODES) {
     for (const [id, { law }] of Object.entries(people)) if (law?.words_a_day && n < law.breaks) assert.ok(words(lines.filter((l) => l.who === id).map((l) => l.fr).join(' ')) <= law.words_a_day, `${name}, ${id}: ${law.what}`);
   }
+});
+
+test('nothing Camille says about Camille has an ending that tells', () => {
+  const tells = /\b(?:je (?:me |m’)?(?:suis|serai|serais|étais)|j’étais) (?:\p{L}+ment |déjà |encore |pas |toute? )?\p{L}+(?:é|ée|i|ie|u|ue|if|ive|eux|euse|ert|erte|is|ise)(?!\p{L})/iu;
+  none(each(EPISODES, (l) => l.who === 'camille' && tells.test(l.fr)), 'say it without the participle');
 });
 
 test('whoever is short stays short', () => {

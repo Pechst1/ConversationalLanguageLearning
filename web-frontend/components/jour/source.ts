@@ -11,6 +11,7 @@ import type { Maison } from './portes';
 import type { Matiere } from './salle/matiere';
 import type { Avis, Niveau } from './script/entree';
 import type { Day, Lang, PorteId, Version } from './types';
+import type { Maisonnee } from './voisinage';
 
 export type MotDit = { fr: string; tr: string; /** on so many of the three days it was written or said */ days?: number };
 
@@ -86,12 +87,16 @@ export type Source = {
   gagne: (tell: (leaves: number) => void) => () => void;
   /** what the games are played with: the weak spots of this learner; null when it cannot be had now */
   jeux?: (lang: Lang) => Promise<Matiere | null>;
+  /** the other learners of the house, only where a server knows them */
+  voisins?: Maisonnee;
   /** «something here looks wrong»: true once it has arrived; without it nobody is asked */
   signaler?: (shown: Signal & Lieu) => Promise<boolean>;
   /** a sentence of the learner's own was understood, where this source does not hear it itself */
   payer?: (step: StepOf<'free'>, text: string, helped: boolean) => void;
   /** what was said in a recording; only where the round allows it (`Ronde.aloud`) */
   entendre?: (ronde: Ronde, take: Blob, lignes: string[]) => Promise<string>;
+  /** the same for a game, which has no round */
+  dicter?: (take: Blob, lignes: string[]) => Promise<string>;
   /** somebody answers the learner's own sentence; null where the written answer has to do */
   parler?: (ronde: Ronde, step: StepOf<'free'>, text: string, how: How, lang: Lang) => Promise<Heard | null>;
 };

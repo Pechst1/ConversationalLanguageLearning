@@ -14,6 +14,7 @@ from app.api.deps import get_db, get_llm_service
 from app.config import settings
 from app.core import rate_limit
 from app.core.rate_limit import (
+    OWN_BUDGET_ROUTES,
     PAID_ROUTES,
     MemoryRateLimitBackend,
     RateLimiter,
@@ -273,6 +274,13 @@ def test_every_paid_route_exists() -> None:
         for method in route.methods
     }
     assert set(PAID_ROUTES) - served == set()
+    assert OWN_BUDGET_ROUTES <= PAID_ROUTES
+
+
+def test_the_games_listen_under_the_same_guard_as_the_day() -> None:
+    for route in (("POST", "/jour/practice/{practice_id}/listen"), ("POST", "/jour/games/listen")):
+        assert route in PAID_ROUTES
+        assert route in OWN_BUDGET_ROUTES
 
 
 # ---------------------------------------------------------------------------

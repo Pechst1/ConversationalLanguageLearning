@@ -2590,12 +2590,12 @@ class ApiService {
     return answer;
   }
 
-  /** What the learner has just said aloud, as text; `lines` are the ones on the screen. */
-  async hearInJour(id: string, take: Blob, lines: string[]): Promise<string> {
+  /** What the learner has just said aloud, as text; `lines` are the ones on the screen. Without a round it was said in a game. */
+  async hearInJour(id: string | null, take: Blob, lines: string[]): Promise<string> {
     const form = new FormData();
     form.append('file', take, audioUploadFilename(take));
     lines.forEach((line) => form.append('expected', line));
-    const { data } = await this.api.post<{ text: string }>(`/jour/practice/${id}/listen`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 15000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
+    const { data } = await this.api.post<{ text: string }>(id ? `/jour/practice/${id}/listen` : '/jour/games/listen', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 15000, _retry429: true, suppressGlobalError: true } as SilentRequestConfig);
     return data.text;
   }
 
@@ -2685,6 +2685,35 @@ class ApiService {
 
   async openJourDoor(door: string): Promise<unknown> {
     return this.atelierPost(`/jour/doors/${encodeURIComponent(door)}`, {});
+  }
+
+  /** The other learners of the house, for whoever has said yes (components/jour/voisinage.ts). */
+  async getJourNeighbours(): Promise<unknown> {
+    const { data } = await this.api.get('/jour/neighbours', { timeout: 8000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  async moveIntoJour(name: string): Promise<unknown> {
+    const { data } = await this.api.put('/jour/neighbours', { name }, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  async moveOutOfJour(): Promise<unknown> {
+    const { data } = await this.api.delete('/jour/neighbours', { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  async getJourEvening(): Promise<unknown> {
+    const { data } = await this.api.post('/jour/neighbours/evening', {}, { timeout: 8000, suppressGlobalError: true } as SilentRequestConfig);
+    return data;
+  }
+
+  async permitJourNews(id: string, yes: boolean): Promise<void> {
+    await this.api.post(`/jour/neighbours/news/${id}/permission`, { yes }, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
+  }
+
+  async raiseHatInJour(id: string): Promise<void> {
+    await this.api.post(`/jour/neighbours/news/${id}/hat`, {}, { timeout: 12000, suppressGlobalError: true } as SilentRequestConfig);
   }
 
   async getWordProgress(wordId: number) {

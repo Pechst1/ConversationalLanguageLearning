@@ -53,7 +53,7 @@ SERVED = REPO / "app/data/jour/voix"
 KEY = os.environ.get("OPENAI_API_KEY", "")
 WHO = {"margaux": "margaux_barman", "marchand": "landlord_marchand", "lila": "lila_bonnet",
        "gus": "augustin_de_roncourt", "marin": "marin_leveque", "camille": "camille_marchand",
-       "romy": "romy_tremblay", "lucien": "lucien_aubry"}
+       "romy": "romy_tremblay", "lucien": "lucien_aubry", "roux": "bastien_roux"}
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 #: Odile, soixante-dix-huit ans, a voice designed for her («Old rebel», the owner's choice).
 ODILE = ("ShahqWzPMu7AreyEcqrH", "[bossy]")

@@ -5,7 +5,9 @@ every day one true story from Romy's paper for whoever wants more. The jointed c
 rules, 30 to 75 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
 
 The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
-and 2 («Troisième étage») are written and recorded, each in A2 and B1. Episode 1 is also told at A1, as a probe (below). Week 1 is part of the app; from episode 6 on the phone
+and 2 («Troisième étage») are written and recorded, each in A2 and B1; week 3 («Le feu du 14 mars») is written and waits for its voices
+(`ATTENTE` in `livre.ts`, below). Week 1 is also told at A1 (below): episode 1 is in the app, 2 to 5 are written and wait for their voices
+as well. Week 1 is part of the app; from episode 6 on the phone
 fetches text and voices from the server, so a new week needs no new version of the app.
 
 ## The rules it is built on
@@ -28,7 +30,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 
 | What | File |
 | --- | --- |
-| The episodes | `web-frontend/components/jour/script/day1.ts` … `day10.ts` (A2), `day1b.ts` … `day10b.ts` (B1), `day1a.ts` (A1); in order in `livre.ts` |
+| The episodes | `web-frontend/components/jour/script/day1.ts` … `day15.ts` (A2), `day1b.ts` … `day15b.ts` (B1), `day1a.ts` … `day5a.ts` (A1); in order in `livre.ts`: `SUITE` is in the season, `ATTENTE` waits for its voices |
 | Who the people are, and what is true about them | `app/data/jour/figures.json`; tables and the writer's checklist in `docs/story/figuren.md`; checked by `script/figures.test.js` |
 | Which day is which number | `carnet.ts`: episodes 1, 2, 3 …; days without one from 501; journeys from 901 |
 | What is on, and where one stopped | `carnet.ts`: `programme()` and `at` for the story, `voyage()` and `la` for the journeys; two phones are joined place by place in `fondre()` |
@@ -64,6 +66,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | «Where you stand» | `Stand.tsx`, numbers from `app/services/jour/standing.py` |
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
+| The silent film of episode 7 | `film/`: where it stands in the day `montage.ts`, its stops `Tournage.tsx`, what a sentence shows `recit.ts`, the pictures `plans.tsx`; looks in `styles/film.css` |
 | The keyboard of the house | `Clavier.tsx`, what its keys do in `frappe.ts`, looks in `styles/clavier.css`; whether it is on in `lib/clavier.ts` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
@@ -130,7 +133,8 @@ cards and the rule from the time before, `regle` today's rule, `reste` the older
 Up to 14, 25 or 50 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
 minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
-put right before it counts. On the day of the check its five words take their place.
+put right before it counts. On the day of the check its five words take their place. First come the words that got a pearl in the
+games, once each (`spiele.md`), then those that need the fewest more days.
 
 - **Understood** is a word that was known on two reviews or more and should still be known now (`is_word_known`). The level counts this.
 - **Nailed** is an understood word that was written or said right on **three separate days** (`app/services/jour/preuve.py`; owner,
@@ -161,6 +165,11 @@ is no connection.
 | 3 | `page`: give the page back unread, or read it | days 4 and 5 |
 | 4 | `verite`: tell him everything, or only Odile's yes | decides the choices of day 5 |
 | 5 | `fin`: what he does now | the endings «Le 46», «La lettre», «Deux cafés» |
+| 11 | `figurine`: your little figure at your window, or in the Mistral | day 12 |
+| 12 | `enquete`: Romy asks Margaux herself, or waits | day 14 |
+| 13 | `feu`: you tell Camille, or Margaux does and you stay next to her | the same evening, day 15; later 21 and 29 |
+| 14 | `carte`: keep Roux's card, or give it back | day 15; later 23 and 29 |
+| 15 | `colis`: Lila opens the last parcel, or keeps it until Odile is found | week 4 |
 
 The bets (`jour.test.js` checks the order, on every way through the day):
 
@@ -176,6 +185,11 @@ The bets (`jour.test.js` checks the order, on every way through the day):
 | 8 | `elle`: who has his hands? | day 9 |
 | 9 | `nuit`: what do Lila and Lucien say to each other tonight? | «Mais je ne peux pas sonner.» or «Et personne ne parle.» |
 | 10 | `papi`: when does Lila first call him Grandpa? | «Grand-père, tu as du bleu sur le nez !» |
+| 11 | `droite`: what is Camille hiding behind the right-hand door? | «C’est notre maison. En tout petit.» |
+| 12 | `photo`: who took the photo? | «C’est Odile qui l’a prise. En pantoufles !» |
+| 13 | `colere`: what makes Camille angriest? | «Trois ans, Margaux. Un café tous les matins, et pas un mot.» |
+| 14 | `roux`: what does the charming man want from you? | «Les gens vous aiment. Parlez-leur pour moi, je vous paie bien !» |
+| 15 | `retour`: how often has Odile been back? | «Elle revient pour ton anniversaire. Chaque année, à six heures.» |
 
 `free` steps with `keep` store the learner's sentence (`Etat.dit`); an `echo` step has somebody quote it
 days later. The endings found are kept through a new start; the finished page offers the day from which
@@ -270,6 +284,24 @@ Darstellung › Tastatur, for this device and at once (`localStorage['atelier.cl
 `Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
 the script and the exercises expect can be written with its keys.
 
+## The silent film
+
+In episode 7, right after the bet whether Lucien ever saw her again, a silent film plays what the learner writes. It
+is **off** in a build (`jourFilm` in `web-frontend/launch-flags.json`) until the owner has decided; `localStorage['atelier.jourFilm']`
+= `on` or `off` decides for one device.
+
+- **The sentence comes first, the picture after.** The film stops, the learner writes, and it shows exactly that. Where the
+  story went another way Lucien objects and the sentence is changed. Who has no sentence can ask to be shown.
+- It stops twice: at the bet, written out as a sentence, and at his hand on the window. At A1 the sentence is laid from tiles.
+- `recit.ts` reads the sentence on the phone, by the words and forms it knows. No model is asked.
+- **What would tell it a second time goes out**: the dictation, and at A2 the search for the window. `montage.ts` does this on
+  the phone; the episode and its voices stay as they are, so an app without the film plays it whole.
+- A typed sentence is kept with the day's own sentences, a laid one is not. Nothing in the film counts as a wrong answer.
+- If the film cannot be loaded, the story goes on without it.
+
+`node web-frontend/scripts/film-page.mjs <folder> folge` builds episode 7 with the film as a page of its own, without a login;
+without `folge` only the film.
+
 ## The way in
 
 Nobody has to know anything about the app, the house or the people (owner, 28 December 2026: «nichts vorausgesetzt»). Whoever has
@@ -360,7 +392,7 @@ story, the conversation, the exam and the five words to write or say are the sam
 ## The first words (A1)
 
 Somebody at A1 gets the same story with a flow of its own (`doux` on the day). Choices, bets and clues are the ones of A2, so
-going up a level loses nothing. `A1_ECRITS` in `carnet.ts` says how many episodes exist; the later ones are told at A2 with a hand
+going up a level loses nothing. `A1_ECRITS` in `carnet.ts` says how many episodes a learner can open; the later ones are told at A2 with a hand
 to hold on to (`enDouceur()`): the meaning stands under every line (`aide`), nothing is typed, and no words are new but the episode's own. The start page says so. A bookmark carries the version the episode was really told in.
 
 - **Words before the scene.** «Getting ready» comes in two parts: `part: 'mots'` right after the hello, with a small
@@ -369,7 +401,17 @@ to hold on to (`enDouceur()`): the meaning stands under every line (`aide`), not
 - **The meaning is there, then goes.** It stands under a line as long as a word in it has not been met. A tap brings it back.
 - **Nothing is typed.** Sentences are put together from their words, the learner's own one too.
 - **Only the episode's own words are new.** The new words the learner's speed would add wait for another day (`doucement()` in `pratique.ts`).
-- Its voices are pack 41, spoken at the slow pace of band `A1`.
+- The voices are packs 41 to 45, one for each episode, spoken at the slow pace of band `A1`. 42 to 45 are not recorded yet.
+
+What is asked for changes from day to day, so that the week is not five times the same:
+
+| Episode | Words | Rules | Own sentences |
+| --- | --- | --- | --- |
+| 1 | la maison, le carnet, la page, l’heure, fermé | être, question words, ne … pas | say hello and order something |
+| 2 | toujours, la fenêtre, la clé, le canard, la porte | how often, question words, être | ask him to wait, say what is beautiful or good |
+| 3 | la nuit, la boîte, pleurer, le lait, le sucre | du / de la, quantities, ne … pas | tell Margaux something about yourself, order something else |
+| 4 | le feu, la rue, la peur, dormir, la tasse | parce que / mais, ne … pas, question words | ask for five minutes, give a reason |
+| 5 | signer, le stylo, attendre, la question, la lettre | the past in fixed phrases, ne … pas, parce que / mais | Odile's answer, whether it is too late |
 
 ## Romy's true story
 
@@ -434,6 +476,44 @@ Nothing is lost by playing: no level, no rule that was held. Gold and days playe
   answers, and what was said before stands beside the meaning.
 - Simulated with 85 % right answers and daily play from nothing: A1.1 takes about 140 days, A2.1 about 207.
 
+## One rule for one episode
+
+From episode 11 on every episode has one rule as its tool, after the trial with episode 5 (owner, 28 December 2026):
+
+- It brings its own five sentences and its own card (`learn.lecon`), about the people of the house; that rule stands first in `learn.rules`.
+- «Getting ready» comes in pieces: the six words early, the rule where the scene needs it, both before the bet.
+- In one `say` all three answers are correct French, and the form decides what has happened: «Elle chante depuis une heure» makes Camille listen for
+  singing in the café. The wrong one gets its scene first and its explanation after, and nothing is solved before the second try.
+- The rule comes back twice the next day: in the server's short review (`rythme.py`) and in one early sentence of the next episode, whose tip says where it is from.
+- Sentences the learner builds, writes or says never call anybody by name.
+
+| Episode | A2 | B1 |
+| --- | --- | --- |
+| 11 | se cacher, cacher: with être or avoir | en + -ant |
+| 12 | pendant, depuis, il y a | reported speech in the past |
+| 13 | parce que, donc, comme | grâce à, à cause de |
+| 14 | lui, leur | pourtant, alors que, par contre |
+| 15 | il dit que, elle demande si | te le, le lui: two pronouns |
+
+An object is held up large (`jr-montre`) only while nobody stands in the picture: a photo everybody talks about needs one step with an empty `cast`.
+
+## Written, and not recorded yet
+
+An episode without its voices has gaps: `say()` stays silent, and what has to be understood by ear (`hear`, `write`) shows no text. So a new week goes to
+`ATTENTE` in `livre.ts`. There it is held to every test but the one for the voices, and it is not in the season: `jour-saison.mjs` does not write it, the server
+does not name it, no phone can open it, and `jour_voices.py` does not record it by accident. Until then somebody at A1 gets
+episodes 2 to 5 at A2 with a hand to hold on to. To bring in week 3:
+
+1. `node web-frontend/scripts/jour-lines.mjs attente` lists what has to be recorded. Bastien Roux needs a voice in `app/services/cast_voices.py` first.
+2. Move the days to `SUITE`. Week 3 draws a new person and new objects, which an older app does not have: `MOTEUR` in `texte.ts` and `moteurDe` become 3 for it.
+3. Record, then write the season (`jour-saison.mjs`).
+
+To bring in the first week at A1:
+
+1. `node scripts/jour-lines.mjs attente` (in `web-frontend/`) lists the lines without a voice. Record them as packs 42 to 45.
+2. Move the four days from `ATTENTE.A1` to `JOURS_A1` (`script/index.ts`).
+3. Set `A1_ECRITS` in `carnet.ts` to 5. These episodes are part of the app, so learners get them with a new version of it.
+
 ## Days without an episode
 
 After every five episodes the story rests for two days. After the last written one days without an episode go on until there is another. Nothing
@@ -471,7 +551,7 @@ test microphone is really recorded, and `mouth()` swaps the sound for the words 
 
 ## What it does not do yet
 
-- Episodes 2 and up have no version written for A1. Whoever stays at A1 types nothing in them either, so a word can be understood there, which the level counts, but never «sitzt».
+- Episodes 2 to 5 wait for their voices at A1, and from 6 on nothing is written for A1. Whoever stays at A1 types nothing in the later ones either, so a word can be understood there, which the level counts, but never «sitzt».
 - The story is told at A1, A2 and B1. At B2 and C1 it is the one of B1; only the exercises go higher.
 - Rules have exercises up to B1.2, above that none: such a level cannot be finished by playing yet, and «Where you stand» says how many rules there are exercises for.
 - The separate page has no server, so nobody can speak there.

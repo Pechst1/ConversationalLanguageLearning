@@ -849,13 +849,13 @@ def aloud(client: TestClient, catalog, monkeypatch):
     headers = {"Authorization": f"Bearer {_token(client)}"}
     opened = client.post("/api/v1/jour/practice", headers=headers, json={"day": 1, "rules": [RULE], "words": []}).json()
 
-    def hear(*texts, content=b"x" * 9000, who=headers, kind="audio/webm", expected=()):
+    def hear(*texts, content=b"x" * 9000, who=headers, kind="audio/webm", expected=(), where=f"practice/{opened['id']}"):
         ear = _Ear(*texts)
         client.app.dependency_overrides[get_llm_service] = lambda: ear
-        answer = client.post(f"/api/v1/jour/practice/{opened['id']}/listen", headers=who, files={"file": ("a.webm", content, kind)}, data={"expected": list(expected)})
+        answer = client.post(f"/api/v1/jour/{where}/listen", headers=who, files={"file": ("a.webm", content, kind)}, data={"expected": list(expected)})
         return answer, ear
 
-    yield SimpleNamespace(hear=hear, opened=opened, db=catalog, client=client, settings=settings, headers=headers)
+    yield SimpleNamespace(hear=hear, headers=headers, opened=opened, db=catalog, client=client, settings=settings)
     client.app.dependency_overrides.pop(get_llm_service, None)
 
 
@@ -863,6 +863,7 @@ def test_nobody_is_asked_to_speak_who_switched_it_off_in_the_settings(aloud):
     aloud.client.patch("/api/v1/users/me/settings", headers=aloud.headers, json={"voice_input_enabled": False})
     again = aloud.client.post("/api/v1/jour/practice", headers=aloud.headers, json={"day": 1, "rules": [RULE], "words": []}).json()
     assert again["id"] == aloud.opened["id"] and again["aloud"] is False
+    assert aloud.client.get("/api/v1/jour/games", headers=aloud.headers).json()["aloud"] is False
 
 
 def test_what_is_said_aloud_comes_back_as_text_and_is_paid_for_once(aloud):
@@ -909,3 +910,21 @@ def test_a_recording_is_refused_before_anything_is_paid(aloud, monkeypatch):
     assert aloud.hear("Oui.")[0].status_code == 429
     monkeypatch.setattr(aloud.settings, "ATELIER_SPOKEN_REPLY_ENABLED", False)
     assert aloud.hear("Oui.")[0].status_code == 404
+
+
+def test_what_is_said_in_a_game_is_heard_without_a_round_and_booked_to_the_day(aloud, monkeypatch):
+    from app.db.models.pilot_event import PilotEvent
+    from app.services.jour import ear as listening
+
+    assert aloud.client.get("/api/v1/jour/games", headers=aloud.headers).json()["aloud"] is True
+    answer, ear = aloud.hear("J'ai faim.", where="games")
+    assert answer.json() == {"text": "J’ai faim."} and ear.asked[0]["model"] == listening.MODEL
+    # nothing about the answer is in the hint: it would hear what is right instead of what was said
+    assert ear.asked[0]["prompt"] == listening.NAMES
+    row = aloud.db.query(PilotEvent).filter(PilotEvent.entity_type == listening.GAMES_ENTITY_TYPE).one()
+    assert len(row.entity_id) == 10
+    monkeypatch.setattr(listening, "MAX_USD_PER_DAY_OF_GAMES", 0.0001)
+    answer, ear = aloud.hear("J'ai faim.", where="games")
+    assert (answer.status_code, ear.asked) == (429, [])
+    assert aloud.hear("Oui.")[0].status_code == 200, "the day's round has an allowance of its own"
+    assert aloud.hear("Oui.", where="games", who={})[0].status_code in (401, 403)

@@ -36,7 +36,7 @@ from app.db.models.graphic_novel import (
     PersonalInputItem,
 )
 from app.db.models.intake import LearnerArtefact
-from app.db.models.jour import JourState
+from app.db.models.jour import JourNeighbour, JourNews, JourNewsRead, JourState
 from app.db.models.journal import JournalEntry
 from app.db.models.library import BookEpisode, UserBook
 from app.db.models.line_audio import LineAudioClip
@@ -161,6 +161,9 @@ __all__ = [
     "UserFeedbackReport",
     "PushSubscription",
     "PilotEvent",
+    "JourNeighbour",
+    "JourNews",
+    "JourNewsRead",
     "JourState",
     "PlacementSession",
     "Rehearsal",
