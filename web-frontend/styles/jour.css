@@ -80,6 +80,10 @@
 /* ---- the panel -------------------------------------------------------------------------- */
 .jr-panneau { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 60%; border-radius: 24px 24px 0 0; background: var(--av2-paper); transform: translateY(102%); transition: transform 0.36s cubic-bezier(0.2, 0.95, 0.3, 1), height 0.3s; box-shadow: 0 -3px 0 rgba(20, 17, 13, 0.08); overflow: hidden; }
 .jr-panneau[data-up] { transform: none; }
+/* what is said to an answer may be higher than the question was: it grows over the scene, and never loses its first line */
+.jr-panneau[data-dit] { overflow: visible; }
+.jr-panneau[data-dit] .jr-defile { border-radius: inherit; }
+.jr-verdict:not([data-tone='correct']) { box-sizing: border-box; max-height: calc(var(--tall, 100vh) - 76px); overflow-y: auto; }
 .jr-defile { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
 .jr-tache { box-sizing: border-box; display: flex; flex-direction: column; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); animation: jr-slide 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes jr-slide { from { transform: translateX(42px); opacity: 0; } }

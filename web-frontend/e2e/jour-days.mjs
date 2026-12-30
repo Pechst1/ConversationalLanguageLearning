@@ -217,6 +217,21 @@ try {
       await page.screenshot({ path: `${OUT}/${LANG}-avis.png` });
       await page.locator('.jr-avis button').nth(1).click();
       await page.locator('.jr-avis[role=status]').waitFor({ timeout: 3000 });
+      // how fast one learns is chosen here too, and the server keeps it
+      await page.locator('.jr-accueil__pied .jr-link').filter({ hasText: LANG === 'de' ? 'Tempo' : 'Speed' }).click({ timeout: 20000 });
+      const speeds = page.locator('.jr-allures [role=radio]');
+      check(await speeds.count() === 3, `day ${n}: ${await speeds.count()} speeds to choose from`);
+      const kept = async (at) => {
+        const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/jour/speed') && r.request().method() === 'POST', { timeout: 10000 }), speeds.nth(at).click()]);
+        await page.locator('.jr-allures [role=radio]:nth-child(' + (at + 1) + ')[aria-checked=true]:not(:disabled)').waitFor({ timeout: 8000 }).catch(() => check(false, `day ${n}: speed ${at} is not kept`));
+        return answer.json();
+      };
+      check((await kept(2)).speeds?.now === 'schnell', `day ${n}: «Fast» is not kept`);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${OUT}/${LANG}-speed.png` });
+      // the walk goes on at the speed everybody starts with
+      check((await kept(1)).speeds?.now === 'normal', `day ${n}: the speed cannot be changed back`);
+      await page.locator('.jr-carnet__in .jr-rondel').click();
     }
     await page.screenshot({ path: `${OUT}/${LANG}-${n}-start.png` });
     if (review) check(await page.locator('.jr-accueil[data-lieu=histoire] .jr-demain').count() === 1, `day ${n}: the story does not rest`);
@@ -250,6 +265,17 @@ try {
         if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
         if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
         if (/^(word|mine)/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
+        if (kind === 'verdict' && await page.locator('.jr-verdict__title').count()) {
+          // however much there is to say, the first line of it is on the screen
+          await page.waitForTimeout(280);
+          const seen = await page.evaluate(() => {
+            const title = document.querySelector('.jr-verdict__title');
+            if (!title) return true;
+            const { left, top, height } = title.getBoundingClientRect();
+            return title.contains(document.elementFromPoint(left + 15, top + height / 2));
+          });
+          check(seen, `day ${n}: the top of what is said to an answer is cut off (question ${i})`);
+        }
         if (kind === 'verdict' && !reported) {
           // one correction is reported, the way a learner would who does not believe it
           await page.screenshot({ path: `${OUT}/${LANG}-verdict.png` });

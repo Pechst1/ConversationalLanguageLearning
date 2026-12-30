@@ -228,7 +228,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
         </div>
       ) : null}
 
-      <section className="jr-panneau" data-up={panel || undefined} data-tight={tight || undefined} style={{ height: covered || undefined }} aria-live="polite">
+      <section className="jr-panneau" data-up={panel || undefined} data-tight={tight || undefined} data-dit={(verdict && !view.over) || undefined} style={{ height: covered || undefined, '--tall': `${tall}px` } as React.CSSProperties} aria-live="polite">
         {ask && panel && !view.over ? (
           <div className="jr-defile">
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>

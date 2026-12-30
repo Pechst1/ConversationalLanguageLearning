@@ -169,6 +169,22 @@ of the bank in seven has one.
 
 `python3 scripts/jour_drills.py` writes the rule sentences for the notebook from the app's sentence bank.
 
+## Something new every five to seven episodes
+
+The owner's wish of 30 December 2026: the days get better little by little, in what they can do, how they look and how much one wants to know what
+comes next, and after five to seven episodes at the latest something turns up that nobody saw coming. It is an exercise like the others: the same rule and
+the same words, a first try that counts, never a break from learning. It comes out of the scene, is not announced, and may come back later, but not the next day.
+
+| Episode | What is new | State |
+| --- | --- | --- |
+| 7 | Lucien's portrait: hear it, find it | plays |
+| 7 | The silent film shows what the learner writes | built, off (`jourFilm`) |
+| 12 | *L'alibi*: which sentence cannot be true | written, waits for the voices of week 3 |
+| 18 | *Les étiquettes*: write the words that fell off | planned (`staffel-1.md`, section 6) |
+| 21 | The light on the stairs goes out in the middle of a sentence: by ear alone, and one has to answer | idea, follows the plot as it is |
+| 24 | *Porte à porte*: the right reason for each door | planned |
+| 28 | *Le discours*: one's own sentences, in order | planned |
+
 ## Decisions and endings
 
 `choice` steps are kept by name on the device (`Etat.chosen`), and `when` steps play what follows from them.
