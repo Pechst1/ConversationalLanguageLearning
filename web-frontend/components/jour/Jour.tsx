@@ -267,17 +267,19 @@ function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler
   const t = mots(lang);
   const { verdict: v, streak, turn } = regie.view;
   const button = useRef<HTMLButtonElement>(null);
+  // understood and only put more nicely: nothing about it was wrong (#1375)
+  const compris = Boolean(v?.better && !v.repris && !v.ok);
   const stop = v ? !v.ok || Boolean(v.better) || Boolean(v.open) || Boolean(v.why) : false;
   useEffect(() => { if (stop) button.current?.focus({ preventScroll: true }); }, [stop]);
   if (!v) return null;
   const fete = v.ok && !v.better && !v.repris && !v.why ? (v.mot?.jour === JOURS || enSerie(streak) ? 'grand' : v.fort ? 'petit' : null) : null;
   const bravo = v.fort ? t[v.fort === 'voix' ? 'byMouth' : 'byHand'] : t.right;
-  const title = v.repris?.seul ? t.repris : v.open ? t.open : v.better ? t.better : v.ok ? (v.mot?.jour === JOURS ? null : enSerie(streak) ? t.streak(streak) : bravo[(turn + regie.view.tour) % bravo.length]) : v.why ? t.fell : t.wrong;
+  const title = v.repris?.seul ? t.repris : v.open || compris ? t.open : v.better ? t.better : v.ok ? (v.mot?.jour === JOURS ? null : enSerie(streak) ? t.streak(streak) : bravo[(turn + regie.view.tour) % bravo.length]) : v.why ? t.fell : v.intact ? t.intact : t.wrong;
   const note = v.note?.kind === 'gender' ? t.gender : v.note?.word ? t[v.note.kind === 'accent' ? 'accent' : 'typo'](`«\u00a0${curly(v.note.word)}\u00a0»`) : null;
   return (
-    <div className="jr-verdict" data-tone={v.open ? 'open' : v.ok ? 'correct' : 'wrong'} data-fete={fete ?? undefined} role="status">
+    <div className="jr-verdict" data-tone={v.open || compris ? 'open' : v.ok ? 'correct' : 'wrong'} data-fete={fete ?? undefined} role="status">
       <p className="jr-verdict__title">
-        <i aria-hidden="true">{fete ? <Eclats n={fete === 'grand' ? 14 : 7} /> : null}{v.ok || v.open ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
+        <i aria-hidden="true">{fete ? <Eclats n={fete === 'grand' ? 14 : 7} /> : null}{v.ok || v.open || compris ? <svg viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9" /></svg> : <svg viewBox="0 0 20 20"><path d="M5 5 15 15 M15 5 5 15" /></svg>}</i>
         {title ?? <><span lang="fr">{v.mot?.fr}</span> {t.sits}</>}
         {v.ok && v.mot ? <span className="jr-points" role="img" aria-label={t.ofDays(v.mot.jour)}>{Array.from({ length: JOURS }, (_, d) => <b key={d} data-f={d < v.mot!.jour || undefined} data-neuf={d === v.mot!.jour - 1 || undefined} />)}</span> : null}
       </p>
@@ -288,15 +290,23 @@ function Verdict({ regie, lang, signaler }: { regie: Regie; lang: Lang; signaler
         </>
       ) : v.better ? <p className="jr-verdict__fr" lang="fr">{v.better.fr}</p> : null}
       {v.better?.why ? <p className="jr-verdict__tip">{v.better.why}</p> : null}
-      {!v.ok && v.answer ? <p className="jr-verdict__fr" lang={v.answer.fr ? 'fr' : lang}>{v.answer.fr ? curly(v.answer.fr) : v.answer[lang]}</p> : null}
+      {!v.ok && v.answer ? <p className="jr-verdict__fr" lang={v.answer.fr ? 'fr' : lang}>{!v.answer.fr ? v.answer[lang] : v.was ? <Marquee fr={curly(v.answer.fr)} autre={v.was} /> : curly(v.answer.fr)}</p> : null}
       {!v.ok && v.answer?.fr && v.answer[lang] ? <p className="jr-verdict__tr">{v.answer[lang]}</p> : null}
+      {!v.ok && v.was ? <p className="jr-verdict__was" lang="fr"><span lang={lang}>{v.montre ? t.shown : t.yours}</span> <Marquee fr={curly(v.was)} autre={v.answer?.fr ?? ''} faux /></p> : null}
+      {!v.ok && v.raison ? <p className="jr-verdict__tip">{curly(v.raison)}</p> : null}
       {v.why ? <p className="jr-verdict__why">{v.why[lang]}</p> : null}
       {note ? <p className="jr-verdict__tip">{note}</p> : null}
       {v.tip ? <p className="jr-verdict__tip"><span lang="fr">{marked(v.tip.fr).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</span> {v.tip[lang]}</p> : null}
-      {stop ? <button type="button" className="jr-go" data-tone={v.ok || v.open ? 'ok' : undefined} ref={button} onClick={regie.next}>{t.next}</button> : null}
+      {stop ? <button type="button" className="jr-go" data-tone={v.ok || v.open || compris ? 'ok' : undefined} ref={button} onClick={regie.next}>{t.next}</button> : null}
       {stop && signaler ? <Signaler regie={regie} lang={lang} signaler={signaler} /> : null}
     </div>
   );
+}
+
+/** A sentence with the words marked that stand differently in the other one. */
+function Marquee({ fr, autre, faux }: { fr: string; autre: string; /** it is the wrong one of the two */ faux?: boolean }) {
+  const M = faux ? 's' : 'b';
+  return <>{compare(fr, autre, true).map(([s, on], i) => (on ? <M key={i}>{s}</M> : <React.Fragment key={i}>{s}</React.Fragment>))}</>;
 }
 
 /** What flies up when something was really good: squares, circles and triangles, in the colour of a reward. Only upwards, so the word stays readable. */
@@ -335,4 +345,4 @@ function Fin({ tally, objects, leaves, cadeaux, lang, doux, more, onDone }: { /*
   );
 }
 
-export { spoken, onMouth };
+export { spoken, onMouth, Verdict };

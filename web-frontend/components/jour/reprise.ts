@@ -3,7 +3,8 @@
  * first, without the answer; both versions stand side by side only after the learner has tried.
  */
 import { norm } from './engine';
-import type { Marque } from './types';
+import { fold } from './jugement';
+import type { Marque, Tip } from './types';
 
 /** A better way to put a sentence. `hint`: what to look at, without the answer. */
 export type Mieux = { fr: string; why: string; hint?: string };
@@ -14,7 +15,7 @@ export type Morceau = [text: string, changed: boolean];
 type Mot = { fr: string; key: string; at: number };
 
 const plat = (text: string): string => norm(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const decoupe = (text: string): Mot[] => Array.from(text.matchAll(/\S+/g), (m) => ({ fr: m[0], key: plat(m[0]), at: m.index ?? 0 })).filter((w) => w.key);
+const decoupe = (text: string, key = plat): Mot[] => Array.from(text.matchAll(/\S+/g), (m) => ({ fr: m[0], key: key(m[0]), at: m.index ?? 0 })).filter((w) => w.key);
 
 /** The same words, whatever the accents, capitals and commas. */
 export const pareille = (a: string, b: string): boolean => plat(a) === plat(b);
@@ -52,10 +53,11 @@ export function lieux(text: string, mieux: Mieux): Lieu[] | null {
   return joined.map(([from, to], k) => ({ at: a[from].at, fr: text.slice(a[from].at, a[to].at + a[to].fr.length).replace(/[.,!?…:;]+$/, ''), why: k === 0 ? mieux.hint ?? '' : '' }));
 }
 
-/** The words of `fr`, and which of them `other` does not have there. */
-export function compare(fr: string, other: string): Morceau[] {
-  const words = decoupe(fr);
-  const same = new Set(communs(words, decoupe(other)).map(([i]) => i));
+/** The words of `fr`, and which of them `other` does not have there. `accents`: «coupe» is not «coupé». */
+export function compare(fr: string, other: string, accents = false): Morceau[] {
+  const key = accents ? fold : plat;
+  const words = decoupe(fr, key);
+  const same = new Set(communs(words, decoupe(other, key)).map(([i]) => i));
   const out: Morceau[] = [];
   let at = 0;
   words.forEach((w, i) => {
@@ -66,4 +68,24 @@ export function compare(fr: string, other: string): Morceau[] {
   });
   if (at < fr.length) out.push([fr.slice(at), false]);
   return out;
+}
+
+/** The words of `fr` that `other` does not have there, elided words apart. */
+export const ecarts = (fr: string, other: string): string[] => compare(fr, other, true).filter(([, changed]) => changed).flatMap(([text]) => fold(text).split(/[ ']/)).filter(Boolean);
+
+/** Of several right sentences the one closest to what was said; the first of them where none is closer. */
+export function voisine(said: string, right: string[]): string {
+  const far = right.map((fr) => ecarts(fr, said).length + ecarts(said, fr).length);
+  return right[far.indexOf(Math.min(...far))];
+}
+
+/** Close enough to be laid side by side: at most half of the words differ, else everything would be marked. */
+export const proche = (fr: string, said: string): boolean => ecarts(fr, said).length * 2 <= fold(fr).split(/[ ']/).length;
+
+/** Is the tip about what went wrong? «After voulait comes the infinitive: *dire*» says nothing to «Elle veut dire oui» (#1374). */
+export function concerne(tip: Tip, fr: string, said: string): boolean {
+  const mots = tip.fr.split(/\s+/).filter((w) => w.includes('*')).concat(Array.from(tip.fr.matchAll(/\*([^*]+)\*/g), (m) => m[1])).flatMap((w) => fold(w.replace(/\*/g, '')).split(/[ ']/)).filter(Boolean);
+  const missed = ecarts(fr, said);
+  // the tip shows another form than the sentence, or nothing is missing: then it is the best there is
+  return !missed.length || !mots.some((w) => fold(fr).split(/[ ']/).includes(w)) || missed.some((w) => mots.includes(w));
 }

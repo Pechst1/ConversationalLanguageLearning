@@ -10,7 +10,7 @@ import { juger } from './jugement';
 import { Cran, JOURS } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question, Retour } from './pratique';
-import { lieux, pareille } from './reprise';
+import { concerne, lieux, pareille, proche } from './reprise';
 import type { Lieu, Mieux } from './reprise';
 import { gloss, key } from './script/glossary';
 import { ROMY } from './script/presse';
@@ -29,6 +29,13 @@ export type Verdict = {
   note?: { kind: 'accent' | 'typo' | 'gender'; word?: string } | null;
   /** the reason, which is worth reading either way («Vrai ou Gus ?») */
   why?: Native;
+  /** wrong: the learner's own sentence, to be laid beside the right one, and the reason in their language */
+  was?: string | null;
+  raison?: string | null;
+  /** the wrong one stood there to be judged */
+  montre?: boolean;
+  /** a sentence without a mistake was taken for a wrong one */
+  intact?: boolean;
   /** neither: one way to say it, next to the learner's own */
   open?: boolean;
   /** right, and nothing was there to choose from: written, or said aloud */
@@ -407,7 +414,7 @@ export class Regie {
       const note = truth.note ? { kind: truth.note, word: truth.word } : null;
       const heard = this.crew.utter?.(fr) ?? Promise.resolve();
       const own = ex.kind === 'mot' || (ex.kind === 'regle' && (ex.format === 'write' || ex.format === 'type' || ex.format === 'fix'));
-      await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr }, ...(ok && own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}), ...(ok && truth.jour ? { mot: { fr, jour: truth.jour } } : {}) });
+      await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr }, was: truth.was, raison: truth.why, montre: truth.montre, intact: truth.intact, ...(ok && own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}), ...(ok && truth.jour ? { mot: { fr, jour: truth.jour } } : {}) });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);
       else await this.tapped();
       if (ex.kind !== 'regle' || !ok) continue;
@@ -556,10 +563,13 @@ export class Regie {
       this.tally.ouie.asked += 1;
       if (ok) this.tally.ouie.right += 1;
     }
-    const tip = 'tip' in step ? step.tip ?? null : null;
+    // the learner's own sentence beside the right one; a word that was only heard or picked has none
+    const juste = answerOf(step)?.fr ?? '';
+    const fait = ok || !said.trim() || step.do === 'hear' || step.do === 'pick' ? null : step.do === 'gap' ? answerOf({ ...step, w: said })?.fr ?? null : said;
+    const tip = 'tip' in step && step.tip && !ok && (!fait || step.do === 'gap' || concerne(step.tip, juste, fait)) ? step.tip : null;
     this.set({ veiled: false });
     const own = ok && !this.view.helped && typed(step, this.view.cran);
-    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip: ok ? null : tip, note: ok && j.note ? { kind: j.note, word: j.word } : null, ...(own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}) });
+    await this.verdict({ ok, answer: ok ? null : answerOf(step), tip, was: fait && proche(juste, fait) ? fait : null, note: ok && j.note ? { kind: j.note, word: j.word } : null, ...(own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}) });
     if (!ok) await this.tapped();
     if (ok && step.do === 'build') {
       this.tally.said += 1;

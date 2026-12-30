@@ -39,6 +39,8 @@
     {"given": "deux croisants", "accept": ["deux croissants"], "ok": true, "note": "typo"},
     {"given": "est ce que tu viens", "accept": ["est-ce que tu viens"], "ok": false},
     {"given": "«Je descends ici.»", "accept": ["Je descends ici."], "ok": true},
-    {"given": "la soeur", "accept": ["la sœur"], "article": true, "gender": "f", "ok": true}
+    {"given": "la soeur", "accept": ["la sœur"], "article": true, "gender": "f", "ok": true},
+    {"given": "Au Mistral, il n'y a pas de limonade.", "accept": ["Il n’y a pas de limonade au Mistral.", "Au Mistral, il n’y a pas de limonade."], "ok": true},
+    {"given": "Au Mistral, il n'y a pas de la limonade.", "accept": ["Il n’y a pas de limonade au Mistral.", "Au Mistral, il n’y a pas de limonade."], "ok": false}
   ]
 }

@@ -154,6 +154,15 @@ The phone shows right or wrong at once; the server then reads the same answer it
 holds the cases both must read alike, so a change to one side goes into both. Answers wait on the phone while there
 is no connection.
 
+**When it goes wrong** both sentences stand below each other, the right one and the learner's own, with the words marked that differ,
+and one line says why: the short rule of the grammar plan (`why` on the sentence), or for a missing elision its own (`because`). The line is
+only there when the slip is one of the rule: «le tarte» in a sentence about avoir is marked and not explained with avoir. A tip of the
+story follows the same rule (`concerne` in `reprise.ts`). Of several right sentences the closest is shown.
+
+**The time or the place may stand at either end**: «Au Mistral, il n'y a pas de limonade» is as right as the other way round. The server adds that order to the accepted
+answers (`app/services/jour/ordre.py`), only where it is surely right: not «Au cinéma, elle va», and nothing across two clauses. One sentence
+of the bank in seven has one.
+
 `python3 scripts/jour_drills.py` writes the rule sentences for the notebook from the app's sentence bank.
 
 ## Decisions and endings

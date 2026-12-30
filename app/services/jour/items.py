@@ -31,6 +31,7 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
     """A bank item as the session carries it, or ``None`` when a rung cannot be posed honestly."""
 
     from app.services import item_bank
+    from app.services.jour.ordre import moved
 
     bare = item_bank.without_vocative(item)
     if bare is None:
@@ -50,6 +51,7 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
         return None
     fix = item_bank.transform_item(bare)
     spare = [token for token in bank["tokens"] if token not in bank["answer_tokens"]]
+    said = [bare.sentence, *bare.accepted]
     return {
         "id": f"r:{fingerprint}",
         "concept_id": int(concept_id),
@@ -66,8 +68,10 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
         # shown with its mistake when the learner is asked whether it is right
         "lie": False,
         "fill": item_bank.target_answers(bare),
-        "accept": list(dict.fromkeys([bare.sentence, *bare.accepted])),
+        # beginning with the time or the place is as right
+        "accept": list(dict.fromkeys([*said, *filter(None, map(moved, said))])),
         "strict": _accents_strict(bare),
+        **_reasons(bare, native),
         "verb": _verb(bare),
         "help": [
             {"fr": word["fr"], "tr": word["gloss"].get(native) or ""}
@@ -75,6 +79,24 @@ def rule_item(item: Any, *, concept_id: int, native: str) -> dict[str, Any] | No
             if word["gloss"].get(native) and not _is_name(word["fr"], bare.sentence)
         ],
     }
+
+
+def _reasons(item: Any, native: str) -> dict[str, Any]:
+    """What to say when it goes wrong: ``why``, the rule in one line, and ``because``, where a trap has a reason of its own.
+
+    Only a missing elision has one here: it names the word that is on the screen. The other reasons on the rule
+    cards were written for one word («Le Canada is masculine») and would stand beside another.
+    """
+
+    from app.services import item_bank
+    from app.services.grammar_units import elision_reason
+
+    because = {}
+    for trap in item.traps[:2]:
+        if reason := elision_reason(f"{item.prefix}{trap}{item.suffix}", item.sentence):
+            because[trap] = reason.get(native) or reason["en"]
+    why = item_bank.item_unit_rule({"bank_unit": item.unit}, native)
+    return {**({"why": why} if why else {}), **({"because": because} if because else {})}
 
 
 def _answer_of(item: Any, native: str) -> tuple[str, Any] | None:
