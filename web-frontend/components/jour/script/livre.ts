@@ -33,7 +33,7 @@ import { JOURS, JOURS_A1, JOURS_B1 } from './index';
 export const SAISON = 1;
 export const TITRE: T = { fr: 'Les mots d’Odile', de: 'Odiles Wörter', en: 'Odile’s words' };
 /** The episodes after the first week, as far as each version is written. */
-export const SUITE: Record<Version, Day[]> = { A1: [], A2: [day6, day7, day8, day9, day10], B1: [day6b, day7b, day8b, day9b, day10b] };
+export const SUITE: Record<Version, Day[]> = { A1: [], A2: [day6, day7, day8, day9, day10, day11, day12, day13, day14, day15], B1: [day6b, day7b, day8b, day9b, day10b, day11b, day12b, day13b, day14b, day15b] };
 export const LIVRE: Record<Version, Day[]> = { A1: JOURS_A1, A2: [...JOURS, ...SUITE.A2], B1: [...JOURS_B1, ...SUITE.B1] };
 /**
  * Written, and not recorded yet. Without its voices an episode has gaps: what has to be understood by ear stays silent.
@@ -42,8 +42,8 @@ export const LIVRE: Record<Version, Day[]> = { A1: JOURS_A1, A2: [...JOURS, ...S
  * (`node scripts/jour-lines.mjs attente` lists its lines), move it to `SUITE`, and write the season.
  * The first week at A1 comes with the app: its episodes move to `JOURS_A1` (index.ts), and `A1_ECRITS` (carnet.ts) counts them.
  */
-export const ATTENTE: Record<Version, Day[]> = { A1: [day2a, day3a, day4a, day5a], A2: [day11, day12, day13, day14, day15], B1: [day11b, day12b, day13b, day14b, day15b] };
+export const ATTENTE: Record<Version, Day[]> = { A1: [day2a, day3a, day4a, day5a], A2: [], B1: [] };
 /** Everything that is written, whether it can be heard yet or not. */
 export const ECRITS: Record<Version, Day[]> = { A1: [...LIVRE.A1, ...ATTENTE.A1], A2: [...LIVRE.A2, ...ATTENTE.A2], B1: [...LIVRE.B1, ...ATTENTE.B1] };
 /** What the app has to be able to do for an episode (`MOTEUR` in texte.ts), where that is more than the first version could. */
-export const moteurDe = (n: number): number => (n <= JOURS.length ? 1 : 2);
+export const moteurDe = (n: number): number => (n <= JOURS.length ? 1 : n <= 10 ? 2 : 3);

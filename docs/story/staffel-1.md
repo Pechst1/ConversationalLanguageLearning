@@ -126,7 +126,7 @@ Nobody says in front of M. Marchand that Odile forgets things.
 10. **La même erreur** · the studio. They draw together and both begin with the hands, which is wrong. She calls him «Lucien». Then once, by accident, not.
    Last line, CAMILLE on the stairs with a folding rule: «Le feu de 2023 n'a jamais commencé dans le bar. J'ai mesuré.»
 
-### Week 3 · «Le feu du 14 mars» · written (A2 and B1), not recorded
+### Week 3 · «Le feu du 14 mars» · written and recorded (A2 and B1)
 
 As written it differs from the plan in small things only. Every day has a decision, so three are new: `figurine` (11: where your little figure stands), `enquete` (12: Romy asks
 Margaux, or waits) and `colis` (15: the last parcel, opened or kept; in the quarrel itself there is still nothing to choose). The live conversation of 14 is with M. Marchand while
