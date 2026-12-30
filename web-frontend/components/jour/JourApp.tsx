@@ -216,8 +216,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const [soir, setSoir] = useState<'ragot' | 'invite' | null>(null);
   const [chez, setChez] = useState(false);
   const resteLa = useRef(false);
-  /** what somebody has to tell, while it is on its way: the server tells it once an evening, so nobody walks past it */
-  const raconte = useRef<Promise<Ragot | null> | null>(null);
+  /** the evening while it is on its way: who lives here, and what somebody has to tell. The server tells it once, so nobody walks past it */
+  const raconte = useRef<Promise<{ gens?: Voisins | null; dit?: Ragot | null }> | null>(null);
   const enPartant = useRef(false);
   resteLa.current = playing !== null;
   const salle = ready && lieu === 'jeux';
@@ -382,7 +382,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
       file: (reponse, verite) => { source.file(ronde, reponse, verite); keep((e) => ({ ...(playing?.revoir || !playing?.n ? e : compter(e, playing.n, chrono.current.lire())), cran: cran.value })); },
     });
   };
-  const finish = async (resultat?: Resultat) => {
+  const conclure = async (resultat?: Resultat): Promise<{ gens?: Voisins | null; dit?: Ragot | null }> => {
     const mine = runs.current;
     const gens = resultat || playing?.n ? source.voisins?.lire() : null;
     const b = await source.finish((await round.current?.ronde) ?? null, resultat).catch(() => null);
@@ -394,20 +394,23 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const v = await gens;
     if (v) setVoisins(v);
     // what is asked for is told: not to somebody who has gone already
-    if (!v?.joined || !resteLa.current || runs.current !== mine) return;
-    raconte.current = source.voisins?.soir().catch(() => null) ?? null;
-    const told = await raconte.current;
-    if (told && runs.current === mine) setRagot(told);
+    if (!v?.joined || !resteLa.current || runs.current !== mine) return { gens: v };
+    const dit = await source.voisins?.soir().catch(() => null);
+    if (dit && runs.current === mine) setRagot(dit);
+    return { gens: v, dit };
   };
+  const finish = (resultat?: Resultat) => { raconte.current = conclure(resultat).catch(() => ({})); };
   // the day is over: somebody may have something to tell, and once somebody asks whether one wants to be seen
   const rentrer = async () => {
     if (enPartant.current) return;
     enPartant.current = true;
     const mine = runs.current;
-    const dit = ragot ?? (await Promise.race([raconte.current ?? Promise.resolve(null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE))]));
+    const soiree = await Promise.race([raconte.current, new Promise<null>((done) => setTimeout(() => done(null), PATIENCE))]);
+    const dit = ragot ?? soiree?.dit;
+    const chezNous = soiree?.gens ?? voisins;
     enPartant.current = false;
     if (runs.current !== mine || !resteLa.current) return;
-    const seul = voisins?.on && !voisins.joined && !(latest.current.vu ?? []).includes(VU.voisins) && Object.keys(latest.current.done).map(Number).filter(episode).length >= INVITE_APRES;
+    const seul = chezNous?.on && !chezNous.joined && !(latest.current.vu ?? []).includes(VU.voisins) && Object.keys(latest.current.done).map(Number).filter(episode).length >= INVITE_APRES;
     if (dit) { setRagot(dit); setSoir('ragot'); }
     else if (seul) { keep((e) => voir(e, VU.voisins)); setSoir('invite'); } else setPlaying(null);
   };
@@ -462,7 +465,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
             const joue = chrono.current.lire();
             // her story alone is an extra: it does not stand for a day
             note((e) => ({ ...(day.n ? { ...finir(e, day.n, now().toISOString(), joue), cran: cran.value } : e), said: e.said + tally.said + tally.oral }));
-            void finish(episode(day.n) && !playing.revoir ? { day: day.n, version: playing.version, heard: tally.ouie, first: { right: tally.right, asked: tally.asked }, said: tally.said, aloud: tally.oral, sentences: tally.phrases.slice(0, 20).map((s) => s.slice(0, 300)) } : undefined);
+            finish(episode(day.n) && !playing.revoir ? { day: day.n, version: playing.version, heard: tally.ouie, first: { right: tally.right, asked: tally.asked }, said: tally.said, aloud: tally.oral, sentences: tally.phrases.slice(0, 20).map((s) => s.slice(0, 300)) } : undefined);
           }}
           onLeave={() => { if (day.n && !etat.done[day.n]) note((e) => compter(e, day.n, chrono.current.lire())); setPlaying(null); }}
         />
