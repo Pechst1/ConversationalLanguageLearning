@@ -69,7 +69,7 @@ second waits, or merges `main` after the first one is in.
 | Geschichte | 1. Week 3, «Le feu du 14 mars»: being recorded · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner's yes to the brief |
 | Spiel & Lernen | «Napoléon sur le canal» goes on after a mistake (#1392) · the way at the end of the day, a speed to choose (#1393) | the owner |
 | Fundament | 1. Never more than three voices at once (#1387) · 2. Home without the old surfaces' requests · 3. Remove code nothing uses | — |
-| Reparatur | The open findings about Le jour, then the four below | #1392 and #1393 are in: they change the same files |
+| Reparatur | The open findings about Le jour, then the five below | #1392 and #1393 are in: they change the same files |
 | Prüfer | The new rhythm | — |
 
 Held: another speech recogniser (#1355), until several have been compared; the old one ends on 26 February 2027.
@@ -80,6 +80,7 @@ Taken over from the old pull requests. The code of each still stands on `main` a
 2. Romy's desk drops right corrections: «que un → qu'un», «les tomates sont devenues» (from #1019).
 3. The exercises make Margaux 40 to 50, the figure book says born in 1968; Lila, Gus and Romy differ too. One source: `figures.json` (from #1185).
 4. «excusez» is a word card of its own beside «pardon» (from #1165).
+5. «sur un an» counts as a place preposition and «L’Académie pense que» as a relative clause, also as evidence for the level (from #1017). Touches the level: the owner decides.
 
 Ideas kept from there, not decided: a look back at the week (#983), more right answers accepted for written exercises (#985).
 
