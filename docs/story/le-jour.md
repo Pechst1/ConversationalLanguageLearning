@@ -132,8 +132,8 @@ asked, and a card with an example from the story. The server reads them from the
 rule is there for everybody, held or not. And «Getting ready» can be **in pieces over the day** (`part` on `prep`): `mots` is the
 cards and the rule from the time before, `regle` today's rule, `reste` the older ones. Without a `reste` they follow today's rule.
 
-Up to 14, 25 or 50 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, written or said (`ask` on the card; about a
-minute): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
+Up to 14, 25 or 45 words, by the speed the learner chose, are cards to turn and swipe. **Five more are asked for in French**, ten at «Fast», written or said (`ask` on the card; about a
+minute for five): into their own sentence where the word stands there as it is learned, else alone. They lie in groups of
 at most three between the cards, and one that went wrong comes back as a card. What was said stands in the field and can be
 put right before it counts. On the day of the check its five words take their place. First come the words that got a pearl in the
 games, once each (`spiele.md`), then those that need the fewest more days.
@@ -143,8 +143,8 @@ games, once each (`spiele.md`), then those that need the fewest more days.
   26 December 2026). A swiped card, a word picked among others or one only heard never counts. After a miss one more day is needed.
 - A word is asked for from its second review on, two days after it was last seen or when it is due, and only while it is
   probably still there; whichever needs the fewest more days comes first. Nothing new is stored: each review says how it was answered.
-- Simulated, five days a week from nothing: the first word is nailed in the second week, about 33 after six weeks, 77 after
-  three months. With the five taken out of the deck instead of put on top, a level would take about twice as long.
+- Simulated, five days a week from nothing: the first word is nailed in the second week, about 34 after six weeks, 74 after
+  three months; at «Fast» 76 and 154. With the five taken out of the deck instead of put on top, a level would take about twice as long.
 
 `Cran` in `pratique.ts` is the difficulty, a stair from 0 to 4. Four right first tries in a row go one step up, a
 miss goes one down, and the stair is kept from day to day. It also decides whether the story's own gaps, dictations
@@ -363,23 +363,27 @@ While Le jour leads, `/settings` shows only what the story reads, and gathers th
 
 ## How fast somebody goes
 
-The speed chosen in the settings (`users.daily_pace`) sets the size of «Getting ready» (`app/services/jour/tempo.py`). The
-story, the conversation, the exam and the five words to write or say are the same at every speed.
+The speed (`users.daily_pace`) sets the size of «Getting ready» (`app/services/jour/tempo.py`). The story, the conversation
+and the exam are the same at every speed. It is chosen on the start page and under the way to the next level (`Tempo.tsx`,
+`POST /jour/speed`), where each speed says what it means for this learner (`app/services/jour/allure.py`): minutes a day, words a
+week, when the next level comes, how many words are written. The settings page still has it too.
 
-| Speed | Cards to turn, at most | New words beside the story's, at most | Rules | Sentences written by hand | New rules a week |
-| --- | --- | --- | --- | --- | --- |
-| Quiet (`ruhig`) | 14 | 2 | up to 3 | 1 | 3 |
-| Normal (`normal`) | 25 | 10 | up to 5 | up to 2 | 5 |
-| Fast (`schnell`) | 50 | 20 | up to 6, two of them new | up to 3 | 8 |
+| Speed | Cards to turn, at most | Words written or said | New words beside the story's, at most | Rules | Sentences written by hand | New rules a week |
+| --- | --- | --- | --- | --- | --- | --- |
+| Quiet (`ruhig`) | 14 | 5 | 2 | up to 3 | 1 | 3 |
+| Normal (`normal`) | 25 | 5 | 10 | up to 5 | up to 2 | 5 |
+| Fast (`schnell`) | 45 | 10 | 20 | up to 6, two of them new | up to 3 | 8 |
 
 - The rules of the episodes come on top of the new rules a week, and so do the sentences written when they come back.
 - The two larger decks were 35 and 60 until 28 December 2026; ten cards pay for the sentences of the rules that come back. Simulated
   over eight weeks at «Normal», as many words are met and understood with 25 cards as with 35: the deck was seldom full. That was
   measured with the brake described next, which held every speed at two or three new words a day; since then the decks are full.
+- **Ten words written at «Fast»** (December 2026). With five, whoever learned four times as many words nailed as few as everybody else: 72
+  in twelve simulated weeks, as at «Quiet». With ten it is 154, and five cards fewer keep «Getting ready» under ten minutes.
 - **New words a day** are the dose of the speed (`PACES`), less what was met today already, and less by degrees while reviews go
   wrong (`room_for_new`). A word seen for the first time and not known is no review that went wrong. Until December 2026 it was counted
   as one, and so everybody who met words looked like somebody who forgets: in twelve simulated weeks «Schnell» met 178 words and
-  «Normal» 180. Now it is 837, 420 and 164 at «Ruhig», with as many right answers as before.
+  «Normal» 180. Now it is 789, 429 and 164 at «Ruhig», with as many right answers as before.
 - In the two larger decks everything that is due comes first. After a pause there are reviews and the story's words, nothing else new.
 - The written sentences follow the speed because a rule is held only after two of them, a week apart: with one a day, three
   or four rules a week would be held at any speed.
@@ -388,6 +392,9 @@ story, the conversation, the exam and the five words to write or say are the sam
 
 - A rule used rightly pays 1 to 3 leaves, each rule once a day at its best. A sentence of one's own in a talk pays 5,
   half with the words on the table or under four words. An offered sentence, a card or an evening as such pay nothing.
+- **A word that is nailed pays 1 leaf**, once and for good (`pay_word`; milestone `word_nailed`, outside the cap of the day). It is the
+  reward of the faster speeds, because it pays for what was written on three days and not for the choice: twelve simulated weeks bring
+  398, 495 and 657 leaves, where it was 323, 430 and 457.
 - A journey costs 100 leaves (`PRICE`), is paid once and stays open. `POST /jour/doors/{door}` locks the learner's balance, so
   two taps never pay twice. With `ATELIER_GOLD_MODE` off, journeys are free.
 - `vrai`: cards to believe or not. A wrong guess is explained and does not count against anybody; the source stands

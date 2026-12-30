@@ -61,7 +61,7 @@ def test_what_is_due_comes_before_what_is_new(catalog, pace):  # noqa: F811
     db.commit()
     opened, _session = _open(db, user)
     assert len(_kinds(opened)) == TEMPI[pace].deck
-    assert len(opened["words"]) == TEMPI[pace].deck + practice.ASKED_WORDS
+    assert len(opened["words"]) == TEMPI[pace].deck + TEMPI[pace].asked
     assert set(_kinds(opened)) == {"story", "due"}
 
 

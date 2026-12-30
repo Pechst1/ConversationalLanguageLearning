@@ -86,7 +86,7 @@ to be reconstructed.
   it was (`programme` in `carnet.ts`).
 - **The gold is counted and spent on the server** (`app/services/jour/maison.py`): a rule used rightly pays 1 to 3 leaves,
   once a day and rule; an own sentence somebody understood in a talk pays 5, or 2 with help or when it is very short.
-  Taking over an offered sentence pays nothing. Nothing is ever taken away except the 100 leaves of a door.
+  A word that is nailed (written or said right on three days) pays 1, once. Taking over an offered sentence pays nothing. Nothing is ever taken away except the 100 leaves of a door.
   Without a server the notebook on the phone keeps a purse of its own (`cahier.ts`).
 - **The two games**: *Vrai ou Gus ?* and *La recette* (`Jeux.tsx`). Each evening of Gus's game names its source on
   the last card; the recipe is one that can be cooked.

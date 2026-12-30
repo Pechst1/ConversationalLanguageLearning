@@ -18,6 +18,7 @@ from typing import Any
 
 from app.db.models.atelier import AtelierSession
 from app.db.models.user import User
+from app.services.jour.tempo import Tempo, tempo_of
 
 KEY = "ligne"
 #: The last stop is the exam; the ones before it are words and rules, weighed as the level weighs them.
@@ -134,6 +135,12 @@ def line(plan: dict[str, Any], *, user: User, metas: list[dict[str, Any]], today
     }
 
 
+def words_a_day(tempo: Tempo) -> float:
+    """Words of the level that become understood on a day of the calendar, as far as the speed can say it."""
+
+    return tempo.new * OF_THE_DOSE + OF_THE_STORY
+
+
 def _span(days: list[dict[str, Any]], today: date) -> int:
     return (today - date.fromisoformat(days[0]["on"])).days if days else 0
 
@@ -162,11 +169,9 @@ def _weeks(plan: dict[str, Any], *, user: User, days: list[dict[str, Any]], toda
     more than a deck of Le jour holds.
     """
 
-    from app.services.jour.tempo import tempo_of
-
     words, time = plan["words"], plan["time"]
     left = max(0, int(words["required"]) - int(words["known"]))
-    rate = tempo_of(user).new * OF_THE_DOSE + OF_THE_STORY
+    rate = words_a_day(tempo_of(user))
     span = _span(days, today)
     if len(days) >= MEASURED_FROM and span >= MEASURED_FROM and (learnt := int(words["known"]) - int(days[0]["known"])) > 0:
         rate = (learnt + rate * CHOSEN_DAYS) / (span + CHOSEN_DAYS)
@@ -182,4 +187,4 @@ def _weeks(plan: dict[str, Any], *, user: User, days: list[dict[str, Any]], toda
     return [early, late] if early <= FAR_WEEKS else None
 
 
-__all__ = ["KEY", "LEARNT", "STOPS", "kept", "line", "note", "position", "steps_done"]
+__all__ = ["KEY", "LEARNT", "STOPS", "kept", "line", "note", "position", "steps_done", "words_a_day"]

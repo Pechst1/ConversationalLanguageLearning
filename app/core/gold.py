@@ -166,6 +166,8 @@ class Milestone(StrEnum):
     CAPABILITY_CONFIRMED = "capability_confirmed"
     EPREUVE_PASSED = "epreuve_passed"
     PERFECT_DAY = "perfect_day"
+    #: Le jour: a word written or said right on its third day (:mod:`app.services.jour.preuve`).
+    WORD_NAILED = "word_nailed"
 
 
 MILESTONE_VALUE: dict[Milestone, int] = {
@@ -173,6 +175,7 @@ MILESTONE_VALUE: dict[Milestone, int] = {
     Milestone.CAPABILITY_CONFIRMED: 10,
     Milestone.EPREUVE_PASSED: 30,
     Milestone.PERFECT_DAY: 10,
+    Milestone.WORD_NAILED: 1,
 }
 
 MILESTONE_LABEL_FR: dict[Milestone, str] = {
@@ -180,6 +183,7 @@ MILESTONE_LABEL_FR: dict[Milestone, str] = {
     Milestone.CAPABILITY_CONFIRMED: "Capacité confirmée",
     Milestone.EPREUVE_PASSED: "Numéro spécial réussi",
     Milestone.PERFECT_DAY: "Journée parfaite",
+    Milestone.WORD_NAILED: "Mot acquis",
 }
 
 #: «Joli !»: an unaided reply scored without an erratum that uses the day's

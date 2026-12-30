@@ -7,6 +7,7 @@ keep that promise, so its deck and its rules grow with the speed; the story stay
 In the larger decks what is due comes before what is new: when the reviews fill the deck, only the story's own
 words are new, and nobody is buried who was away. The two larger ones were 35 and 60 until 28 December 2026: ten cards
 fewer pay for the sentences with which the rules of the episodes come back (:mod:`app.services.jour.rythme`; owner).
+Five more went for the ten words the fastest speed writes, so that «Getting ready» stays inside ten minutes.
 The new words of a day stay inside the day's dose (:func:`room_for_new`).
 """
 from __future__ import annotations
@@ -27,8 +28,11 @@ CARD_SECONDS, WORD_SECONDS, ITEM_SECONDS = 6, 10, 14
 
 @dataclass(frozen=True, slots=True)
 class Tempo:
-    #: Cards to turn, the story's words among them. The words to write or say come on top, as many at every speed.
+    #: Cards to turn, the story's words among them. The words to write or say come on top.
     deck: int
+    #: Words that are written or said, which alone makes them nailed. Whoever goes fast meets twice as many words, and
+    #: with five a day nailed no more of them than anybody else (simulated); each brings a leaf (owner, 30 December 2026).
+    asked: int
     #: At most so many of them are due, shaky, or new without being in the story.
     due: int
     shaky: int
@@ -41,9 +45,9 @@ class Tempo:
 
 
 TEMPI: dict[PaceName, Tempo] = {
-    "ruhig": Tempo(deck=14, due=8, shaky=2, new=2, more_rules=1, written=1),
-    "normal": Tempo(deck=25, due=25, shaky=3, new=10, more_rules=3, written=2),
-    "schnell": Tempo(deck=50, due=50, shaky=4, new=20, more_rules=4, written=3),
+    "ruhig": Tempo(deck=14, asked=5, due=8, shaky=2, new=2, more_rules=1, written=1),
+    "normal": Tempo(deck=25, asked=5, due=25, shaky=3, new=10, more_rules=3, written=2),
+    "schnell": Tempo(deck=45, asked=10, due=50, shaky=4, new=20, more_rules=4, written=3),
 }
 
 
@@ -90,11 +94,14 @@ def room_for_new(db: Session, user: Any, *, now: datetime) -> int:
 def ready_seconds(user: Any) -> int:
     """How long «Getting ready» takes at this speed once the deck is full, for the minutes on the button."""
 
-    from app.services.jour.practice import ASKED_WORDS, OPENING_ITEMS, REVIEW_ITEMS, RULE_ITEMS
+    return seconds_of(tempo_of(user))
 
-    tempo = tempo_of(user)
+
+def seconds_of(tempo: Tempo) -> int:
+    from app.services.jour.practice import OPENING_ITEMS, REVIEW_ITEMS, RULE_ITEMS
+
     items = RULE_ITEMS + OPENING_ITEMS + tempo.more_rules * REVIEW_ITEMS
-    return tempo.deck * CARD_SECONDS + ASKED_WORDS * WORD_SECONDS + items * ITEM_SECONDS
+    return tempo.deck * CARD_SECONDS + tempo.asked * WORD_SECONDS + items * ITEM_SECONDS
 
 
-__all__ = ["TEMPI", "Tempo", "ready_seconds", "remembered", "room_for_new", "tempo_of"]
+__all__ = ["TEMPI", "Tempo", "ready_seconds", "remembered", "room_for_new", "seconds_of", "tempo_of"]

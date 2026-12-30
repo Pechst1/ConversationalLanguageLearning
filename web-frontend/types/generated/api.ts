@@ -2419,6 +2419,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jour/speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Speed
+         * @description The learner's speed, from the next round on; the answer says where they stand with it.
+         */
+        post: operations["set_speed_api_v1_jour_speed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jour/standing": {
         parameters: {
             query?: never;
@@ -15235,6 +15255,17 @@ export interface components {
             right?: number;
         };
         /**
+         * SpeedRequest
+         * @description How fast somebody wants to go.
+         */
+        SpeedRequest: {
+            /**
+             * Pace
+             * @enum {string}
+             */
+            pace: "ruhig" | "normal" | "schnell";
+        };
+        /**
          * StageCueLine
          * @description A line of a gesture's storylet: ``asked`` as the learner turns to the door,
          *     ``back`` when they come back (during the panel ``during``, when one is named),
@@ -21532,6 +21563,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    set_speed_api_v1_jour_speed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

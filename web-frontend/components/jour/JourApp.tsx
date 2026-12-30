@@ -11,6 +11,7 @@ import { Arrivee } from './Arrivee';
 import { Examen } from './Examen';
 import { Avance } from './Ligne';
 import { Stand } from './Stand';
+import { Tempo } from './Tempo';
 import { Themes } from './Themes';
 import { cahier } from './cahier';
 import { ENTRE, SEMAINE, VIDE, VU, choisie, compter, dayOf, dejaJoue, depuis, dite, encore, entre, episode, finir, fondre, garderLieu, lieuDici, local, marquer, nouveau, programme, racontee, rejouer, reprise, semaine, semaineDe, veille, versionOf, versionOfLevel, voir, voyage } from './carnet';
@@ -142,6 +143,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const asked = useRef<Promise<Bilan | null>>(Promise.resolve(null));
   const [attend, setAttend] = useState(true);
   const [stand, setStand] = useState(Boolean(standing));
+  // the choice of the speed, over whatever page it was opened from
+  const [tempo, setTempo] = useState(false);
   useEffect(() => {
     let on = true;
     setAttend(true);
@@ -495,11 +498,15 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           premiere={finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison)} onExplique={() => keep((e) => voir(e, VU.maison))} onArrivee={(niveau) => setEntree(niveau ? 'niveau' : 'tout')}
           avis={avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null} onAvis={(a) => { if (avis) juger(avis, a); }}
           matin={matin} onMatin={(oui) => void repondre(oui)}
-          racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)}
+          racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)} onTempo={source.allure ? () => setTempo(true) : undefined}
         />
       )}
       {chez && voisins && source.voisins && !playing ? <Chez voisins={voisins} maisonnee={source.voisins} avatar={avatar} lang={lang} onVoisins={(v) => { setVoisins(v); keep((e) => voir(e, VU.voisins)); }} onLeave={() => setChez(false)} /> : null}
-      {stand ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setStand(false)} onExam={passer} sammlung={source.sammlung} /> : null}
+      {stand ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setStand(false)} onExam={passer} onTempo={source.allure && !playing ? () => setTempo(true) : undefined} sammlung={source.sammlung} /> : null}
+      {tempo && bilan?.speeds && !playing ? (
+        <Tempo allures={bilan.speeds} to={bilan.level?.next ?? bilan.level?.band ?? null} minutes={(seconds) => minutesDe(next, false, seconds)} lang={lang} onLeave={() => setTempo(false)}
+          onChoose={async (v) => { const b = await (source.allure?.(v) ?? Promise.resolve(null)); if (b) setBilan(b); return b !== null; }} />
+      ) : null}
       {epreuve && !playing ? <Examen source={source} lang={lang} onNote={() => { void source.standing(lang).then((b) => { if (b) setBilan(b); }); }} onLeave={() => { setEpreuve(false); setStand(true); }} /> : null}
     </div>
   );

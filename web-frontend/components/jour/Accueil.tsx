@@ -21,6 +21,7 @@ import { mots, nommer } from './mots';
 import { motsEntree } from './motsEntree';
 import type { Avis } from './script/entree';
 import type { Bilan } from './source';
+import { TempoLien } from './Tempo';
 import { minutesDe } from './engine';
 import type { Day, Lang, Lieu, ObjId, T, Version, Who } from './types';
 import { say } from './voice';
@@ -85,12 +86,13 @@ export type AccueilProps = {
   fins?: string[];
   other?: number | null;
   onStand?: () => void;
+  onTempo?: () => void;
   /** how the story is told, and the other way it could be; null once it is told */
   version?: Version | null;
   onVersion?: (v: Version) => void;
 };
 
-export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, matin, onMatin, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, version, onVersion }: AccueilProps) {
+export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, matin, onMatin, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, onTempo, version, onVersion }: AccueilProps) {
   const t = mots(lang);
   const e = motsEntree(lang);
   const [sheet, setSheet] = useState<'heft' | 'folgen' | 'rappel' | 'aide' | null>(premiere ? 'aide' : null);
@@ -158,6 +160,7 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revu
         <div className="jr-accueil__pied">
           {repos ? <button type="button" className="jr-link" onClick={() => onSuite(day.n)}>{t.quandMeme}</button>
             : waiting && !manque ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}
+          <TempoLien allures={bilan?.speeds} lang={lang} onOpen={onTempo} />
           <button type="button" className="jr-link" onClick={() => setSheet('folgen')}>{t.folgen}</button>
           <button type="button" className="jr-link" onClick={() => setSheet('aide')}>{e.howLink}</button>
         </div>

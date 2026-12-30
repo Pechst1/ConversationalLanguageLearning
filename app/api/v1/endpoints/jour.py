@@ -123,6 +123,12 @@ class LevelRequest(BaseModel):
     felt: Literal["easy", "right", "hard"] | None = None
 
 
+class SpeedRequest(BaseModel):
+    """How fast somebody wants to go."""
+
+    pace: Literal["ruhig", "normal", "schnell"]
+
+
 class StateRequest(BaseModel):
     #: The revision this phone has seen; 0 for none.
     rev: int = Field(..., ge=0)
@@ -401,6 +407,24 @@ def set_level(
     db.commit()
     _invalidate_user_cache(current_user.id)
     return {"set": kept, "standing": standing(db, user=current_user)}
+
+
+@router.post("/speed")
+def set_speed(
+    payload: SpeedRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_atelier_user),
+) -> dict[str, Any]:
+    """The learner's speed, from the next round on; the answer says where they stand with it."""
+
+    from app.api.v1.endpoints.users import _invalidate_user_cache
+    from app.services.jour.allure import choose
+    from app.services.jour.standing import standing
+
+    choose(db, user=current_user, pace=payload.pace)
+    db.commit()
+    _invalidate_user_cache(current_user.id)
+    return standing(db, user=current_user)
 
 
 @router.get("/state", response_model=StateView)

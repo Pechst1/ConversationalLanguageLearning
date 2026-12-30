@@ -32,6 +32,7 @@ LISTED = 60
 
 
 def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[str, Any]:
+    from app.services.jour.allure import speeds
     from app.services.jour.ligne import line
     from app.services.jour.practice import check_results, meta_of, native_of, recent_rounds
     from app.services.jour.tempo import ready_seconds
@@ -48,6 +49,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
     streak = read_streak(user, today=today)
     fresh: list[Row] = []
     words = _words(db, user=user, native=native, now=now, fresh=fresh)
+    trace = line(plan, user=user, metas=metas, today=today)
     return {
         "level": {
             "band": plan["band"],
@@ -61,7 +63,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
                 "practised": _practisable(db, plan["rules"]["items"]),
             },
             "exam": _exam(plan["epreuve"], user=user),
-            "line": line(plan, user=user, metas=metas, today=today),
+            "line": trace,
         },
         "today": _today(
             [meta for meta in metas if meta.get("date") == today.isoformat()], items=plan["rules"]["items"], fresh=fresh, native=native
@@ -71,6 +73,7 @@ def standing(db: Session, *, user: User, now: datetime | None = None) -> dict[st
         "check": {"asked": len(checks), "known": sum(right for _day, right in checks)} if checks else None,
         "streak": {"days": streak.days, "today": streak.today_done},
         "ready_seconds": ready_seconds(user),
+        "speeds": speeds(plan, user=user, weeks=trace["weeks"]),
     }
 
 
