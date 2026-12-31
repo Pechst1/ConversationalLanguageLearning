@@ -182,6 +182,24 @@ test('whoever is at A1 or above B1 gets their own scene inside the episodes they
   assert.equal(auPalier(sans, 'B2'), sans);
 });
 
+test('a day begun before the level has arrived waits for it, and only where the scene depends on it', async () => {
+  const { enHaut } = require('../JourApp.tsx');
+  const b1 = (n) => enMouvement(LIVRE.B1.find((x) => x.n === n), 'B1');
+  let asked = 0;
+  const coming = (band) => async () => { asked += 1; return band; };
+  for (const n of [2, 3, 5]) {
+    assert.equal(await enHaut(b1(n), 'B1', undefined, coming('B2.1')), true);
+    assert.equal(await enHaut(b1(n), 'B1', undefined, coming('B1.2')), false);
+    assert.equal(await enHaut(b1(n), 'B1', undefined, coming(undefined)), false, 'without a net the day begins all the same');
+  }
+  assert.equal(asked, 9);
+  assert.equal(await enHaut(b1(5), 'B1', 'C1.1', coming('B1.1')), true);
+  assert.equal(await enHaut(b1(4), 'B1', undefined, coming('B2.1')), false, 'nothing moves in episode 4');
+  assert.equal(await enHaut(b1(5), 'A2', undefined, coming('B2.1')), false);
+  assert.equal(await enHaut(null, 'B1', undefined, coming('B2.1')), false);
+  assert.equal(asked, 9, 'nobody waits where it makes no difference');
+});
+
 test('the recording list knows everything that is heard, also what the pieces make, right or wrong', () => {
   const { voixDe } = require('./voix.ts');
   for (const [p, s] of TOUS) {

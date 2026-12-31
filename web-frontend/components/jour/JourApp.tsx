@@ -56,6 +56,10 @@ export const autre = (e: Etat): number | null => {
   return [e.chosen.verite === 'tout' ? 'bus' : 'cafes', 'lettre'].some((id) => !seen.has(id)) ? 5 : 4;
 };
 
+/** Is this day played as for somebody above B1? Only what moves differs there, so only then is a level waited for that is still on its way. */
+export const enHaut = async (day: Day | null, version: Version, band: string | undefined, coming: () => Promise<string | undefined>): Promise<boolean> =>
+  version === 'B1' && day !== null && enHauteur(day) !== day && /^(B2|C)/.test(band ?? (await coming()) ?? '');
+
 /** After so many days somebody has forgotten a little. */
 const OUBLI = 4;
 /** What a day is called while it is on its way: somebody from the café stands in for it. */
@@ -331,13 +335,15 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const play = async (n: number, how?: 'neuf' | 'revoir') => {
     unlock();
     wakeSounds();
+    const level = () => Promise.race([asked.current.catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE / 2))]);
     // the very first time the level may still be on its way
     if (!versionOfLevel(latest.current)) {
-      const b = await Promise.race([asked.current.catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE / 2))]);
+      const b = await level();
       if (b?.level) keep((e) => ({ ...e, version: versionDe(b.level?.band) }));
     }
     const here = latest.current;
     if (episode(n) && !episodeDe(n, versionOf(here)) && !(await chercher(n, versionOf(here)))) return;
+    const haut = await enHaut(episode(n) ? episodeDe(n, versionOf(here)) : null, versionOf(here), niveauDe.current, async () => (await level())?.level?.band);
     // the first week once more, for another ending; the whole story from the beginning; or an episode just to see it again
     const back = how === 'neuf' || (how !== 'revoir' && episode(n) && n <= SEMAINE && racontee(here) && !passee(here));
     setLeaves(0);
@@ -354,7 +360,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const from = anew ? 0 : reprise(here, n, texte);
     chrono.current = new Chrono(anew ? 0 : dejaJoue(here, n, texte));
     pas.current = null;
-    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', haut: versionOf(here) === 'B1' && /^(B2|C)/.test(niveauDe.current ?? ''), revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
+    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', haut, revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
   };
   // where somebody begins: how the story is told changes at once, the exercises when the server has it
   const ici = (): Niveau => NIVEAUX.find((x) => x === bilan?.level?.band.slice(0, 2)) ?? versionOf(latest.current);
