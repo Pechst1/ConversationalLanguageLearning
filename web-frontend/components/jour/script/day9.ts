@@ -106,7 +106,7 @@ export const day9: Day = {
       goal: n('Erzähl ihr, wem du ähnlich bist und worin.', 'Tell her who you take after and how.'),
       help: t('J’ai les yeux de mon père.', 'Ich habe die Augen meines Vaters.', 'I’ve got my father’s eyes.'), extra: ['ma'],
       hears: [
-        { id: 'perdu', kw: /\bmort|decede|n'est plus la|(pas|plus|sans) (de )?famille/, ok: true, lines: [L('J’essaie de le dessiner dans ma tête.', 'Ich versuche, es im Kopf zu zeichnen.', 'I’m trying to draw it in my head.', 'emu')] },
+        { id: 'perdu', kw: /\bmort|decede|n'est plus la/, ok: true, lines: [L('J’essaie de le dessiner dans ma tête.', 'Ich versuche, es im Kopf zu zeichnen.', 'I’m trying to draw it in my head.', 'emu')] },
         { id: 'corps', kw: /yeux|nez|cheveux|main|bouche|oreille|visage|pied|sourire|voix|grand|petit/, ok: true, lines: [L('J’essaie de le dessiner dans ma tête.', 'Ich versuche, es im Kopf zu zeichnen.', 'I’m trying to draw it in my head.', 'joie')] },
         { id: 'gens', kw: /mere|pere|soeur|frere|oncle|tante|cousin|grand-|mamie|papi|parents|chien|chat/, ok: true, lines: [L('Et tu le vois sur les photos ?', 'Und sieht man das auf Fotos?', 'And can you see it in photos?', 'joie')] },
         { id: 'personne', kw: /personne|sais pas|rien|\bje\b|moi/, ok: true, lines: [L('Alors, tu es un original. J’aime bien.', 'Dann bist du ein Original. Das mag ich.', 'Then you’re an original. I like that.', 'malice')] },

@@ -66,8 +66,8 @@ export const day4b: Day = {
       then: [{ do: 'lines', lines: [L('Tu l’avais parié, dimanche. Moi, je n’osais pas y croire.', 'Du hattest am Sonntag darauf gewettet. Ich habe mich nicht getraut, daran zu glauben.', 'You had bet on it, on Sunday. I didn’t dare believe it.', 'joie')] }],
       else: [{ do: 'lines', lines: [L('Et lui, depuis trois ans, il monte l’escalier sans regarder sa porte.', 'Und er geht seit drei Jahren die Treppe hoch, ohne ihre Tür anzusehen.', 'And for three years he’s been climbing the stairs without looking at her door.', 'emu')] }],
     },
-    // what he may learn, and what stays hers: the page of this version has the gas in it, the drawing of the other has not
-    { do: 'clue', name: t('Sa réponse : oui', 'Odile wollte Ja sagen. Nach dem Feuer hatte sie Angst, ihn zu vergessen, und ging.', 'Odile wanted to say yes. After the fire she was afraid of forgetting him, and left.') },
+    // what he may learn, and what stays hers
+    { do: 'clue', obj: 'page', name: t('Sa réponse : oui', 'Odile wollte Ja sagen. Nach dem Feuer hatte sie Angst, ihn zu vergessen, und ging.', 'Odile wanted to say yes. After the fire she was afraid of forgetting him, and left.') },
     {
       do: 'gap', obj: null,
       a: 'En fait, il vend', w: 'à cause de', b: 'ce silence.', not: ['grâce à', 'parce que'],

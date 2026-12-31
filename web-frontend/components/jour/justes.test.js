@@ -16,6 +16,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   return originalResolve.call(this, request, ...rest);
 };
 const { meaning, norm, sentence, spreads, tiles } = require('./engine.ts');
+const { clueObject } = require('./Taches.tsx');
 const { juger } = require('./jugement.ts');
 const { ECRITS: LIVRE } = require('./script/livre.ts');
 
@@ -133,6 +134,12 @@ test('a card shows what its sentence means, not what to do', () => {
   }
 });
 
+test('every clue the learner is given stays in the notebook where it was', () => {
+  const kept = (nom) => clueObject(steps(nom));
+  assert.deepEqual(kept('B1 4'), kept('A2 4'));
+  assert.ok(kept('B1 4').includes('page'));
+});
+
 test('a written answer fits what was said', () => {
   const REPONSES = [
     // [episode, talk, what is said, how it is understood, how it is not]
@@ -141,16 +148,25 @@ test('a written answer fits what was said', () => {
     ['A2 1', ['margaux-1', 0], 'Le bar ouvre à sept heures.', 'heure'],
     ['A2 1', ['margaux-1', 0], 'Il est six heures douze, pas sept heures.', 'heure'],
     ['A2 2', ['marchand-2', 2], 'Je n’ai pas de famille.', 'mort'],
+    ['A2 2', ['marchand-2', 2], 'Je n’ai pas d’amis ici.', 'mort'],
+    ['A2 2', ['marchand-2', 2], 'Je n’ai plus mes parents.', 'mort'],
     ['A2 2', ['marchand-2', 2], 'Ma famille me manque un peu.', 'proche'],
+    ['A2 2', ['marchand-2', 2], 'Mes amis me manquent.', 'proche'],
     ['A2 9', ['lila-9', 0], 'Mon père est mort.', 'perdu'],
     ['A2 9', ['lila-9', 0], 'J’ai les yeux de mon père.', 'corps'],
     ['A2 10', ['lucien-10', 1], 'Non, il est mort.', 'perdu'],
     ['A2 10', ['lucien-10', 1], 'Non, pas encore. Je vais lui écrire.', 'non'],
     ['A2 15', ['lila-e15', 0], 'On ne m’a jamais dit que mon grand-père était malade.', 'grave'],
     ['A2 15', ['lila-e15', 0], 'Oui, mes parents ne m’ont rien dit.', 'grave'],
+    ['A2 15', ['lila-e15', 0], 'Ils ne m’ont rien dit.', 'grave'],
+    ['A2 15', ['lila-e15', 0], 'Personne ne m’a jamais rien dit.', 'grave'],
+    ['A2 15', ['lila-e15', 0], 'Il ne m’a jamais dit son âge.', 'grave'],
     ['A2 15', ['lila-e15', 0], 'Non, jamais.', 'non'],
     ['A2 15', ['lila-e15', 0], 'Oui, une fête pour mon anniversaire.', 'fete'],
     ['B1 8', ['marchand-8b', 0], 'C’est quelqu’un de charmant, mais il n’écoute que ce qui l’arrange.', 'defaut'],
+    ['B1 8', ['marchand-8b', 0], 'Il est charmant, mais il parle trop.', 'defaut'],
+    ['B1 8', ['marchand-8b', 0], 'C’est un homme gentil, mais un peu sourd.', 'defaut'],
+    ['B1 8', ['marchand-8b', 0], 'Il est gentil, mais il n’est pas méchant.', 'gentil'],
     ['B1 8', ['marchand-8b', 0], 'C’est quelqu’un de charmant.', 'gentil'],
     ['B1 10', ['lucien-10b', 2], 'Je lui dirais simplement que la porte est restée ouverte.', 'porte'],
     ['B1 10', ['lucien-10b', 2], 'Je t’aime.', 'amour'],

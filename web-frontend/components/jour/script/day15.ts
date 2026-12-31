@@ -198,7 +198,7 @@ export const day15: Day = {
       hears: [
         { id: 'non', kw: /^(?!.*(malad|\bmort|divorc|rien dit|jamais (rien )?dit)).*(\bnon\b|jamais|\brien\b|sais pas)/, ok: true, lines: [L('Tu as de la chance. Ou alors, ils mentent très bien.', 'Du hast Glück. Oder sie lügen sehr gut.', 'You’re lucky. Or they lie very well.', 'malice')] },
         { id: 'fete', kw: /fete|cadeau|surprise|anniversaire|voyage|gateau|chocolat|noel/, ok: true, lines: [L('Ça, c’est un bon secret. Il finit avec un gâteau.', 'Das ist ein gutes Geheimnis. Es endet mit Kuchen.', 'Now that’s a good secret. It ends with cake.', 'emu')] },
-        { id: 'grave', kw: /malad|mort|divorc|pere|mere|parent|famille|ami|travail|argent|verite|frere|soeur/, ok: true, lines: [L('Alors, tu sais ce que ça fait. Dans le ventre.', 'Dann weißt du, wie sich das anfühlt. Im Bauch.', 'Then you know what it feels like. In your stomach.', 'emu')] },
+        { id: 'grave', kw: /malad|mort|divorc|rien dit|jamais (rien )?dit|pere|mere|parent|famille|ami|travail|argent|verite|frere|soeur/, ok: true, lines: [L('Alors, tu sais ce que ça fait. Dans le ventre.', 'Dann weißt du, wie sich das anfühlt. Im Bauch.', 'Then you know what it feels like. In your stomach.', 'emu')] },
         { id: 'autre', kw: /\boui\b|\bon\b|\bje\b|\bj'|\bun\b|\bune\b/, ok: true, lines: [L('Merci. Je me sens un peu moins bête.', 'Danke. Ich komme mir etwas weniger dumm vor.', 'Thank you. I feel a little less stupid.', 'emu')] },
       ],
       other: [L('Pardon ? J’ai du bruit dans la tête.', 'Wie bitte? In meinem Kopf ist es laut.', 'Sorry? It’s noisy in my head.', 'fatigue')],

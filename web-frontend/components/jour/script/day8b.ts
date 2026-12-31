@@ -8,7 +8,7 @@ const COMPTOIR = { set: 'mistral' as const, cast: [{ who: 'lucien' as const, x: 
 
 /** He hoped for a flaw: whoever names one, however kindly, has given him what he wanted. */
 const defaut = ({ hears, other }: ReturnType<typeof entend>) => ({
-  hears: [{ id: 'defaut', kw: /mais (il )?(n'|ne |est (trop|vieux|sourd|bizarre))|n'ecoute/, ok: true, lines: hears.find((h) => h.id === 'moins')!.lines }, ...hears], other,
+  hears: [{ id: 'defaut', kw: /mais (?!.*\b(pas|soyez)\b).*\b(trop|vieux|sourd|bizarre|fier|tetu|bavard|lent|egoiste)\b|mais il (ne |n')(?!.*\b(mechant|dangereux|bete|mauvais|jaloux|vieux)\b)|n'ecoute/, ok: true, lines: hears.find((h) => h.id === 'moins')!.lines }, ...hears], other,
 });
 
 /** Monday at B1: a duel of good manners, and what a picture has kept to itself for fifty years. */
