@@ -429,15 +429,13 @@ export class Regie {
       const { ok, open, fr, tr } = truth;
       const note = truth.note ? { kind: truth.note, word: truth.word } : null;
       const heard = this.crew.utter?.(fr, ex.kind === 'mot' && fr === ex.carte.fr) ?? Promise.resolve();
+      // it comes back as a card, which says the word alone
+      if (ex.kind === 'mot' && !ok) this.crew.prepare?.([ex.carte.fr]);
       const own = ex.kind === 'mot' || (ex.kind === 'regle' && (ex.format === 'write' || ex.format === 'type' || ex.format === 'fix'));
       await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr }, was: truth.was, raison: truth.why, montre: truth.montre, intact: truth.intact, ...(ok && own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}), ...(ok && truth.jour ? { mot: { fr, jour: truth.jour } } : {}) });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);
       else await this.tapped();
-      if (ex.kind === 'mot') {
-        this.crew.hush();
-        // it comes back as a card, which says the word alone
-        if (!ok) this.crew.prepare?.([ex.carte.fr]);
-      }
+      if (ex.kind === 'mot') this.crew.hush();
       if (ex.kind !== 'regle' || !ok) continue;
       if (ex.format === 'tiles' || ex.format === 'fix' || ex.format === 'write') this.tally.said += 1;
       // a whole sentence that has just come out right: now by mouth

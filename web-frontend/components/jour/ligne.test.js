@@ -139,11 +139,11 @@ test('a word that was answered is heard in the voice that was bought for it, and
 
 test('a word that went wrong is asked for before it comes back as a card', async () => {
   const { regie, asked, hushed } = await wrote(word({}), 'gare');
-  assert.deepEqual(asked, []);
+  assert.deepEqual(asked, ['clé'], 'while the learner reads what was wrong');
   const before = hushed();
   regie.next();
   await settle();
-  assert.deepEqual([asked, regie.view.ex.kind], [['clé'], 'carte']);
+  assert.equal(regie.view.ex.kind, 'carte');
   assert.ok(hushed() > before, 'and the word that was heard does not go on over it');
 });
 
@@ -166,6 +166,9 @@ test('a card says its word in the voice that was bought', () => {
     draw('tr');
   } finally { React.useEffect = useEffect; }
   assert.deepEqual(said, [[{ who: 'toi', fr: 'clé' }, MOT]], 'and not before it can be seen');
+  // the screen hands that on: without it every word was bought and none of them heard (December 2026)
+  const screen = require('node:fs').readFileSync(path.join(__dirname, 'Jour.tsx'), 'utf8');
+  for (const handed of ['dire(l.fr, how)', 'dire(fr, mot ? MOT : undefined)', 'mots.forEach(prepare)']) assert.ok(screen.includes(handed), handed);
 });
 
 test('what was written or said by oneself is felt more, and the third day most', async () => {
