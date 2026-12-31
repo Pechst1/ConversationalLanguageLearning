@@ -45,6 +45,8 @@ export type SaisieProps = {
   answer: (value: string) => void;
   /** the way out: words to tap, or «I don't know» */
   help?: () => void;
+  /** what it says, where it is something else than words */
+  aide?: string;
   /** what the button says, where nothing is checked on the spot */
   button?: string;
   /** one word may be said as well: what was heard stands in the field and can be put right */
@@ -57,7 +59,7 @@ export type SaisieProps = {
 const motDit = (heard: string): string => heard.replace(/[\s.!?…,]+$/, '').replace(/^./, (c) => c.toLowerCase());
 
 /** An answer from the keyboard, in the sentence itself where there is one. */
-export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, button, oral, ecoute, children }: SaisieProps) {
+export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, help, aide, button, oral, ecoute, children }: SaisieProps) {
   const t = mots(lang);
   const maison = useClavier();
   const [text, setText] = useState(start);
@@ -97,14 +99,14 @@ export function Saisie({ lang, hole, rows = 1, start = '', over, mark, answer, h
       {empty ? <p className="jr-tr" role="status">{t.empty}</p> : maison && micro.mots ? <p className="jr-tr" role="status">{micro.mots}</p> : null}
       {maison ? (
         <>
-          {off ? null : <button type="button" className="jr-link jr-saisie__aide" onClick={passer}>{help ? t.words : t.dunno}</button>}
+          {off ? null : <button type="button" className="jr-link jr-saisie__aide" onClick={passer}>{help ? aide ?? t.words : t.dunno}</button>}
           <Clavier lang={lang} field={field} text={text} phrase={hole ? !hole.a : rows > 1} max={max} off={off} go={button ?? t.check} canGo={Boolean(text.trim())} onGo={send} onText={(x) => { setText(x); setEmpty(false); }}
             extra={oral ? { label: micro.etat === 'ecoute' ? micro.nom : t.sayWord, icon: <IconeMicro on={micro.etat === 'ecoute'} />, onTap: micro.tap, etat: micro.etat, bouton: micro.button } : ecoute ? { label: t.replay, icon: <Speaker />, onTap: ecoute } : undefined} />
         </>
       ) : (
         <div className="jr-foot" hidden={off}>
           <button type="submit" className="jr-go" disabled={!text.trim()}>{button ?? t.check}</button>
-          <button type="button" className="jr-link" onClick={passer}>{help ? t.words : t.dunno}</button>
+          <button type="button" className="jr-link" onClick={passer}>{help ? aide ?? t.words : t.dunno}</button>
         </div>
       )}
     </form>
