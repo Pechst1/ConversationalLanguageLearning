@@ -255,6 +255,156 @@
     "voix": 310,
     "son": "4fbbf221702a"
    }
+  },
+  {
+   "n": 11,
+   "moteur": 3,
+   "titre": {
+    "fr": "Le mauvais étage",
+    "de": "Das falsche Stockwerk",
+    "en": "The wrong floor"
+   },
+   "bref": {
+    "fr": "Le feu a commencé chez Odile, pas dans le bar. Et Margaux a menti à l’assurance.",
+    "de": "Das Feuer ist bei Odile ausgebrochen, nicht in der Bar. Und Margaux hat die Versicherung belogen.",
+    "en": "The fire started at Odile’s, not in the bar. And Margaux lied to the insurance company."
+   },
+   "who": "margaux",
+   "hook": {
+    "fr": "C’est moi. Affaire classée. Deux cafés ?",
+    "de": "Das war ich. Fall erledigt. Zwei Kaffee?",
+    "en": "That was me. Case closed. Two coffees?"
+   },
+   "A2": {
+    "texte": "4b2cc8745199",
+    "voix": 211,
+    "son": "67134f908b0d"
+   },
+   "B1": {
+    "texte": "d88dce3b8bb8",
+    "voix": 311,
+    "son": "60bad40117c7"
+   }
+  },
+  {
+   "n": 12,
+   "moteur": 3,
+   "titre": {
+    "fr": "L’alibi",
+    "de": "Das Alibi",
+    "en": "The alibi"
+   },
+   "bref": {
+    "fr": "Margaux dit : « Le feu, c’est moi. » Mais à onze heures, elle chantait. Il y a une photo.",
+    "de": "Margaux sagt: „Das Feuer, das war ich.“ Aber um elf Uhr hat sie gesungen. Es gibt ein Foto.",
+    "en": "Margaux says: “The fire was me.” But at eleven she was singing. There’s a photo."
+   },
+   "who": "romy",
+   "hook": {
+    "fr": "Là, au troisième. La fenêtre est orange.",
+    "de": "Da, im dritten Stock. Das Fenster ist orange.",
+    "en": "There, on the third floor. The window is orange."
+   },
+   "A2": {
+    "texte": "3736e9b305b6",
+    "voix": 212,
+    "son": "fa9e03b87211"
+   },
+   "B1": {
+    "texte": "309f0f9a699c",
+    "voix": 312,
+    "son": "68efaede4abf"
+   }
+  },
+  {
+   "n": 13,
+   "moteur": 3,
+   "titre": {
+    "fr": "Ne dis rien",
+    "de": "Sag nichts",
+    "en": "Don’t say a word"
+   },
+   "bref": {
+    "fr": "Margaux a menti parce qu’Odile avait peur pour sa maison. Et Camille est en colère.",
+    "de": "Margaux hat gelogen, weil Odile Angst um ihr Zuhause hatte. Und Camille ist wütend.",
+    "en": "Margaux lied because Odile was afraid for her home. And Camille is angry."
+   },
+   "who": "camille",
+   "hook": {
+    "fr": "L’assurance veut son argent. Quarante mille euros. Et ça, c’est seulement la bonne nouvelle.",
+    "de": "Die Versicherung will ihr Geld zurück. Vierzigtausend Euro. Und das ist erst die gute Nachricht.",
+    "en": "The insurance company wants its money back. Forty thousand euros. And that’s only the good news."
+   },
+   "A2": {
+    "texte": "3802c24446cf",
+    "voix": 213,
+    "son": "9338e27038e9"
+   },
+   "B1": {
+    "texte": "5944c7a2de62",
+    "voix": 313,
+    "son": "b6c4c39576a2"
+   }
+  },
+  {
+   "n": 14,
+   "moteur": 3,
+   "titre": {
+    "fr": "Un homme charmant",
+    "de": "Ein charmanter Mann",
+    "en": "A charming man"
+   },
+   "bref": {
+    "fr": "Bastien Roux veut la maison. Dans quinze jours, il paie moins. Et il a vu Odile.",
+    "de": "Bastien Roux will das Haus. In zwei Wochen zahlt er weniger. Und er hat Odile gesehen.",
+    "en": "Bastien Roux wants the house. In a fortnight he pays less. And he has seen Odile."
+   },
+   "who": "roux",
+   "hook": {
+    "fr": "Et saluez Odile ! Elle avait l’air en forme, le six décembre.",
+    "de": "Und grüßen Sie Odile! Am sechsten Dezember sah sie so munter aus.",
+    "en": "And say hello to Odile! She looked so well on the sixth of December."
+   },
+   "A2": {
+    "texte": "66ca9fd68e41",
+    "voix": 214,
+    "son": "d1bb46935bd7"
+   },
+   "B1": {
+    "texte": "a8764398a462",
+    "voix": 314,
+    "son": "59293aca1dc5"
+   }
+  },
+  {
+   "n": 15,
+   "moteur": 3,
+   "titre": {
+    "fr": "Le six décembre",
+    "de": "Der sechste Dezember",
+    "en": "The sixth of December"
+   },
+   "bref": {
+    "fr": "Odile revient chaque année, le six décembre. Margaux le savait. Lila ne lui parle plus.",
+    "de": "Odile kommt jedes Jahr am sechsten Dezember zurück. Margaux wusste es. Lila redet nicht mehr mit ihr.",
+    "en": "Odile comes back every year on the sixth of December. Margaux knew. Lila has stopped talking to her."
+   },
+   "who": "marin",
+   "hook": {
+    "fr": "Ça, c’est la fenêtre de ma grand-mère.",
+    "de": "Das ist das Fenster meiner Großmutter.",
+    "en": "That’s my grandmother’s window."
+   },
+   "A2": {
+    "texte": "9881ee398112",
+    "voix": 215,
+    "son": "bf4251af04be"
+   },
+   "B1": {
+    "texte": "58e5beb5615a",
+    "voix": 315,
+    "son": "4c55bf58d968"
+   }
   }
  ]
 }

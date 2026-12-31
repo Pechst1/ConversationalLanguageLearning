@@ -4,10 +4,9 @@
 every day one true story from Romy's paper for whoever wants more. The jointed cast (`components/cast/vivant`) plays it on a drawn stage. A day is meant for about 15 minutes: the scene, «Getting ready» (the learner's own words and
 rules, 30 to 75 short exercises depending on the speed they chose), the conversation with the learner's own sentence, and «Where you stand».
 
-The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»)
-and 2 («Troisième étage») are written and recorded, each in A2 and B1; week 3 («Le feu du 14 mars») is written and waits for its voices
-(`ATTENTE` in `livre.ts`, below). Week 1 is also told at A1 (below): episode 1 is in the app, 2 to 5 are written and wait for their voices
-as well. Week 1 is part of the app; from episode 6 on the phone
+The episodes belong to a season of thirty; the plan is in `docs/story/staffel-1.md`. Weeks 1 («Pourquoi Odile est partie»),
+2 («Troisième étage») and 3 («Le feu du 14 mars») are written and recorded, each in A2 and B1. Week 1 is also told at A1 (below):
+episode 1 is in the app, 2 to 5 are written and wait for their voices (`ATTENTE` in `livre.ts`, below). Week 1 is part of the app; from episode 6 on the phone
 fetches text and voices from the server, so a new week needs no new version of the app.
 
 ## The rules it is built on
@@ -22,7 +21,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 6. **The plot is hand-written; the answers are live.** What happens, every decision and every ending is
    written. What a character says to the learner's own sentence is made up on the spot, inside a written scene.
 7. **One real decision a day.** Somebody comes back to it on a later day, and the last two lead to one of three endings.
-8. **One question a day, and the French answers it.** The learner bets on what happens (`bet`), never on what a word means. Getting
+8. **Where there is a bet, the French answers it.** Episodes 1 to 15 have one each; from week 4 on two or three in a week are enough
+   (owner, 31 December 2026). The learner bets on what happens (`bet`), never on what a word means. Getting
    ready comes before the bet, only the scene lies between bet and answer, and the answer is a line the learner has to understand
    (`hear`) or complete (`write`). Nobody says «right»: the scene goes on. No card and no earlier line may give it away.
 
@@ -517,11 +517,13 @@ An object is held up large (`jr-montre`) only while nobody stands in the picture
 An episode without its voices has gaps: `say()` stays silent, and what has to be understood by ear (`hear`, `write`) shows no text. So a new week goes to
 `ATTENTE` in `livre.ts`. There it is held to every test but the one for the voices, and it is not in the season: `jour-saison.mjs` does not write it, the server
 does not name it, no phone can open it, and `jour_voices.py` does not record it by accident. Until then somebody at A1 gets
-episodes 2 to 5 at A2 with a hand to hold on to. To bring in week 3:
+episodes 2 to 5 at A2 with a hand to hold on to. To bring in a new week:
 
-1. `node web-frontend/scripts/jour-lines.mjs attente` lists what has to be recorded. Bastien Roux needs a voice in `app/services/cast_voices.py` first.
-2. Move the days to `SUITE`. Week 3 draws a new person and new objects, which an older app does not have: `MOTEUR` in `texte.ts` and `moteurDe` become 3 for it.
-3. Record, then write the season (`jour-saison.mjs`).
+1. `node web-frontend/scripts/jour-lines.mjs attente` lists what has to be recorded. Somebody new needs a voice in `app/services/cast_voices.py` first.
+2. Move the days to `SUITE`. A week that draws a new person or new objects needs a newer app: `MOTEUR` in `texte.ts` and `moteurDe` go up by one for it
+   (3 for week 3, with Bastien Roux). A phone with an older app is told that there is more, and to update.
+3. Record only these days, the learner's lines in both voices: `python scripts/art/jour_voices.py --lui --days 216 … 320 --keep DIR --credits N`.
+4. Write the season (`jour-saison.mjs`).
 
 To bring in the first week at A1:
 

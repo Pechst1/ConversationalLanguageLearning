@@ -6,8 +6,9 @@
     ... --credits 1000                                      # stop there (ElevenLabs credits)
     ... --figures                                           # the characters only; the learner's lines stay as they are
     ... --lui                                               # also the learner's lines in a man's voice (726 lines)
+    ... --days 211 311 --keep DIR           # only what these days need; every clip is written down in DIR at once
 
-With --into every clip is written down at once (DIR/clips), so a run that was stopped goes on where it was.
+With --into (DIR/clips) or --keep (DIR) every clip is written down at once, so a run that was stopped goes on where it was.
 
 Needs ELEVENLABS_API_KEY (the voices), OPENAI_API_KEY (the check) and ffmpeg (or FFMPEG=/path/to/it).
 Every take is transcribed and compared with its line; a take that swallows words is recorded again and the
@@ -226,6 +227,8 @@ if __name__ == "__main__":
     asked.add_argument("clips", nargs="*")
     asked.add_argument("--into", type=Path)
     asked.add_argument("--day", type=int)
+    asked.add_argument("--days", type=int, nargs="+")
+    asked.add_argument("--keep", type=Path)
     asked.add_argument("--credits", type=float, default=1000)
     asked.add_argument("--takes", type=int, default=TAKES)
     asked.add_argument("--figures", action="store_true")
@@ -245,12 +248,13 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     SERVED.mkdir(parents=True, exist_ok=True)
     have, mouths = recorded()
-    if args.into:
-        CLIPS = OUT / "clips"
-        CLIPS.mkdir(exist_ok=True)
+    if args.into or args.keep:
+        CLIPS = args.keep.resolve() if args.keep else OUT / "clips"
+        CLIPS.mkdir(parents=True, exist_ok=True)
         have |= {clip.stem: clip.read_bytes() for clip in CLIPS.glob("*.mp3")}
     new = [line for line in lines if (line["id"] not in have or line["id"] in args.clips)
-           and not (args.figures and line["who"] in ("toi", "lui")) and (args.lui or line["who"] != "lui")]
+           and not (args.figures and line["who"] in ("toi", "lui")) and (args.lui or line["who"] != "lui")
+           and (not args.days or line["day"] in args.days)]
     with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
         for line, clip in zip(new, pool.map(record, new, [have.get(line["id"]) for line in new]), strict=True):
             if clip:
