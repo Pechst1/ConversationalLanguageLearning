@@ -346,6 +346,7 @@ try {
     const aloud = log.filter((x) => x.kind === 'dis' || x.kind === 'free-aloud').length;
     check(n % 2 ? aloud >= 3 : aloud === 0 && log.filter((x) => x.kind === 'dis-no').length === 1, `day ${n}: ${aloud} sentences said aloud, asked and declined ${log.filter((x) => x.kind === 'dis-no').length} times`);
     console.log(`day ${n}: ${log.length} questions, ${wrong} wrong, ${aloud} aloud, ${round.words.length} words (${returning.length} back), rules ${round.rules.map((r) => r.role).join('+')}, ${Math.round((Date.now() - from) / 1000)} s · asked in French ${log.filter((x) => x.kind === 'word').length}, nailed ${standing?.words.nailed}, understood ${standing?.words.understood}, shaky ${standing?.words.shaky}, tomorrow ${standing?.words.due_tomorrow}, streak ${standing?.streak.days}`);
+    check(standing?.level?.band.startsWith(LEVEL), `day ${n}: the level went from ${LEVEL} to ${standing?.level?.band}`);
     check(standing?.streak?.days === run, `day ${n}: the streak says ${standing?.streak?.days}`);
     asked += log.filter((x) => x.kind === 'word').length;
     check(standing?.words.nailed + standing?.words.understood + standing?.words.shaky >= 5, `day ${n}: nothing learned is counted`);
