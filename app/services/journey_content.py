@@ -1601,7 +1601,7 @@ def resolve_scenario_brief(
             "authored journey scenario {} @ {} is invalid: {}",
             spec.get("scenario_key"),
             version,
-            problems,
+            problems,  # about a scenario of ours, which quotes nobody
         )
         return ContentUnavailable(reason="authored_content_invalid", retry_allowed=False)
 

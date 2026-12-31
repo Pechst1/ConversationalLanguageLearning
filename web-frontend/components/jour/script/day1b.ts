@@ -141,7 +141,7 @@ export const day1b: Day = {
     {
       do: 'build', obj: null,
       goal: n('Sag ihr auf den Kopf zu: Sie sind es, die die Seite herausgeschnitten hat.', 'Tell her straight: you’re the one who cut out the page.'),
-      fr: 'C’est vous qui avez coupé la page.', extra: ['a', 'êtes'],
+      fr: 'C’est vous qui avez coupé la page.', extra: ['a', 'êtes'], alt: ['La page, c’est vous qui l’avez coupée.'],
       tip: tip('C’est *vous* qui *avez*…', 'Nach qui richtet sich das Verb nach der Person davor: vous avez.', 'After qui the verb goes with the person before it: vous avez.'),
       after: [X('Je pourrais faire semblant de ne pas comprendre. Mais tu m’amuses. Continue.', 'Ich könnte so tun, als würde ich nicht verstehen. Aber du amüsierst mich. Weiter.', 'I could pretend not to understand. But you amuse me. Go on.', 'malice', 'reflechit')],
     },
@@ -153,7 +153,7 @@ export const day1b: Day = {
     },
     {
       do: 'free', talk: ['margaux-1b', 1],
-      lines: [X('Et toi, qu’est-ce que ça peut te faire ? Tu viens d’arriver.', 'Und dir, was kann dir das ausmachen? Du bist gerade erst eingezogen.', 'And why should you care? You’ve only just arrived.', 'neutre', 'reflechit')],
+      lines: [X('Et toi, qu’est-ce que ça peut te faire ? Tu viens d’arriver.', 'Und du, was kümmert dich das? Du bist gerade erst eingezogen.', 'And why should you care? You’ve only just arrived.', 'neutre', 'reflechit')],
       goal: n('Sag ihr, warum dir das nicht egal ist.', 'Tell her why it does matter to you.'),
       help: t('Lila souffre de ne pas savoir, et j’aimerais l’aider.', 'Lila leidet darunter, es nicht zu wissen, und ich möchte ihr helfen.', 'Not knowing hurts Lila, and I’d like to help her.'), extra: ['pour'],
       ...entend(day1, 'margaux-1', 1),
@@ -163,7 +163,7 @@ export const day1b: Day = {
       do: 'hear',
       line: X('J’ai donné ma parole à Odile : il ne doit jamais savoir ce qu’elle a écrit.', 'Ich habe Odile mein Wort gegeben: Er darf nie erfahren, was sie geschrieben hat.', 'I gave Odile my word: he must never know what she wrote.', 'emu'),
       ok: n('Ein bestimmter Mann soll nie erfahren, was auf der Seite steht.', 'A certain man must never find out what’s on the page.'),
-      not: [n('Odile soll nie erfahren, wer die Seite gelesen hat.', 'Odile must never find out who read the page.'), n('Margaux hat Odile versprochen, ihm die Seite zu geben.', 'Margaux promised Odile to give him the page.')],
+      not: [n('Odile soll nie erfahren, wer die Seite gelesen hat.', 'Odile must never find out who read the page.'), n('Margaux hat Odile versprochen, ihm die Seite zu geben.', 'Margaux promised Odile she’d give him the page.')],
     },
     {
       do: 'write',

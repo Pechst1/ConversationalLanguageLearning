@@ -58,9 +58,10 @@ export function courrierTarget(today: CourrierDay): { mission: RealWorldMission 
   };
 }
 
-export function useCourrierLetter(): RealWorldMission | null {
+export function useCourrierLetter(enabled = true): RealWorldMission | null {
   const [letter, setLetter] = useState<RealWorldMission | null>(null);
   useEffect(() => {
+    if (!enabled) return undefined;
     let alive = true;
     oncePerLoad(COURRIER_TODAY_KEY, () => apiService.getMissionsToday())
       .then((today) => {
@@ -70,7 +71,7 @@ export function useCourrierLetter(): RealWorldMission | null {
       })
       .catch(() => { /* the Courrier is an enrichment here — the screen stands without it */ });
     return () => { alive = false; };
-  }, []);
+  }, [enabled]);
   return letter;
 }
 
@@ -119,8 +120,9 @@ export function courrierHomeEntry(
 }
 
 /** La Une's Courrier row, as a `HomeEntry`-shaped value or `null`. */
-export function useCourrierHomeEntry(language: unknown = 'fr'): CourrierHomeEntry | null {
-  const letter = useCourrierLetter();
+/** `enabled`: Home asks once the day's door stands (`lib/home-first.ts`). */
+export function useCourrierHomeEntry(language: unknown = 'fr', enabled = true): CourrierHomeEntry | null {
+  const letter = useCourrierLetter(enabled);
   return courrierHomeEntry(letter, undefined, language);
 }
 

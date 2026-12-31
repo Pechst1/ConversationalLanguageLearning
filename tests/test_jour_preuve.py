@@ -1,4 +1,4 @@
-"""Le jour: a word is nailed once the learner has written or said it on three days, and five a day are asked."""
+"""Le jour: a word is nailed once the learner has written or said it on three days, and some are asked every day."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -9,7 +9,7 @@ import pytest
 from app.db.models.gold import GoldLedgerEntry
 from app.db.models.jour import JourState
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
-from app.services.jour import etat, practice, preuve
+from app.services.jour import etat, maison, practice, preuve
 from app.services.jour.items import RIGHT, WRONG
 from app.services.jour.standing import standing
 from app.services.jour.tempo import TEMPI
@@ -104,7 +104,7 @@ def test_five_words_are_answered_on_top_of_the_deck_and_the_nearest_come_first(c
     db.commit()
     opened, session = _open(db, user)
     asked = [card for card in opened["words"] if "ask" in card]
-    assert len(asked) == practice.ASKED_WORDS and opened["check"] == []
+    assert len(asked) == TEMPI["ruhig"].asked and opened["check"] == []
     assert len({card["id"] for card in opened["words"]}) == len(opened["words"]), "no word twice"
     assert sum(card["kind"] == "due" and "ask" not in card for card in opened["words"]) == TEMPI["ruhig"].due
     first = asked[0]
@@ -123,7 +123,39 @@ def test_five_words_are_answered_on_top_of_the_deck_and_the_nearest_come_first(c
     assert list(results.values()) == [RIGHT, WRONG, WRONG]
     where = standing(db, user=user)["words"]
     assert where["nailed"] == 1 and where["nailed_list"][0]["fr"] == "pont"
-    assert db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == user.id).count() == 0, "a word still pays nothing here"
+    paid = db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == user.id).one()
+    assert (paid.amount, paid.target["id"]) == (1, str(near.id)), "the word that is nailed brings a leaf, the two misses none"
+    assert practice.gold_of(session, [card["id"] for card in asked]) == 1
+
+
+def test_a_nailed_word_pays_once_for_good(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+
+    def write(name: str, *before: float, rating: int = 2) -> int:
+        word = _word(db, name, f"Wort {name}", rank=300 + len(name))
+        row = _progress(db, user, word, days_ago=4, stability=60, due_in=30)
+        _recalled(db, row, *before)
+        _recalled(db, row, 0, rating=rating)
+        return maison.pay_word(db, user=user, word_id=word.id, now=datetime.now(UTC))
+
+    assert write("un") == 0 and write("deux", 8) == 0, "the first day and the second"
+    assert write("trois", 8, 4) == 1
+    assert write("quatre!", 12, 8, 4) == 0, "nailed before today: won back, or from the time when words paid nothing"
+    assert write("cinqcinq", 8, 4, rating=0) == 0
+    third = db.query(GoldLedgerEntry).filter(GoldLedgerEntry.user_id == user.id).one()
+    assert maison.pay_word(db, user=user, word_id=int(third.target["id"]), now=datetime.now(UTC)) == 0, "asked twice"
+    assert maison.house(db, user=user)["gold"] == {"balance": 1, "today": 1}
+
+
+def test_whoever_goes_fast_writes_twice_as_many_words(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    for i in range(30):
+        _progress(db, user, _word(db, f"vu{i}", f"gesehen {i}", rank=100 + i), days_ago=3, stability=60, due_in=30)
+    db.commit()
+    for day, (pace, count) in enumerate({"ruhig": 5, "normal": 5, "schnell": 10}.items(), start=1):
+        user.daily_pace = pace
+        db.commit()
+        assert sum("ask" in card for card in practice.open_round(db, user=user, day=day)["words"]) == count == TEMPI[pace].asked
 
 
 def test_the_check_asks_nailed_words_only_and_takes_the_place_of_the_others(catalog):  # noqa: F811
@@ -174,7 +206,7 @@ def test_a_word_with_a_pearl_from_the_games_is_asked_first_and_once(catalog):  #
     pearl = {"id": f"w:{word.id}", "fr": "le phare", "le": (now - timedelta(days=5)).isoformat().replace("+00:00", "Z")}
     assert word.id not in asked()
     first = asked(pearl, {"id": f"w:{unripe.id}", "fr": "l’écluse", "le": pearl["le"]})
-    assert first[0] == word.id and unripe.id not in first and len(first) == practice.ASKED_WORDS
+    assert first[0] == word.id and unripe.id not in first and len(first) == TEMPI["normal"].asked
     _recalled(db, progress, 3)
     assert word.id not in asked(pearl), "it was asked since: it waits with the others again"
 

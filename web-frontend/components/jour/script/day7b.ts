@@ -16,7 +16,7 @@ export const day7b: Day = {
     words: [
       { fr: 'la banderole', de: 'das Transparent', en: 'the banner', line: 'On a peint des banderoles sur mes draps. J’ai dormi sans draps jusqu’en 1971.', form: 'banderoles' },
       { fr: 'abandonner', de: 'aufgeben', en: 'to give up', line: 'Dans les années 1960, une autoroute était prévue sur le canal Saint-Martin. Les habitants s’y sont opposés, et le projet a été abandonné en 1971.', form: 'abandonné' },
-      { fr: 'empêcher', de: 'hindern', en: 'to stop, to prevent', line: 'Qu’est-ce qui vous a empêché de l’appeler ?', form: 'empêché' },
+      { fr: 'empêcher', de: 'hindern', en: 'to stop, to prevent', line: 'Qu’est-ce qui vous a empêché de l’appeler ?', form: 'empêché', dit: n('Was hat Sie daran gehindert, sie zu rufen?', 'What stopped you from calling out to her?') },
       { fr: 'une toile', de: 'eine Leinwand', en: 'a canvas', line: 'Voilà la toile dont je ne parle jamais.', form: 'toile' },
       { fr: 'bavard', de: 'gesprächig', en: 'talkative', line: 'J’ai cru qu’elle s’était lassée de moi. Elle était bavarde, sauf quand c’était important.', form: 'bavarde' },
       { fr: 'poser', de: 'Modell sitzen', en: 'to pose', line: 'Elle détestait poser. Elle disait que ça la rendait vieille.' },
@@ -138,7 +138,7 @@ export const day7b: Day = {
       lines: [U('Je vais vous avouer quelque chose. Regardez en bas.', 'Ich will Ihnen etwas gestehen. Sehen Sie nach unten.', 'I’m going to confess something. Look down there.', 'emu', 'montre')],
       line: U('Pendant des années, elle est passée sous ma fenêtre.', 'Jahrelang ist sie unter meinem Fenster vorbeigegangen.', 'For years she walked past under my window.', 'amour'),
       extra: ['a', 'sur'],
-      tip: tip('elle *est* passée', 'passer mit être: vorbeigehen. Und -e, weil es um sie geht.', 'passer with être: to go past. And -e, because it’s about her.'),
+      tip: tip('elle *est* passée', 'passer mit être: vorbeigehen. Mit être richtet es sich nach der Person, die es tut: sie, also -e.', 'passer with être: to go past. With être it agrees with whoever does it: she, so -e.'),
     },
     {
       do: 'build',

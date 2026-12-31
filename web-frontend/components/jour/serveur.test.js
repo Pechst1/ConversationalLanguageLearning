@@ -42,6 +42,7 @@ function line() {
     finishJour: async (id) => { guard(); state.finished = id; return bilan([{ fr: 'l\'ami', tr: 'Freund' }]); },
     getJourStanding: async () => { guard(); return bilan(); },
     setJourLevel: async (body) => { guard(); state.level = body; return { set: true, standing: { ...bilan(), level: { band: `${body.level}.1` } } }; },
+    setJourSpeed: async (body) => { guard(); state.speed = body; return { ...bilan(), speeds: { now: body.pace, options: [] } }; },
     getJourGrammar: async () => { guard(); return { familles: [], others: [] }; },
     getJourWords: async (ask) => { guard(); state.asked = ask; return { counts: { nailed: 0, understood: 1, shaky: 0 }, total: 1, words: [{ fr: 'école', gender: 'f', tr: 'Schule', days: 2, group: 'understood' }] }; },
   };
@@ -63,6 +64,16 @@ test('a free day asks for what was learned and nothing new; where somebody begin
   assert.deepEqual(s.level, said);
   s.down = true;
   assert.equal(await here.niveau(said), null);
+});
+
+test('another speed is told the server, and without a net nothing pretends it was', async () => {
+  const s = line();
+  const here = serveur({ api: s.api, phone: phone() });
+  assert.equal((await here.allure('schnell')).speeds.now, 'schnell');
+  assert.deepEqual(s.speed, { pace: 'schnell' });
+  s.down = true;
+  assert.equal(await here.allure('ruhig'), null);
+  assert.equal(phone().allure, undefined, 'the phone alone has no speeds');
 });
 
 test('a day asks the server for the story’s words with their lines, and dresses the learner’s own', async () => {

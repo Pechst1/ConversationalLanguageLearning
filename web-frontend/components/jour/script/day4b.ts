@@ -33,6 +33,8 @@ export const day4b: Day = {
     },
     {
       do: 'when', key: 'secret', is: 'dire',
+      // Lila talks about Margaux, so Margaux is not standing next to her
+      shot: { set: 'odile', night: true, cast: [{ who: 'lila', x: 340, behind: true }] },
       then: [{ do: 'lines', lines: [L('Margaux et moi, on s’est parlé. Elle n’a pas pleuré. Elle a essuyé le même verre pendant une heure.', 'Margaux und ich haben geredet. Sie hat nicht geweint. Sie hat eine Stunde lang dasselbe Glas abgetrocknet.', 'Margaux and I talked. She didn’t cry. She dried the same glass for an hour.', 'emu')] }],
       else: [{
         do: 'lines',
@@ -64,7 +66,8 @@ export const day4b: Day = {
       then: [{ do: 'lines', lines: [L('Tu l’avais parié, dimanche. Moi, je n’osais pas y croire.', 'Du hattest am Sonntag darauf gewettet. Ich habe mich nicht getraut, daran zu glauben.', 'You had bet on it, on Sunday. I didn’t dare believe it.', 'joie')] }],
       else: [{ do: 'lines', lines: [L('Et lui, depuis trois ans, il monte l’escalier sans regarder sa porte.', 'Und er geht seit drei Jahren die Treppe hoch, ohne ihre Tür anzusehen.', 'And for three years he’s been climbing the stairs without looking at her door.', 'emu')] }],
     },
-    pareil(day4, 'clue'),
+    // what he may learn, and what stays hers
+    { do: 'clue', obj: 'page', name: t('Sa réponse : oui', 'Odile wollte Ja sagen. Nach dem Feuer hatte sie Angst, ihn zu vergessen, und ging.', 'Odile wanted to say yes. After the fire she was afraid of forgetting him, and left.') },
     {
       do: 'gap', obj: null,
       a: 'En fait, il vend', w: 'à cause de', b: 'ce silence.', not: ['grâce à', 'parce que'],
@@ -108,7 +111,7 @@ export const day4b: Day = {
     {
       do: 'build',
       goal: n('Widersprich: Er verkauft, weil niemand ihm die Wahrheit gesagt hat.', 'Disagree: he’s selling because nobody told him the truth.'),
-      fr: 'Il vend parce que personne ne lui a dit la vérité.', extra: ['quelqu’un', 'pas'],
+      fr: 'Il vend parce que personne ne lui a dit la vérité.', extra: ['quelqu’un', 'pas'], alt: ['Non, il vend parce que personne ne lui a dit la vérité.'],
       tip: tip('*personne ne* lui a dit', 'personne ist hier das Subjekt. Danach kommt ne, aber kein pas.', 'personne is the subject here. ne follows, but no pas.'),
       after: [
         C('Quelle vérité ? Attention, je vérifie tout.', 'Welche Wahrheit? Vorsicht, ich prüfe alles nach.', 'What truth? Careful, I check everything.', 'surprise'),

@@ -437,7 +437,8 @@ jobs:
 
       - name: PostgreSQL-only tests
         # Opt-in tests that skip on SQLite: WP-69's savepoint on a real aborted
-        # transaction, and WP-18's health queries against the real schema.
+        # transaction, and WP-18's health queries against the real schema. The account
+        # deletion runs on both: PostgreSQL has the migrations' own keys.
         env:
           WP69_PG_URL: ${{ env.DATABASE_URL }}
           WP18_HEALTH_DATABASE_URL: ${{ env.DATABASE_URL }}
@@ -445,6 +446,7 @@ jobs:
           WP138_PG_URL: ${{ env.DATABASE_URL }}
           E1_PG_URL: ${{ env.DATABASE_URL }}
           MEMO_PG_URL: ${{ env.DATABASE_URL }}
+          DELETION_PG_URL: ${{ env.DATABASE_URL }}
         run: >-
           pytest -q -p no:cacheprovider
           tests/test_wp138_catalog_seeding_race.py::test_eight_concurrent_first_requests_seed_one_catalogue_on_real_postgres
@@ -456,6 +458,8 @@ jobs:
           tests/test_production_recovery_pg.py
           tests/test_e1_spend_reservations.py::test_requests_racing_for_the_last_of_the_cap_on_real_postgres
           tests/test_shared_rows_migration.py::test_an_answer_under_way_is_waited_for_and_kept
+          tests/test_account_deletion.py
+          tests/test_log_privacy.py
 
       - name: Story-engine row locks under concurrent requests
         run: |

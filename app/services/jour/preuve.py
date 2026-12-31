@@ -57,12 +57,14 @@ class Recall:
         return 0 if self.proven else max(1, DAYS - self.days)
 
 
-def recall_of(progress: UserVocabularyProgress, *, zone: ZoneInfo) -> Recall:
+def recall_of(progress: UserVocabularyProgress, *, zone: ZoneInfo, before: date | None = None) -> Recall:
+    """What the answers prove; with ``before``, what they had proven when that local day began."""
+
     right: list[datetime] = []
     missed: datetime | None = None
     for review in progress.reviews:
         at = _aware(review.review_date)
-        if at is None:
+        if at is None or (before is not None and at.astimezone(zone).date() >= before):
             continue
         if int(review.rating or 0) <= 0:
             missed = at if missed is None else max(missed, at)

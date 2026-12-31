@@ -277,6 +277,8 @@ def test_milestones_and_marks_are_the_spec() -> None:
         gold.Milestone.CAPABILITY_CONFIRMED: 10,
         gold.Milestone.EPREUVE_PASSED: 30,
         gold.Milestone.PERFECT_DAY: 10,
+        # Le jour, owner's decision of 30 December 2026
+        gold.Milestone.WORD_NAILED: 1,
     }
     assert gold.JOLI_BONUS == 2
     assert gold.JOURNEE_PLEINE_MARK == {"leger": 10, "regulier": 20, "soutenu": 35, "intensif": 45}

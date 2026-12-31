@@ -1208,7 +1208,7 @@ class PlacementService:
                 json.loads(result.content), model=result.model, language=language
             )
         except (json.JSONDecodeError, ValueError, TypeError) as exc:
-            logger.warning("Placement grading was unusable: {}", exc)
+            logger.warning("Placement grading was unusable: {} ({} characters)", type(exc).__name__, len(result.content or ""))
             verdicts.note_failure(
                 self.db,
                 surface="placement",

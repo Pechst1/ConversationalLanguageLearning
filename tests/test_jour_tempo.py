@@ -7,11 +7,12 @@ from uuid import UUID
 import pytest
 
 from app.db.models.grammar import GrammarConcept, UserGrammarProgress
+from app.db.models.progress import ReviewLog
 from app.services.daily_session import PACES
 from app.services.jour import practice
 from app.services.jour.items import RIGHT
 from app.services.jour.standing import standing
-from app.services.jour.tempo import TEMPI, tempo_of
+from app.services.jour.tempo import TEMPI, remembered, room_for_new, tempo_of
 from tests.test_jour import RULE, _learner, _open, _progress, _word, catalog  # noqa: F401
 
 
@@ -60,7 +61,7 @@ def test_what_is_due_comes_before_what_is_new(catalog, pace):  # noqa: F811
     db.commit()
     opened, _session = _open(db, user)
     assert len(_kinds(opened)) == TEMPI[pace].deck
-    assert len(opened["words"]) == TEMPI[pace].deck + practice.ASKED_WORDS
+    assert len(opened["words"]) == TEMPI[pace].deck + TEMPI[pace].asked
     assert set(_kinds(opened)) == {"story", "due"}
 
 
@@ -129,3 +130,40 @@ def test_the_second_new_rule_of_a_day_finds_the_first_one_met(catalog, monkeypat
     assert (first["items"][0]["unit"], then["concept_id"]) == (RULE, second.id)
     seen = [(rule["famille"]["part"], rule["famille"]["new"], rule["famille"]["formes"][0]["met"]) for rule in (first, then)]
     assert seen == [(1, True, 0), (2, True, 1)]
+
+
+# -- the dose of a day --------------------------------------------------------------
+
+
+def _reviews(db, progress, *, right: int, wrong: int, first: bool = False) -> None:
+    now = datetime.now(UTC)
+    for i in range(right + wrong):
+        db.add(ReviewLog(progress_id=progress.id, review_date=now - timedelta(hours=30 + i), rating=2 if i < right else 0, elapsed_days_exact=None if first else 3.0))
+    db.flush()
+
+
+def test_a_word_seen_for_the_first_time_is_no_miss_and_the_chosen_speed_is_kept(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    user.daily_pace = "schnell"
+    row = _progress(db, user, _word(db, "clé", "der Schlüssel", rank=30), days_ago=3, stability=9)
+    row.created_at = datetime.now(UTC) - timedelta(days=9)
+    _reviews(db, row, right=36, wrong=4)
+    _reviews(db, row, right=10, wrong=60, first=True)
+    db.commit()
+    now = datetime.now(UTC)
+    assert remembered(db, user, now=now) == 0.9
+    assert room_for_new(db, user, now=now) == PACES["schnell"].words
+    # what was really forgotten still slows it down
+    _reviews(db, row, right=0, wrong=40)
+    db.commit()
+    assert room_for_new(db, user, now=now) < PACES["schnell"].words
+
+
+def test_an_answer_of_the_first_sight_is_told_apart_from_a_review(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    word = _word(db, "nuage", "die Wolke", rank=30, gender="m")
+    opened, session = _open(db, user)
+    card = next(card for card in opened["words"] if card["word_id"] == word.id)
+    assert practice.record_answers(db, user=user, session=session, answers=[{"id": card["id"], "format": "type", "answer": "nuage"}]) == {card["id"]: RIGHT}
+    db.commit()
+    assert [log.elapsed_days_exact for log in db.query(ReviewLog)] == [None]

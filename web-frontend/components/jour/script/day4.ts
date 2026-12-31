@@ -14,7 +14,7 @@ export const day4: Day = {
   learn: {
     rules: ['FR2_A21_PC_NEGATION', 'FR2_A21_NEG_WORDS', 'FR2_A11_NEGATION'],
     words: [
-      { fr: 'la vérité', de: 'die Wahrheit', en: 'the truth', line: 'Il vend parce qu’il ne connaît pas la vérité.' },
+      { fr: 'la vérité', de: 'die Wahrheit', en: 'the truth', line: 'Il doit savoir la vérité.' },
       { fr: 'oublier', de: 'vergessen', en: 'to forget', line: 'Elle oubliait tout.', form: 'oubliait' },
       { fr: 'croire', de: 'glauben', en: 'to believe', line: 'Il vend parce qu’il croit que c’est non.', form: 'croit' },
       { fr: 'la peur', de: 'die Angst', en: 'the fear', line: 'Lis, toi. Moi, j’ai trop peur.' },
@@ -39,6 +39,8 @@ export const day4: Day = {
     },
     {
       do: 'when', key: 'secret', is: 'dire',
+      // Lila talks about Margaux, so Margaux is not standing next to her
+      shot: { set: 'odile', night: true, cast: [{ who: 'lila', x: 340, behind: true }] },
       then: [{ do: 'lines', lines: [L('Margaux et moi, on se parle encore. Un peu.', 'Margaux und ich reden noch miteinander. Ein bisschen.', 'Margaux and I are still talking. A little.', 'malice')] }],
       else: [{
         do: 'lines',
@@ -133,7 +135,7 @@ export const day4: Day = {
     {
       do: 'build',
       goal: n('Nein: Er verkauft, weil er die Wahrheit nicht kennt.', 'No: he’s selling because he doesn’t know the truth.'),
-      fr: 'Il vend parce qu’il ne connaît pas la vérité.', extra: ['connais'],
+      fr: 'Il vend parce qu’il ne connaît pas la vérité.', extra: ['connais'], alt: ['Non, il vend parce qu’il ne connaît pas la vérité.'],
       tip: tip('Il *ne* connaît *pas* la vérité.', 'ne … pas steht um das Verb. il connaît, aber je connais.', 'ne … pas goes around the verb. il connaît, but je connais.'),
       after: [C('Quelle vérité ?', 'Welche Wahrheit?', 'What truth?', 'surprise')],
     },

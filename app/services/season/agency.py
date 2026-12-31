@@ -456,7 +456,7 @@ def settle_day(state: dict, season_ctx: dict, details: dict, *, event_id: str, e
             try:
                 intent = Intent.model_validate(raw)
             except Exception:  # noqa: BLE001 - a malformed act is dropped, not the day
-                logger.warning("agency: unreadable act dropped: %r", raw)
+                logger.warning("agency: unreadable act %s dropped (%s)", index, type(raw).__name__)
                 continue
             source = f"{event_id}:{index}"
             terms = contract.widened(intent)
@@ -466,7 +466,7 @@ def settle_day(state: dict, season_ctx: dict, details: dict, *, event_id: str, e
             try:
                 world = apply(world, decision.event, expected_version=world.version, learner_text=text)
             except TransitionError as exc:
-                logger.warning("agency: act not committed (%s)", exc)
+                logger.warning("agency: act not committed (%s)", exc.code)
                 continue
             notes = dict(world.flags.get(NOTES_KEY) or {})
             notes.setdefault(

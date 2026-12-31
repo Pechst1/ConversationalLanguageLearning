@@ -5,7 +5,7 @@ import uuid
 from typing import Any
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db.models.graphic_novel import GraphicNovelScene
@@ -86,14 +86,16 @@ class UserService:
     def delete(self, user: User) -> None:
         """Permanently delete a user and their associated data.
 
-        Relational rows go with the user (ON DELETE CASCADE). The learner is
-        taken out of the remembered verdicts (``answer_memos``, shared by all) in
-        the same transaction, and the events that stay as counts name nobody:
-        all of it happens or nothing. The learner's
-        personalised artwork lives outside the database (S3 bucket or the local
-        image directory), so its scene ids are read first and the stored objects
-        are removed after the commit: best effort and logged, never blocking the
-        deletion itself.
+        Relational rows go with the user, by the database's own keys (ON DELETE
+        CASCADE). It is asked directly, not through ``Session.delete``: that one
+        first tries to take the account out of every row it knows, which those
+        rows do not allow. The learner is taken out of the remembered verdicts
+        (``answer_memos``, shared by all) in the same transaction, and the events
+        that stay as counts name nobody: all of it happens or nothing. The
+        learner's personalised artwork lives outside the database (S3 bucket or
+        the local image directory), so its scene ids are read first and the
+        stored objects are removed after the commit: best effort and logged,
+        never blocking the deletion itself.
         """
 
         user_id = user.id
@@ -109,8 +111,7 @@ class UserService:
         self.db.execute(select(User.id).where(User.id == user_id).with_for_update())
         traces = answer_memo.traces_of(self.db, user_id)
         PilotEventService(self.db).anonymise(user_id)
-        self.db.delete(user)
-        self.db.flush()
+        self.db.execute(delete(User).where(User.id == user_id))
         answer_memo.forget(self.db, traces)
         self.db.commit()
 

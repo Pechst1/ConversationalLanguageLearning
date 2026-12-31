@@ -23,7 +23,7 @@ export const day1a: Day = {
     words: [
       { fr: 'la maison', de: 'das Haus', en: 'the house', line: 'La maison est à vendre !' },
       { fr: 'le carnet', de: 'das Heft, das Notizbuch', en: 'the notebook', line: 'C’est le carnet d’Odile.' },
-      { fr: 'la page', de: 'die Seite', en: 'the page', line: 'Où est la page ?' },
+      { fr: 'la page', de: 'die Seite', en: 'the page', line: 'Où est la page ?', dit: n('Wo ist die Seite?', 'Where is the page?') },
       { fr: 'l’heure', de: 'die Uhrzeit, die Stunde', en: 'the time, the hour', line: 'Un ticket ! Quelle heure ?' },
       { fr: 'fermé', de: 'geschlossen', en: 'closed', line: 'Et le café est fermé !' },
     ],
@@ -108,8 +108,8 @@ export const day1a: Day = {
     {
       do: 'build', obj: null,
       goal: n('Frag sie: Wo ist die Seite?', 'Ask her: where is the page?'),
-      fr: 'Où est la page ?', extra: ['qui', 'maison'],
-      tip: tip('*Où* est la page ?', 'où = wo, qui = wer. Das Fragewort steht vorn.', 'où = where, qui = who. The question word comes first.'),
+      fr: 'Où est la page ?', extra: ['qui', 'maison'], alt: ['La page est où ?'],
+      tip: tip('*Où* est la page ?', 'où = wo, qui = wer. Hier steht es vorn. Beim Sprechen steht es oft hinten: La page est où ?', 'où = where, qui = who. Here it comes first. In speech it often comes last: La page est où ?'),
       after: [L('Je ne sais pas. Mais il y a ça.', 'Ich weiß es nicht. Aber es gibt das hier.', 'I don’t know. But there’s this.', 'neutre', 'reflechit')],
     },
     {
@@ -150,6 +150,7 @@ export const day1a: Day = {
         { id: 'the', kw: /\bthe\b/, ok: true, lines: [X('Un thé. Voilà.', 'Ein Tee. Bitte sehr.', 'A tea. There you go.', 'neutre')] },
         { id: 'eau', kw: /\beau\b/, ok: true, lines: [X('Une eau. Voilà.', 'Ein Wasser. Bitte sehr.', 'A water. There you go.', 'neutre')] },
         { id: 'cafe', kw: /cafe/, ok: true, lines: [X('Un café. Voilà.', 'Ein Kaffee. Bitte sehr.', 'A coffee. There you go.', 'neutre')] },
+        { id: 'commande', kw: /\b(un|une|du|des|de la) \w/, lines: [X('Pardon ? Un café ? Un thé ?', 'Wie bitte? Einen Kaffee? Einen Tee?', 'Sorry? A coffee? A tea?', 'neutre')] },
         { id: 'salut', kw: /bonjour|plait|salut/, lines: [X('Bonjour. Et tu veux quoi ?', 'Guten Tag. Und was möchtest du?', 'Hello. And what would you like?', 'malice')] },
       ],
       other: [X('Pardon ? Un café ? Un thé ?', 'Wie bitte? Einen Kaffee? Einen Tee?', 'Sorry? A coffee? A tea?', 'neutre')],

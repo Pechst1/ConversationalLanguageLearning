@@ -35,7 +35,7 @@ const dressed = (c: Carte): Carte => ({ ...c, show: c.kind === 'story' ? c.fr : 
 /** So long the games wait for what the server knows. */
 const PATIENCE = 4000;
 
-export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'setJourLevel' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport' | 'getJourNeighbours' | 'moveIntoJour' | 'moveOutOfJour' | 'getJourEvening' | 'permitJourNews' | 'raiseHatInJour'>; phone?: Source } = {}): Source {
+export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typeof apiService, 'openJourPractice' | 'answerJourPractice' | 'finishJour' | 'getJourStanding' | 'setJourLevel' | 'setJourSpeed' | 'getJourGrammar' | 'getJourWords' | 'getJourGames' | 'answerInJour' | 'hearInJour' | 'getJourHouse' | 'openJourDoor' | 'openJourExam' | 'handInJourExam' | 'submitFeedbackReport' | 'getJourNeighbours' | 'moveIntoJour' | 'moveOutOfJour' | 'getJourEvening' | 'permitJourNews' | 'raiseHatInJour'>; phone?: Source } = {}): Source {
   let queue = waiting.read();
   let running: Promise<void> | null = null;
   const purses = new Set<(leaves: number) => void>();
@@ -66,6 +66,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
     ...b,
     // a server from before «understood» was counted says nothing about it
     words: { ...b.words, understood: b.words.understood ?? 0, nailed_list: listed(b.words.nailed_list), understood_list: listed(b.words.understood_list), shaky_list: listed(b.words.shaky_list) },
+    ...(b.today ? { today: { ...b.today, nailed: listed(b.today.nailed) } } : {}),
   });
 
   return {
@@ -108,6 +109,7 @@ export function serveur({ api = apiService, phone = cahier() }: { api?: Pick<typ
         return { set, bilan: seen(standing) };
       } catch { return null; }
     },
+    allure: async (pace) => { try { return seen((await api.setJourSpeed({ pace })) as Bilan); } catch { return null; } },
     parler: async (ronde, step, text, { chosen, again, helped, spoken }, lang) => {
       if (!ronde.id || !step.talk) return null;
       const [talk, turn] = step.talk;

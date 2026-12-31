@@ -53,11 +53,13 @@ test('a piece is put on in its place, and taken off again', () => {
   assert.equal(change(top, { item: 'mariniere', slot: 'top' }).top, 'pull');
 });
 
-test('the last card shows one piece by name, says how many there are, and whether it is worn', () => {
+test('the last card shows one piece by name, says how many more there are, and whether it is worn', () => {
   const pieces = ['croissants', 'cadre', 'bulle'].map((item) => ({ item, slot: REWARDS[item].slot, tier: 'rare' }));
   const card = (lang, avatar, list = pieces) => drawn(React.createElement(Cadeaux, { pieces: list, lang }), room({ avatar }));
   const html = card('de', DEFAULT_AVATAR);
-  assert.match(html, /<h3>3 neue Stücke in deiner Garderobe/);
+  assert.match(html, /<h3>Neu in deiner Garderobe<\/h3>/, 'one is shown, so one is announced');
+  assert.match(html, /2 weitere Stücke liegen in deiner Garderobe/);
+  assert.doesNotMatch(card('de', DEFAULT_AVATAR, pieces.slice(0, 1)), /weitere/);
   assert.match(html, /lang="fr">Demi-croissants<\/strong> <span>Halbe Croissants/);
   assert.match(html, /class="rarete" data-tier="rare" data-vif="true" data-arrive="true"/);
   assert.match(html, /class="rarete-mot" data-tier="rare">Selten/);

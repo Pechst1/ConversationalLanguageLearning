@@ -31,6 +31,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.observability import outline
+
 logger = logging.getLogger(__name__)
 
 INTERLUDE_WAIT_DAYS = 14
@@ -349,11 +351,11 @@ def write_attempt(*, live: dict, world: dict, next_season: int) -> WriterAttempt
         )
         if not review.accepted:
             issue = " ".join(str((review.issues or ["refused"])[0]).split())[:160]
-            logger.info("season_writer: critic refused season %s: %s", next_season, review.issues[:3])
+            logger.info("season_writer: critic refused season %s: %s", next_season, outline(review.issues))
             return WriterAttempt(None, f"critic:{issue}", usage)
         return WriterAttempt(season_file_from_draft(draft, number=int(next_season), source="written"), "accepted", usage)
     except SeasonRejected as exc:
-        logger.info("season_writer: season %s not written (%s)", next_season, exc)
+        logger.info("season_writer: season %s not written (%s)", next_season, str(exc).split(":", 1)[0])
         return WriterAttempt(None, f"rejected:{exc}", usage)
     except engine.StoryUnavailable as exc:
         logger.info("season_writer: season %s not written (%s)", next_season, exc)

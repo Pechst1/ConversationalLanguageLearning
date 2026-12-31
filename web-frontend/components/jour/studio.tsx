@@ -42,6 +42,7 @@ const dos: Obj = {
       <Text x={36} y={94} s={27} font={HAND} a="start" f={C.blue}>Pour L.</Text>
       <Text x={150} y={134} s={30} font={HAND} f={C.blue}>Elle a tes mains.</Text>
       <Text x={250} y={180} s={25} font={HAND} a="end" f={C.blue}>le 3 mars 1971</Text>
+      <Text x={48} y={180} s={27} font={HAND} a="start" f={C.blue}>O.</Text>
     </>
   ),
   spots: { fil: [36, 20, 228, 36], texte: [30, 66, 240, 78], date: [122, 152, 150, 40] },
@@ -67,12 +68,12 @@ const calcul: Obj = {
   spots: { depart: [12, 24, 252, 38], naissance: [12, 98, 252, 38], total: [12, 154, 252, 80] },
 };
 
-/* An open right hand, seen from the back, drawn with the thumb of a left one. */
+/* An open hand whose thumb grows next to the little finger: wrong at a glance, whichever hand one holds up beside it. */
 const Main = ({ c, w }: { c: string; w: number }) => (
   <g fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M24,150 L22,104 Q14,72 20,46 Q26,40 31,46 L36,78 Q35,44 40,24 Q47,17 53,24 L55,76 Q57,38 62,20 Q70,14 75,22 L74,78 Q80,48 86,34 Q94,30 97,38 L92,92" />
+    <path d="M24,150 L20,100 Q14,62 19,36 Q26,29 32,36 L37,78 Q36,40 41,20 Q48,13 54,20 L56,76 Q58,42 63,26 Q70,20 75,28 L75,82 Q80,68 84,60 Q91,56 94,63 L92,92" />
     <path d="M92,92 Q104,82 116,82 Q126,86 120,95 Q106,104 98,122 Q92,138 88,150" />
-    <path d="M42,46 h8 M64,42 h9 M84,54 h8 M24,64 h7" strokeWidth={w * 0.6} />
+    <path d="M22,54 h8 M43,42 h9 M64,48 h8 M82,76 h8" strokeWidth={w * 0.6} />
   </g>
 );
 /** Two drawings, and the same mistake in both. */

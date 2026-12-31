@@ -39,6 +39,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.observability import outline
 from app.db.models.pilot_event import PilotEvent
 from app.db.models.user import User
 from app.services.chrome_language import user_mother_tongue
@@ -354,19 +355,20 @@ def _log_night_run(status: str, outcome: dict, seconds: float, *, reason: str | 
     refused for its reading aids (``soft_kept``). A refusal row carries ``failed``, the
     critic's rubric items, when the critic refused (round 4)."""
 
+    kept = outcome.get("kept")
     line = {
         "status": status,
         **({"reason": reason} if reason else {}),
         "attempts": outcome.get("attempts", 0),
         "calls": outcome.get("calls", 0),
         "seconds": round(seconds, 1),
-        "kept": outcome.get("kept"),
+        "kept": {**kept, **({"issue": outline(kept["issue"])} if kept.get("issue") else {})} if kept else None,
         "refusals": [
             {
                 "attempt": row.get("attempt"),
                 "class": row.get("class"),
                 **({"failed": row["failed"]} if row.get("failed") else {}),
-                "reason": row.get("reason"),
+                "reason": outline(row.get("reason")),
             }
             for row in outcome.get("refusals") or []
         ],
