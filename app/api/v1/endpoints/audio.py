@@ -12,10 +12,9 @@ from app.api.deps import get_current_user, get_db, get_llm_service
 from app.config import settings
 from app.core.offload import off_event_loop
 from app.db.models.user import User
-from app.services import appels, spoken_reply
+from app.services import appels, spoken_reply, spoken_words
 from app.services.audio_duration import audio_seconds
-from app.services.cast_voices import NARRATOR_ID, NARRATOR_VOICE, speech_provider_for
-from app.services.episode_audio import speak_text
+from app.services.cast_voices import speech_provider_for
 from app.services.llm_service import LLMService, estimate_tts_cost_usd
 from app.services.pilot_events import PilotEventService
 from app.services.transcription_cost import record_transcription_cost
@@ -199,23 +198,22 @@ async def text_to_speech(
     """A French sentence nobody recorded, read by the narrator at the learner's pace.
 
     Never by a character: an exercise's sentence is not something Romy said, and hers
-    is the one voice with an accent of its own.
+    is the one voice with an accent of its own. What the app itself wrote is bought once for
+    everybody (:mod:`app.services.spoken_words`); anything else is spoken and kept nowhere.
     """
+    user_id = current_user.id
     try:
-        spoken = speak_text(
+        spoken = spoken_words.speak(
             llm_service,
+            db,
+            user_id=user_id,
             text=request.text,
-            voice=NARRATOR_VOICE,
-            character_id=NARRATOR_ID,
             band=getattr(current_user, "cefr_estimate", None),
             model=settings.FEUILLETON_AUDIO_TTS_MODEL,
         )
-        if not spoken.audio:
-            raise RuntimeError("no audio came back")
-        # After the call, so a failed synthesis is not billed.
-        _record_speech_cost(
-            db, user_id=current_user.id, text=request.text, model=spoken.model
-        )
+        # After the call, so a failed synthesis is not billed; and what was there already is not either.
+        if spoken.bought:
+            _record_speech_cost(db, user_id=user_id, text=request.text, model=spoken.bought)
         return Response(
             content=spoken.audio,
             media_type="audio/mpeg",
