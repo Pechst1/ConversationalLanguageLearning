@@ -30,8 +30,8 @@ from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.config import settings
-from app.core.observability import outline
-from app.services import scene_unity, story_memory
+from app.core.observability import outline, ruled
+from app.services import cast_registry, scene_unity, story_memory
 from app.services.season import day_contract
 
 # ---------------------------------------------------------------------------
@@ -110,7 +110,7 @@ class PagePlan(_Lenient):
         said = {word.casefold() for word in re.findall(r"[\w'’-]+", f"{value.get('task') or ''} {value.get('question') or ''}")}
         named = [member for member in cast if member.split("_")[0].casefold() in said]
         lead = named[0] if len(named) == 1 else cast[0]
-        logger.info("story_split: plan without lead_id, lead read as {} ({})", lead, "named" if len(named) == 1 else "first of cast")
+        logger.info("story_split: plan without lead_id, lead read as {} ({})", cast_registry.resolve_id(lead) or "nobody we know", "named" if len(named) == 1 else "first of cast")
         return {**value, "lead_id": lead}
 
     @field_validator("leaves", mode="before")
@@ -999,14 +999,20 @@ def plan_issue(plan: PagePlan, context: dict, *, task_grace: int = 0) -> str | N
     places = {place["id"] for place in context["world"]["locations"]}
     strangers = sorted({plan.lead_id, *plan.cast} - speakers)
     if strangers:
-        return f"{strangers} cannot be on a generated page: cast it from speakers {sorted(speakers)}."
+        # Somebody of our cast by name; a name the writer made up could be anybody's.
+        known = sorted({cast_id for stranger in strangers if (cast_id := cast_registry.resolve_id(stranger))})
+        return ruled(
+            "not_a_speaker_today",
+            f"{strangers} cannot be on a generated page: cast it from speakers {sorted(speakers)}.",
+            *known,
+        )
     if plan.location_id not in places:
-        return f"{plan.location_id!r} is not a place of this world: choose one of {sorted(places)}."
+        return ruled("not_a_place", f"{plan.location_id!r} is not a place of this world: choose one of {sorted(places)}.")
     today = ((context.get("season_script") or {}).get("brief") or {}).get("today") or {}
     required = (today.get("required_premise") or {}).get("id")
     if required and plan.premise_id != required:
         title = (today.get("required_premise") or {}).get("title_fr")
-        return f"Today IS «{title}» (brief.today.required_premise): plan that day, premise_id {required!r}."
+        return ruled("not_todays_premise", f"Today IS «{title}» (brief.today.required_premise): plan that day, premise_id {required!r}.")
     # Red-thread design: a contract day is led and set where its contract says.
     contract = _day_contract(context)
     if issue := day_contract.page_issue(
@@ -1017,14 +1023,16 @@ def plan_issue(plan: PagePlan, context: dict, *, task_grace: int = 0) -> str | N
     # page, and the page guard refused both (two_hander_crowded).
     others = sorted(set(plan.cast) - {plan.lead_id})
     if _shape(context) == "two_hander" and others:
-        return (
+        return ruled(
+            "two_hander_crowded",
             f"Today's chapter is a two-hander (brief.shape): the learner and {plan.lead_id} alone. "
             f"Leave {others} off the page: cast is [{plan.lead_id!r}]."
         )
     words = len(plan.task.split())
     if words > TASK_WORDS + task_grace:
         # P11: the line is quoted, so the re-ask shortens it instead of guessing.
-        return (
+        return ruled(
+            "task_too_long",
             f"The task «{plan.task}» has {words} words; say who asks what in at most "
             f"{TASK_WORDS}: the same one ask, fewer words."
         )
@@ -1032,7 +1040,8 @@ def plan_issue(plan: PagePlan, context: dict, *, task_grace: int = 0) -> str | N
         # First-week walk (4 Dec): «who you are and what you think of Solvel» — the critic
         # refused it (one_plain_question) and the A1 task guard did too. The last plan a
         # draw may spend is written all the same (the critic reads it), never lost.
-        return (
+        return ruled(
+            "asks_two_things",
             f"«{two}» asks two things: the lead asks ONE question (question and task), the one "
             "today is about; the other can wait for another day."
         )
@@ -1046,7 +1055,8 @@ def plan_issue(plan: PagePlan, context: dict, *, task_grace: int = 0) -> str | N
         and not day_contract.follows(contract, lead_id=plan.lead_id, location_id=plan.location_id)
         and not (named and plan.lead_id == named)
     ):
-        return (
+        return ruled(
+            "same_lead_and_place",
             f"{plan.lead_id} at {plan.location_id} carried the last days: change the lead or the place."
         )
     names = engine._cast_first_names(context)
@@ -1063,10 +1073,13 @@ def plan_issue(plan: PagePlan, context: dict, *, task_grace: int = 0) -> str | N
         None,
     )
     if asked:
-        return f"The learner was already asked «{asked}»: ask something new."
+        return ruled("asked_before", f"The learner was already asked «{asked}»: ask something new.")
     opens = bool((((context.get("season_script") or {}).get("brief") or {}).get("page_rules") or {}).get("chapter", {}).get("open_new"))
     if opens and plan.chapter is None:
-        return "Today opens a new chapter (brief.chapter.open_new): return chapter with its question and developments."
+        return ruled(
+            "chapter_missing",
+            "Today opens a new chapter (brief.chapter.open_new): return chapter with its question and developments.",
+        )
     return None if task_grace else _cast_issue(plan, context, today)
 
 
@@ -1179,7 +1192,8 @@ def _cast_issue(plan: PagePlan, context: dict, today: dict) -> str | None:
     if plan.lead_id not in named and (named or _has_proper_name(context, plan.lead_id)):
         lead = next(iter(sorted(cast_names(context, plan.lead_id), key=len)), plan.lead_id)
         who_named = f"names {named[0]} first" if named else "names nobody of the cast"
-        return (
+        return ruled(
+            "task_is_not_the_leads",
             f"The task «{plan.task}» {who_named}: the task says who asks, and the one who asks the "
             f"learner is the lead, {plan.lead_id} («{lead.capitalize()} …»). Make the task the lead's "
             "ask, or make the one who asks the lead."
@@ -1191,7 +1205,8 @@ def _cast_issue(plan: PagePlan, context: dict, today: dict) -> str | None:
     speakers = _speakers(context)
     reachable = who == plan.lead_id or (_shape(context) != "two_hander" and (not speakers or who in speakers))
     if callback and who and reachable and (who not in on_page or plan.callback_id != callback.get("id")):
-        return (
+        return ruled(
+            "callback_left_out",
             f"brief.today.callback is the learner's earlier words, and the page shows them through {who}: "
             f"put {who} in cast, give them a beat that shows it still holds, and set callback_id "
             f"«{callback.get('id')}»."
@@ -1204,7 +1219,8 @@ def page_question_issue(text: PageText) -> str | None:
     with two question marks), as a hint for the author's second try on the same plan."""
 
     if questions(text.opening_line_fr) > 1 or _joined_asks(str(text.opening_line_fr or "")):
-        return (
+        return ruled(
+            "asks_two_things",
             f"opening_line_fr «{text.opening_line_fr}» asks more than one thing: the lead asks the "
             "plan's ONE question, with one question mark."
         )
@@ -1239,7 +1255,8 @@ def panel_question_issue(text: PageText, context: dict, plan: PagePlan) -> str |
                 continue
             words = {word.casefold() for word in re.findall(r"[\w'’-]+", line.text_fr)}
             if not any(words & cast_names(context, member) for member in on_page if member != line.character_id):
-                return (
+                return ruled(
+                    "panel_question_to_nobody",
                     f"«{line.text_fr}» ({line.character_id}) is a question in a panel that names nobody on "
                     "the page: the learner reads it as a second question to them. Say it instead of "
                     "asking it («Une soupe. Pour tout le monde.»), or name who on the page it is put to "
@@ -1269,7 +1286,8 @@ def chapter_text_issue(plan: PagePlan, text: PageText) -> str | None:
     night lost to ``chapter_missing`` after one author call) is written once more."""
 
     if plan.chapter is not None and not (text.chapter_title_fr and text.chapter_question_fr):
-        return (
+        return ruled(
+            "chapter_untitled",
             "This page opens a chapter: chapter_title_fr names it and chapter_question_fr asks "
             f"«{plan.chapter.question}» in French."
         )
@@ -1719,9 +1737,9 @@ def act_plan_issue(plan: PagePlan, context: dict) -> str | None:
         return None
     repeat = act_repeat(act, lead_id=plan.lead_id, location_id=plan.location_id)
     if repeat:
-        return repeat[1]
+        return ruled(*repeat)
     if plan.premise_id:
-        return "A later act stages none of the season's premises: premise_id is null."
+        return ruled("premise_in_a_later_act", "A later act stages none of the season's premises: premise_id is null.")
     if act.get("role") == "soir" and not plan.hook.strip():
-        return "«Le soir» ends on the hook for tomorrow: write hook."
+        return ruled("hook_missing", "«Le soir» ends on the hook for tomorrow: write hook.")
     return None

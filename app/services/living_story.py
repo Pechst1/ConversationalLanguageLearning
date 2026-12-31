@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.core.observability import code_of, outline
+from app.core.observability import Ruled, code_of, outline, ruled
 from app.db.models.daily_journey import DailyJourney
 from app.db.models.graphic_novel import GraphicNovelPanel, GraphicNovelScene
 from app.db.models.serial import SerialEpisode, SerialThread
@@ -337,6 +337,8 @@ class StoryUnavailable(RuntimeError):
 
     @property
     def feedback(self) -> str:
+        if isinstance(self.hint, Ruled):
+            return ruled(f"{self}: {self.hint.rule}", f"{self}: {self.hint}")
         return f"{self}: {self.hint}" if self.hint else str(self)
 
 
@@ -1436,7 +1438,7 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
     def drop_unknown(row: dict, model: type[BaseModel], where: str) -> dict:
         extra = sorted(key for key in row if key not in _model_keys(model))
         if extra:
-            notes.append(f"{where}: dropped unknown keys {extra}")
+            notes.append(ruled("unknown_keys", f"{where}: dropped unknown keys {extra}"))
         return {key: value for key, value in row.items() if key not in extra}
 
     data = drop_unknown(data, SceneDraft, "scene")
@@ -1445,10 +1447,10 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
         word = beat.strip().casefold()
         if word in _NULL_WORDS:
             data["beat"] = None
-            notes.append(f"beat {beat!r} read as null")
+            notes.append(ruled("beat_read_as_null", f"beat {beat!r} read as null"))
         elif word in _BEATS and word != beat:
             data["beat"] = word
-            notes.append(f"beat {beat!r} read as {word!r}")
+            notes.append(ruled("beat_renamed", f"beat {beat!r} read as {word!r}"))
     for key, allowed in _CLAIM_ENUMS.items():
         value = data.get(key)
         if value is None:
@@ -1458,7 +1460,7 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
             data[key] = word
         else:
             data[key] = None
-            notes.append(f"{key} {value!r} is no claim: dropped")
+            notes.append(ruled("no_claim", f"{key} {value!r} is no claim: dropped"))
     capability = data.get("capability_key")
     if capability is not None:
         word = str(capability).strip().casefold()
@@ -1468,12 +1470,12 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
         else:
             data["capability_key"] = None
             if word not in _NULL_WORDS:
-                notes.append(f"capability_key {capability!r} is not a known capability: dropped")
+                notes.append(ruled("capability_unknown", f"capability_key {capability!r} is not a known capability: dropped"))
     for key, cap in _LIST_CAPS.items():
         value = data.get(key)
         if isinstance(value, list) and len(value) > cap:
             data[key] = value[:cap]
-            notes.append(f"{key}: kept the first {cap} of {len(value)}")
+            notes.append(ruled("list_too_long", f"{key}: kept the first {cap} of {len(value)}"))
     lexicon = data.get("lexicon")
     if isinstance(lexicon, list):
         # WP-86's entries are lenient by design (an entry the check cannot stand behind
@@ -1486,13 +1488,13 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
         entries = []
         for entry in lexicon:
             if not isinstance(entry, dict):
-                notes.append("lexicon: dropped a non-entry")
+                notes.append(ruled("lexicon_no_entry", "lexicon: dropped a non-entry"))
                 continue
             entry = dict(entry)
             for name, cap in caps.items():
                 if isinstance(entry.get(name), str) and len(entry[name]) > cap:
                     entry[name] = _lenient_text(entry[name], cap) or ""
-                    notes.append(f"lexicon.{name}: cut to {cap} characters")
+                    notes.append(ruled("lexicon_too_long", f"lexicon.{name}: cut to {cap} characters"))
             entries.append(entry)
         data["lexicon"] = entries
     chapter = data.get("chapter")
@@ -1501,7 +1503,7 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
         developments = chapter.get("possible_developments")
         if isinstance(developments, list) and len(developments) > 5:
             chapter["possible_developments"] = developments[:5]
-            notes.append(f"chapter.possible_developments: kept the first 5 of {len(developments)}")
+            notes.append(ruled("developments_too_many", f"chapter.possible_developments: kept the first 5 of {len(developments)}"))
         data["chapter"] = chapter
     panels = data.get("panels")
     if isinstance(panels, list):
@@ -1515,7 +1517,7 @@ def tolerant_scene_json(data: Any) -> tuple[Any, list[str]]:
             # The illustrator's brief, never read by the learner: cut at a word.
             if isinstance(direction, str) and len(direction) > VISUAL_DIRECTION_CHARS:
                 panel["visual_direction"] = _lenient_text(direction, VISUAL_DIRECTION_CHARS)
-                notes.append(f"panel {index}: visual_direction cut to {VISUAL_DIRECTION_CHARS} characters")
+                notes.append(ruled("visual_direction_too_long", f"panel {index}: visual_direction cut to {VISUAL_DIRECTION_CHARS} characters"))
             lines = panel.get("dialogue")
             if isinstance(lines, list):
                 panel["dialogue"] = [
@@ -1577,6 +1579,25 @@ class ParsedOutputError(StoryUnavailable):
     def __init__(self, reason: str, *, hint: str | None = None, details: dict | None = None) -> None:
         super().__init__(reason, hint=hint)
         self.details = details or {}
+
+
+def _misfits(schema: type[BaseModel], errors: list[Any]) -> list[str]:
+    """«beats.0 too_short» for each error: our own field names and pydantic's own codes. A key the model made up is «…»."""
+
+    def names(node: Any) -> Any:
+        if isinstance(node, dict):
+            yield from node.get("properties") or {}
+            for child in node.values():
+                yield from names(child)
+        elif isinstance(node, list):
+            for child in node:
+                yield from names(child)
+
+    ours = set(names(schema.model_json_schema()))
+    return [
+        " ".join(filter(None, (".".join(str(part) if isinstance(part, int) or part in ours else "…" for part in error["loc"]), error["type"])))
+        for error in errors
+    ]
 
 
 #: S5: OpenAI refuses ``response_format=json_object`` (400) unless the messages say
@@ -1698,17 +1719,20 @@ def _json_call(
         if truncated:
             # The page was cut off mid-JSON (the completion budget ran out): the retry
             # is told to write less, and is given a larger budget (``_approved``).
-            hint = (
+            hint = ruled(
+                "answer_cut_off",
                 "The JSON was cut off before its end (the answer ran out of room). Write "
                 "the same kind of page more briefly: shorter visual_direction and "
                 "narration, at most 6 panels, at most 3 lexicon entries, and close every "
                 "bracket."
             )
         else:
-            hint = (
+            hint = ruled(
+                "schema",
                 f"The JSON did not fit the schema — {problems}. Keep every field within "
                 "its limit: shorten the premise and the objective rather than dropping "
-                "content."
+                "content.",
+                *_misfits(schema, errors[:4]),
             )
         raise ParsedOutputError(
             "invalid_story_output",
@@ -1733,14 +1757,18 @@ def _json_call(
         truncated = finish.get("finish_reason") == "length" or exc.pos >= len(exc.doc or "") - 1
         raise ParsedOutputError(
             "invalid_story_output",
-            hint=(
+            hint=ruled(
+                "answer_cut_off",
                 "The JSON was cut off before its end (the answer ran out of room). Write "
                 "the same kind of page more briefly: shorter visual_direction and "
                 "narration, at most 6 panels, at most 3 lexicon entries, and close every "
-                "bracket."
-                if truncated
-                else f"The answer was not valid JSON ({exc.msg} at character {exc.pos}). "
-                "Return one JSON object and nothing else."
+                "bracket.",
+            )
+            if truncated
+            else ruled(
+                "not_json",
+                f"The answer was not valid JSON ({exc.msg} at character {exc.pos}). "
+                "Return one JSON object and nothing else.",
             ),
             details={
                 **finish,
@@ -1963,7 +1991,8 @@ def _kept_note(how: str, attempt: int, verdict: dict | None) -> dict:
 
 def _clip(value: Any, limit: int = 160) -> Any:
     if isinstance(value, str):
-        return value if len(value) <= limit else value[: limit - 1] + "…"
+        cut = value if len(value) <= limit else value[: limit - 1] + "…"
+        return ruled(value.rule, cut) if isinstance(value, Ruled) else cut
     return value
 
 
@@ -2022,7 +2051,7 @@ def _refused(
             "attempt": attempt,
             "class": str(exc),
             **({"failed": list(failed)} if failed else {}),
-            "reason": record["hint"][:OUTCOME_REASON_CHARS],
+            "reason": _clip(record["hint"], OUTCOME_REASON_CHARS),
         }
     )
     for observer in list(REFUSAL_OBSERVERS):
@@ -7551,13 +7580,15 @@ def title_issue(title: str, context: dict) -> str | None:
 
     core = _place_core(title)
     if core and core in place_names(context):
-        return (
+        return ruled(
+            "place_name_title",
             f"title_fr «{title}» is the name of a place. title_fr says who and what the page "
             "is about, in three to six plain words (the form of «Margaux perd ses clés»), "
             "never only where it happens."
         )
     if _folded(title) in _taken_scene_titles(context):
-        return (
+        return ruled(
+            "title_taken",
             f"title_fr «{title}» is already the title of an earlier page (taken_titles). "
             "Write this page's own headline, about what happens on it."
         )

@@ -15,7 +15,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session, object_session
 
 from app.config import settings
-from app.core.observability import outline
+from app.core.observability import outline, ruled
 from app.db.models.atelier import AtelierSession
 from app.db.models.error import UserError
 from app.db.models.grammar import GrammarConcept, GrammarConceptLocalization
@@ -3635,7 +3635,7 @@ class MissionGenerator:
             if known is not None:
                 verdict = letter_level_verdict(known, candidate, targets=vocab)
                 if verdict.rejected:
-                    problems.append(str(verdict.hint or verdict.reason))
+                    problems.append(ruled(str(verdict.reason), str(verdict.hint or verdict.reason)))
             # #117: the character's own words (opening and P.S.) keep one address form
             # and stay inside the learner's band; the lexical check above sees neither.
             problems.extend(
@@ -3657,17 +3657,18 @@ class MissionGenerator:
                     writer=story_context.get("character_name"),
                 )
                 if unnamed:
-                    problems.append(unnamed)
+                    problems.append(ruled("scene_not_named", unnamed))
             # #747: the twist is printed under the letter; it may not move what the letter placed.
             moved = contradicted_things(candidate.get("opening_message"), candidate.get("twist"))
             if moved:
-                problems.append(
+                problems.append(ruled(
+                    "twist_moves_things",
                     f"The twist puts «{'», «'.join(moved)}» somewhere else than opening_message does: "
-                    "keep every thing where the letter says it is."
-                )
+                    "keep every thing where the letter says it is.",
+                ))
             gap = _objective_language_gap(candidate, user)
             if gap:
-                problems.append(f"Return {gap}: the objective in the learner's own language.")
+                problems.append(ruled("objective_language", f"Return {gap}: the objective in the learner's own language."))
             if (
                 scene_record.enabled()
                 and not chain
@@ -3677,10 +3678,11 @@ class MissionGenerator:
                     [candidate.get("scene_anchor"), candidate.get("opening_message"), candidate.get("twist")],
                 )
             ):
-                problems.append(
+                problems.append(ruled(
+                    "claims_to_know",
                     "This person has never met the learner: write as a stranger, without saying you have met, "
-                    "seen or know each other."
-                )
+                    "seen or know each other.",
+                ))
             if not problems:
                 data = candidate
                 break
@@ -7562,7 +7564,7 @@ class MissionConversationService:
                     return finish(result.content, system + hint)
                 if checked:
                     soft_found = [finding.code for finding in checked]
-                    problems = [finding.hint for finding in checked]
+                    problems = [ruled(finding.code, finding.hint) for finding in checked]
                 logger.info(
                     "Courrier reply rejected",
                     attempt=attempt + 1,
@@ -7642,7 +7644,7 @@ class MissionConversationService:
         )
         if found:
             logger.info("Courrier reply invents logistics", problems=outline(found))
-            return [lane_guards.invented_logistics_hint(found)]
+            return [ruled("invented_logistics", lane_guards.invented_logistics_hint(found))]
         return []
 
     def _keep_relatives_with_their_owner(

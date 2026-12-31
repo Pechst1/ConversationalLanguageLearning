@@ -295,6 +295,8 @@ def test_a_refused_plan_logs_its_reason(assembled_client, db_session, journey_en
         logger.remove(sink)
     refused = [line for line in lines if "plan refused" in line]
     assert refused and "%s" not in refused[0] and "odile" in refused[0], refused
+    assert "not_a_speaker_today" in refused[0], "the rule by its name"
+    assert "generated page" not in refused[0], "the note itself quotes the plan: it goes to the writer, not into the log"
 
 
 # -- 2. «Précédemment» --------------------------------------------------------------

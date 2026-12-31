@@ -19,9 +19,11 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session, declarative_base
 
 from app.core import observability
-from app.core.observability import code_of, outline, scrub_text
+from app.core.observability import code_of, outline, ruled, scrub_text
 from app.db.errors import _without_values, keep_values_out_of_errors
+from app.services import letter_voice, living_story, story_split
 from app.services.jour import talk
+from app.services.season import day_contract
 from tests.test_jour import _learner, _open, catalog  # noqa: F401 - fixture
 
 SAID = "J’ai perdu la lettre de Mathilde Quernec"
@@ -70,6 +72,92 @@ def test_the_reasons_of_a_guard_keep_their_code_and_their_measure() -> None:
     assert outline(None) == outline([]) == "0 notes, 0 characters"
     assert outline("place_name_title") == "place_name_title"
     assert code_of(notes[0], "refused") == "false_successful_grading" and code_of(notes[2], "refused") == "refused"
+
+
+def test_a_note_of_our_own_is_logged_by_its_rule() -> None:
+    note = ruled("task_too_long", f"The task «{SAID}» has 13 words; say it in fewer.")
+    assert note == f"The task «{SAID}» has 13 words; say it in fewer.", "the writer reads the whole note"
+    assert outline(note) == f"task_too_long; 13 words; 1 note, {len(note)} characters"
+    assert outline([note, ruled("schema", SAID, "beats.0 too_short")]).startswith("task_too_long; schema (beats.0 too_short); 13 words; 2 notes")
+    assert code_of(note, "refused") == "task_too_long"
+    assert json.loads(json.dumps({"previous_rejections": [note]})) == {"previous_rejections": [str(note)]}
+    assert outline(living_story.StoryUnavailable("page_text", hint=note).feedback).startswith("page_text: task_too_long; 13 words")
+
+
+def _plan(**changes) -> story_split.PagePlan:
+    base = {
+        "location_id": "user_apartment", "cast": ["lila"], "lead_id": "lila", "task": "Tell Lila what happened.",
+        "change": {"before": "a", "after": "b"}, "question": "Alors ?", "beats": ["a", "b", "c"],
+    }
+    return story_split.PagePlan.model_construct(**{**base, **changes})
+
+
+@pytest.mark.parametrize(
+    ("stranger", "named"),
+    [("odile", "not_a_speaker_today (odile_ferrand);"), ("mathilde_quernec", "not_a_speaker_today;")],
+)
+def test_somebody_who_may_not_be_there_is_named_when_we_made_them_up(stranger, named) -> None:
+    """The writer's own invention could be the name of somebody the learner knows."""
+
+    world = {"cast": [{"id": "lila"}], "locations": [{"id": "user_apartment"}]}
+    issue = story_split.plan_issue(_plan(cast=["lila", stranger]), {"world": world})
+    assert stranger in issue and outline(issue).startswith(named)
+    _silent_about(outline(issue))
+
+
+def test_an_answer_that_does_not_fit_names_the_field_and_what_is_wrong_with_it() -> None:
+    try:
+        story_split.PagePlan.model_validate({"beats": [], "cast": {"Mathilde Quernec": 1}, "change": {"before": SAID * 20, "after": "b"}})
+    except ValidationError as exc:
+        said = ", ".join(living_story._misfits(story_split.PagePlan, exc.errors()))
+    assert "change.before string_too_long" in said and "missing" in said
+    _silent_about(said)
+
+    class Taken(BaseModel):
+        parts: dict[str, int]
+
+    try:
+        Taken.model_validate({"parts": {SAID: "x"}})
+    except ValidationError as exc:
+        assert living_story._misfits(Taken, exc.errors()) == ["parts.… int_parsing"]
+
+
+@pytest.mark.parametrize(
+    ("issue", "rule"),
+    [
+        (letter_voice.voice_problems([f"{SAID} : tu viens avec votre sac ?"], register=None, level="B1")[0], "tu_and_vous"),
+        (day_contract.page_issue({"lead": "lila"}, lead_id=SAID, location_id="x", speakers={"lila"}, places=set()), "contract_lead"),
+        (living_story.tolerant_scene_json({SAID: 1})[1][0], "unknown_keys"),
+    ],
+)
+def test_the_rules_say_which_they_are(issue, rule) -> None:
+    assert outline(issue).startswith(f"{rule};")
+    _silent_about(outline(issue))
+
+
+#: Functions whose notes go to the writer and into the log: each says which rule it is.
+_RULES = {
+    "services/story_split.py": ("plan_issue", "_cast_issue", "page_question_issue", "panel_question_issue", "chapter_text_issue", "act_plan_issue"),
+    "services/season/day_contract.py": ("page_issue",),
+    "services/living_story.py": ("title_issue", "tolerant_scene_json"),
+    "services/letter_voice.py": ("voice_problems", "french_problems"),
+}
+
+
+def test_no_rule_forgets_its_name() -> None:
+    """A note without one is only a number of characters in the log: nobody can see why a page was refused."""
+
+    app, nameless = Path(observability.__file__).parents[1], []
+    for file, names in _RULES.items():
+        functions = {node.name: node for node in ast.parse((app / file).read_text()).body if isinstance(node, ast.FunctionDef)}
+        for name in names:
+            for node in ast.walk(functions[name]):
+                given = node.value if isinstance(node, ast.Return) else None
+                if isinstance(node, ast.Call) and ast.unparse(node.func) in {"notes.append", "problems.append"}:
+                    given = node.args[0]
+                if isinstance(given, ast.JoinedStr) or (isinstance(given, ast.Constant) and isinstance(given.value, str) and given.value):
+                    nameless.append(f"{file}:{node.lineno} {name}")
+    assert nameless == []
 
 
 def test_the_words_of_the_turn_critic_stay_out_of_the_reason(monkeypatch, log) -> None:
@@ -269,6 +357,7 @@ _LOOKED_AT = {
     ("api/v1/endpoints/analytics.py", "payload.message[:200]"): "the crash of a signed-out app: where, and the browser's message",
     ("services/answer_memo.py", "taken"): "a number",
     ("services/atelier.py", "errors[:5]"): "what a set from our own bank breaks",
+    ("services/journey_content.py", "problems"): "what a scenario of our own breaks; one that names an earlier day is only taken when it breaks nothing",
     ("services/journey_conversation.py", "proposed"): "one of the declared outcome keys",
     ("services/journey_latency.py", "', '.join(_moved_parts(payload.get('key_parts'), parts)) or 'unknown'"): "the names of the parts that moved",
     ("services/missions.py", "[problem.kind for problem in problems]"): "the kinds of the problems",

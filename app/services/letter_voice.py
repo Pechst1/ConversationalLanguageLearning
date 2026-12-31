@@ -24,6 +24,7 @@ import json
 import re
 from functools import lru_cache
 
+from app.core.observability import ruled
 from app.services.pragmatics import address_markers
 
 _ADVERBS = r"(?:\s+(?:déjà|pas|jamais|encore|enfin|bien|toujours|vraiment))*"
@@ -153,17 +154,18 @@ def voice_problems(texts: list[str | None], *, register: str | None, level: str 
     problems: list[str] = []
     tu_seen, vous_seen = address_markers(joined)
     if tu_seen and vous_seen:
-        problems.append(
+        problems.append(ruled(
+            "tu_and_vous",
             "The character addresses the learner with both «tu» and «vous» (and their "
-            "possessives). Use exactly one form in every sentence, the P.S. included."
-        )
+            "possessives). Use exactly one form in every sentence, the P.S. included.",
+        ))
     elif register == "tu" and vous_seen:
-        problems.append("This character says «tu» to the learner: never «vous», «votre» or «vos».")
+        problems.append(ruled("not_tu", "This character says «tu» to the learner: never «vous», «votre» or «vos»."))
     elif register == "vous" and tu_seen:
-        problems.append("This character says «vous» to the learner: never «tu», «toi», «ton» or «ta».")
+        problems.append(ruled("not_vous", "This character says «vous» to the learner: never «tu», «toi», «ton» or «ta»."))
     tenses = above_band_tenses(joined, level)
     if tenses:
-        problems.append(f"Too hard to read: no {', '.join(tenses)}. {band_style_line(level)}")
+        problems.append(ruled("tense_above_level", f"Too hard to read: no {', '.join(tenses)}. {band_style_line(level)}", *tenses))
     problems.extend(french_problems(joined))
     return problems
 
@@ -264,11 +266,11 @@ def french_problems(text: str | None) -> list[str]:
     elisions = missing_elisions(text)
     if elisions:
         pairs = ", ".join(f"«{fixed}», not «{written}»" for written, fixed in elisions)
-        problems.append(f"Elide before a vowel: write {pairs}.")
+        problems.append(ruled("missing_elision", f"Elide before a vowel: write {pairs}."))
     articles = wrong_articles(text)
     if articles:
         pairs = ", ".join(f"«{fixed}», not «{written}»" for written, fixed in articles)
-        problems.append(f"Wrong gender: write {pairs}.")
+        problems.append(ruled("wrong_article", f"Wrong gender: write {pairs}."))
     return problems
 
 

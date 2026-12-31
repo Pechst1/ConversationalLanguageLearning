@@ -138,22 +138,43 @@ def _scrubbed(value: Any) -> Any:
     return value
 
 
-def code_of(note: Any, default: str) -> str:
-    """The code a note begins with («false_successful_grading: …»), or ``default`` for one that is only words."""
+class Ruled(str):
+    """A note of our own code, with the name of the rule that wrote it.
 
+    The words go to the model, which has to know what to change; they quote what it wrote, and that quotes the
+    learner. ``rule`` is what the log says (:func:`outline`). Everything else sees an ordinary string.
+    """
+
+    __slots__ = ("rule",)
+    rule: str
+
+
+def ruled(rule: str, text: str, *about: str) -> Ruled:
+    """``text`` as a note of ``rule``. ``about``: which of *our own* names it is about, a field or somebody of the cast."""
+
+    note = Ruled(text)
+    note.rule = f"{rule} ({', '.join(about)})" if about else rule
+    return note
+
+
+def code_of(note: Any, default: str) -> str:
+    """The rule a note is from or the code it begins with («false_successful_grading: …»), or ``default`` for one that is only words."""
+
+    if isinstance(note, Ruled):
+        return note.rule
     head = str(note or "").split(":", 1)[0].strip()
     return head if _CODE.fullmatch(head) else default
 
 
 def outline(notes: str | Iterable[Any] | None) -> str:
-    """Why an answer was refused, for the log: codes, measures and length, never the words.
+    """Why an answer was refused, for the log: rules, codes, measures and length, never the words.
 
     The reasons of a guard or a critic quote what they refuse, and that quotes the learner.
     «false_successful_grading: «J'ai un chat» …» → «false_successful_grading; 1 note, 47 characters».
     """
 
-    texts = [str(note) for note in ([notes] if isinstance(notes, str) else notes or []) if note]
-    if len(texts) == 1 and _CODE.fullmatch(texts[0]):
+    texts = [note if isinstance(note, str) else str(note) for note in ([notes] if isinstance(notes, str) else notes or []) if note]
+    if len(texts) == 1 and not isinstance(texts[0], Ruled) and _CODE.fullmatch(texts[0]):
         return texts[0]
     codes = [code for text in texts if (code := code_of(text, ""))]
     measures = [measure for text in texts for measure in _MEASURE.findall(text)]
