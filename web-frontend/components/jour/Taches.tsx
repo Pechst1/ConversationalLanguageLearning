@@ -24,6 +24,7 @@ import { Dis, IconeMicro, Micro } from './Parler';
 import type { Oral } from './Parler';
 import { choisir } from './oral';
 import { Papier } from './Papier';
+import { Premiers } from './Premiers';
 import { sound } from './sounds';
 import type { Lang, Marque, Native, ObjId, Say, T, Who } from './types';
 
@@ -42,6 +43,8 @@ export type TacheProps = {
   speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
+  /** out of the day, from a place where it may rest till tomorrow (Premiers.tsx) */
+  onLeave?: () => void;
   /** the endings reached so far */
   fins?: string[];
 };
@@ -353,7 +356,7 @@ export function Trou({ step, done }: { step: Pick<StepOf<'gap'>, 'a' | 'w' | 'b'
   );
 }
 
-export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, onHelp, fins = [] }: TacheProps) {
+export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, onHelp, onLeave, fins = [] }: TacheProps) {
   const t = mots(lang);
   const over = Boolean(view.verdict);
   const write = typed(step, view.cran) && !view.helped;
@@ -484,6 +487,8 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, o
       );
     case 'free':
       return <Libre key={`${view.turn}${view.helped}`} step={step} view={view} lang={lang} answer={answer} oral={oral} />;
+    case 'premier':
+      return <Premiers jeu={step.jeu} lang={lang} answer={answer} onLeave={onLeave} />;
     default:
       return null;
   }

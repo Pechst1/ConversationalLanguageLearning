@@ -1,4 +1,4 @@
-import { jourFilmOn, jourMouvementOn } from '@/lib/launch-flags';
+import { jourDebutOn, jourFilmOn, jourMouvementOn } from '@/lib/launch-flags';
 
 import { ENTRE, dite } from '../carnet';
 import { enFilm } from '../film/montage';
@@ -9,6 +9,7 @@ import type { Day, PorteId, Version } from '../types';
 import { day1 } from './day1';
 import { day1a } from './day1a';
 import { day1b } from './day1b';
+import { day1debut } from './day1debut';
 import { day2 } from './day2';
 import { day2b } from './day2b';
 import { day3 } from './day3';
@@ -42,6 +43,8 @@ const venus = new Map<string, Day>();
 export const installer = (day: Day, version: Version): void => { venus.set(`${day.n}-${version}`, day); };
 /** An episode of the season, if it is on this phone. */
 export const episodeDe = (n: number, version: Version): Day | null => {
+  // a sample for whoever has never said a word of French: the first episode over two days (docs/story/a1-weg.md)
+  if (n === 1 && version === 'A1' && jourDebutOn()) return day1debut;
   const day = venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
   const filme = day && jourFilmOn() ? avecFilm(day) : day;
   return filme && jourMouvementOn() ? enMarche[version](filme) : filme;

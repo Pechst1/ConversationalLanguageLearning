@@ -3,6 +3,7 @@
  */
 import { CAST_NAMES } from '@/lib/generated/cast';
 
+import { DUREE_JEU, ditDans, tranche } from './debut';
 import { dits } from './mouvement/essai';
 import drills from './script/drills.json';
 import type { Day, Say, Step, T } from './types';
@@ -56,7 +57,7 @@ export const sentence = (step: { fr: string; alt?: string[] }, said: string): bo
   [step.fr, ...(step.alt ?? [])].some((ok) => norm(ok) === norm(said));
 
 /** The questions that come back at the end of the day when they went wrong. */
-export const RETRY = new Set<Step['do']>(['build', 'write', 'gap', 'hear', 'pick']);
+export const RETRY = new Set<Step['do']>(['build', 'write', 'gap', 'hear', 'pick', 'premier']);
 
 /** «Frag sie: Waren Sie hier?» → what the sentence itself means. */
 const meant = (goal: string): string => {
@@ -147,6 +148,9 @@ export function spoken(steps: Step[]): Say[] {
       case 'when':
         out.push(...spoken(s.then), ...spoken(s.else));
         break;
+      case 'premier':
+        out.push(...ditDans(s.jeu));
+        break;
       default:
         break;
     }
@@ -183,10 +187,12 @@ const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, 
 const DOUX = 150;
 /** What the button promises, in minutes: what is said, what is asked, and Romy's story where there is one today. */
 export const minutesDe = (day: Day, news: boolean, /** «Getting ready» at the learner's speed, in seconds (`Bilan`) */ prep: number = DUREE.prep ?? 0): number => {
-  const steps = flat(day.steps, {});
+  const tout = flat(day.steps, {});
+  // an episode over two days promises the first of them
+  const steps = tout.slice(...tranche(tout, 0));
   const said = [...spoken(steps), day.hook].reduce((n, l) => n + l.fr.length / 13 + 0.7, 0);
   const pieces = steps.filter((s) => s.do === 'prep').length;
-  const asked = steps.reduce((n, s) => n + (s.do === 'prep' ? (day.doux ? DOUX : prep) / pieces : DUREE[s.do] ?? 0), 0);
+  const asked = steps.reduce((n, s) => n + (s.do === 'prep' ? (day.doux ? DOUX : prep) / pieces : s.do === 'premier' ? DUREE_JEU[s.jeu.type] : DUREE[s.do] ?? 0), 0);
   // the lines of every answer that could be given are in `spoken`, and one of them is heard
   return Math.round((said * 0.62 + asked) / 60) + (news && steps.some((s) => s.do === 'nouvelle') ? 4 : 0);
 };

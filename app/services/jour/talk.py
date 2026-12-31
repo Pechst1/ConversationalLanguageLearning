@@ -113,6 +113,14 @@ def payload(
     }
 
 
+def _the_same_all_talk(ask: dict[str, Any]) -> int:
+    """How many characters at the start of the written-out :func:`payload` are the same in every
+    turn of a talk: all that stands before the conversation, whose sentences grow and change."""
+
+    before = list(ask)[: list(ask).index("conversation_so_far")] if "conversation_so_far" in ask else []
+    return len(json.dumps({name: ask[name] for name in before}, ensure_ascii=False)) - 1 if before else 0
+
+
 def checked(raw: Any, *, key: str, turn: int, text: str, again: bool = False) -> dict[str, Any] | None:
     """The answer as the learner may see it, or ``None`` when it breaks a rule of the scene."""
 
@@ -316,6 +324,7 @@ def _ask(ask: dict[str, Any], *, rules: str, llm: Any = None) -> Any:
         disable_retries=True,
         max_provider_attempts=1,
         prompt_cache_key="atelier-jour-talk",
+        cached_message_chars=_the_same_all_talk(ask),
         **({"model": model} if model else {}),
     )
 
@@ -354,7 +363,11 @@ def _record_cost(db: Session, *, user: User, round_id: UUID, key: str, turn: int
         user_id=user.id,
         entity_type="atelier_session",
         entity_id=round_id,
-        payload={"talk": key, "turn": turn, "model": result.model, "provider": result.provider, "tokens": result.total_tokens},
+        payload={
+            "talk": key, "turn": turn, "model": result.model, "provider": result.provider, "tokens": result.total_tokens,
+            # The hit rate of the prompt cache is ``cache_read_tokens`` over ``prompt_tokens`` (which has all three kinds).
+            **{name: int(getattr(result, name, 0) or 0) for name in ("prompt_tokens", "cache_write_tokens", "cache_read_tokens")},
+        },
         cost_usd=float(result.cost or 0.0),
     )
 

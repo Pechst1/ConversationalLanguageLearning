@@ -4,6 +4,7 @@
  */
 import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 
+import type { Jeu } from './debut';
 import type { Chemin, Marche, Trajet } from './mouvement/types';
 import type { Heard } from './regie';
 
@@ -160,6 +161,8 @@ export type Step = Base & (
   /** getting ready: the day's own exercises, with somebody watching (pratique.ts) */
   | { do: 'prep'; coach: Who; /** the cards and the rule from the time before · today's rule, and everything after it where no `reste` follows · the older rules, mixed */ part?: Part }
   | { do: 'when'; key: string; is: string; then: Step[]; else: Step[] }
+  /** the little exercises for whoever has never said a word of French (debut.ts) */
+  | { do: 'premier'; jeu: Jeu }
 );
 
 /** What stands on a kitchen table (ingredients.tsx draws it), or can be on a portrait (portrait.tsx). */

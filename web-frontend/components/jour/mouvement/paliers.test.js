@@ -182,6 +182,21 @@ test('whoever is at A1 or above B1 gets their own scene inside the episodes they
   assert.equal(auPalier(sans, 'B2'), sans);
 });
 
+test('the first episode for real beginners and the scenes at A1 stand side by side', () => {
+  const { day1debut } = require('../script/day1debut.ts');
+  const kinds = (n) => script.enDouceur(script.episodeDe(n, 'A1')).steps.filter((s) => ['trajet', 'chemin', 'marche'].includes(s.do)).map((s) => s[s.do]);
+  const scenes = () => { assert.deepEqual([1, 2, 3, 4, 5].map((n) => kinds(n).length), [0, 1, 1, 0, 1]); assert.equal(kinds(2)[0], PALIERS.A1.trajet); assert.equal(kinds(3)[0], PALIERS.A1.chemin); assert.equal(kinds(5)[0], PALIERS.A1.marche); };
+  assert.notEqual(script.episodeDe(1, 'A1'), day1debut, 'the sample is off');
+  scenes();
+  const before = global.window;
+  global.window = { localStorage: { getItem: (k) => (k === 'atelier.jourDebut' ? 'on' : null) } };
+  try {
+    assert.equal(script.episodeDe(1, 'A1'), day1debut);
+    assert.notEqual(script.episodeDe(1, 'A2'), day1debut);
+    scenes();
+  } finally { if (before === undefined) delete global.window; else global.window = before; }
+});
+
 test('a day begun before the level has arrived waits for it, and only where the scene depends on it', async () => {
   const { enHaut } = require('../JourApp.tsx');
   const b1 = (n) => enMouvement(LIVRE.B1.find((x) => x.n === n), 'B1');

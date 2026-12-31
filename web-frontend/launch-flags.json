@@ -8,5 +8,6 @@
   "leJour": true,
   "clavier": true,
   "jourFilm": false,
-  "jourMouvement": true
+  "jourMouvement": true,
+  "jourDebut": false
 }

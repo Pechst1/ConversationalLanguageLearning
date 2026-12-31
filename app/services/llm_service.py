@@ -86,6 +86,9 @@ class LLMResult:
     total_tokens: int
     cost: float
     raw_response: dict[str, Any]
+    #: The part of ``prompt_tokens`` that was written to, or read from, Anthropic's prompt cache.
+    cache_write_tokens: int = 0
+    cache_read_tokens: int = 0
 
 
 class LLMProviderError(RuntimeError):
@@ -143,6 +146,17 @@ TEXT_PRICES_PER_1K_TOKENS: dict[str, dict[str, float]] = {
     "claude-opus-5-5": {"prompt": 0.004, "completion": 0.02},
     "claude-3-5-sonnet": {"prompt": 0.003, "completion": 0.015},
     "claude-3-sonnet": {"prompt": 0.003, "completion": 0.015},
+}
+
+#: Anthropic's prompt cache, as a multiple of the model's input price (list prices, 31 December
+#: 2026): writing an entry that lives five minutes, and reading one. The newest models read
+#: cheaper than the rest.
+CACHE_WRITE_FACTOR = 1.25
+CACHE_READ_FACTOR = 0.1
+CACHE_READ_FACTORS: dict[str, float] = {
+    "claude-sonnet-5-5": 0.05,
+    "claude-sonnet-5-6": 0.05,
+    "claude-opus-5-5": 0.05,
 }
 
 #: Speech, US$ per 1,000 input characters. ``eleven_v4_turbo`` is ElevenLabs' list
@@ -225,11 +239,24 @@ def text_price_for(model: str) -> tuple[dict[str, float], bool]:
     return fallback, False
 
 
-def estimate_text_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float:
+def estimate_text_cost_usd(
+    model: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    *,
+    cache_write_tokens: int = 0,
+    cache_read_tokens: int = 0,
+) -> float:
+    """``prompt_tokens`` are the ones paid in full: cached ones are handed over beside them."""
+
     rates, _known = text_price_for(model)
-    cost = (max(0, int(prompt_tokens or 0)) / 1000) * rates["prompt"] + (
-        max(0, int(completion_tokens or 0)) / 1000
-    ) * rates["completion"]
+    read_factor = _lookup_price(CACHE_READ_FACTORS, model) or CACHE_READ_FACTOR
+    prompt = (
+        max(0, int(prompt_tokens or 0))
+        + max(0, int(cache_write_tokens or 0)) * CACHE_WRITE_FACTOR
+        + max(0, int(cache_read_tokens or 0)) * read_factor
+    )
+    cost = (prompt / 1000) * rates["prompt"] + (max(0, int(completion_tokens or 0)) / 1000) * rates["completion"]
     return round(cost, 6)
 
 
@@ -877,6 +904,21 @@ def _unfenced_json(content: str) -> str:
     return text.strip()
 
 
+_CACHE_HERE: dict[str, Any] = {"cache_control": {"type": "ephemeral"}}
+
+
+def _cached_blocks(text: str, stable_chars: int) -> list[dict[str, Any]]:
+    """``text`` cut in two, with a cache breakpoint after its first ``stable_chars`` characters.
+    Put together, the blocks are the text, character for character."""
+
+    if not 0 < stable_chars < len(text):
+        return [{"type": "text", "text": text}]
+    return [
+        {"type": "text", "text": text[:stable_chars], **_CACHE_HERE},
+        {"type": "text", "text": text[stable_chars:]},
+    ]
+
+
 @dataclass
 class AnthropicProvider:
     """Generate chat completions using the Anthropic API."""
@@ -927,6 +969,14 @@ class AnthropicProvider:
             system = f"{system}\n\n{ANTHROPIC_JSON_INSTRUCTION}".strip()
         if system:
             payload["system"] = system
+        stable_chars = kwargs.get("cached_message_chars")
+        if stable_chars is not None:
+            # The same words in the same order, only cut into blocks: the system prompt is one
+            # cache entry, the start of the first message another.
+            if system:
+                payload["system"] = [{"type": "text", "text": system, **_CACHE_HERE}]
+            first = payload["messages"][0]
+            first["content"] = _cached_blocks(first["content"], stable_chars)
         effort = anthropic_effort(kwargs.get("reasoning_effort"))
         if effort:
             payload["output_config"] = {"effort": effort}
@@ -962,9 +1012,19 @@ class AnthropicProvider:
             content = _unfenced_json(content)
 
         usage = data.get("usage", {})
-        prompt_tokens = usage.get("input_tokens", 0)
+        # ``input_tokens`` leaves out what was written to or read from the cache.
+        uncached_tokens = usage.get("input_tokens", 0)
+        cache_write_tokens = usage.get("cache_creation_input_tokens") or 0
+        cache_read_tokens = usage.get("cache_read_input_tokens") or 0
+        prompt_tokens = uncached_tokens + cache_write_tokens + cache_read_tokens
         completion_tokens = usage.get("output_tokens", 0)
-        cost = estimate_text_cost_usd(payload["model"], prompt_tokens, completion_tokens)
+        cost = estimate_text_cost_usd(
+            payload["model"],
+            uncached_tokens,
+            completion_tokens,
+            cache_write_tokens=cache_write_tokens,
+            cache_read_tokens=cache_read_tokens,
+        )
 
         result = LLMResult(
             provider=self.name,
@@ -975,6 +1035,8 @@ class AnthropicProvider:
             total_tokens=prompt_tokens + completion_tokens,
             cost=cost,
             raw_response=data,
+            cache_write_tokens=cache_write_tokens,
+            cache_read_tokens=cache_read_tokens,
         )
         logger.info(
             "Anthropic completion success",
@@ -1089,11 +1151,16 @@ class LLMService:
         reasoning_effort: str | None = None,
         max_provider_attempts: int | None = None,
         prompt_cache_key: str | None = None,
+        cached_message_chars: int | None = None,
     ) -> LLMResult:
         """Generate a chat completion using the configured providers.
 
         ``prompt_cache_key`` (WP-87) is forwarded to api.openai.com only: it routes
         requests that share a static prefix to the same prompt cache.
+
+        ``cached_message_chars`` switches Anthropic's prompt cache on for this call, and
+        is forwarded to Anthropic only: the system prompt is kept for five minutes, and so
+        are the first so many characters of the first message.
         """
 
         errors: list[str] = []
@@ -1122,6 +1189,8 @@ class LLMService:
                 payload_kwargs["reasoning_effort"] = reasoning_effort
             if prompt_cache_key and provider.name == "openai":
                 payload_kwargs["prompt_cache_key"] = prompt_cache_key
+            if cached_message_chars is not None and provider.name == "anthropic":
+                payload_kwargs["cached_message_chars"] = cached_message_chars
             if system_prompt and provider.name == "anthropic":
                 payload_kwargs["system"] = system_prompt
             provider_messages = messages

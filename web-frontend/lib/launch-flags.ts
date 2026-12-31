@@ -127,6 +127,27 @@ export function jourMouvementOn(): boolean {
   return Boolean((launchFlags as Record<string, unknown>).jourMouvement);
 }
 
+/** This device's override of `jourDebut` (`on`/`off`), for the owner's phone. */
+export const JOUR_DEBUT_STORAGE_KEY = 'atelier.jourDebut';
+
+/**
+ * The first episode at A1 for somebody who has never said a word of French, over two days
+ * (`components/jour/script/day1debut.ts`, `docs/story/a1-weg.md`). A sample, and silent in its new lines: off
+ * until the owner has judged it. `jourDebut` in `launch-flags.json`, or `atelier.jourDebut` = `on` on one device.
+ */
+export function jourDebutOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_DEBUT_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourDebut);
+}
+
 /** Where the app opens and where «home» leads: Le jour, or La Une where it is off. */
 export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/atelier');
 
