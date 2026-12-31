@@ -20,7 +20,7 @@
 import { shuffled } from './engine';
 import { fold, juger } from './jugement';
 import type { Jugement } from './jugement';
-import { lieux, pareille } from './reprise';
+import { ecarts, lieux, pareille, proche, voisine } from './reprise';
 import type { Lieu } from './reprise';
 import type { FormatRegle, Part } from './types';
 
@@ -44,6 +44,8 @@ export type Carte = {
   ask?: FormatMot;
   /** with its article, as it is written in the notebook */
   show?: string;
+  /** a word to answer: on so many of its three days it was right before today */
+  days?: number;
 };
 
 /** One sentence of a rule, in every form it can be asked in. */
@@ -67,6 +69,9 @@ export type Phrase = {
   strict: boolean;
   /** the infinitive of the missing verb */
   verb?: string | null;
+  /** the rule in one line, for when it went wrong; `because`: what a trap needs to have said instead */
+  why?: string;
+  because?: Record<string, string>;
   /** how it is asked, where the episode brings its own sentences (lecon.ts) */
   format?: FormatRegle;
 };
@@ -108,8 +113,19 @@ export type Verite = {
   word?: string;
   fr: string;
   tr: string;
+  /** a word that was written or said right at the first try: this was day so many of three */
+  jour?: number;
+  /** it went wrong: the whole sentence as the learner had it, and the reason, if the mistake is one of the rule */
+  was?: string;
+  why?: string;
+  /** `was` stood there to be judged, the learner did not say it */
+  montre?: boolean;
+  /** there was no mistake in the sentence, and one was seen */
+  intact?: boolean;
 };
 
+/** On so many separate days a word is written or said before it is nailed (app/services/jour/preuve.py). */
+export const JOURS = 3;
 export const CRANS = 5;
 export const NIVEAU = 2;
 /** One stair for the whole day: the story and the exercises go up and down together. */
@@ -328,10 +344,34 @@ const EASIER: Record<FormatRegle, FormatRegle> = { judge: 'choose', choose: 'cho
 
 /** One word: a missing article is fine, the wrong one is not, and one slip of the finger is forgiven. */
 function readWord({ carte }: Extract<Question, { kind: 'mot' }>, given: string): Verite {
-  return { ...juger(given, carte.accept, { gender: carte.gender, article: true }), fr: carte.show ?? carte.fr, tr: carte.tr };
+  const j = juger(given, carte.accept, { gender: carte.gender, article: true });
+  return { ...j, fr: carte.show ?? carte.fr, tr: carte.tr, ...(j.ok && carte.days !== undefined ? { jour: Math.min(JOURS, carte.days + 1) } : {}) };
 }
 
 function readRule(q: Extract<Question, { kind: 'regle' }>, given: string): Verite {
+  const read = markRule(q, given);
+  return read.ok ? read : { ...read, ...raison(q, given) };
+}
+
+/** What went wrong, and why. The reason is the rule's, so it is only given where the mistake is (#1374): the rest is marked and speaks for itself. */
+function raison({ phrase, regle, format }: Extract<Question, { kind: 'regle' }>, given: string): Pick<Verite, 'fr' | 'was' | 'why' | 'montre' | 'intact'> {
+  const rule = phrase.why ?? regle.card?.rule;
+  if (format === 'judge') return { fr: phrase.fr, ...(phrase.lie && phrase.wrong ? { was: phrase.wrong, montre: true } : { intact: true }), why: rule };
+  if (!fold(given)) return { fr: phrase.fr, why: rule };
+  const part = format === 'choose' || (format === 'type' && fold(given).split(' ').length <= fold(phrase.w).split(' ').length + 1);
+  const was = part ? sentenceOf({ ...phrase, w: given }) : given;
+  // the learner's own order, if it is one of the right ones: «nous avons réserver» is not told about «on a réservé»
+  const fr = voisine(was, phrase.accept.length ? [phrase.fr, ...phrase.accept] : [phrase.fr]);
+  const said = ` ${fold(was)} `;
+  const trap = phrase.traps.find((x) => said.includes(` ${fold(x)} `));
+  const missed = ecarts(fr, was);
+  const about = part || Boolean(trap) || !missed.length || missed.some((w) => fold(phrase.fill.join(' ')).split(/[ ']/).includes(w));
+  // nothing in common: a comparison would mark every word
+  const near = proche(fr, was);
+  return { fr, ...(near ? { was } : {}), ...(about || !near ? { why: (trap && phrase.because?.[trap]) ?? rule } : {}) };
+}
+
+function markRule(q: Extract<Question, { kind: 'regle' }>, given: string): Verite {
   const { phrase, format } = q;
   const truth = { fr: phrase.fr, tr: phrase.tr };
   const same = (keys: string[]) => keys.some((k) => fold(k) === fold(given));

@@ -1,6 +1,6 @@
 import { exo } from '../lecon';
 import type { Day, Shot } from '../types';
-import { C, G, X, n, t, tip } from './dire';
+import { C, G, X, n, t, tip, tiret } from './dire';
 
 const SOURCE = { name: 'service-public.gouv.fr', url: 'https://www.service-public.gouv.fr/particuliers/actualites/A15917' };
 const DEHORS: Shot = { set: 'porte', night: true, cast: [{ who: 'gus', x: 300 }] };
@@ -34,10 +34,10 @@ export const day13: Day = {
         },
       },
       items: [
-        exo('p13:faim', 'judge', '', 'Comme Gus', 'a faim, il mange le chocolat.', ['Car Gus', 'Donc Gus'], 'Da Gus Hunger hat, isst er die Schokolade.', 'As Gus is hungry, he eats the chocolate.'),
+        exo('p13:faim', 'judge', '', 'Comme Gus', 'a faim, il mange le chocolat.', ['Car Gus', 'Donc Gus'], 'Da Gus Hunger hat, isst er die Schokolade.', 'As Gus is hungry, he eats the chocolate.', { juste: true }),
         exo('p13:froid', 'choose', 'Le café est froid,', 'donc Margaux', 'le jette.', ['car Margaux', 'parce que Margaux'], 'Der Kaffee ist kalt, also schüttet Margaux ihn weg.', 'The coffee is cold, so Margaux throws it away.', { fill: ['alors Margaux'] }),
         exo('p13:monte', 'choose', 'Camille monte', 'parce que l’échelle', 'est en haut.', ['donc l’échelle', 'alors l’échelle'], 'Camille geht hoch, weil die Leiter oben ist.', 'Camille goes up because the ladder is upstairs.', { fill: ['car l’échelle'] }),
-        exo('p13:film', 'tiles', 'Le film est triste,', 'alors Marin', 'prend un mouchoir.', ['car Marin', 'parce que Marin'], 'Der Film ist traurig, also nimmt Marin ein Taschentuch.', 'The film is sad, so Marin takes a tissue.', { spare: ['car', 'comme'], fill: ['donc Marin'], accept: ['Le film est triste, donc Marin prend un mouchoir.'] }),
+        exo('p13:film', 'tiles', 'Le film est triste,', 'alors Marin', 'prend un mouchoir.', ['car Marin', 'parce que Marin'], 'Der Film ist traurig, also nimmt Marin ein Taschentuch.', 'The film is sad, so Marin takes a tissue.', { spare: ['car', 'comme'], fill: ['donc Marin'], accept: ['Le film est triste, donc Marin prend un mouchoir.', 'Comme le film est triste, Marin prend un mouchoir.'] }),
         exo('p13:dessine', 'write', 'Lila dessine', 'parce qu’elle', 'est heureuse.', ['parce que elle', 'donc elle'], 'Lila zeichnet, weil sie glücklich ist.', 'Lila draws because she is happy.', { fill: ['car elle'], accept: ['Lila dessine car elle est heureuse.'] }),
       ],
     },
@@ -56,7 +56,7 @@ export const day13: Day = {
       do: 'build', shot: DEHORS,
       lines: [G('Je frappe, et personne n’ouvre. Et je sens le café !', 'Ich klopfe, und keiner macht auf. Und ich rieche Kaffee!', 'I’m knocking, and nobody’s opening. And I can smell coffee!', 'panique')],
       goal: n('Frag Gus, seit wann er schon wartet.', 'Ask Gus how long he has been waiting.'),
-      fr: 'Tu attends depuis combien de temps ?', extra: ['pendant', 'es'], alt: ['Depuis combien de temps tu attends ?', 'Depuis combien de temps est-ce que tu attends ?', 'Tu attends depuis quand ?'],
+      fr: 'Tu attends depuis combien de temps ?', extra: ['pendant', 'es'], alt: ['Depuis combien de temps tu attends ?', 'Depuis combien de temps est-ce que tu attends ?', ...tiret('Depuis combien de temps attends-tu ?'), 'Tu attends depuis quand ?'],
       tip: tip('Tu attends *depuis* combien de temps ?', 'Er wartet immer noch, also depuis. Wie bei Margaux’ Narbe.', 'He is still waiting, so depuis. Like Margaux’s scar.'),
       after: [
         G('Depuis toujours. Je suis très faible.', 'Schon immer. Ich bin ganz schwach.', 'For ever. I’m very weak.', 'fatigue'),
@@ -186,7 +186,7 @@ export const day13: Day = {
       then: [{
         do: 'build',
         goal: n('Sag es Camille: Odile hatte Angst, also hat Margaux gelogen.', 'Tell Camille: Odile was afraid, so Margaux lied.'),
-        fr: 'Odile avait peur, alors Margaux a menti.', extra: ['car', 'est'], alt: ['Odile avait peur, donc Margaux a menti.', 'Margaux a menti parce qu’Odile avait peur.', 'Comme Odile avait peur, Margaux a menti.'],
+        fr: 'Odile avait peur, alors Margaux a menti.', extra: ['car', 'est'], alt: ['Odile avait peur, donc Margaux a menti.', 'Margaux a menti parce qu’Odile avait peur.', 'Margaux a menti car Odile avait peur.', 'Comme Odile avait peur, Margaux a menti.'],
         tip: tip('Odile avait peur, *alors* Margaux a menti', 'Erst der Grund, dann mit alors oder donc die Folge.', 'The reason first, then the result with alors or donc.'),
         after: [C('Peur de quoi ? …De nous ?', 'Angst wovor? … Vor uns?', 'Afraid of what? …Of us?', 'surprise')],
       }],
@@ -225,8 +225,8 @@ export const day13: Day = {
     {
       do: 'papier', titre: 'Un feu chez vous ?', date: '14 mars', entete: 'Le classeur de Camille', source: SOURCE,
       lines: [C('J’ai une feuille pour ça. J’ai une feuille pour tout.', 'Dafür habe ich ein Blatt. Ich habe für alles ein Blatt.', 'I have a sheet for that. I have a sheet for everything.', 'neutre', 'montre')],
-      texte: C('Vous louez un appartement et il y a eu un feu ? Écrivez à votre assurance. Vous avez cinq jours ouvrés.', 'Sie wohnen zur Miete und es hat gebrannt? Schreiben Sie Ihrer Versicherung. Sie haben fünf Werktage.', 'You rent a flat and there has been a fire? Write to your insurance company. You have five working days.'),
-      mots: [{ fr: 'louer', tr: n('mieten', 'to rent') }, { fr: 'un jour ouvré', tr: n('ein Werktag', 'a working day') }],
+      texte: C('Vous louez un appartement et il y a eu un feu ? Écrivez à votre assurance. Vous avez cinq jours ouvrés.', 'Sie wohnen zur Miete und es hat gebrannt? Schreiben Sie Ihrer Versicherung. Sie haben fünf Arbeitstage.', 'You rent a flat and there has been a fire? Write to your insurance company. You have five working days.'),
+      mots: [{ fr: 'louer', tr: n('mieten', 'to rent') }, { fr: 'un jour ouvré', tr: n('ein Arbeitstag', 'a working day') }],
     },
     {
       do: 'build',

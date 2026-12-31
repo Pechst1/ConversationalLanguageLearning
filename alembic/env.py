@@ -7,6 +7,7 @@ from alembic import context
 from app.config import settings
 from app.db import models  # noqa: F401  Import models for metadata
 from app.db.base import Base
+from app.db.errors import keep_values_out_of_errors
 
 config = context.config
 
@@ -35,7 +36,9 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        hide_parameters=True,
     )
+    keep_values_out_of_errors(connectable)
 
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)

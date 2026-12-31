@@ -85,7 +85,7 @@ export const day3b: Day = {
     {
       do: 'build',
       goal: n('Frag weiter: Und Odile, kam die morgens oft?', 'Keep asking: and Odile, did she often come in the morning?'),
-      fr: 'Et Odile, elle venait souvent le matin ?', extra: ['vient', 'tôt'],
+      fr: 'Et Odile, elle venait souvent le matin ?', extra: ['vient', 'tôt'], alt: ['Et Odile, le matin, elle venait souvent ?', 'Et Odile, est-ce qu’elle venait souvent le matin ?'],
       tip: tip('elle *venait* souvent', 'souvent, früher immer wieder: Imparfait.', 'souvent, again and again in the past: imperfect.'),
       after: [X('Tous les jours, avant l’ouverture. Elle chantait faux, avec beaucoup de conviction.', 'Jeden Tag, bevor ich aufgemacht habe. Sie sang falsch, aber mit großer Überzeugung.', 'Every day, before opening. She sang out of tune, with great conviction.', 'joie')],
     },
@@ -159,7 +159,7 @@ export const day3b: Day = {
       do: 'gap', who: 'margaux',
       a: 'Cette page, Odile', w: 'me l’a', b: 'donnée le jour de son départ.', not: ['la m’a', 'me lui a'],
       tr: n('Diese Seite hat Odile mir am Tag ihrer Abreise gegeben.', 'Odile gave me that page the day she left.'),
-      tip: tip('elle *me l’a* donnée', 'Zwei Pronomen: erst wem (me, te, nous, vous), dann was (le, la, les).', 'Two pronouns: first to whom (me, te, nous, vous), then what (le, la, les).'),
+      tip: tip('elle *me l’a* donnée', 'Zwei Pronomen: erst wem (me, te, nous, vous), dann was (le, la, les). Nur lui und leur stehen dahinter.', 'Two pronouns: first to whom (me, te, nous, vous), then what (le, la, les). Only lui and leur come after it.'),
     },
     {
       do: 'find', obj: 'enveloppe',

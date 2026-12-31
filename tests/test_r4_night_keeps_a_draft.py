@@ -116,7 +116,11 @@ def test_a_soft_first_draft_is_served_and_no_later_draft_is_paid_for(
     assert status == "prefetched"
     kept = outcome["kept"]
     assert isinstance(kept, dict) and kept["as"] == "critic_override" and kept["attempt"] == 0, kept
-    assert "meaningful_change" in kept["why"] and "checklist" in kept["issue"]
+    # The rubric's item is ours and says why; what the critic wrote about the learner's day is only counted.
+    assert kept["why"] == "storytelling refusal only (meaningful_change)"
+    assert kept["issue"] == f"1 note, {len(SOFT_HOOK['issues'][0])} characters"
+    line = json.dumps(outcome, ensure_ascii=False)
+    assert not [word for word in ("checklist", "ticket", "Lila", "promised", "began") if word in line], line
     assert writer.read == 1, "the critic read one draft"
 
 

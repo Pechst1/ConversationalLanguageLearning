@@ -10,7 +10,7 @@ nothing that counts séances sees it. There is one round per house, story day an
 it again returns the same round with the answers already given, so a reload never repeats a word and
 never counts it twice.
 
-Most cards are turned and swiped. :data:`ASKED_WORDS` a day are asked for in French instead, typed or
+Most cards are turned and swiped. A few a day (``Tempo.asked``) are asked for in French instead, typed or
 spoken (``ask`` on the card): only that makes a word *nailed* (:mod:`app.services.jour.preuve`).
 
 A round belongs to one house (:mod:`app.services.jour.cours`) and holds only the words, rules and
@@ -43,9 +43,10 @@ from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.jour.cours import FRENCH, at_home, rounds_of, words_of
 from app.services.jour.familles import famille_de, units_beside
-from app.services.jour.items import FORMATS, OPEN, RIGHT, akin, grade, meaning, rule_item
+from app.services.jour.items import FORMATS, OPEN, RIGHT, grade, meaning, rule_item
 from app.services.jour.niveau import WRITES_FROM, band_of, below_level, owes_sentence, owing
 from app.services.jour.preuve import (
+    DAYS,
     asked_since,
     day_end,
     is_word_nailed,
@@ -56,7 +57,8 @@ from app.services.jour.preuve import (
 from app.services.jour.retour import CARDS, SENTENCE, TRY, pick, same, tried
 from app.services.jour.rythme import OPENS, STORY, Rappel, episode_of, rappels
 from app.services.jour.saison import lesson
-from app.services.jour.tempo import tempo_of
+from app.services.jour.tempo import room_for_new, tempo_of
+from app.services.jour.varie import varied
 from app.services.word_examples import Example, example_of
 
 KEY = "jour"
@@ -65,10 +67,9 @@ OPENED, DONE = "jour", "jour_done"
 #: One deck of cards to turn, a few words to answer, then the rules; how big the deck is and how many rules,
 #: the learner's speed says (:mod:`app.services.jour.tempo`). The story's words come first, then what is due.
 STORY_WORDS = 5
-#: So many are answered in French, on top of the deck, about a minute. In their place on the day of the
-#: check: its words. Taken out of the deck instead they would cost the level twice its time (simulated),
-#: because the cards of the words already understood would not be turned. The same at every speed.
-ASKED_WORDS = 5
+#: The words to answer in French (``Tempo.asked``) lie on top of the deck. In their place on the day of the check: its
+#: words. Taken out of the deck instead they would cost the level twice its time (simulated), because the cards of the
+#: words already understood would not be turned.
 #: Sentences for the day's rule, for the one from the time before (the round begins with it), and for any other.
 RULE_ITEMS, OPENING_ITEMS, REVIEW_ITEMS = 5, 3, 2
 #: On a free day between two weeks (``review``): so many rules at most, each with as many sentences as an opening one.
@@ -276,6 +277,12 @@ def _meta(session: AtelierSession) -> dict[str, Any]:
     return dict(payload.get(KEY) or {})
 
 
+def meta_of(session: AtelierSession) -> dict[str, Any]:
+    """What the round keeps: its cards, its rules, the answers, and where the line was when it ended."""
+
+    return _meta(session)
+
+
 # -- words ---------------------------------------------------------------------
 
 
@@ -286,11 +293,11 @@ def _word_cards(
     from app.services.level_coverage import WORD_KNOWN_RETRIEVABILITY, is_word_known
     from app.services.progress import ProgressService
     from app.services.streak import local_today
-    from app.services.vocabulary_pace import journey_new_word_room, journey_reservation
+    from app.services.vocabulary_pace import journey_reservation
 
     service = ProgressService(db)
     language = _language(user)
-    room = 0 if review else journey_new_word_room(db, user, now=now)
+    room = 0 if review else room_for_new(db, user, now=now)
     tempo = tempo_of(user)
 
     story: list[dict[str, Any]] = []
@@ -312,8 +319,8 @@ def _word_cards(
     _planned, reserved = journey_reservation(db, user, now=now)
     context = service.get_vocabulary_due_context(
         user=user,
-        limit=tempo.due + ASKED_WORDS + tempo.shaky + tempo.new + len(story_ids),
-        due_limit=tempo.due + ASKED_WORDS + len(story_ids),
+        limit=tempo.due + tempo.asked + tempo.shaky + tempo.new + len(story_ids),
+        due_limit=tempo.due + tempo.asked + len(story_ids),
         fragile_limit=tempo.shaky + len(story_ids),
         new_limit=min(tempo.new, room) + (len(story_ids) if room > 0 else 0),
         topic_limit=0,
@@ -373,13 +380,14 @@ def _asked_cards(
         if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone)
     ]
     out: list[dict[str, Any]] = []
-    for *_order, word in sorted(waiting, key=lambda row: row[:4]):
-        if len(out) >= ASKED_WORDS:
+    for _pearl, missing, _due, _id, word in sorted(waiting, key=lambda row: row[:4]):
+        if len(out) >= tempo_of(user).asked:
             break
         item = service._serialize_vocabulary_word_for_context(user=user, word=word, bucket="due", now=now)
         card = _deck_card(item, kind="due")
         if card is not None:
-            out.append(_asked(card, word))
+            # so many of the three days are there: a right answer today is the next one
+            out.append({**_asked(card, word), "days": DAYS - missing})
     return out
 
 
@@ -953,7 +961,10 @@ def _bank_items(
     state = story_state_of(db, user)
     bank = item_bank.default_bank()
     out: list[dict[str, Any]] = []
-    spare: list[dict[str, Any]] = []
+
+    def built(candidate: Any) -> dict[str, Any] | None:
+        return None if candidate.fingerprint in blocked else rule_item(candidate, concept_id=concept.id, native=native)
+
     for unit in item_bank.units_for_external_id(concept.external_id):
         stream = bank.sample(
             unit,
@@ -962,23 +973,10 @@ def _bank_items(
             detector=only_met(item_bank.unit_detector(unit), state),
             speaker=item_bank.speaker_of(user),
         )
-        for tries, candidate in enumerate(stream):
-            if tries >= _MAX_TRIES or len(out) >= count:
-                break
-            built = rule_item(candidate, concept_id=concept.id, native=native)
-            if built is None or candidate.fingerprint in blocked:
-                continue
-            if akin(built, out):
-                spare.append(built)
-                continue
-            blocked.add(candidate.fingerprint)
-            out.append(built)
+        out += varied(stream, count=count - len(out), build=built, tries=_MAX_TRIES)
+        blocked.update(item["id"][2:] for item in out)
         if len(out) >= count:
             break
-    # a repeat is still better than a short round
-    for built in spare[: max(0, count - len(out))]:
-        blocked.add(built["id"][2:])
-        out.append(built)
     _pose_as_judged(out, random.Random(f"{seed}:{concept.external_id}:lie"))  # noqa: S311 - variety, not security
     return out
 
@@ -1043,7 +1041,7 @@ def record_answers(
     practice, not proof, and a request sent twice changes nothing.
     """
 
-    from app.services.jour.maison import pay_rule, rule_contact
+    from app.services.jour.maison import pay_rule, pay_word, rule_contact
 
     now = now or datetime.now(UTC)
     meta = _meta(session)
@@ -1061,7 +1059,10 @@ def record_answers(
             results[key] = filed[key]["result"]
             continue
         if key in words and fmt in WORD_FORMATS:
-            result = _file_word(db, user=user, card=words[key], fmt=fmt, given=given, ms=answer.get("ms"), now=now)
+            card = words[key]
+            result = _file_word(db, user=user, card=card, fmt=fmt, given=given, ms=answer.get("ms"), now=now)
+            if result == RIGHT and fmt != CARD and card.get("word_id"):
+                paid = pay_word(db, user=user, word_id=int(card["word_id"]), now=now)
         elif key in rule_items and fmt in FORMATS:
             item, rung = rule_items[key], int(FORMATS[fmt])
             contact = rule_contact(db, user=user, item=item, rung=rung)
@@ -1126,7 +1127,7 @@ def _file_word(
         response_time_ms=int(ms) if isinstance(ms, int | float) and 0 < ms < 600_000 else None,
         source="check" if card["kind"] == "check" else "drill",
         earned=True,
-        # Le jour's gold is for rules and for sentences of one's own (docs/story/le-jour.md)
+        # Not the answer pays but the word that is nailed with it, once for good (maison.pay_word)
         pays=False,
         # The word may remember another line; the learner answered this one.
         shown={"expected_fr": line["w"], "accepted": line["accept"]} if fmt == "line" and line else None,
@@ -1190,6 +1191,7 @@ __all__ = [
     "finish_round",
     "gold_of",
     "language_of",
+    "meta_of",
     "native_of",
     "noun_fields",
     "open_round",

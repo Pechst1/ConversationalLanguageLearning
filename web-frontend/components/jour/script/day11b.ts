@@ -1,7 +1,7 @@
 import { exo } from '../lecon';
 import type { Day, Shot } from '../types';
 import { day11 } from './day11';
-import { C, G, L, X, entend, n, pareil, t, tip } from './dire';
+import { C, G, L, X, entend, n, pareil, t, tip, tiret } from './dire';
 
 const EN_HAUT: Shot = { set: 'odile', cast: [{ who: 'lila', x: 150 }, { who: 'camille', x: 420 }] };
 const A_TROIS: Shot = { set: 'odile', cast: [{ who: 'lila', x: 110 }, { who: 'gus', x: 290 }, { who: 'camille', x: 460 }] };
@@ -21,20 +21,20 @@ export const day11b: Day = {
       card: {
         de: {
           fr: 'Gus réfléchit *en mangeant*.', tr: 'Gus denkt beim Essen nach.',
-          rule: 'en + -ant: beim Essen, indem man isst. Es ist immer dieselbe Person, die beides tut.',
+          rule: 'en + -ant: beim Essen, indem man isst. Es ist fast immer dieselbe Person, die beides tut.',
           wrong: 'Gus réfléchit *en manger*.', right: 'Gus réfléchit *en mangeant*.',
         },
         en: {
           fr: 'Gus réfléchit *en mangeant*.', tr: 'Gus thinks while eating.',
-          rule: 'en + -ant: while eating, by eating. It is always the same person doing both.',
+          rule: 'en + -ant: while eating, by eating. It is almost always the same person doing both.',
           wrong: 'Gus réfléchit *en manger*.', right: 'Gus réfléchit *en mangeant*.',
         },
       },
       items: [
-        exo('p11b:dort', 'judge', 'Gus réfléchit', 'en dormant', 'dans un placard.', ['en dormir', 'pour dormant'], 'Gus denkt nach, während er in einem Schrank schläft.', 'Gus thinks while sleeping in a cupboard.', { verb: 'dormir' }),
+        exo('p11b:dort', 'judge', 'Gus réfléchit', 'en dormant', 'dans un placard.', ['en dormir', 'pour dormant'], 'Gus denkt nach, während er in einem Schrank schläft.', 'Gus thinks while sleeping in a cupboard.', { verb: 'dormir', juste: true }),
         exo('p11b:peint', 'choose', 'Lucien parle au portrait', 'en peignant', 'le nez.', ['en peindre', 'peint'], 'Lucien redet mit dem Porträt, während er die Nase malt.', 'Lucien talks to the portrait while painting the nose.', { verb: 'peindre' }),
         exo('p11b:ouvre', 'choose', 'On découvre des secrets', 'en ouvrant', 'les placards.', ['en ouvrir', 'ouvrant'], 'Man entdeckt Geheimnisse, indem man Schränke öffnet.', 'You discover secrets by opening cupboards.', { verb: 'ouvrir' }),
-        exo('p11b:rit', 'tiles', 'Lila a répondu', 'en riant', 'très fort.', ['en rire', 'pour rire'], 'Lila hat geantwortet und dabei sehr laut gelacht.', 'Lila answered, laughing very loudly.', { verb: 'rire', spare: ['rire', 'pour'] }),
+        exo('p11b:rit', 'tiles', 'Lila a répondu', 'en riant', 'très fort.', ['en rire', 'pour rire'], 'Lila hat geantwortet und dabei sehr laut gelacht.', 'Lila answered, laughing very loudly.', { verb: 'rire', spare: ['rire', 'pour'], accept: ['En riant très fort, Lila a répondu.'] }),
         exo('p11b:compte', 'write', 'Il s’est endormi', 'en comptant', 'les chaises.', ['en compter', 'comptant'], 'Er ist beim Zählen der Stühle eingeschlafen.', 'He fell asleep counting the chairs.', { verb: 'compter', accept: ['En comptant les chaises, il s’est endormi.', 'Il s’est endormi en comptant des chaises.'] }),
       ],
     },
@@ -64,7 +64,7 @@ export const day11b: Day = {
       do: 'build',
       lines: [C('Il me manque une main. Gus en a deux, mais il a disparu avec.', 'Mir fehlt eine Hand. Gus hat zwei, aber er ist mitsamt den Händen verschwunden.', 'I’m a hand short. Gus has two, but he’s disappeared with them.', 'fatigue')],
       goal: n('Frag, ob du das Maßband halten sollst.', 'Ask whether Camille wants you to hold the tape measure.'),
-      fr: 'Vous voulez que je tienne le mètre ?', extra: ['tiens', 'tenir'], alt: ['Voulez-vous que je tienne le mètre ?'],
+      fr: 'Vous voulez que je tienne le mètre ?', extra: ['tiens', 'tenir'], alt: tiret('Voulez-vous que je tienne le mètre ?'),
       tip: tip('Vous voulez que je *tienne*', 'Nach vouloir que steht der Subjonctif: que je tienne.', 'After vouloir que comes the subjunctive: que je tienne.'),
       after: [C('Volontiers. Droit. Plus droit. Et respirez moins.', 'Gern. Gerade. Noch gerader. Und atmen Sie weniger.', 'Gladly. Straight. Straighter. And breathe less.', 'neutre', 'montre')],
     },
@@ -236,7 +236,7 @@ export const day11b: Day = {
       do: 'build',
       lines: [L('Nous deux, on ne ment pas. On ne dit rien. C’est différent.', 'Wir zwei lügen nicht. Wir sagen nichts. Das ist etwas anderes.', 'You and I aren’t lying. We’re saying nothing. That’s different.', 'panique')],
       goal: n('Sag es Lila leise: Man lügt auch, indem man schweigt.', 'Tell Lila quietly: you can also lie by keeping quiet.'),
-      fr: 'On ment aussi en se taisant.', extra: ['taire', 'pour'],
+      fr: 'On ment aussi en se taisant.', extra: ['taire', 'pour'], alt: ['En se taisant, on ment aussi.'],
       tip: tip('*en se taisant*', 'se taire, schweigen: nous nous taisons, also en se taisant. Indem man schweigt.', 'se taire, to keep quiet: nous nous taisons, so en se taisant. By keeping quiet.'),
       after: [L('…Vingt sur vingt. Je déteste quand tu as raison.', '… Zwanzig von zwanzig. Ich hasse es, wenn du recht hast.', '…Twenty out of twenty. I hate it when you’re right.', 'emu')],
     },

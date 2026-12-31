@@ -1,6 +1,6 @@
 import { exo } from '../lecon';
 import type { Day, Shot } from '../types';
-import { B, M, R, n, t, tip } from './dire';
+import { B, M, R, n, t, tip, tiret } from './dire';
 
 const JOURNAL: Shot = { set: 'redaction', cast: [{ who: 'romy', x: 330 }] };
 const BUREAU: Shot = { set: 'gerance', cast: [{ who: 'marchand', x: 350 }] };
@@ -23,12 +23,12 @@ export const day14: Day = {
       card: {
         de: {
           fr: 'Je parle à Lila. Je *lui* parle.', tr: 'Ich rede mit Lila. Ich rede mit ihr.',
-          rule: 'à + eine Person wird lui, à + mehrere wird leur. Mann oder Frau ist egal. Es steht vor dem Verb.',
+          rule: 'Bei sagen, geben, schreiben, anrufen: à + eine Person wird lui, à + mehrere wird leur. Mann oder Frau ist egal. Es steht vor dem Verb.',
           wrong: 'Je *la* parle.', right: 'Je *lui* parle.',
         },
         en: {
           fr: 'Je parle à Lila. Je *lui* parle.', tr: 'I’m talking to Lila. I’m talking to her.',
-          rule: 'à + one person becomes lui, à + several becomes leur. Man or woman makes no difference. It goes before the verb.',
+          rule: 'With saying, giving, writing, phoning: à + one person becomes lui, à + several becomes leur. Man or woman makes no difference. It goes before the verb.',
           wrong: 'Je *la* parle.', right: 'Je *lui* parle.',
         },
       },
@@ -44,7 +44,7 @@ export const day14: Day = {
       { fr: 'la carte', de: 'die Karte', en: 'the card', line: 'Voici ma carte. Jour et nuit.', form: 'carte' },
       { fr: 'le prix', de: 'der Preis', en: 'the price', line: 'Il aime la maison. Il n’aime pas le prix.', form: 'prix' },
       { fr: 'baisser', de: 'sinken, senken', en: 'to go down, to lower', line: 'Dans quinze jours, mon prix baisse.', form: 'baisse' },
-      { fr: 'offrir', de: 'schenken, anbieten', en: 'to give, to offer', line: 'Je leur offre une enveloppe, et ils déménagent.', form: 'offre' },
+      { fr: 'offrir', de: 'schenken, anbieten', en: 'to give, to offer', line: 'Il m’offre beaucoup d’argent. Et moi, qu’est-ce que je perds ?', form: 'offre' },
       { fr: 'traduire', de: 'übersetzen', en: 'to translate', line: 'Traduisez, s’il vous plaît. Je n’ai pas compris le sourire.', form: 'Traduisez' },
       { fr: 'l’acheteur', de: 'der Käufer', en: 'the buyer', line: 'Vous êtes l’acheteur, ou le pâtissier ?' },
     ],
@@ -66,7 +66,7 @@ export const day14: Day = {
       do: 'build',
       lines: [R('Mais regarde : la dernière page est vendue ! Pour un an !', 'Aber schau: Die letzte Seite ist verkauft! Für ein Jahr!', 'But look: the back page is sold! For a year!', 'joie', 'montre')],
       goal: n('Zieh den Schluss: Dann ist deine Zeitung also gerettet?', 'Draw the conclusion: so your paper is saved?'),
-      fr: 'Donc, ton journal est sauvé ?', extra: ['car', 'sauver'], alt: ['Alors, ton journal est sauvé ?', 'Ton journal est donc sauvé ?', 'Ton journal est sauvé, alors ?'],
+      fr: 'Donc, ton journal est sauvé ?', extra: ['car', 'sauver'], alt: ['Alors, ton journal est sauvé ?', 'Ton journal est donc sauvé ?', 'Ton journal est sauvé, alors ?', 'Ton journal est sauvé, donc ?'],
       tip: tip('*Donc*, ton journal est sauvé ?', 'donc: also. Danach kommt die Folge. Das kennst du von Margaux.', 'donc: so. The result comes after it. You know it from Margaux.'),
       after: [
         R('Oui ! Solvel paie tout. En avance.', 'Ja! Solvel zahlt alles. Im Voraus.', 'Yes! Solvel’s paying for everything. In advance.', 'joie'),
@@ -158,14 +158,14 @@ export const day14: Day = {
       ok: n('Du sollst für ihn mit den Mietern reden.', 'He wants you to talk to the tenants for him.'),
       not: [n('Du sollst ihm Geld geben und still sein.', 'He wants you to pay him and keep quiet.'), n('Die Mieter sollen mit dir ausziehen.', 'The tenants are to move out with you.')],
       after: [
-        M('Un travail d’interprète ? Mais tout le monde parle français, ici.', 'Eine Stelle als Dolmetscher? Aber hier sprechen doch alle Französisch.', 'A job as an interpreter? But everybody speaks French here.', 'surprise'),
+        M('Un travail d’interprète ? Mais tout le monde parle français, ici.', 'Eine Stelle zum Dolmetschen? Aber hier sprechen doch alle Französisch.', 'A job as an interpreter? But everybody speaks French here.', 'surprise'),
         B('Justement ! Avec vous, c’est plus joli.', 'Eben! Bei Ihnen klingt es hübscher.', 'Exactly! It sounds prettier from you.', 'joie'),
       ],
     },
     {
       do: 'build',
       goal: n('Frag ihn: Haben Sie ihnen die Wahrheit gesagt?', 'Ask him: did you tell them the truth?'),
-      fr: 'Vous leur avez dit la vérité ?', extra: ['les', 'lui'], alt: ['Est-ce que vous leur avez dit la vérité ?', 'Leur avez-vous dit la vérité ?'],
+      fr: 'Vous leur avez dit la vérité ?', extra: ['les', 'lui'], alt: ['Est-ce que vous leur avez dit la vérité ?', ...tiret('Leur avez-vous dit la vérité ?')],
       tip: tip('Vous *leur* avez dit la vérité ?', 'Man sagt es à quelqu’un, also leur. les hieße: Sie haben sie gesagt.', 'You say it à quelqu’un, so leur. les would mean: you said them.'),
       after: [
         B('Quelle belle question ! Je leur ai envoyé des macarons.', 'Was für eine schöne Frage! Ich habe ihnen Macarons geschickt.', 'What a lovely question! I sent them macarons.', 'malice'),
@@ -234,7 +234,7 @@ export const day14: Day = {
       ],
     },
     {
-      do: 'lines',
+      do: 'lines', shot: { set: 'gerance', cast: [{ who: 'marchand', x: 350 }] },
       lines: [
         M('Il a oublié sa boîte. Elle est vide.', 'Er hat seine Schachtel vergessen. Sie ist leer.', 'He’s forgotten his box. It’s empty.', 'surprise', 'montre'),
         M('Personne n’a mangé de macaron. Et il n’y en a plus.', 'Niemand hat ein Macaron gegessen. Und es sind keine mehr da.', 'Nobody ate a macaron. And there are none left.', 'surprise', 'reflechit'),

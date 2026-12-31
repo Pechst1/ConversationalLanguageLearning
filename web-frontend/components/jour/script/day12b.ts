@@ -20,21 +20,21 @@ export const day12b: Day = {
       card: {
         de: {
           fr: 'Elle a dit qu’elle *était montée* et qu’elle *reviendrait*.', tr: 'Sie hat gesagt, dass sie hochgegangen war und wiederkommen würde.',
-          rule: 'Nach „elle a dit que“ rückt alles eine Zeit zurück: je suis → elle était, j’ai vu → elle avait vu, je viendrai → elle viendrait.',
-          wrong: 'Elle a dit qu’elle *reviendra*.', right: 'Elle a dit qu’elle *reviendrait*.',
+          rule: 'Nach „elle a dit que“ rückt die Zeit zurück: je suis → elle était, j’ai vu → elle avait vu, je viendrai → elle viendrait. Ist es noch nicht passiert, geht auch das Futur: elle viendra.',
+          wrong: 'Elle a dit qu’elle *revenir*.', right: 'Elle a dit qu’elle *reviendrait*.',
         },
         en: {
           fr: 'Elle a dit qu’elle *était montée* et qu’elle *reviendrait*.', tr: 'She said she had gone up and would come back.',
-          rule: 'After «elle a dit que» everything moves back one tense: je suis → elle était, j’ai vu → elle avait vu, je viendrai → elle viendrait.',
-          wrong: 'Elle a dit qu’elle *reviendra*.', right: 'Elle a dit qu’elle *reviendrait*.',
+          rule: 'After «elle a dit que» the tense moves back: je suis → elle était, j’ai vu → elle avait vu, je viendrai → elle viendrait. If it hasn’t happened yet, the future is fine too: elle viendra.',
+          wrong: 'Elle a dit qu’elle *revenir*.', right: 'Elle a dit qu’elle *reviendrait*.',
         },
       },
       items: [
-        exo('p12b:oublie', 'judge', 'Marin a promis', 'qu’il arroserait', 'les plantes.', ['qu’il arrosera', 'qu’il arroser'], 'Marin hat versprochen, dass er die Pflanzen gießen würde.', 'Marin promised that he would water the plants.', { verb: 'arroser' }),
+        exo('p12b:oublie', 'judge', 'Marin a promis', 'qu’il arroserait', 'les plantes.', ['qu’il arroser', 'qu’il arrosant'], 'Marin hat versprochen, dass er die Pflanzen gießen würde.', 'Marin promised that he would water the plants.', { verb: 'arroser' }),
         exo('p12b:vu', 'choose', 'Margaux a répondu', 'qu’elle n’avait rien vu', 'ce soir-là.', ['qu’elle ne verra rien', 'qu’elle n’ait rien vu'], 'Margaux hat geantwortet, dass sie an dem Abend nichts gesehen hatte.', 'Margaux answered that she had seen nothing that evening.', { verb: 'voir' }),
-        exo('p12b:reflechit', 'choose', 'Hier, Gus a juré', 'qu’il réfléchissait', 'dans ce placard.', ['qu’il réfléchira', 'qu’il réfléchir'], 'Gestern hat Gus geschworen, dass er in diesem Schrank nachdachte.', 'Yesterday Gus swore that he was thinking in that cupboard.', { verb: 'réfléchir' }),
-        exo('p12b:rentre', 'tiles', 'Lila a écrit', 'qu’elle rentrerait', 'vers minuit.', ['qu’elle rentrera', 'qu’elle rentrer'], 'Lila hat geschrieben, dass sie gegen Mitternacht nach Hause kommen würde.', 'Lila wrote that she would be home around midnight.', { verb: 'rentrer', spare: ['rentrera', 'rentrer'] }),
-        exo('p12b:chapeau', 'write', 'Il a dit', 'qu’il avait oublié', 'son chapeau.', ['qu’il a oublié', 'qu’il oubliera'], 'Er hat gesagt, dass er seinen Hut vergessen hatte.', 'He said he had forgotten his hat.', { verb: 'oublier', accept: ['Il a dit avoir oublié son chapeau.'] }),
+        exo('p12b:reflechit', 'choose', 'Hier, Gus a juré', 'qu’il réfléchissait', 'dans ce placard.', ['qu’il réfléchir', 'qu’il réfléchisse'], 'Gestern hat Gus geschworen, dass er in diesem Schrank nachdachte.', 'Yesterday Gus swore that he was thinking in that cupboard.', { verb: 'réfléchir' }),
+        exo('p12b:rentre', 'tiles', 'Lila a écrit', 'qu’elle rentrerait', 'vers minuit.', ['qu’elle rentrer', 'qu’elle rentrée'], 'Lila hat geschrieben, dass sie gegen Mitternacht nach Hause kommen würde.', 'Lila wrote that she would be home around midnight.', { verb: 'rentrer', spare: ['rentrée', 'rentrer'], fill: ['qu’elle rentrera'], accept: ['Lila a écrit qu’elle rentrera vers minuit.'] }),
+        exo('p12b:chapeau', 'write', 'Il a dit', 'qu’il avait oublié', 'son chapeau.', ['qu’il avoir oublié', 'qu’il avait oublier'], 'Er hat gesagt, dass er seinen Hut vergessen hatte.', 'He said he had forgotten his hat.', { verb: 'oublier', fill: ['qu’il a oublié'], accept: ['Il a dit avoir oublié son chapeau.', 'Il a dit qu’il a oublié son chapeau.'] }),
       ],
     },
     words: [
@@ -67,8 +67,8 @@ export const day12b: Day = {
         C('Et le feu chez Odile ?', 'Und das Feuer bei Odile?', 'And the fire at Odile’s?', 'neutre'),
         X('Moi aussi. Je lui faisais des crêpes.', 'Auch ich. Ich habe ihr Crêpes gemacht.', 'Me too. I was making her crêpes.', 'neutre'),
       ],
-      goal: n('Frag Margaux, ob sie sich beim Crêpesmachen verbrannt hat.', 'Ask Margaux whether she burnt herself making crêpes.'),
-      fr: 'Tu t’es brûlée en faisant des crêpes ?', extra: ['faire', 'pour'], alt: ['Est-ce que tu t’es brûlée en faisant des crêpes ?', 'En faisant des crêpes, tu t’es brûlée ?'],
+      goal: n('Frag Margaux: Hast du dich beim Crêpesmachen verbrannt?', 'Ask Margaux whether she burnt herself making crêpes.'),
+      fr: 'Tu t’es brûlée en faisant des crêpes ?', extra: ['faire', 'pour'], alt: ['Est-ce que tu t’es brûlée en faisant des crêpes ?', 'En faisant des crêpes, tu t’es brûlée ?', 'Vous vous êtes brûlée en faisant des crêpes ?', 'Est-ce que vous vous êtes brûlée en faisant des crêpes ?'],
       tip: tip('en *faisant* des crêpes', 'en + -ant: beim Crêpesmachen. Das kennst du seit Camilles Modell.', 'en + -ant: while making crêpes. You know it from Camille’s model.'),
       after: [
         X('En les retournant, même.', 'Beim Wenden sogar.', 'While turning them, even.', 'neutre'),

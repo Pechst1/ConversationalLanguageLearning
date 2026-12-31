@@ -28,6 +28,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from app.core.observability import ruled
 from app.services.chrome_language import localized, mother_tongue
 from app.services.sentence_line import cut_sentences
 
@@ -121,23 +122,23 @@ def validate_lexicon(
         pos = fold(entry.get("part_of_speech"))
         name = surface or lemma or "?"
         if not surface or not lemma:
-            dropped.append(f"{name}: no_surface")
+            dropped.append(ruled("no_surface", f"{name}: no_surface"))
             continue
         if fold(lemma) in seen:
-            dropped.append(f"{name}: duplicate_lemma")
+            dropped.append(ruled("duplicate_lemma", f"{name}: duplicate_lemma"))
             continue
         ref = str(entry.get("line_ref") or "")
         if not contains_surface(texts.get(ref, ""), surface):
             ref = next((key for key, text in texts.items() if contains_surface(text, surface)), "")
         if not ref:
-            dropped.append(f"{name}: surface_not_in_scene")
+            dropped.append(ruled("surface_not_in_scene", f"{name}: surface_not_in_scene"))
             continue
         if not gloss or fold(gloss) in {fold(surface), fold(lemma)}:
-            dropped.append(f"{name}: gloss_missing_or_copied")
+            dropped.append(ruled("gloss_missing_or_copied", f"{name}: gloss_missing_or_copied"))
             continue
         gender = GENDERS.get(fold(entry.get("gender")))
         if pos in NOUN_TAGS and gender is None:
-            dropped.append(f"{name}: noun_without_gender")
+            dropped.append(ruled("noun_without_gender", f"{name}: noun_without_gender"))
             continue
         rank = None
         if rank_of is not None:
@@ -159,7 +160,7 @@ def validate_lexicon(
         )
     kept.sort(key=lambda item: 0 if item["band_fit"] in (None, 1.0) else 1)
     for extra in kept[LEXICON_MAX:]:
-        dropped.append(f"{extra['surface_fr']}: over_limit")
+        dropped.append(ruled("over_limit", f"{extra['surface_fr']}: over_limit"))
     return kept[:LEXICON_MAX], dropped
 
 
