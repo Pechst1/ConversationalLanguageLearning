@@ -2,7 +2,7 @@
  * Le mouvement · where the three trial scenes stand in the story. Nothing that is recorded is changed or left out:
  * a scene is put between two steps, and where it has to come between two lines the step is cut in two.
  *
- * 2 · the ride: after «C'est une réponse, non ?», before «Je descends ici. Venez.»
+ * 2 · the ride: after «C'est une réponse, non ?», before «Je descends ici. Venez.» (told the other way: «Terminus.»)
  * 3 · the wardrobe: after the bet, before Gus creeps along behind the counter. It explains why he does.
  * 5 · the photograph: once everybody knows that he has not signed, before he walks in and orders two coffees.
  *
@@ -15,7 +15,7 @@ const cherche = (steps: Step[], test: (s: Step) => boolean) => steps.findIndex(t
 const avant = (day: Day, i: number, ...neuf: Step[]): Day => (i < 0 ? day : { ...day, texte: `${day.texte ?? ''}+mouvement`, steps: [...day.steps.slice(0, i), ...neuf, ...day.steps.slice(i)] });
 
 function trajet(day: Day): Day {
-  const descend = (l: Say) => l.who === 'marchand' && /^Je descends ici/.test(l.fr);
+  const descend = (l: Say) => l.who === 'marchand' && /^(Je descends ici|Terminus)/.test(l.fr);
   const i = cherche(day.steps, (s) => Boolean(s.after?.some(descend)));
   if (i < 0) return day;
   const s = day.steps[i];
@@ -30,7 +30,7 @@ export function enMouvement(day: Day): Day {
   switch (day.n) {
     case 2: return trajet(day);
     case 3: return avant(day, cherche(day.steps, (s) => s.do === 'bet' && s.key === 'voleur') + 1 || -1, { do: 'chemin', chemin: ARMOIRE });
-    case 5: return avant(day, cherche(day.steps, (s) => s.do === 'say' && s.options.some((o) => o.ok && /^Il n’a pas signé/.test(o.fr))) + 1 || -1, { do: 'marche', marche: PHOTO });
+    case 5: return avant(day, cherche(day.steps, (s) => Boolean(s.lines?.some((l) => l.who === 'marchand' && /Deux cafés crème/.test(l.fr)))), { do: 'marche', marche: PHOTO });
     default: return day;
   }
 }

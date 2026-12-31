@@ -84,6 +84,8 @@ export const ordres = (reperes: LieuGroupe[]): Ordre[] => VA.flatMap((va): Ordre
 export function reste(plan: Plan, from: Ou, but: LieuId, reperes: LieuGroupe[]): number {
   return route(plan, from, but, reperes).length;
 }
+/** Says where to in so many words. Whoever only comes past it has arrived, but that was luck. */
+export const nomme = (o: Ordre, but: LieuId): boolean => o.repere === groupe(but);
 /** The shortest way to say it. */
 export function route(plan: Plan, from: Ou, but: LieuId, reperes: LieuGroupe[]): Ordre[] {
   const seen = new Set([`${from.ou}${from.sens}`]);
@@ -93,7 +95,9 @@ export function route(plan: Plan, from: Ou, but: LieuId, reperes: LieuGroupe[]):
     const next: typeof front = [];
     for (const { at, dits } of front) for (const o of ordres(reperes)) {
       const t = execute(plan, at, o, but);
-      if (t.arrive) return [...dits, o];
+      if (nomme(o, but) && t.arrive) return [...dits, o];
+      // they would come past it, but nobody says it like that
+      if (t.arrive) continue;
       // only what is really there is worth saying
       if (t.rate) continue;
       const k = `${t.fin.ou}${t.fin.sens}`;

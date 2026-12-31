@@ -103,7 +103,7 @@ export const ARMOIRE: Chemin = {
     G('Rien. Des vêtements. …Je ferme les yeux deux minutes.', 'Nichts. Kleider. … Ich mache zwei Minuten die Augen zu.', 'Nothing. Clothes. …I’m closing my eyes for two minutes.', 'fatigue'),
     N('Gus dort. Toi, tu vois la rue. Je fais exactement ce que tu dis.', 'Gus schläft. Du siehst die Straße. Ich mache genau, was du sagst.', 'Gus is asleep. You can see the street. I’ll do exactly what you say.', 'neutre'),
   ],
-  but: 'mistral', reperes: ['pharmacie', 'kiosque', 'pont', 'mistral'],
+  but: 'mistral', reperes: ['pharmacie', 'kiosque', 'pont', 'fleuriste', 'mistral'],
   perdu: {
     introuvable: N('Je ne l’ai pas trouvé. Mais j’ai bien marché.', 'Ich habe es nicht gefunden. Aber ich bin schön gelaufen.', 'I didn’t find it. But I had a nice walk.', 'joie'),
     mur: N('Ça, c’est un mur. Je le sens avec le nez.', 'Das ist eine Wand. Das merke ich an der Nase.', 'That’s a wall. My nose tells me so.', 'emu'),

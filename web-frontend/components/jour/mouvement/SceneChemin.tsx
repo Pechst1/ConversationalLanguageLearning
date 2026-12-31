@@ -12,7 +12,7 @@ import { DECORS } from '../decors';
 import { sound } from '../sounds';
 import type { Say } from '../types';
 import { nameOf } from '../mots';
-import { DIT_VA, dit, ditRepere, execute, lieuEn, ouEst, ordres, reste, route, trajetVers } from './chemin';
+import { DIT_VA, dit, ditRepere, execute, lieuEn, ouEst, ordres, nomme, reste, route, trajetVers } from './chemin';
 import type { Ou } from './chemin';
 import { Cases, Titre, attends, useAttente, useIso, useParole, useRecit, useTaille } from './commun';
 import type { SceneProps } from './commun';
@@ -135,7 +135,8 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
       const mieux = tr.arrive || (!tr.rate && reste(plan, tr.fin, but, reperes) < avant);
       await parole.dit({ who: 'toi', fr: dit(ordre), de: '', en: '' });
       if (!ici()) return;
-      if (!faux || mieux) { onEssai(Boolean(mieux), mieux ? dit(ordre) : undefined); } else sound.wrong();
+      const juste = Boolean(mieux) && (!tr.arrive || nomme(ordre, but));
+      if (!faux) onEssai(juste, juste ? dit(ordre) : undefined); else if (mieux) sound.right(0); else sound.wrong();
       await marcher(tr.par, ici);
       if (!ici()) return;
       if (tr.arrive) break;

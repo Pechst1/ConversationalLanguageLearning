@@ -56,7 +56,7 @@ export type Placed = {
   behind?: boolean;
   /** lifts the feet off the floor line (a seat, a stool) */
   up?: number;
-  /** where they come in from, in a shot in which people walk (`Shot.marche`); without it from the nearer side */
+  /** where they come in from, in a shot in which people walk (`Shot.marche`); without it they are simply there */
   par?: 'gauche' | 'droite';
 };
 

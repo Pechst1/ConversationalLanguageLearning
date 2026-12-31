@@ -951,6 +951,10 @@
 .mv .jr-bulle[data-who='toi'] { background: var(--av2-blue); color: var(--av2-on-blue); }
 .mv .jr-bulle[data-at='me'] .jr-bulle__tr { color: var(--av2-muted); border-color: var(--av2-line); }
 
+/* in a scene of the story (`Shot.marche`) */
+.jr-marche { transition: opacity 0.25s; }
+.jr-scene[data-frame='talk'] .jr-marche:not([data-on]), .jr-scene[data-frame='coach'] .jr-marche:not([data-on]) { opacity: 0; }
+
 /* somebody walks: one transform for the way, two legs for the steps */
 .mv-marcheur { position: absolute; left: 0; will-change: transform; }
 .mv-corps { position: relative; width: 100%; height: 100%; }
