@@ -1,6 +1,6 @@
 /**
  * Le mouvement · the three trials on a page of their own: no login, nothing sent, nothing remembered.
- * `node scripts/mouvement-page.mjs <folder>` builds it. `?ici=trajet|chemin|marche` begins there, `?niveau=A1|A2|B1|B2`, `?lang=en`, `?muet`.
+ * `node scripts/mouvement-page.mjs <folder>` builds it. `?ici=trajet|chemin|marche` begins there, `?niveau=A1|A2|B1|B2`, `?lang=en`, `?lui` for the man's voice, `?muet`.
  */
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,10 +9,10 @@ import { Croix, Haut } from '../Jour';
 import { mots } from '../mots';
 import { setSounds, sound, wakeSounds } from '../sounds';
 import type { Lang } from '../types';
-import { setMuted, unlock } from '../voice';
+import { setLui, setMuted, setVoiceBase, unlock, warm } from '../voice';
 import { Mouvement } from './Mouvement';
 import type { EtapeMouvement } from './Mouvement';
-import { PALIERS } from './paliers';
+import { FICHIER, PALIERS } from './paliers';
 import type { Palier } from './types';
 import { Porteur } from './armoire';
 import { Bloc } from './rue';
@@ -22,13 +22,14 @@ type Id = EtapeMouvement['do'];
 const q = new URLSearchParams(window.location.search);
 const LANG: Lang = q.get('lang') === 'en' ? 'en' : 'de';
 const IDS: Id[] = ['trajet', 'chemin', 'marche'];
+const EPISODE: Record<Id, number> = { trajet: 2, chemin: 3, marche: 5 };
 const NIVEAUX = Object.keys(PALIERS) as Palier[];
 const etape = (id: Id, p: Palier): EtapeMouvement => (id === 'trajet' ? { do: id, trajet: PALIERS[p].trajet } : id === 'chemin' ? { do: id, chemin: PALIERS[p].chemin } : { do: id, marche: PALIERS[p].marche });
 const E: Record<Lang, { quoi: string; titre: string; dit: string; scenes: Record<Id, [string, string]>; niveau: string; palier: Record<Palier, string>; fait: (k: number, n: number) => string; muet: string }> = {
-  de: { quoi: 'Drei Szenen aus «Le jour»', titre: 'Es bewegt sich, und du lenkst', dit: 'Jede dauert ein bis zwei Minuten und ist auf jeder Stufe anders. Auf dieser Seite sind sie ohne Stimmen, die Sätze stehen zum Lesen da.', muet: 'ohne Stimmen', fait: (k, n) => `${k} von ${n} beim ersten Mal richtig`,
+  de: { quoi: 'Drei Szenen aus «Le jour»', titre: 'Es bewegt sich, und du lenkst', dit: 'Jede dauert ein bis zwei Minuten und ist auf jeder Stufe anders. Mit Stimmen. Nur was du selbst schreibst, bleibt stumm.', muet: 'stumm', fait: (k, n) => `${k} von ${n} beim ersten Mal richtig`,
     niveau: 'Stufe', palier: { A1: 'Kurze Sätze mit Übersetzung, alles zum Tippen.', A2: 'Sätze aus Bausteinen.', B1: 'Bei Bus und Schrank schreibst du eigene Sätze.', B2: 'Rätsel statt Namen, überall eigene Sätze.' },
     scenes: { trajet: ['Der Fensterplatz', 'Folge 2: Fahr mit im Bus und sieh für ihn hinaus.'], chemin: ['Der Schrank', 'Folge 3: Lenk einen Schrank durchs Viertel.'], marche: ['Das Foto', 'Folge 5: Schick alle an ihren Platz.'] } },
-  en: { quoi: 'Three scenes from «Le jour»', titre: 'It moves, and you steer', dit: 'Each takes a minute or two and is different at every level. This page has no voices, so the lines are there to read.', muet: 'no voices', fait: (k, n) => `${k} of ${n} right first time`,
+  en: { quoi: 'Three scenes from «Le jour»', titre: 'It moves, and you steer', dit: 'Each takes a minute or two and is different at every level. With voices; only what you write yourself stays silent.', muet: 'silent', fait: (k, n) => `${k} of ${n} right first time`,
     niveau: 'Level', palier: { A1: 'Short sentences with their meaning, everything is tapped.', A2: 'Sentences from building blocks.', B1: 'You write your own sentences on the bus and with the wardrobe.', B2: 'Riddles instead of names, your own sentences everywhere.' },
     scenes: { trajet: ['The window seat', 'Episode 2: ride along and look out for him.'], chemin: ['The wardrobe', 'Episode 3: steer a wardrobe through the quarter.'], marche: ['The photograph', 'Episode 5: send everybody to their place.'] } },
 };
@@ -54,7 +55,7 @@ function Page() {
     if (what === 'oui') sound.right(0); else sound.wrong();
     setScore((s) => { const [k, n] = s[ici as Id] ?? [0, 0]; return { ...s, [ici as Id]: [k + (what === 'oui' ? 1 : 0), n + 1] }; });
   };
-  const go = (id: Id) => { unlock(); wakeSounds(); setPart(0); setFois(fois + 1); setScore((s) => ({ ...s, [id]: undefined })); setIci(id); };
+  const go = (id: Id) => { unlock(); warm(FICHIER[palier] + EPISODE[id]); wakeSounds(); setPart(0); setFois(fois + 1); setScore((s) => ({ ...s, [id]: undefined })); setIci(id); };
   if (ici) {
     return (
       <>
@@ -87,5 +88,7 @@ function Page() {
   );
 }
 
+setVoiceBase('audio/');
+setLui(q.has('lui'));
 if (q.has('muet')) { setSounds(false); setMuted(true); }
 createRoot(document.getElementById('jour') as HTMLElement).render(<div className="av2"><div className="jr-app"><Page /></div></div>);
