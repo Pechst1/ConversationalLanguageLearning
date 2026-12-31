@@ -264,6 +264,7 @@
   {"where": "8 B1", "who": "marchand", "now": "Vous est-il déjà arrivé d’être jaloux, vous ?", "then": "Et la jalousie, ça vous est déjà arrivé ?", "why": "Nothing says whether the learner is a man or a woman."},
   {"where": "2 B1", "who": "lila", "now": "Margaux ? Ça fait trois ans qu’elle me sert mon café en me regardant dans les yeux !", "then": "Margaux ? Elle ? Trois ans, et pas un mot ?", "why": "The reproach with the coffee belongs to Camille in episode 13."},
   {"where": "5 B1", "who": "marchand", "now": "Vous, Margaux ? Vous me serviez mon café tous les matins !", "then": "Vous, Margaux ? Trois ans ?", "why": "The reproach with the coffee belongs to Camille in episode 13. Margaux’ next line, «Et tous les matins …», is read again with it."},
-  {"where": "3 A2 and B1", "who": "marin", "now": null, "then": "Un gant. Tout seul. Je le garde ?", "why": "In the first week he only cries; once he takes something small seriously."}
+  {"where": "3 A2 and B1", "who": "marin", "now": null, "then": "Un gant. Tout seul. Je le garde ?", "why": "In the first week he only cries; once he takes something small seriously."},
+  {"where": "5 A2", "who": "marchand", "now": "« Il va croire que c’est non. Mais c’était oui. »", "then": "« Mais c’était oui. »", "why": "As it stands the line answers the question that follows it."}
  ]
 }
