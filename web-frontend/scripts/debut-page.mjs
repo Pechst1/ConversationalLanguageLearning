@@ -47,6 +47,7 @@ writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Folge 1 für echte Anfänger</title>
+<meta name="claude:search" content="Eine spielbare Probe der ersten Folge von «Le jour» für Menschen ohne Französisch, in zwei Tagen: zuhören, nachsprechen, tippen, Wörter legen. Gezeichnete Figuren auf einer Bühne, auf Deutsch oder Englisch. A playable first French lesson told as a story.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1ece1">
 <link rel="stylesheet" href="app.css">

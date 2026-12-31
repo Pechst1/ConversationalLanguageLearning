@@ -22,8 +22,8 @@ import { setMuted, setVoiceBase, unlock } from './voice';
 const q = new URLSearchParams(window.location.search);
 const DEUX = day1debut.steps.findIndex(halte) + 1;
 const TEXTE = {
-  de: { quoi: 'Eine Probe', titre: 'Folge 1 für echte Anfänger', dit: 'Für jemanden, der noch nie ein Wort Französisch gesprochen hat. Tag zwei ist für den nächsten Tag gedacht: dieselbe Szene, mit weniger Hilfe.', un: 'Tag 1: verstehen', deux: 'Tag 2: selbst sprechen', voix: 'Neue Sätze sind noch stumm. Alles, was du nachsprichst oder heraushören sollst, kannst du hören.', autre: 'English' },
-  en: { quoi: 'A sample', titre: 'Episode 1 for true beginners', dit: 'For somebody who has never said a word of French. Day two is meant for the next day: the same scene with less help.', un: 'Day 1: understand', deux: 'Day 2: speak', voix: 'New sentences are still silent. Everything you say along or pick out by ear can be heard.', autre: 'Deutsch' },
+  de: { quoi: 'Eine Probe', titre: 'Folge 1 für echte Anfänger', dit: 'Für jemanden, der noch nie ein Wort Französisch gesprochen hat. Tag zwei ist für den nächsten Tag gedacht: dieselbe Szene, mit weniger Hilfe.', un: 'Tag 1: verstehen', deux: 'Tag 2: selbst sprechen', voix: 'Neue Sätze sind noch stumm: Sie sind noch nicht aufgenommen.', autre: 'English' },
+  en: { quoi: 'A sample', titre: 'Episode 1 for true beginners', dit: 'For somebody who has never said a word of French. Day two is meant for the next day: the same scene with less help.', un: 'Day 1: understand', deux: 'Day 2: speak', voix: 'New sentences are still silent: they haven’t been recorded yet.', autre: 'Deutsch' },
 };
 const memoire = () => { let kept: string | null = null; return { read: () => kept, write: (x: string) => { kept = x; } }; };
 
