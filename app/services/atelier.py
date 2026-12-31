@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.config import settings
+from app.core.observability import outline
 from app.core.srs.memory import FORMAT_STEP, Evidence, EvidenceFormat, format_for_name
 from app.db.models.atelier import (
     AtelierAttempt,
@@ -3450,7 +3451,7 @@ class AtelierExerciseGenerator:
                     )
                     logger.warning(
                         "Atelier LLM exercise payload failed structural guard: {}",
-                        validation_errors,
+                        outline(validation_errors),
                         concept_id=concept.id,
                         external_id=concept.external_id,
                         attempt=attempt_index + 1,
@@ -3506,7 +3507,7 @@ class AtelierExerciseGenerator:
                     )
                     logger.warning(
                         "Atelier LLM exercise payload failed AI critique: {}",
-                        critique_feedback,
+                        outline(critique_feedback),
                         concept_id=concept.id,
                         external_id=concept.external_id,
                         attempt=attempt_index + 1,

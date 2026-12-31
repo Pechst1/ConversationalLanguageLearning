@@ -115,8 +115,8 @@ class PilotEventService:
 
         ``user_id`` itself is cleared by its foreign key; here the id leaves the keys that
         were built from it, also in the reports that belong to nobody, and of the learner's
-        own events only the counts and codes stay (:func:`counts_and_codes`). Their reports
-        about an exercise stay as a count too. Call before the account goes, while
+        own events only the counts and codes stay (:func:`counts_and_codes`). What the
+        exercise generator noted for them, and their reports about an exercise, too. Call before the account goes, while
         ``user_id`` still says whose events they are. Never commits.
         """
 
@@ -145,13 +145,14 @@ class PilotEventService:
                 changed.append({"id": row.id, "entity_id": entity_id, "payload": payload})
         if changed:
             self.db.execute(update(PilotEvent), changed)
-        reports = self.db.scalars(
-            select(AtelierGenerationEvent).where(
-                AtelierGenerationEvent.user_id == owner, AtelierGenerationEvent.event_type == "user_report"
-            )
-        ).all()
+        # A refused set of theirs is described by a critic, a report by themselves: both in words.
+        reports = self.db.scalars(select(AtelierGenerationEvent).where(AtelierGenerationEvent.user_id == owner)).all()
         for report in reports:
-            report.payload = counts_and_codes({**(report.payload or {}), "reason": None})
+            spoken = {}
+            if report.event_type in {"user_report", "ai_critique"}:  # a reason of one word looks like a code
+                verdicts = [row for row in (report.payload or {}).get("verdicts") or [] if isinstance(row, dict)]
+                spoken = {"reason": None, "verdicts": [{**row, "reason": None} for row in verdicts] or None}
+            report.payload = counts_and_codes({**(report.payload or {}), **spoken})
         self.db.flush()
         return len(changed) + len(reports)
 

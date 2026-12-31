@@ -18,6 +18,7 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.observability import outline
 from app.db.models.atelier import AtelierSession
 from app.db.models.error import UserError
 from app.db.models.grammar import GrammarConcept
@@ -3790,7 +3791,7 @@ class GraphicNovelStoryGenerator:
                 logger.warning(
                     "Serial episode plan failed continuity checks; using local continuity writer",
                     episode_index=current_episode_index,
-                    errors=plan_errors,
+                    errors=outline(plan_errors),
                 )
                 episode_plan = self._serial_recovery_episode_plan(
                     state=state,
@@ -3818,7 +3819,7 @@ class GraphicNovelStoryGenerator:
                     "Serial continuity recovery published with validation notes",
                     episode_index=current_episode_index,
                     thread_id=serial_context.get("thread_id"),
-                    errors=plan_errors,
+                    errors=outline(plan_errors),
                 )
         title_default = "Feuilleton: Le Mistral, minuit" if location_id == "le_mistral" else f"Feuilleton: {location_name}"
         brief_default = "A serial episode that dramatizes the previous mission consequence and ends on a cliffhanger."

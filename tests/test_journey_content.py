@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import shutil
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
@@ -361,6 +362,27 @@ def test_authored_file_with_unknown_cast_yields_content_unavailable(
     assert isinstance(result, ContentUnavailable)
     assert result.reason == "authored_content_invalid"
     assert result.retry_allowed is False
+
+
+def test_an_earlier_day_that_does_not_fit_costs_neither_the_scene_nor_a_word_in_the_log(db_session, monkeypatch):
+    """What an authored scene breaks is logged in full. That may never be about a learner's earlier day."""
+
+    from loguru import logger
+
+    said = "la lettre de Mathilde Quernec " * 60
+    prior = jc.PriorConsequence(
+        journey_id=uuid4(), local_date=date(2026, 12, 1), scenario_key="order_at_cafe", outcome_key="x", callback_fr=said,
+        character_id="margaux", character_name="Margaux", location_id="cafe", content_version=jc.CURRENT_CONTENT_VERSION,
+    )
+    monkeypatch.setattr(jc, "learner_prior_consequence", lambda *_a, **_k: prior)
+    lines: list[str] = []
+    sink = logger.add(lambda message: lines.append(str(message)))
+    try:
+        brief = _cafe_brief(db_session, _user(db_session))
+    finally:
+        logger.remove(sink)
+    assert "Mathilde" not in brief.setup_fr
+    assert any("did not fit" in line for line in lines) and not any("Mathilde" in line for line in lines), lines
 
 
 def test_cafe_dialogue_cannot_switch_to_landlord_paperwork(db_session):

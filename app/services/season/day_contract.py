@@ -15,6 +15,7 @@ import logging
 from typing import Any
 
 from app.config import settings
+from app.core.observability import ruled
 from app.services.season.director import pattern_hits
 from app.services.season.format import (
     TEXT_SPEAKERS,
@@ -569,10 +570,10 @@ def page_issue(
         return None
     lead = plan.get("lead")
     if lead and lead in speakers and str(lead_id or "") != lead:
-        return f"Today's contract (brief.today.contract.lead): {lead} asks the learner, not {lead_id}."
+        return ruled("contract_lead", f"Today's contract (brief.today.contract.lead): {lead} asks the learner, not {lead_id}.")
     place = next((row for row in plan.get("places") or [] if row in places), None)
     if place and str(location_id or "") != place:
-        return f"Today's contract (brief.today.contract.places): the page is set at {place!r}, not {location_id!r}."
+        return ruled("contract_place", f"Today's contract (brief.today.contract.places): the page is set at {place!r}, not {location_id!r}.")
     return None
 
 
