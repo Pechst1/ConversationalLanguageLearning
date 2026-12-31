@@ -67,6 +67,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
 | The silent film of episode 7 | `film/`: where it stands in the day `montage.ts`, its stops `Tournage.tsx`, what a sentence shows `recit.ts`, the pictures `plans.tsx`; looks in `styles/film.css` |
+| The scenes that move | `mouvement/`: the ride `trajet.ts`, the way `chemin.ts`, the places `marche.ts`, whoever walks `Marcheur.tsx`; what is said in the trials `proben.ts`, where they stand `montage.ts`; looks at the end of `styles/jour.css` |
 | The keyboard of the house | `Clavier.tsx`, what its keys do in `frappe.ts`, looks in `styles/clavier.css`; whether it is on in `lib/clavier.ts` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
@@ -283,6 +284,20 @@ Darstellung › Tastatur, for this device and at once (`localStorage['atelier.cl
 
 `Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
 the script and the exercises expect can be written with its keys.
+
+## Scenes that move
+
+Three kinds of step in which something really moves and French decides how: `trajet` (a ride past things that are named, described
+or stopped at), `chemin` (a way that is followed, then told) and `marche` (people who are sent to their places). Trials of them stand in
+episodes 2, 3 and 5. They are **off** in a build (`jourMouvement` in `web-frontend/launch-flags.json`) until the owner has decided;
+`localStorage['atelier.jourMouvement']` = `on` switches them on for one device. Their lines are not recorded. Ideas for every episode: `docs/story/bewegte-momente.md`.
+
+- **What is said is what happens**, right or wrong, and every wrong answer has its own. The first try counts; after the second mistake somebody shows it.
+- Nothing runs out: the street comes round again, and from every corner there is a way on.
+- Transform and opacity only. Under reduced motion the same scene goes on piece by piece and can be solved in the same way.
+- In any other scene `marche: true` on a shot lets its people walk to their places; `par` says from which side somebody comes in.
+
+`node web-frontend/scripts/mouvement-page.mjs <folder>` builds the three as a page of its own, without a login.
 
 ## The silent film
 
