@@ -41,6 +41,7 @@ import '@/styles/cast-vivant.css';
 // Le jour: the daily session on a stage (/jour)
 import '@/styles/jour.css';
 import '@/styles/film.css';
+import '@/styles/premiers.css';
 import '@/styles/rarete.css';
 import '@/styles/clavier.css';
 import '@/styles/salle.css';

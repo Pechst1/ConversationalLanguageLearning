@@ -23,6 +23,7 @@ import { JOURS } from './pratique';
 import type { Cran, Pratique } from './pratique';
 import { curly } from './Exercices';
 import { CROWN, Scene } from './Scene';
+import { seul } from './debut';
 import { montre } from './signal';
 import type { Signal } from './signal';
 import { paquets } from './script';
@@ -101,7 +102,9 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
-  const oral = useMemo<Oral | undefined>(() => (entendre && !tu && canListen() ? { entendre, taire: () => setTu(true) } : undefined), [entendre, tu]);
+  // the very first words are said into the room, and nobody listens
+  const muet = useMemo(() => day.steps.some((s) => s.do === 'premier'), [day]);
+  const oral = useMemo<Oral | undefined>(() => (entendre && !tu && !muet && canListen() ? { entendre, taire: () => setTu(true) } : undefined), [entendre, tu, muet]);
   const crew = useRef({ chosen, choose, judge, mended, said, keep, onFin, practice, nouvelle, onAt, onDone, oral });
   crew.current = { chosen, choose, judge, mended, said, keep, onFin, practice, nouvelle, onAt, onDone, oral };
   const regie = useMemo(
@@ -183,7 +186,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   // as high as the question needs, within limits: the rest of the screen is the stage
   const covered = panel ? Math.round(Math.min(Math.max(searching ? 0 : tall * 0.42, view.over ? Math.max(tall * 0.5, (cadeaux.length ? Math.min(490, tall * 0.72) : Math.min(430, tall * 0.66))) : needed), tall - (tight ? 64 : tall < 560 ? 118 : ask?.do === 'prep' && tall < 700 ? 140 : Math.max(190, tall * 0.28)))) : 0;
   const mine = line?.who === 'toi';
-  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai');
+  const bare = ask && (ask.do === 'prep' || ask.do === 'pairs' || ask.do === 'page' || ask.do === 'hold' || ask.do === 'clue' || ask.do === 'fin' || ask.do === 'papier' || ask.do === 'dis' || ask.do === 'vrai' || (ask.do === 'premier' && seul(ask.jeu)));
   const showLine = line && !(panel && mine) && !(bare && !view.over);
   // on a day of first words they introduce themselves, and are asked about
   const premiers = useRef(new Map<Who, string>());
@@ -233,7 +236,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
           <div className="jr-defile">
             <div className="jr-tache" key={view.turn} data-do={ask.do} ref={task}>
               {view.again ? <span className="jr-encore">{t.again1}</span> : null}
-              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onMise={setMise} onHelp={regie.help} fins={fins} />
+              <Tache step={ask} view={view} lang={lang} avatar={avatar} answer={regie.answer} oral={oral} speak={speak} onMise={setMise} onHelp={regie.help} onLeave={onLeave} fins={fins} />
               {view.incompris && !verdict && signaler ? <Signaler regie={regie} lang={lang} signaler={signaler} /> : null}
             </div>
           </div>

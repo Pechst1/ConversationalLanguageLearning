@@ -4,12 +4,13 @@
  * looks is somebody else's job (Jour.tsx), so a test can play a whole day without a screen.
  */
 import type { Playing } from './Scene';
-import { RETRY, answerOf, flat, isAsk, meaning, sentence, words } from './engine';
+import { RETRY, answerOf, flat, isAsk, meaning, sentence, spoken, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { juger } from './jugement';
 import { Cran, JOURS } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question, Retour } from './pratique';
+import { halte, points, revient, tranche } from './debut';
 import { concerne, lieux, pareille, proche } from './reprise';
 import type { Lieu, Mieux } from './reprise';
 import { gloss, key } from './script/glossary';
@@ -231,25 +232,24 @@ export class Regie {
     for (const s of steps.slice(0, from)) {
       if (s.shot) this.set({ shot: s.shot, playing: {}, speaker: null });
       if (s.obj !== undefined) this.set({ obj: s.obj });
+      // the second day of an episode: what was said on the first is known
+      if (halte(s)) spoken(steps.slice(0, from)).forEach((l) => this.neuf(l));
     }
     for (let i = from; i < steps.length && !this.closed; i += 1) {
       at?.(i, steps[i].do);
-      const done = steps.slice(0, i).reduce((n, s) => n + weight(s), 0);
-      const whole = steps.reduce((n, s) => n + weight(s), 1);
+      const [debut, fin] = tranche(steps, i);
+      const done = steps.slice(debut, i).reduce((n, s) => n + weight(s), 0);
+      const whole = steps.slice(debut, fin).reduce((n, s) => n + weight(s), 1);
       this.within = (part) => this.set({ progress: (done + part * weight(steps[i])) / whole });
       this.within(0);
+      if (halte(steps[i])) await this.rattraper(retry.splice(0));
       const fine = await this.step(steps[i]);
+      // «till tomorrow»: it goes on after this place
+      if (halte(steps[i]) && this.given === 'demain') { at?.(i + 1, steps[i + 1].do); return; }
       if (!fine && RETRY.has(steps[i].do)) retry.push(steps[i]);
       steps = flat(this.day.steps, this.crew.chosen);
     }
-    if (retry.length && !this.closed) {
-      this.set({ again: true, obj: null });
-      for (const s of retry.slice(0, 4)) {
-        if (this.closed) return;
-        await this.step({ ...s, lines: undefined, after: undefined, shot: undefined, obj: undefined } as Step);
-      }
-      this.set({ again: false });
-    }
+    await this.rattraper(retry);
     if (this.closed) return;
     this.set({ progress: 1, ask: null, obj: null, shot: this.day.end ?? this.day.cover.shot });
     const star = this.view.shot.cast.some((p) => p.who === this.day.hook.who);
@@ -257,6 +257,17 @@ export class Regie {
     this.crew.sound.end();
     this.set({ over: true });
     await this.line(this.day.hook, true);
+  }
+
+  /** What went wrong comes back once, at the end of the day. */
+  private async rattraper(retry: Step[]): Promise<void> {
+    if (!retry.length || this.closed) return;
+    this.set({ again: true, obj: null });
+    for (const s of retry.slice(0, 4)) {
+      if (this.closed) return;
+      await this.step({ ...s, lines: undefined, after: undefined, shot: undefined, obj: undefined } as Step);
+    }
+    this.set({ again: false });
   }
 
   /** How hard it is asked; nobody types their very first words. */
@@ -489,6 +500,13 @@ export class Regie {
         this.crew.sound.found();
         await this.wanted();
         return true;
+      case 'premier': {
+        const said = await this.wanted();
+        const n = points(said);
+        // the first try counts; that somebody says they have said it does not
+        if (n && !this.view.again) { this.tally.right += n.right; this.tally.asked += n.asked; }
+        return !revient(step.jeu, said);
+      }
       case 'fin':
         this.crew.fin?.(step.id);
         this.crew.sound.end();

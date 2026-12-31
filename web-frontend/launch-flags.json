@@ -7,5 +7,6 @@
   "grammarPilot": true,
   "leJour": true,
   "clavier": true,
-  "jourFilm": false
+  "jourFilm": false,
+  "jourDebut": false
 }
