@@ -25,6 +25,7 @@ writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Drei bewegte Proben</title>
+<meta name="claude:search" content="Drei kurze spielbare Szenen zum Französischlernen: aus dem Busfenster schauen, einen Schrank durch ein Viertel lenken, Leute für ein Foto aufstellen. Gezeichnet, zum Antippen, auf Deutsch. Three playable French scenes: a bus ride, giving directions, a group photo.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1ece1">
 <link rel="stylesheet" href="app.css">
