@@ -22,8 +22,9 @@ darf man, muss man aber nie.
   Kanal, ein Satz, der nicht kam → Souffleur, nicht verstanden → Service. Nie zweimal hintereinander dasselbe, ohne Ton kein
   Hörspiel, auf A1 nichts zu tippen. Ohne Fehler kommt das am seltensten gespielte.
 - **Am Abend läuft keine Uhr.** Das Spiel hat 8 bis 14 Aufgaben statt einer Zeit, keinen Rekord und keine Rangliste. Die gibt es weiter unter «Entdecken».
-- **Zeit.** Das Üben gibt höchstens drei Minuten ab: Karten, die nur wiederholt werden, und den zweiten Satz alter Regeln. Neues, zu
-  Schreibendes und die Regel des Tages bleiben. Gibt es wenig abzugeben, wird der Tag ein bis zwei Minuten länger als heute.
+- **Zeit.** Das Üben gibt etwa eine Minute ab: höchstens sechs Karten, die nur wiederholt werden, und den leichteren von zwei Sätzen
+  alter Regeln. Neues, zu Schreibendes, die Regel des Tages und das Bauen von Sätzen bleiben. Der Tag wird damit **etwa zwei Minuten
+  länger** als heute (bei normalem Tempo 15 bis 17 Minuten statt 13 bis 15).
 
 ## Unten am Bildschirm: Heute, Entdecken, Mein Französisch
 
@@ -47,7 +48,8 @@ Heute bewegen Spiele nichts im Lernplan. In der Probe bleibt das so. Die kleinst
    ein Fehler holt das Wort früher zurück.
 
 Technisch ist es ein Schalter (`JEU_COMPTE` in `journee.ts`), ohne neue Tabelle. **Empfehlung: ja, nach einer Woche Probe.** Solange er aus
-ist, hat die Probe einen Preis: Was das Üben abgibt, bleibt fällig und kommt am nächsten Tag wieder.
+ist, bleibt fällig, was das Üben abgibt, und kommt am nächsten Tag wieder. Darum gibt es nur wenig ab. Zählt das Spiel, kann es mehr
+übernehmen, und der Tag ist wieder so lang wie heute.
 
 ## Was dem Konzept noch fehlt
 

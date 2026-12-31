@@ -56,7 +56,7 @@ export function Veillee({ soiree, coulisse, fonds, jeux, jour, niveau, entendre,
   const matiere = useMemo(() => (base ? garnir(avecCoquilles(base, memoire.current, jour), soiree.sur, coulisse?.ronde, coulisse?.laisse) : null), [base, jour, soiree, coulisse]);
   // what was chosen can be played, or something else can
   const jeu = matiere && !jouable(matiere, soiree.jeu) ? choisir({ sur: [], m: matiere, niveau, muet, derniere: soiree.jeu }) : soiree.jeu;
-  const sur = useMemo(() => repris(jeu, soiree.sur), [jeu, soiree]);
+  const sur = useMemo(() => repris(jeu, soiree.sur, matiere ?? undefined), [jeu, soiree, matiere]);
   const [vue, setVue] = useState<{ quoi: 'invite' } | { quoi: 'jeu'; m: Matiere } | { quoi: 'merci'; fin: Fin; news: Nouvelles }>({ quoi: 'invite' });
   const [pret, setPret] = useState(false);
   const merci = vue.quoi === 'merci';

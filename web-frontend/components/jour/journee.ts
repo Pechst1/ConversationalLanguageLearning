@@ -9,19 +9,21 @@
  */
 import { dayOf, entre, episode, programme, voyage } from './carnet';
 import type { Etat, Ratee, Soiree } from './carnet';
-import { tropHaut } from './portes';
+import { DEHORS, tropHaut } from './portes';
 import { ENCORE, SU } from './pratique';
 import type { Carte, Note, Phrase, Regle, Reponse, Ronde } from './pratique';
-import { formeDe } from './salle/formes';
-import { JEUX, jouable, nu, seVoit, valiseDe } from './salle/matiere';
+import { TOUS, formeDe } from './salle/formes';
+import { JEUX, RIEN, epreuveDe, jouable, nu, porteDe, seVoit, valiseDe } from './salle/matiere';
 import type { JeuId, Matiere, MotDu, PhraseDue, RegleDue } from './salle/matiere';
 import type { Essai } from './salle/partie';
+import { aSoi } from './salle/repliques';
 import type { Version } from './types';
 
 // -- what comes next ------------------------------------------------------------
 
 /** `n` is the day that is played: an episode, a chapter, a day of review; Romy's paper alone is 0. */
-export type Pas = { quoi: 'folge' | 'chapitre' | 'revue' | 'romy'; n: number; /** no episode today */ libre: boolean } | { quoi: 'jeu'; libre: boolean } | { quoi: 'fini'; libre: boolean };
+type Chose = 'folge' | 'chapitre' | 'revue' | 'romy';
+export type Pas = { quoi: Chose; n: number; /** no episode today */ libre: boolean; /** the day had its evening already: this is one more, and no second game follows */ encore?: boolean } | { quoi: 'jeu'; libre: boolean; /** what was played before it */ fait: Chose } | { quoi: 'fini'; libre: boolean; fait: Chose; /** «not today» was the answer */ sans?: boolean };
 
 const jouee = (e: Etat, now: Date, which: (n: number) => boolean): boolean => Object.entries(e.done).some(([d, when]) => which(Number(d)) && dayOf(new Date(when)) === dayOf(now));
 
@@ -33,11 +35,13 @@ const jouee = (e: Etat, now: Date, which: (n: number) => boolean): boolean => Ob
 export function journee(e: Etat, now: Date, { affiche }: { /** there is a story in Romy's paper that was not played */ affiche: boolean }): Pas {
   const plan = programme(e, now);
   const libre = plan.repos || plan.finished || entre(plan.n);
-  if (e.soiree?.jour === dayOf(now)) return { quoi: e.soiree.fait ? 'fini' : 'jeu', libre };
-  if (!libre) return plan.waiting ? { quoi: 'jeu', libre } : { quoi: 'folge', n: plan.n, libre };
-  // a day of review that was begun is gone on with; it is the one thing here that lies in the middle of something
-  if (e.at && entre(e.at.day) && !e.done[e.at.day]) return { quoi: 'revue', n: e.at.day, libre };
-  if (jouee(e, now, () => true)) return { quoi: 'jeu', libre };
+  const soir = e.soiree?.jour === dayOf(now) ? e.soiree : null;
+  // what lies in the middle of something is gone on with, also on a day that was over
+  if (e.at && e.at.day === plan.n && !e.done[plan.n]) return { quoi: episode(plan.n) ? 'folge' : 'revue', n: plan.n, libre, ...(soir ? { encore: true } : {}) };
+  const fait: Chose = jouee(e, now, episode) ? 'folge' : jouee(e, now, (n) => n > DEHORS) ? 'chapitre' : jouee(e, now, entre) ? 'revue' : 'romy';
+  if (soir) return soir.fait ? { quoi: 'fini', libre, fait, ...(soir.fait === 'non' ? { sans: true } : {}) } : { quoi: 'jeu', libre, fait };
+  if (!libre) return plan.waiting ? { quoi: 'jeu', libre, fait } : { quoi: 'folge', n: plan.n, libre };
+  if (jouee(e, now, () => true)) return { quoi: 'jeu', libre, fait };
   const route = voyage(e, now);
   if (route && !tropHaut(route.porte, e)) return { quoi: 'chapitre', n: route.n, libre };
   // a review and her paper take turns: the same thing two evenings in a row would be dull
@@ -46,8 +50,8 @@ export function journee(e: Etat, now: Date, { affiche }: { /** there is a story 
   return affiche && hier ? { quoi: 'romy', n: 0, libre } : { quoi: 'revue', n: programme({ ...e, ecrits: 0 }, now).n, libre };
 }
 
-/** Whether playing `n` was the thing of the day, so that the game follows. What is browsed beside it brings no second game. */
-export const duJour = (pas: Pas, n: number): boolean => (pas.quoi === 'folge' ? pas.n === n : pas.quoi === 'chapitre' || pas.quoi === 'revue' || pas.quoi === 'romy');
+/** Whether playing `n` was the thing of the day, so that the game follows. What is browsed beside it brings no second game. An episode that is not on the phone has a review in its place. */
+export const duJour = (pas: Pas, n: number): boolean => (pas.quoi === 'jeu' || pas.quoi === 'fini' || pas.encore ? false : pas.quoi === 'folge' ? pas.n === n || entre(n) : true);
 
 // -- getting ready is shorter by about what the game takes ----------------------
 
@@ -59,10 +63,13 @@ export const JEU_SECONDES = 180;
 const COUT_MOT = 10;
 /** So many old acquaintances stay among the cards. */
 const RESTE = 4;
+/** As many cards as a game can ask. While it does not count (`JEU_COMPTE`) they come back the next day, so only a few may wait. */
+const CARTES = 6;
 
 export type Laisse = { words: Carte[]; rules: Regle[] };
 /**
- * A round without what the game may ask instead: cards to turn that come back, and the second sentence of older rules.
+ * A round without what the game may ask instead: a few cards to turn that come back, and the easier one of the two
+ * sentences of older rules: to judge or to choose is what the games ask, to put a sentence together is not.
  * What has to be met or written stays: the words of the story, new ones, the words to write, the rule of the day and
  * the one before it, and one sentence of every other rule. The same round always gives the same answer, so a day that
  * was left in the middle goes on as it was.
@@ -70,8 +77,8 @@ export type Laisse = { words: Carte[]; rules: Regle[] };
 export function allege(ronde: Ronde): { ronde: Ronde; laisse: Laisse; secondes: number } {
   const total = ronde.words.reduce((n, w) => n + (w.ask ? COUT_MOT : COUT.carte), 0) + ronde.rules.reduce((n, r) => n + r.items.length * COUT.phrase, 0);
   let budget = Math.min(JEU_SECONDES, total * PART);
-  const cartes = ronde.words.filter((w) => !w.ask && (w.kind === 'due' || w.kind === 'shaky') && !w.is_new).slice(RESTE).reverse();
-  const phrases = ronde.rules.filter((r) => r.role === 'due' && !r.opens && !r.write && r.items.length > 1).map((r) => ({ r, phrase: r.items[r.items.length - 1] })).reverse();
+  const cartes = ronde.words.filter((w) => !w.ask && (w.kind === 'due' || w.kind === 'shaky') && !w.is_new).slice(RESTE).slice(-CARTES).reverse();
+  const phrases = ronde.rules.filter((r) => r.role === 'due' && !r.opens && !r.write && r.items.length > 1).map((r) => ({ r, phrase: r.items[0] })).reverse();
   const sans = new Set<string>();
   let secondes = 0;
   const oter = (id: string, cout: number) => { sans.add(id); budget -= cout; secondes += cout; };
@@ -90,8 +97,8 @@ export function allege(ronde: Ronde): { ronde: Ronde; laisse: Laisse; secondes: 
     secondes,
   };
 }
-/** How long getting ready takes about, once the game has taken its part. */
-export const plusCourt = (prep: number): number => Math.round(prep - Math.min(JEU_SECONDES, prep * PART * 0.75));
+/** How long getting ready takes about, once the game has taken its part: measured with full rounds, about a seventh. */
+export const plusCourt = (prep: number): number => Math.round(prep * 0.86);
 
 // -- what was shaky ---------------------------------------------------------------
 
@@ -130,10 +137,14 @@ export function ratees(ronde: Ronde | null, donnees: Reponse1[]): Ratee[] {
 function vers(r: Ratee): JeuId | null {
   const { unit } = r.coquille;
   if (!unit) return motDe(r) && valiseDe(motDe(r) as MotDu) ? 'valises' : null;
-  if (r.comment === 'judge' && seVoit(unit)) return 'coquilles';
+  if (r.comment === 'judge' && auJournal(r)) return 'coquilles';
   if (formeDe(unit)) return 'toits';
-  return r.comment === 'tiles' || r.comment === 'write' ? 'trou' : 'canal';
+  return r.comment === 'tiles' || r.comment === 'write' || !auCanal(r) ? 'trou' : 'canal';
 }
+const SANS = { title: '', card: null };
+/** Whether the sentence fits on the signs over the canal, and whether its mistake can be printed. */
+const auCanal = (r: Ratee): boolean => { const p = phraseDe(r); return p !== null && porteDe(p, SANS) !== null; };
+const auJournal = (r: Ratee): boolean => { const p = phraseDe(r); return p !== null && seVoit(p.unit as string) && epreuveDe(p, SANS, true) !== null; };
 /** A day has many more words than sentences: a word that was not known weighs less. */
 const POIDS = { mot: 0.5, regle: 1 };
 
@@ -162,7 +173,7 @@ export function choisir({ sur, ouie, m, n = {}, derniere, niveau, muet }: Choix)
     if (!j) continue;
     if (all.includes(j)) vote(j, r.coquille.unit ? POIDS.regle : POIDS.mot);
     // every rule can be steered as well, if its own game had its turn yesterday
-    else if (r.coquille.unit) vote('canal', POIDS.regle);
+    else if (r.coquille.unit && auCanal(r)) vote('canal', POIDS.regle);
   }
   if (ouie) vote('service', Math.max(0, ouie.asked - ouie.right));
   // the most votes; of those with the same, the one played least
@@ -195,16 +206,23 @@ export function garnir(m: Matiere, sur: Ratee[], ronde: Ronde | null = null, lai
   sur.forEach((r) => { const p = phraseDe(r); if (p) mettre(p.unit as string, r.coquille.titre ?? '', [p]); });
   laisse?.rules.forEach((r) => { const unit = r.unit ?? r.items[0]?.unit; if (unit) mettre(unit, r.title, r.items.map((i) => ({ ...i, unit }))); });
   m.rules.forEach((r) => mettre(r.unit, r.title, r.items));
-  return { ...m, words, rules };
+  // on the roofs a form is asked with a verb of its own, and one that is asked for is there at every level
+  const formes = Array.from(new Set(sur.flatMap((r) => formeDe(r.coquille.unit ?? '') ?? [])));
+  const verbe = VERBES[(ronde?.words.length ?? sur.length) % VERBES.length];
+  return { ...m, words, rules, ...(formes.length ? { dus: [...formes.map((f) => `f:${verbe}:${f}`), ...(m.dus ?? [])] } : {}) };
 }
+/** Verbs that have every form, one of which turns with today's. */
+const VERBES = TOUS.filter((v) => !v.sans?.length && !v.etre && !['être', 'avoir', 'aller', 'devoir'].includes(v.inf)).slice(0, 6).map((v) => v.inf);
 
 /** What of it this game really takes up: only that is promised. */
-export const repris = (jeu: JeuId, sur: Ratee[]): Ratee[] => sur.filter((r) => {
+export const repris = (jeu: JeuId, sur: Ratee[], m: Matiere = RIEN): Ratee[] => sur.filter((r) => {
   const { unit } = r.coquille;
+  // his own part goes on in between: there is room for two of the learner's sentences
+  if (jeu === 'trou') return aSoi(m, 'de').slice(0, 2).some((x) => x.id === r.id);
   if (jeu === 'valises') return vers(r) === 'valises';
   if (!unit || jeu === 'service') return false;
   if (jeu === 'toits') return formeDe(unit) !== null;
-  return jeu === 'coquilles' ? seVoit(unit) : true;
+  return jeu === 'coquilles' ? auJournal(r) : auCanal(r);
 });
 
 export const soiree = (jeu: JeuId, sur: Ratee[], now: Date): Soiree => ({ jour: dayOf(now), le: now.toISOString(), jeu, sur });

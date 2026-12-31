@@ -13,11 +13,12 @@ export type Etape = { pas: Pas; /** the name of what comes next */ titre: T | st
 /** The two halves of a day: done, now, still to come. */
 export function Fil({ pas, lang }: { pas: Pas; lang: Lang }) {
   const t = motsEnsemble(lang);
-  const on = pas.quoi === 'fini' ? 2 : pas.quoi === 'jeu' ? 1 : 0;
-  const first = pas.quoi === 'jeu' || pas.quoi === 'fini' ? (pas.libre ? t.libre : t.folge) : t[pas.quoi];
+  if ('encore' in pas && pas.encore) return null;
+  const on = pas.quoi === 'fini' && !pas.sans ? 2 : pas.quoi === 'jeu' || pas.quoi === 'fini' ? 1 : 0;
+  const first = pas.quoi === 'jeu' || pas.quoi === 'fini' ? t[pas.fait] : t[pas.quoi];
   return (
     <ol className="jr-fil" aria-label={t.chemin}>
-      {[first, t.jeu].map((what, i) => <li key={what} data-state={i < on ? 'done' : i === on ? 'now' : 'later'} aria-current={i === on ? 'step' : undefined}><i aria-hidden="true">{i < on ? <Coche /> : null}</i>{what}</li>)}
+      {[first, t.jeu].map((what, i) => <li key={what} data-state={i < on ? 'done' : i === on && pas.quoi !== 'fini' ? 'now' : 'later'} aria-current={i === on && pas.quoi !== 'fini' ? 'step' : undefined}><i aria-hidden="true">{i < on ? <Coche /> : null}</i>{what}</li>)}
     </ol>
   );
 }

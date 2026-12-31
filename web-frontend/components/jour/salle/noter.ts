@@ -1,5 +1,7 @@
 /** Le jour · a round is over: what it leaves in the learner's memory of the games, for the room of the games and for the end of a day. */
 import type { Fin } from './Cadre';
+import { formeDe } from './formes';
+import type { FormeId } from './formes';
 import type { JeuId, Matiere } from './matiere';
 import { apres } from './memoire';
 import type { Jeux, Nouvelles } from './memoire';
@@ -20,12 +22,17 @@ export function noter(jeux: Jeux, { jeu, fin, matiere, jour, now }: Tour): { jeu
 }
 
 /**
- * The game at the end of a day. It has no score. And what went wrong this very day does not begin its three days this
- * evening: it becomes a shell, and is asked again another day.
+ * The game at the end of a day. It has no score. And what went wrong this very day (`sur`) was wrong at its first try:
+ * right in the evening it is neither the first of its three days nor the last. It becomes a shell, or stays the one it
+ * was, and is asked again another day.
  */
-export function noterSoir(jeux: Jeux, tour: Tour, sur: Array<{ id: string }>): { jeux: Jeux; news: Nouvelles & { avance: number } } {
-  const done = noter(jeux, { ...tour, fin: { ...tour.fin, points: 0 } });
+export function noterSoir(jeux: Jeux, tour: Tour, sur: Array<{ id: string; coquille?: { unit?: string } }>): { jeux: Jeux; news: Nouvelles & { avance: number } } {
   const today = new Set(sur.map((r) => r.id));
-  const coquilles = Object.fromEntries(Object.entries(done.jeux.coquilles).map(([id, c]) => [id, today.has(id) && !jeux.coquilles[id] ? { ...c, jours: [], rate: tour.jour } : c]));
+  const formes = new Set(sur.map((r) => formeDe(r.coquille?.unit ?? '')));
+  // a form that was missed is asked with any verb: that one was not missed itself
+  const prete = (id: string) => id.startsWith('f:') && !jeux.coquilles[id] && formes.has(id.split(':')[2] as FormeId);
+  const essais = tour.fin.essais.filter(({ id, ok }) => !ok || !(prete(id) || (today.has(id) && jeux.coquilles[id])));
+  const done = noter(jeux, { ...tour, fin: { ...tour.fin, points: 0, essais } });
+  const coquilles = Object.fromEntries(Object.entries(done.jeux.coquilles).map(([id, c]) => [id, !today.has(id) ? c : { ...c, jours: jeux.coquilles[id] ? c.jours : [], rate: tour.jour }]));
   return { jeux: { ...done.jeux, coquilles }, news: done.news };
 }

@@ -241,7 +241,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const plan = programme(etat ?? VIDE, now());
   const route = voyage(etat ?? VIDE, now());
   // the story and the themes: it opens where one was last
-  const [lieu, setLieu] = useState<Lieu>(() => (ensemble ? 'histoire' : lieuDici()));
+  const [lieu, setLieu] = useState<Lieu>(() => (ensemble && !demande ? 'histoire' : lieuDici()));
   // the other learners of the house: asked for where they can be seen, and at the end of a day
   const [voisins, setVoisins] = useState<Voisins | null>(null);
   const [ragot, setRagot] = useState<Ragot | null>(null);
@@ -457,9 +457,12 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     else if (seul) { keep((e) => voir(e, VU.voisins)); setSoir('invite'); } else setPlaying(null);
   };
   /** The day's own thing is over: somebody has a game, and which one follows from the day. */
-  const inviter = (tally: Tally) => {
+  const inviter = async (tally: Tally) => {
     if (!compteJour.current) return;
     compteJour.current = false;
+    // somebody who closed the app after getting ready did not come by it again: the round still knows what was wrong
+    const avant = coulisse.current.ronde ? null : await round.current?.ronde;
+    if (avant) coulisse.current = { ronde: avant, laisse: allege(avant).laisse };
     const { ronde, laisse } = coulisse.current;
     const sur = ratees(ronde, donnees.current);
     const s = nouvelleSoiree(choisir({ sur, ouie: tally.ouie, m: garnir(fonds.current ?? RIEN, sur, ronde, laisse), n: latest.current.jeux?.n, derniere: latest.current.soiree?.jeu, niveau: versionOf(latest.current), muet: muted }), sur, now());
@@ -517,15 +520,17 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     pas: suitPas, started: suitPas.quoi !== 'jeu' && suitPas.quoi !== 'fini' && suitPas.quoi !== 'romy' && jourDuPas ? reprise(etat, suitPas.n, jourDuPas.texte) > 0 : false,
     titre: suitPas.quoi === 'jeu' ? motsEnsemble(lang).jeuTitre : suitPas.quoi === 'romy' ? affiche?.titre ?? null : suitPas.quoi === 'revue' ? motsEnsemble(lang).revueTitre : jourDuPas?.title ?? null,
     de: suitPas.quoi === 'chapitre' && route && enRoute ? `${PORTES[route.porte].title.fr}, ${nommer(enRoute, lang)}` : suitPas.quoi === 'romy' ? mots(lang).news : undefined,
-    minutes: suitPas.quoi === 'jeu' ? JEU_SECONDES / 60 : avecJeu(jourDuPas),
+    minutes: suitPas.quoi === 'jeu' ? JEU_SECONDES / 60 : 'encore' in suitPas && suitPas.encore && jourDuPas ? minutesDe(jourDuPas, false, bilan?.ready_seconds) : avecJeu(jourDuPas),
     demain: episode(plan.n) && !plan.repos && la ? next.title.fr : null,
-    onPas: () => {
+    onPas: async () => {
       if (suitPas.quoi === 'fini') return;
       if (suitPas.quoi !== 'jeu') { void play(suitPas.n); return; }
       unlock();
+      if (etat.soiree?.jour === dayOf(now())) { setVeillee(etat.soiree); return; }
+      const m = fonds.current ?? await matiere().catch(() => null) ?? RIEN;
       // the day was over before the way was switched on, or on another phone: then nothing is known to be shaky
-      const s = etat.soiree?.jour === dayOf(now()) ? etat.soiree : nouvelleSoiree(choisir({ sur: [], m: fonds.current ?? RIEN, n: etat.jeux?.n, derniere: etat.soiree?.jeu, niveau: version, muet: muted }), [], now());
-      if (s !== etat.soiree) keep((e) => ({ ...e, soiree: s }));
+      const s = nouvelleSoiree(choisir({ sur: [], m, n: etat.jeux?.n, derniere: etat.soiree?.jeu, niveau: version, muet: muted }), [], now());
+      keep((e) => ({ ...e, soiree: s }));
       setVeillee(s);
     },
   } : undefined;
@@ -551,7 +556,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
             // her story alone is an extra: it does not stand for a day
             note((e) => ({ ...(day.n ? { ...finir(e, day.n, now().toISOString(), joue), cran: cran.value } : e), said: e.said + tally.said + tally.oral }));
             setPremiers(tally.first);
-            inviter(tally);
+            void inviter(tally);
             finish(episode(day.n) && !playing.revoir ? { day: day.n, version: playing.version, heard: tally.ouie, first: { right: tally.right, asked: tally.asked }, said: tally.said, aloud: tally.oral, sentences: tally.phrases.slice(0, 20).map((s) => s.slice(0, 300)) } : undefined);
           }}
           onLeave={() => { if (day.n && !etat.done[day.n]) note((e) => compter(e, day.n, chrono.current.lire())); setPlaying(null); }}
@@ -574,7 +579,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
       ) : (
         <Accueil
           etape={etape} chemin={semaineDe(suivant ?? Math.max(1, ...finies))} folgen={folgen} joues={joues} cinquieme={episodeDe(SEMAINE, version)} today={next} before={hier} done={done} vus={vus} started={reprise(etat, plan.n, next.texte) > 0} version={plan.finished || !la ? null : version}
-          repos={plan.repos} manque={la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge'} vieille={vieille && plan.finished} bref={bref} oubli={Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n))}
+          repos={plan.repos && suitPas?.quoi !== 'folge'} manque={la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge'} vieille={vieille && plan.finished} bref={bref} oubli={Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n))}
           onSuite={(n) => { keep((e) => ({ ...e, vite: n })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(repasse)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
           revue={minutesDe(leJour({ n: repasse, version, doux: version === 'A1', revue: true }), false, bilan?.ready_seconds)} onRevue={() => void play(repasse)}
           premiere={finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison)} onExplique={() => keep((e) => voir(e, VU.maison))} onArrivee={(niveau) => setEntree(niveau ? 'niveau' : 'tout')}

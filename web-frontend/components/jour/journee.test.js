@@ -109,6 +109,23 @@ test('only the thing of the day brings a game: neither a chapter beside an episo
   assert.equal(duJour(fini, 3), false);
 });
 
+test('one more episode on a day that was over can be left in the middle and gone on with, and brings no second game', () => {
+  const e = marquer(soir(joue({ 1: 1, 2: 2 }), 2, 'oui'), { day: 3, step: 7 });
+  const pas = journee(e, le(2), sansRomy);
+  assert.deepEqual(pas, { quoi: 'folge', n: 3, libre: false, encore: true });
+  assert.equal(duJour(pas, 3), false);
+  // the same on a free day, after «go on all the same»
+  const libre = marquer(joue(SEMAINE1), { day: 6, step: 2 });
+  assert.equal(journee(libre, le(6), sansRomy).quoi, 'folge');
+  assert.equal(duJour(journee(libre, le(6), sansRomy), 6), true);
+});
+
+test('without the episode on the phone a review stands in its place, and is not called an episode', () => {
+  const e = joue({ 1: 1 });
+  assert.equal(duJour(journee(e, le(2), sansRomy), 501), true);
+  assert.deepEqual(journee(finir(e, 501, le(2).toISOString()), le(2), sansRomy), { quoi: 'jeu', libre: false, fait: 'revue' });
+});
+
 test('of two phones the one on which the evening is over is right', () => {
   const a = { ...soir(joue({ 1: 1 }), 1, 'oui'), maj: le(1, 20).toISOString() };
   const b = { ...soir(joue({ 1: 1 }), 1), maj: le(1, 21).toISOString() };
@@ -135,12 +152,14 @@ const ronde = (more = {}) => ({
 test('getting ready leaves out what can wait, and nothing else', () => {
   const r = ronde();
   const { ronde: leger, laisse, secondes } = allege(r);
-  assert.ok(secondes > 60 && secondes <= JEU_SECONDES, `${secondes} s`);
+  assert.ok(secondes > 30 && secondes <= JEU_SECONDES, `${secondes} s`);
   assert.ok(laisse.words.length && laisse.rules.length);
   assert.ok(laisse.words.every((w) => !w.ask && !w.is_new && ['due', 'shaky'].includes(w.kind)));
   assert.ok(laisse.rules.every((x) => x.role === 'due' && !x.opens && !x.write));
   assert.equal(leger.rules.length, r.rules.length, 'every rule is still asked');
   assert.ok(leger.rules.every((x) => x.items.length));
+  assert.ok(laisse.words.length <= 6, 'they come back tomorrow while the game does not count: only a few may wait');
+  for (const x of leger.rules) assert.equal(x.items.at(-1).id, r.rules.find((y) => y.unit === x.unit).items.at(-1).id, 'the sentence that is put together stays');
   assert.equal(leger.words.length + laisse.words.length, r.words.length, 'nothing is lost');
   assert.deepEqual(leger.check, r.check);
   assert.deepEqual(allege({ ...r, answers: { 'w:10': 'right' } }).laisse, laisse, 'a day that was left goes on as it was');
@@ -218,6 +237,19 @@ test('only what the game takes up is named', () => {
   assert.deepEqual(repris('valises', sur), mot(10));
   assert.deepEqual(repris('toits', sur), faute(VERBE, 'choose'));
   assert.deepEqual(repris('service', sur), []);
+  const m = garnir(RIEN, UNITES.slice(0, 5).flatMap((u) => faute(u, 'write')));
+  assert.ok(repris('trou', UNITES.slice(0, 5).flatMap((u) => faute(u, 'write')), m).length <= 2, 'his own part leaves room for two');
+});
+
+test('on the roofs a form that was missed is asked, also above the level', () => {
+  const units = UNITES.filter((u) => formeDe(u) && !['pres', 'pc'].includes(formeDe(u)));
+  for (const u of units) {
+    const { Parcours } = require('./salle/formes.ts');
+    const way = new Parcours('A1', garnir(RIEN, faute(u, 'choose')));
+    const seen = new Set();
+    for (let i = 0; i < 12; i += 1) { way.nouveau(); seen.add(way.prochain().a.f); }
+    assert.ok(seen.has(formeDe(u)), `${u}: ${[...seen].join(' ')}`);
+  }
 });
 
 // -- the game in the evening --------------------------------------------------------
@@ -245,6 +277,12 @@ test('it has no score, and what went wrong today does not begin its three days t
   assert.equal(jeux.n.canal, 1);
   assert.deepEqual(jeux.coquilles['r:x'].jours, []);
   assert.deepEqual(jeux.coquilles['r:y'].jours, []);
+  // two days it had, wrong at the first try today, right in the evening: no pearl
+  const deux = { ...AUCUN, coquilles: { 'r:x': { ...coquille, jours: ['2026-8-30', '2026-8-31'], le: le(1).toISOString() } } };
+  const { jeux: plus, news } = noterSoir(deux, { jeu: 'canal', fin, matiere, jour: '2026-9-2', now: le(2) }, [{ id: 'r:x' }]);
+  assert.deepEqual(news.perles, []);
+  assert.equal(plus.coquilles['r:x'].jours.length, 2);
+  assert.equal(noterSoir(deux, { jeu: 'canal', fin, matiere, jour: '2026-9-2', now: le(2) }, []).news.perles.length, 1, 'one that was not asked today is a pearl');
 });
 
 test('what a game could prove: the first try at what was left out, never a word nailed, and it is not switched on', () => {
