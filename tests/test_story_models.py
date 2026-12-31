@@ -3,6 +3,7 @@ Claude 5 and gpt-6 families correctly, and the story engine names a model only
 where a setting asks for one."""
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -155,6 +156,11 @@ def test_another_provider_never_hears_of_the_cache(monkeypatch) -> None:
     for extra in ({}, {"cached_message_chars": 5}):
         service.generate_chat_completion([{"role": "user", "content": "Bonjour"}], system_prompt="Rules.", model="gpt-6-luna", **extra)
     assert sent[0] == sent[1]
+    # Not even as an argument the provider would have to ignore.
+    handed: list[dict[str, Any]] = []
+    monkeypatch.setattr(OpenAIProvider, "generate", lambda _self, _messages, **kwargs: handed.append(kwargs) or SimpleNamespace(total_tokens=0, cost=0.0))
+    service.generate_chat_completion([{"role": "user", "content": "Bonjour"}], model="gpt-6-luna", cached_message_chars=5)
+    assert handed and "cached_message_chars" not in handed[0]
 
 
 @pytest.mark.parametrize(
