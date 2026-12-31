@@ -36,6 +36,7 @@ writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Ein Tag aus einem Guss</title>
+<meta name="claude:search" content="A playable sample of one day in a French course: exercises, an episode or a chapter, and a short game, joined into one evening with a single red button. Four days to choose from. In German or English, drawn in flat bright colours.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1ece1">
 <link rel="stylesheet" href="app.css">
