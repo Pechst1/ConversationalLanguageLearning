@@ -1,7 +1,6 @@
 /**
- * Le mouvement · the three trial scenes. **None of these lines is recorded**: they are shown for as long as it takes
- * to read them, with the mouth moving. Recorded lines of the episodes are not touched (montage.ts only puts these
- * between them). What the learner says is made from pieces and never calls anybody by name.
+ * Le mouvement · the three scenes at A2. They are recorded (voix.ts lists what is heard), so a changed line is a new
+ * recording. The lines of the episodes are not touched (montage.ts only puts these between them). What the learner says is made from pieces and never calls anybody by name.
  */
 import { G, L, M, N, X, t } from '../script/dire';
 import type { Chemin, Marche, Mot, Trajet } from './types';

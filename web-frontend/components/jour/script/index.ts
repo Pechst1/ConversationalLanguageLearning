@@ -75,7 +75,7 @@ export const enRevue = refait((d) => ({ ...d, revue: true, steps: d.steps.filter
 /**
  * Which file a day's voices are in (`voice.ts`). In the app: 0 is what Romy says every day, 1 to 5 the
  * first week, 6 to 13 the days without an episode, 21 to 25 the first week at B1, 31 to 40 the doors,
- * 41 to 45 the first week at A1 (42 to 45 are not recorded yet, see `ATTENTE` in livre.ts).
+ * 41 to 45 the first week at A1 (42 to 45 hold only the scenes that move so far, see `ATTENTE` in livre.ts).
  * From the server: 200 and 300 more than the episode, at A2 and at B1.
  */
 export const paquet = ({ n, voix }: Pick<Day, 'n' | 'voix'>): number => voix ?? (n <= JOURS.length ? Math.max(0, n) : JOURS.length + 1 + ((n - ENTRE - 1) % ORDINAIRES.length));

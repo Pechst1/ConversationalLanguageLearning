@@ -4,13 +4,15 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { bouger } from './jour-scenes.mjs';
+
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** The script of the days, as the app has it. */
 export async function readScript() {
   const built = await require('esbuild').build({
-    stdin: { contents: "export { JOURS } from './components/jour/script'; import { enDouceur, enRevue, jourDe as brought } from './components/jour/script'; export { NIVEAUX, PALIERS, VISAGES } from './components/jour/script/entree'; import { LIVRE } from './components/jour/script/livre'; import { dite } from './components/jour/carnet'; export const jourDe = (n: number, version: 'A1' | 'A2' | 'B1' = 'A2', revue = false) => { const day = LIVRE[dite(n, version)].find((d) => d.n === n) ?? brought(n, version); const told = revue ? enRevue(day) : day; return version === 'A1' && n > 0 ? enDouceur(told) : told; }; export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine'; export { DEFAULT_AVATAR } from './lib/avatar'; import { AVATAR_COPY } from './components/avatar/avatar-copy'; export const AVATAR_NAMES = Object.fromEntries(Object.entries(AVATAR_COPY.fr.parts).map(([k, v]) => [k.split('.')[1], v]));", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { JOURS } from './components/jour/script'; export { enHauteur } from './components/jour/script'; import { enDouceur, enRevue, jourDe as brought } from './components/jour/script'; export { NIVEAUX, PALIERS, VISAGES } from './components/jour/script/entree'; import { LIVRE } from './components/jour/script/livre'; import { enMouvement } from './components/jour/mouvement/montage'; import { jourMouvementOn } from './lib/launch-flags'; import * as chemin from './components/jour/mouvement/chemin'; import * as marche from './components/jour/mouvement/marche'; import { nameOf } from './components/jour/mots'; export const REGLES = { chemin, marche, nameOf }; import { dite } from './components/jour/carnet'; export const jourDe = (n: number, version: 'A1' | 'A2' | 'B1' = 'A2', revue = false) => { const plain = LIVRE[dite(n, version)].find((d) => d.n === n); const day = plain ? (jourMouvementOn() ? enMouvement(plain, dite(n, version)) : plain) : brought(n, version); const told = revue ? enRevue(day) : day; return version === 'A1' && n > 0 ? enDouceur(told) : told; }; export const EPISODES = LIVRE.A2.length; export { ENTRE, LIBRES, SEMAINE } from './components/jour/carnet'; export { words } from './components/jour/engine'; export { DEFAULT_AVATAR } from './lib/avatar'; import { AVATAR_COPY } from './components/avatar/avatar-copy'; export const AVATAR_NAMES = Object.fromEntries(Object.entries(AVATAR_COPY.fr.parts).map(([k, v]) => [k.split('.')[1], v]));", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': ROOT }, external: ['@capacitor/*'], logLevel: 'error',
   });
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
@@ -142,11 +144,12 @@ export async function arriver(page, { level, lang, script, onScreen = async () =
  * `dire(fr)`: say it aloud (`mouth`); without it everything is tapped and typed, and the first line to
  * be said is declined for the day. `miss(kind, n)`: get this one wrong. `ronde()`: the round as the server sent it.
  * `onScreen(kind, n)`: every question once it stands still, for pictures and layout checks.
+ * `regles`: `REGLES` of the script, for the scenes that move.
  * `pick`: what to decide, by the decision's name; `own`: a sentence of one's own for a turn of a
  * conversation (`'margaux-3:0'`), else the one the script offers.
  * Resolves with what was asked: `[{ kind, text, wrong }]`.
  */
-export async function playDay(page, { day, lang, ronde, words, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, dire = null, budgetMs = 240000 }) {
+export async function playDay(page, { day, lang, ronde, words, regles, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, dire = null, budgetMs = 240000 }) {
   const steps = every(day.steps);
   const task = page.locator('.jr-tache');
   const verdict = page.locator('.jr-verdict');
@@ -389,6 +392,12 @@ export async function playDay(page, { day, lang, ronde, words, miss = () => fals
   let lost = 0;
   while (Date.now() < until) {
     if (await page.locator('.jr-fin').count()) return log;
+    if (await page.locator('.mv').count()) {
+      const step = steps.find((x) => ['trajet', 'chemin', 'marche'].includes(x.do));
+      if (!step) throw new Error('something moves on the screen, and nothing does in the script');
+      log.push(...await bouger(page, step, { regles, ecrire, onScreen }));
+      continue;
+    }
     const on = page.locator('.jr-verdict .jr-go');
     if (await on.count() && await page.locator('.jr-verdict__was').count()) await onScreen('mended', log.length);
     if (await on.count()) { await onScreen('verdict', log.length); await on.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(60); continue; }

@@ -244,14 +244,14 @@ test('three episodes get one scene each, and nothing that was there is changed o
     assert.ok(minutesDe(made, false) - minutesDe(day, false) <= 3);
   }
 });
-test('nobody has them until they are switched on, and one phone can have them alone', () => {
-  assert.equal(flags.jourMouvement, false);
+test('they are switched on, and one phone can go without', () => {
+  assert.equal(flags.jourMouvement, true);
   const has = () => [2, 3, 5].map((n) => kinds(script.episodeDe(n, 'A2').steps).some(bouge));
-  assert.deepEqual([jourMouvementOn(), has()], [false, [false, false, false]]);
-  global.window = { localStorage: { getItem: (k) => (k === JOUR_MOUVEMENT_STORAGE_KEY ? 'on' : null) } };
+  assert.deepEqual([jourMouvementOn(), has()], [true, [true, true, true]]);
+  assert.equal(script.episodeDe(2, 'A2'), script.episodeDe(2, 'A2'), 'the same day every time, or the screen begins again');
+  global.window = { localStorage: { getItem: (k) => (k === JOUR_MOUVEMENT_STORAGE_KEY ? 'off' : null) } };
   try {
-    assert.deepEqual([jourMouvementOn(), has()], [true, [true, true, true]]);
-    assert.equal(script.episodeDe(2, 'A2'), script.episodeDe(2, 'A2'), 'the same day every time, or the screen begins again');
+    assert.deepEqual([jourMouvementOn(), has()], [false, [false, false, false]]);
   } finally { delete global.window; }
 });
 test('the day waits for the scene, counts first tries like everywhere else, and goes on', async () => {

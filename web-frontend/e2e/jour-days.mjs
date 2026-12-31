@@ -8,7 +8,7 @@
 //   npm run walk:jour                      (from web-frontend/)
 //     --days 6       how many days (on the sixth and seventh the story rests: the sixth is a review, on the seventh nothing is played)
 //     --lang de      de or en
-//     --level A2     or A1, B1: the story is told another way
+//     --level A2     or A1, B1, B2: the story is told another way, B2 as B1 with harder scenes that move
 //     --miss 5       every fifth question is answered wrong; 0 = none
 //     --size 390x844
 //     --clavier off  write with the phone's keyboard, chosen in the settings; without it the house's, as in a new install, and the last day is on the phone's
@@ -66,7 +66,7 @@ let browser;
 let lent = 0;
 try {
   const script = await readScript();
-  const { jourDe, words, EPISODES, ENTRE, LIBRES, SEMAINE, DEFAULT_AVATAR, AVATAR_NAMES } = script;
+  const { jourDe, enHauteur, words, REGLES, EPISODES, ENTRE, LIBRES, SEMAINE, DEFAULT_AVATAR, AVATAR_NAMES } = script;
   // five episodes, two days on which the story rests (a review on the first, nothing on the second), five episodes …; after the last one days of practice
   const plan = [];
   const reviews = new Set();
@@ -128,7 +128,8 @@ try {
   for (let n = 1; n <= DAYS; n += 1) {
     const no = plan[n - 1];
     const review = reviews.has(no);
-    const day = no ? jourDe(no, VERSION, review) : null;
+    // above B1 the story is the one of B1, and what moves in it asks for more
+    const day = no ? (/^(B2|C)/.test(LEVEL) ? enHauteur : (d) => d)(jourDe(no, VERSION, review)) : null;
     // a day of rest ends the row of days
     run = no ? run + 1 : 0;
     await post('/dev/test-clock', { offset_days: n - 1 });
@@ -251,7 +252,7 @@ try {
     const from = Date.now();
     const shot = new Set();
     const log = await playDay(page, {
-      day, lang: LANG, words, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
+      day, lang: LANG, words, regles: REGLES, ronde: () => round, miss: (_kind, i) => MISS > 0 && i % MISS === MISS - 1, pick: PICK, own: OWN,
       // aloud on every other day; on the others the learner is somewhere they cannot speak
       dire: n % 2 ? dire : null,
       onScreen: async (kind, i) => {
@@ -264,7 +265,7 @@ try {
         }
         if (FILM) await page.evaluate(() => document.querySelector('nextjs-portal')?.remove());
         if (FILM) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${OUT}/${LANG}-${n}-film-${String(i).padStart(2, '0')}-${kind}.png` }));
-        if (/^(word|mine)/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
+        if (/^(word|mine|scene)/.test(kind) && !shot.has(kind)) { shot.add(kind); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${LANG}-${n}-${kind}.png` }); }
         if (kind === 'verdict' && await page.locator('.jr-verdict__title').count()) {
           // however much there is to say, the first line of it is on the screen
           await page.waitForTimeout(280);

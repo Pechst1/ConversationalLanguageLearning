@@ -111,8 +111,8 @@ export function jourFilmOn(): boolean {
 export const JOUR_MOUVEMENT_STORAGE_KEY = 'atelier.jourMouvement';
 
 /**
- * The three trial scenes that move (`components/jour/mouvement`), in episodes 2, 3 and 5. Off until the owner has
- * played them: `jourMouvement` in `launch-flags.json`, or `atelier.jourMouvement` = `on` on one device.
+ * The three scenes that move (`components/jour/mouvement`), in episodes 2, 3 and 5. On since the owner has played
+ * them and they have their voices: `jourMouvement` in `launch-flags.json`, or `atelier.jourMouvement` = `off` on one device.
  */
 export function jourMouvementOn(): boolean {
   if (typeof window !== 'undefined') {

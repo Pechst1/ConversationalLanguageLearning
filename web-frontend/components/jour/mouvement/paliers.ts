@@ -6,7 +6,7 @@
  * B1 · the lines say it round a corner, and the learner says it in their own words (entend.ts reads them).
  * B2 · wishes and riddles instead of names, a whole way in one breath, and what is odd about a picture.
  *
- * None of this is recorded. Whoever writes a new scene writes it four times; the tests ask for all four.
+ * All of it is recorded (voix.ts lists what is heard). Whoever writes a new scene writes it four times; the tests ask for all four.
  */
 import { G, L, M, N, X, n, t } from '../script/dire';
 import type { Day, Step } from '../types';
