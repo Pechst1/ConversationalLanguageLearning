@@ -30,6 +30,7 @@ from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.config import settings
+from app.core.observability import outline
 from app.services import scene_unity, story_memory
 from app.services.season import day_contract
 
@@ -1428,7 +1429,7 @@ def draw(context: dict):
                 if str(exc) != "invalid_story_output" or last:
                     raise
                 issue = exc.feedback
-                logger.info("story_split: plan schema refused ({})", issue[:200])
+                logger.info("story_split: plan schema refused ({})", outline(issue))
                 rejections = list(dict.fromkeys([*rejections, issue]))
                 continue
             # P11: the last plan's task may run a few words over (``TASK_WORDS_GRACE``).
@@ -1438,7 +1439,7 @@ def draw(context: dict):
                 if (words := len(plan.task.split())) > TASK_WORDS:
                     logger.info("story_split: task kept {} words over ({} words)", words - TASK_WORDS, words)
                 break
-            logger.info("story_split: plan refused ({})", issue[:200])
+            logger.info("story_split: plan refused ({})", outline(issue))
             rejections = list(dict.fromkeys([*rejections, issue]))
         else:
             raise engine.StoryUnavailable("plan_refused", hint=issue)
@@ -1460,7 +1461,7 @@ def draw(context: dict):
                 # whole attempt. A schema miss is the author's: ask it once more, same plan.
                 if str(exc) != "invalid_story_output" or attempt + 1 >= AUTHOR_TRIES:
                     raise
-                logger.info("story_split: page text refused ({})", (exc.feedback or "")[:200])
+                logger.info("story_split: page text refused ({})", outline(exc.feedback))
                 rejections = list(dict.fromkeys([*rejections, exc.feedback]))
                 continue
             # P8 (walk of 17 Nov: «Le Mistral» three days running): a headline that is a
@@ -1474,7 +1475,7 @@ def draw(context: dict):
             )
             if issue is None or attempt + 1 >= AUTHOR_TRIES:
                 break
-            logger.info("story_split: page title refused ({})", issue[:200])
+            logger.info("story_split: page title refused ({})", outline(issue))
             rejections = list(dict.fromkeys([*rejections, issue]))
         try:
             aids, _usage = engine._json_call(AIDS, aids_payload(context, text), PageAids, record, deadline=deadline)
@@ -1485,7 +1486,7 @@ def draw(context: dict):
             aids = None
         raw, repairs = engine.tolerant_scene_json(assemble(context, plan, text, aids))
         if repairs:
-            logger.info("story_split: page shape repaired ({})", "; ".join(repairs)[:300])
+            logger.info("story_split: page shape repaired ({})", outline(repairs))
         try:
             return engine.SceneDraft.model_validate(raw)
         except Exception as exc:  # noqa: BLE001 - named for the retry like any draft

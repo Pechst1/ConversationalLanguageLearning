@@ -15,6 +15,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session, object_session
 
 from app.config import settings
+from app.core.observability import outline
 from app.db.models.atelier import AtelierSession
 from app.db.models.error import UserError
 from app.db.models.grammar import GrammarConcept, GrammarConceptLocalization
@@ -3686,7 +3687,7 @@ class MissionGenerator:
             logger.info(
                 "Courrier letter rejected at the learner's level",
                 attempt=attempt + 1,
-                problems=problems,
+                problems=outline(problems),
             )
             user_payload = {**user_payload, "rewrite_because": " ".join(problems)}
         if data is None:
@@ -7562,7 +7563,12 @@ class MissionConversationService:
                 if checked:
                     soft_found = [finding.code for finding in checked]
                     problems = [finding.hint for finding in checked]
-                logger.info("Courrier reply rejected", attempt=attempt + 1, problems=problems)
+                logger.info(
+                    "Courrier reply rejected",
+                    attempt=attempt + 1,
+                    codes=[finding.code for finding in checked],
+                    problems=outline(problems),
+                )
                 hint = second_draft_hint(
                     problems,
                     tenses=refused_tenses if not checked else (),
@@ -7635,7 +7641,7 @@ class MissionConversationService:
             reply, grounded=grounded, authored=authored, personal=personal_correspondent(mission)
         )
         if found:
-            logger.info("Courrier reply invents logistics", problems=found)
+            logger.info("Courrier reply invents logistics", problems=outline(found))
             return [lane_guards.invented_logistics_hint(found)]
         return []
 

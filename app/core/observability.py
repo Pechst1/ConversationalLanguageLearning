@@ -16,6 +16,9 @@ share one switchboard:
 PII: learner French text reaches the API in request bodies, so Sentry never sees
 a body (``max_request_body_size="never"``), never sees local variables, cookies,
 query strings or headers beyond a small allow-list, and knows a user by id only.
+The log keeps to the same: a refused answer of a model is logged as :func:`outline`, a
+database error names no value (``app/db/errors.py``), and :func:`scrub_text` goes over
+every line for what libraries write by themselves.
 """
 from __future__ import annotations
 
@@ -27,8 +30,9 @@ import os
 import re
 import sys
 import time
+import traceback
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -108,6 +112,55 @@ class RequestIdMiddleware:
 # Logging
 # ---------------------------------------------------------------------------
 
+#: Pydantic repeats the value it refused; it is the last thing in its line, before the type.
+_INPUT_VALUE = re.compile(r"input_value=.*, input_type=")
+#: The lengths are bounded: every line passes here, also one a stranger made very long.
+_ADDRESS = re.compile(r"[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}")
+_CODE = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+")
+_MEASURE = re.compile(r"\b\d{1,5} (?:words|characters|panels|sentences)\b")
+
+
+def scrub_text(text: str) -> str:
+    """``text`` without e-mail addresses and without the values a validation error repeats."""
+
+    if "input_value=" in text and ", input_type=" in text:
+        text = _INPUT_VALUE.sub("input_value=…, input_type=", text)
+    return _ADDRESS.sub("…@…", text) if "@" in text or "%40" in text else text
+
+
+def _scrubbed(value: Any) -> Any:
+    if isinstance(value, str):
+        return scrub_text(value)
+    if isinstance(value, Mapping):
+        return {key: _scrubbed(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_scrubbed(item) for item in value]
+    return value
+
+
+def code_of(note: Any, default: str) -> str:
+    """The code a note begins with («false_successful_grading: …»), or ``default`` for one that is only words."""
+
+    head = str(note or "").split(":", 1)[0].strip()
+    return head if _CODE.fullmatch(head) else default
+
+
+def outline(notes: str | Iterable[Any] | None) -> str:
+    """Why an answer was refused, for the log: codes, measures and length, never the words.
+
+    The reasons of a guard or a critic quote what they refuse, and that quotes the learner.
+    «false_successful_grading: «J'ai un chat» …» → «false_successful_grading; 1 note, 47 characters».
+    """
+
+    texts = [str(note) for note in ([notes] if isinstance(notes, str) else notes or []) if note]
+    if len(texts) == 1 and _CODE.fullmatch(texts[0]):
+        return texts[0]
+    codes = [code for text in texts if (code := code_of(text, ""))]
+    measures = [measure for text in texts for measure in _MEASURE.findall(text)]
+    size = f"{len(texts)} note{'' if len(texts) == 1 else 's'}, {sum(map(len, texts))} characters"
+    return "; ".join([*dict.fromkeys([*codes, *measures]), size])
+
+
 _handler_id: int | None = None
 _default_removed = False
 
@@ -130,11 +183,11 @@ def _json_safe(value: Any) -> Any:
 def format_json_record(record: Mapping[str, Any]) -> str:
     """One log line: time, level, message, where, request id, extras, exception."""
 
-    extra = {k: _json_safe(v) for k, v in (record.get("extra") or {}).items()}
+    extra = {k: _scrubbed(_json_safe(v)) for k, v in (record.get("extra") or {}).items()}
     payload: dict[str, Any] = {
         "time": record["time"].astimezone(UTC).isoformat(),
         "level": record["level"].name,
-        "message": record["message"],
+        "message": scrub_text(record["message"]),
         "logger": record.get("name"),
         "function": record.get("function"),
         "line": record.get("line"),
@@ -146,14 +199,17 @@ def format_json_record(record: Mapping[str, Any]) -> str:
         payload["extra"] = extra
     exception = record.get("exception")
     if exception is not None and exception.type is not None:
-        import traceback
-
         payload["exception"] = {
             "type": exception.type.__name__,
-            "value": str(exception.value),
-            "traceback": "".join(traceback.format_exception(exception.type, exception.value, exception.traceback)),
+            "value": scrub_text(str(exception.value)),
+            "traceback": _traceback(exception),
         }
     return json.dumps(payload, ensure_ascii=False)
+
+
+def _traceback(exception: Any) -> str:
+    lines = traceback.format_exception(exception.type, exception.value, exception.traceback)
+    return scrub_text("".join(lines))
 
 
 def _json_sink(stream: Any) -> Callable[[Any], None]:
@@ -172,12 +228,15 @@ def _patch_request_id(record: dict) -> None:
 
 def _text_format(record: dict) -> str:
     extra = {k: v for k, v in record["extra"].items() if k != "request_id"}
-    record["extra"]["_rendered_extra"] = (" " + " ".join(f"{k}={v!r}" for k, v in extra.items())) if extra else ""
+    record["extra"]["_rendered_extra"] = scrub_text(" " + " ".join(f"{k}={v!r}" for k, v in extra.items())) if extra else ""
+    record["extra"]["_said"] = scrub_text(record["message"])
+    exception = record["exception"]
+    record["extra"]["_raised"] = _traceback(exception) if exception is not None and exception.type is not None else ""
     rid = record["extra"].get("request_id")
     record["extra"]["_rid"] = f" [{rid[:8]}]" if rid else ""
     return (
         "<green>{time:HH:mm:ss.SSS}</green> | <level>{level: <8}</level>{extra[_rid]} | "
-        "<cyan>{name}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>{extra[_rendered_extra]}\n{exception}"
+        "<cyan>{name}</cyan>:<cyan>{line}</cyan> - <level>{extra[_said]}</level>{extra[_rendered_extra]}\n{extra[_raised]}"
     )
 
 
@@ -275,7 +334,13 @@ def scrub_event(event: dict, hint: dict | None = None) -> dict:
     for crumb in (event.get("breadcrumbs") or {}).get("values", []) if isinstance(event.get("breadcrumbs"), dict) else []:
         if isinstance(crumb, dict):
             crumb.pop("data", None)
+            crumb["message"] = _scrubbed(crumb.get("message"))
+    if isinstance(event.get("logentry"), dict):
+        event["logentry"] = _scrubbed(event["logentry"])
+    if isinstance(event.get("extra"), dict):
+        event["extra"] = _scrubbed(event["extra"])
     for exc in ((event.get("exception") or {}).get("values") or []):
+        exc["value"] = _scrubbed(exc.get("value"))
         for frame in ((exc.get("stacktrace") or {}).get("frames") or []):
             frame.pop("vars", None)
     tags = event.setdefault("tags", {})

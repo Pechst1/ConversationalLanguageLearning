@@ -242,12 +242,17 @@ def respond(
         logger.warning("Le jour talk {}:{} unanswered: {}", key, turn, str(exc)[:200])
         return None
     _record_cost(db, user=user, round_id=round_id, key=key, turn=turn, result=result)
+    kind = "breaks the scene"
     try:
         answer = checked(json.loads(result.content or ""), key=key, turn=turn, text=text, again=again)
     except ValueError:
-        answer = None
+        answer, kind = None, "is not JSON"
     if answer is None:
-        logger.info("Le jour talk {}:{} answer refused: {}", key, turn, str(result.content)[:200])
+        # Never the answer itself: it has the learner's sentence in it, put right.
+        logger.info(
+            "Le jour talk {}:{} answer refused: it {} ({} characters, {}, round {})",
+            key, turn, kind, len(result.content or ""), result.model, round_id,
+        )
         db.commit()
         return None
     return _keep(db, answer=answer, **place)

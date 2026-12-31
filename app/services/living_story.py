@@ -28,6 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.observability import code_of, outline
 from app.db.models.daily_journey import DailyJourney
 from app.db.models.graphic_novel import GraphicNovelPanel, GraphicNovelScene
 from app.db.models.serial import SerialEpisode, SerialThread
@@ -1677,7 +1678,7 @@ def _json_call(
             raw = json.loads(_leading_json(result.content, schema))
             raw, repairs = tolerant_scene_json(raw)
             if repairs:
-                logger.info("living_story: draft shape repaired (%s)", "; ".join(repairs)[:400])
+                logger.info("living_story: draft shape repaired (%s)", outline(repairs))
             parsed = schema.model_validate(raw)
         else:
             parsed = schema.model_validate_json(_leading_json(result.content, schema))
@@ -2014,7 +2015,7 @@ def _refused(
             record["draft"] = digest(proposal)
         except Exception:  # pragma: no cover - a record never costs the draft
             logger.exception("living_story: refusal digest unavailable")
-    logger.info("living_story: %s attempt %s refused (%s): %s", stage, attempt, exc, record["hint"][:300])
+    logger.info("living_story: %s attempt %s refused (%s): %s", stage, attempt, exc, outline(record["hint"]))
     _outcome_note(
         refusal={
             "stage": stage,
@@ -2278,9 +2279,10 @@ def _approved(
                 return proposal, usage
             issues = review.issues or ["semantic_review_rejected"]
             feedback = list(dict.fromkeys([*feedback, *issues]))
-            # The critic's own words stay the recorded reason; the guards' machine token
-            # stays theirs, with the actionable instruction only in the retry feedback.
-            reason = issues[0]
+            # The critic's code is the recorded reason, like the guards' machine token: a
+            # reason travels into logs, and the words quote the learner. They stay in the
+            # retry feedback and in the hint.
+            reason = code_of(issues[0], "semantic_review_rejected")
         except StoryUnavailable as exc:
             reason = str(exc)
             feedback = list(dict.fromkeys([*feedback, exc.feedback]))
@@ -2320,7 +2322,7 @@ def _approved(
     # The token stays the machine reason; every attempt's refusal rides along as the
     # hint, so a lost day can be explained from the record instead of re-bought.
     hint = " | ".join(feedback)[:1200] or None
-    logger.warning("living_story: every %s attempt refused (%s): %s", schema.__name__, reason, hint)
+    logger.warning("living_story: every %s attempt refused (%s): %s", schema.__name__, reason, outline(feedback))
     raise StoryUnavailable(reason, hint=hint)
 
 
@@ -8891,7 +8893,7 @@ def _validate_lexicon(draft: SceneDraft, context: dict) -> None:
     draft.lexicon = [LexiconEntry.model_validate(entry) for entry in kept]
     if dropped or len(kept) < LEXICON_MIN:
         logger.info(
-            "living_story: lexicon kept %s, dropped %s", len(kept), "; ".join(dropped) or "none"
+            "living_story: lexicon kept %s, dropped %s", len(kept), outline(dropped)
         )
 
 
@@ -10625,7 +10627,7 @@ def _record_story_reviews(db: Session, user: User, context: dict, reviews: list[
             logger.warning(
                 "living_story: story critic refused %s for storytelling; served and logged (%s)",
                 position.get("key"),
-                "; ".join(row.get("issues") or [])[:300],
+                outline(row.get("issues")),
             )
 
 

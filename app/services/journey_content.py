@@ -50,6 +50,7 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.observability import outline
 from app.db.models.daily_journey import DailyJourney
 from app.db.models.serial import SerialEpisode, SerialThread
 from app.db.models.user import User
@@ -1601,7 +1602,7 @@ def resolve_scenario_brief(
             "authored journey scenario {} @ {} is invalid: {}",
             spec.get("scenario_key"),
             version,
-            problems,
+            outline(problems),
         )
         return ContentUnavailable(reason="authored_content_invalid", retry_allowed=False)
 

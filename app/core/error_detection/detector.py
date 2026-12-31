@@ -241,7 +241,7 @@ class ErrorDetector:
                     )
                 )
             except Exception:  # pragma: no cover - skip malformed entries
-                logger.debug("Skipping malformed LLM error", item=item)
+                logger.debug("Skipping malformed LLM error", kind=type(item).__name__)
         summary = summary_payload.get("overall_feedback") or learner_text(
             "detect.summary_default", self.explanation_language
         )

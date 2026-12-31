@@ -1121,7 +1121,11 @@ class RehearsalService:
             )
             problems = validate_rehearsal_scene(scene, register=str(brief["register"]))
             if problems:
-                logger.warning("Rehearsal scene rejected: {}", problems[:3])
+                # What a note quotes is the scene's, and the scene is about the learner's own appointment.
+                logger.warning(
+                    "Rehearsal {} scene rejected: {}",
+                    rehearsal.id, [re.sub(r"""['"].*['"]""", "…", problem, flags=re.DOTALL) for problem in problems[:3]],
+                )
                 last_reason = "scene_invalid"
                 continue
 

@@ -71,6 +71,7 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.observability import outline
 from app.db.models.error import UserError
 from app.db.models.serial import SerialThread
 from app.db.models.user import User
@@ -1231,7 +1232,7 @@ def coerce_outcome_key(
         logger.warning(
             "journey_conversation_rejected_outcome_key",
             scenario_key=str(scenario_key),
-            proposed=value,
+            proposed=outline(value),
             allowed=sorted(allowed),
         )
     return default_outcome_key(task, scenario_key)
@@ -2222,7 +2223,7 @@ def _parse_model_reply(
         logger.warning(
             "journey_conversation_model_rejected_outcome",
             scenario_key=str(scenario_key),
-            proposed=str(proposed),
+            proposed=outline(str(proposed)),
         )
         return None
     return reply, (str(proposed) if proposed else None)
@@ -4245,7 +4246,7 @@ def _canonical_character(
             return name
         logger.warning(
             "journey_conversation_unknown_character",
-            proposed=name,
+            proposed_characters=len(name),
             thread_id=str(thread.id),
         )
     return None

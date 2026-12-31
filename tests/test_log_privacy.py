@@ -1,0 +1,285 @@
+"""What a learner wrote, their name and their address stay out of the log, and the log still says what broke."""
+from __future__ import annotations
+
+import ast
+import io
+import json
+import os
+import time
+import traceback
+import uuid
+from pathlib import Path
+from types import SimpleNamespace
+
+import psycopg2
+import pytest
+import sqlalchemy as sa
+from loguru import logger
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session, declarative_base
+
+from app.core import observability
+from app.core.observability import code_of, outline, scrub_text
+from app.db.errors import _without_values, keep_values_out_of_errors
+from app.services.jour import talk
+from tests.test_jour import _learner, _open, catalog  # noqa: F401 - fixture
+
+SAID = "J’ai perdu la lettre de Mathilde Quernec"
+MAIL = "mathilde.quernec@example.com"
+PRIVATE = ("Mathilde", "Quernec", "lettre", "mathilde.quernec")
+
+
+@pytest.fixture(params=["json", "text"])
+def log(request):
+    """The app's own sink; ``log()`` is everything it has written."""
+
+    stream = io.StringIO()
+    observability.configure_logging(fmt=request.param, stream=stream, level="DEBUG")
+    yield stream.getvalue
+    observability.configure_logging(fmt="text")
+
+
+def _silent_about(text: str) -> None:
+    assert not [word for word in PRIVATE if word.lower() in text.lower()], text
+
+
+# -- an answer that was refused --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("answer", "why"),
+    [
+        (json.dumps({"on": True, "fr": "This is not French, my dear Mathilde", "tr": "x", "better": SAID}), "breaks the scene"),
+        (f'{{"fr": "{SAID}', "is not JSON"),
+    ],
+)
+def test_a_refused_answer_is_logged_by_its_kind_and_length(catalog, monkeypatch, log, answer, why) -> None:  # noqa: F811
+    user = _learner(catalog)
+    _, session = _open(catalog, user)
+    monkeypatch.setattr(talk, "_ask", lambda *_a, **_k: SimpleNamespace(content=answer, cost=0.008, model="a-model", provider="p", total_tokens=9))
+    assert talk.respond(catalog, user=user, round_id=session.id, key="marchand-2", turn=1, text=SAID, chosen={}) is None
+    line = next(row for row in log().splitlines() if "answer refused" in row)
+    assert why in line and f"{len(answer)} characters" in line and str(session.id) in line and "marchand-2:1" in line and "a-model" in line
+    _silent_about(log())
+
+
+def test_the_reasons_of_a_guard_keep_their_code_and_their_measure() -> None:
+    notes = [f"false_successful_grading: «{SAID}» was not met", f"The task «{SAID}» has 13 words; say it in fewer.", f"{SAID}: no code"]
+    told = outline(notes)
+    assert told == f"false_successful_grading; 13 words; 3 notes, {sum(map(len, notes))} characters"
+    assert outline(None) == outline([]) == "0 notes, 0 characters"
+    assert outline("place_name_title") == "place_name_title"
+    assert code_of(notes[0], "refused") == "false_successful_grading" and code_of(notes[2], "refused") == "refused"
+
+
+def test_the_words_of_the_turn_critic_stay_out_of_the_reason(monkeypatch, log) -> None:
+    """A reason travels: into the log, a stored event, the text of an exception. The hint keeps the words for the retry."""
+
+    from pydantic import create_model
+
+    from app.services import living_story as engine
+
+    schema = create_model(next(iter(engine.CRITIC_STAGES)))
+    note = f"reply_ignores_learner: the learner wrote «{SAID}»"
+    refusal = engine.Review(accepted=False, issues=[note])
+    monkeypatch.setattr(engine, "CRITIC_ENABLED", True)
+    monkeypatch.setattr(engine, "_json_call", lambda _s, _p, asked, *_a, **_k: (refusal if asked is engine.Review else schema(), None))
+    with pytest.raises(engine.StoryUnavailable) as caught:
+        engine._approved("system", {}, schema, lambda _proposal: None, db=None, user=SimpleNamespace(id=uuid.uuid4()))
+    assert str(caught.value) == "reply_ignores_learner" and note in caught.value.hint
+    assert "reply_ignores_learner" in log()
+    _silent_about(log())
+
+
+# -- a database error -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raised", "expected"),
+    [
+        (psycopg2.IntegrityError(f'duplicate key value violates unique constraint "ix_users_email"\nDETAIL:  Key (email)=({MAIL}) already exists.\n'), 'duplicate key value violates unique constraint "ix_users_email"'),
+        (psycopg2.IntegrityError(f'null value in column "x" of relation "jour_states" violates not-null constraint\nDETAIL:  Failing row contains (1, {SAID}\n: "zwei", null).\n'), 'null value in column "x" of relation "jour_states" violates not-null constraint'),
+        (psycopg2.DataError(f'invalid input syntax for type uuid: "{SAID}\nund noch eine"\nLINE 1: SELECT \'{SAID}\'\n'), 'invalid input syntax for type uuid: "…"'),
+        (psycopg2.DataError(f'value "{SAID}" is out of range for type integer'), 'value "…" is out of range for type integer'),
+        (psycopg2.DataError(f'time zone "{SAID}" not recognized'), 'time zone "…" not recognized'),
+        (psycopg2.DataError(f'invalid value "{SAID}" for "YYYY"\nDETAIL:  Value must be an integer.\n'), 'invalid value "…"'),
+        (psycopg2.DataError(f'invalid input syntax for type integer: "constraint "{SAID}" x"'), 'invalid input syntax for type integer: "…"'),
+        (psycopg2.IntegrityError('insert or update on table "a" violates foreign key constraint "a_b_fkey"\nDETAIL:  Key (b)=(1)'), 'insert or update on table "a" violates foreign key constraint "a_b_fkey"'),
+        (psycopg2.OperationalError("server closed the connection unexpectedly\n\tThis probably means the server terminated"), "server closed the connection unexpectedly"),
+        (LookupError(f"'{SAID}' is not among the defined enum values"), f"{len(SAID) + 39} characters not shown"),
+        (TypeError("Object of type datetime is not JSON serializable"), "Object of type datetime is not JSON serializable"),
+    ],
+)
+def test_what_a_database_error_says(raised, expected) -> None:
+    assert _without_values(raised) == expected
+
+
+def _table():
+    class Learner(declarative_base()):
+        __tablename__ = f"log_privacy_{uuid.uuid4().hex[:8]}"
+        id = sa.Column(sa.Integer, primary_key=True)
+        email = sa.Column(sa.String(120), unique=True, nullable=False)
+        said = sa.Column(sa.Text)
+        level = sa.Column(sa.Integer, nullable=False)
+
+    return Learner
+
+
+@pytest.fixture(
+    params=["sqlite", pytest.param("postgres", marks=pytest.mark.skipif(not os.environ.get("DELETION_PG_URL"), reason="set DELETION_PG_URL to a PostgreSQL server"))]
+)
+def guarded(request):
+    url = "sqlite://" if request.param == "sqlite" else os.environ["DELETION_PG_URL"]
+    engine = keep_values_out_of_errors(sa.create_engine(url, hide_parameters=True))
+    learner = _table()
+    learner.metadata.create_all(engine)
+    yield engine, learner
+    learner.metadata.drop_all(engine)
+    engine.dispose()
+
+
+def test_a_database_error_names_the_rule_and_no_value(guarded, log) -> None:
+    engine, Learner = guarded
+    broken = [
+        lambda db: (db.add(Learner(email=MAIL, said=SAID, level=1)), db.flush(), db.add(Learner(email=MAIL, said=SAID, level=2)), db.flush()),
+        lambda db: (db.add(Learner(email=MAIL, said=SAID, level=None)), db.flush()),
+        lambda db: db.execute(sa.text("SELECT nothing FROM nowhere WHERE said = :said"), {"said": SAID}),
+        lambda db: db.execute(sa.insert(Learner).values(email=MAIL, said={"a": SAID}, level=1)),
+    ]
+    for act in broken:
+        with Session(engine) as db:
+            with pytest.raises(sa.exc.SQLAlchemyError) as caught:
+                act(db)
+            for text in (str(caught.value), repr(caught.value), str(caught.value.orig), "".join(traceback.format_exception(caught.value))):
+                _silent_about(text.replace("SELECT nothing", ""))
+            # a session that is used on after a failure repeats what failed
+            try:
+                db.execute(sa.text("SELECT 1"))
+            except sa.exc.SQLAlchemyError as again:
+                _silent_about(str(again))
+        logger.opt(exception=caught.value).error("the request failed: {}", caught.value)
+    written = log()
+    _silent_about(written)
+    assert Learner.__tablename__ in written and written.count("the request failed") == len(broken)
+    if engine.dialect.name == "postgresql":
+        assert "[23505]" in written and "[23502]" in written and f"{Learner.__tablename__}_email_key" in written
+
+
+def test_the_app_s_own_engine_is_one_of_these(monkeypatch, log) -> None:
+    from app.db import session
+
+    assert session.engine.hide_parameters is True
+    assert list(session.engine.dialect.dispatch.handle_error)
+
+    class Closed:
+        def rollback(self) -> None: ...
+        def close(self) -> None: ...
+
+    monkeypatch.setattr(session, "SessionLocal", Closed)
+    request = session.get_db()
+    next(request)
+    with pytest.raises(ValueError):
+        request.throw(ValueError(SAID))
+    assert f"ValueError: {len(SAID)} characters not shown" in log()
+    _silent_about(log())
+
+
+# -- what libraries write by themselves -------------------------------------------
+
+
+class _Answer(BaseModel):
+    level: int
+
+
+def test_a_validation_error_and_an_address_are_masked_in_every_line(log) -> None:
+    for value in (SAID, [SAID, f"{SAID}, input_type=str"], {"said": SAID}):
+        try:
+            _Answer(level=value)
+        except ValidationError as exc:
+            logger.warning("the answer is unusable: {}", exc)
+            logger.exception("the answer is unusable")
+            logger.bind(error=str(exc), nested={"again": [str(exc)]}).warning("the answer is unusable")
+    logger.info("sent to {}", MAIL)
+    logger.bind(to=MAIL).info("sent")
+    _silent_about(log())
+    assert "level" in log() and "…@…" in log() and "ValidationError" in log()
+
+
+def test_the_error_tracker_gets_the_same() -> None:
+    try:
+        _Answer(level=SAID)
+    except ValidationError as exc:
+        said = str(exc)
+    event = observability.scrub_event(
+        {
+            "logentry": {"message": said, "params": [MAIL]},
+            "extra": {"to": MAIL},
+            "breadcrumbs": {"values": [{"message": said, "data": {"x": SAID}}]},
+            "exception": {"values": [{"type": "ValidationError", "value": said}, {"type": "Empty", "value": None}]},
+        }
+    )
+    _silent_about(json.dumps(event, ensure_ascii=False))
+    assert "level" in event["exception"]["values"][0]["value"]
+
+
+def test_masking_leaves_an_ordinary_line_alone() -> None:
+    line = "Le jour talk margaux-1:2 unanswered: timeout after 9 s «ça @ midi»"
+    assert scrub_text(line) == line
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["GET /" + "a" * 100_000, "a@" * 50_000, "a." * 50_000 + "@", "x@" + "a." * 50_000, "input_value=" * 10_000 + ", input_type", "%40" * 30_000],
+)
+def test_a_very_long_line_costs_no_time(line) -> None:
+    """Strangers write into the access log too: the time may only grow with the length."""
+
+    began = time.perf_counter()
+    scrub_text(line)
+    scrub_text(line + "@")
+    assert time.perf_counter() - began < 2
+
+
+#: What holds an answer, a sentence or the reasons that quote them, by the names the code uses.
+_WORDS = {"content", "text", "original_text", "corrected_text", "learner_text", "said", "sentence", "answer", "hint", "feedback", "issues", "transcript",
+    "problems", "errors", "repairs", "taken", "dropped", "found", "payload", "data", "proposed"}
+#: Calls that use one of these names for something else, read one by one.
+_LOOKED_AT = {
+    ("app/api/v1/endpoints/analytics.py", "payload"): "a crash of the signed-out app: its route and the browser's message",
+    ("app/services/answer_memo.py", "taken"): "a number",
+    ("app/services/atelier.py", "errors"): "what a set built from our own bank breaks",
+    ("app/services/journey_conversation.py", "proposed"): "one of the declared outcome keys",
+    ("app/services/journey_latency.py", "payload"): "the names of the parts that moved",
+    ("app/services/missions.py", "problems"): "the kinds of the problems",
+    ("app/services/rehearsal.py", "problems"): "our own notes, what they quote cut out",
+    ("app/services/revue/pictogram.py", "errors"): "what a drawing for the news breaks",
+    ("app/services/season/bridges.py", "problems"): "the written season",
+    ("app/services/season/epilogue.py", "problems"): "the written season",
+    ("app/services/session_moment_planner.py", "payload"): "a number",
+}
+_LEVELS = {"debug", "info", "warning", "error", "exception", "critical"}
+
+
+def _handed_over(node: ast.AST):
+    if isinstance(node, ast.Call) and ast.unparse(node.func) in {"len", "outline", "type", "bool"}:
+        return
+    if isinstance(node, ast.Attribute | ast.Name) and (node.attr if isinstance(node, ast.Attribute) else node.id) in _WORDS:
+        yield node
+    for child in ast.iter_child_nodes(node):
+        yield from _handed_over(child)
+
+
+def test_no_log_call_is_handed_an_answer_or_a_sentence() -> None:
+    """Say its length, its kind or ``outline(…)`` instead. The answer of a provider that *failed* is no learner's text."""
+
+    root, found = Path(__file__).resolve().parent.parent, []
+    for path in sorted((root / "app").rglob("*.py")):
+        for call in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr in _LEVELS):
+                continue
+            if not ast.unparse(call.func.value).lower().startswith("logg"):
+                continue
+            for argument in [*call.args, *(keyword.value for keyword in call.keywords)]:
+                found += [f"{path.relative_to(root)}:{call.lineno} {ast.unparse(node)}" for node in _handed_over(argument)
+                          if ast.unparse(node) != "response.text" and (str(path.relative_to(root)), ast.unparse(node)) not in _LOOKED_AT]
+    assert found == []
