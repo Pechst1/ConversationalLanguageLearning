@@ -107,6 +107,26 @@ export function jourFilmOn(): boolean {
   return Boolean((launchFlags as Record<string, unknown>).jourFilm);
 }
 
+/** This device's override of `jourMouvement` (`on`/`off`), for the owner's phone. */
+export const JOUR_MOUVEMENT_STORAGE_KEY = 'atelier.jourMouvement';
+
+/**
+ * The three trial scenes that move (`components/jour/mouvement`), in episodes 2, 3 and 5. Off until the owner has
+ * played them: `jourMouvement` in `launch-flags.json`, or `atelier.jourMouvement` = `on` on one device.
+ */
+export function jourMouvementOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_MOUVEMENT_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourMouvement);
+}
+
 /** Where the app opens and where «home» leads: Le jour, or La Une where it is off. */
 export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/atelier');
 
