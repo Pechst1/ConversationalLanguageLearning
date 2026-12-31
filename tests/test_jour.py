@@ -361,13 +361,11 @@ def test_a_line_is_graded_by_the_line_on_the_screen_not_by_an_older_one(catalog,
 
 
 def test_new_words_past_the_days_dose_are_practised_but_not_scheduled(catalog, monkeypatch):
-    import app.services.vocabulary_pace as pace
-
     db, user = catalog, _learner(catalog)
     _word(db, "clé", "der Schlüssel", rank=10, gender="f")
     _word(db, "couper", "schneiden", rank=20)
     _word(db, "nuage", "die Wolke", rank=30, gender="m")
-    monkeypatch.setattr(pace, "journey_new_word_room", lambda *_a, **_k: 1)
+    monkeypatch.setattr(practice, "room_for_new", lambda *_a, **_k: 1)
     opened, _session = _open(db, user)
     story = [card for card in opened["words"] if card["kind"] == "story"]
     assert [card["word_id"] is not None for card in story] == [True, False, False]

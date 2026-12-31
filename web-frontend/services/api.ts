@@ -2648,6 +2648,11 @@ class ApiService {
     return this.atelierPost('/jour/level', data);
   }
 
+  /** How fast somebody wants to go; the answer is where they stand with it. */
+  async setJourSpeed(data: components['schemas']['SpeedRequest']): Promise<unknown> {
+    return this.atelierPost('/jour/speed', data);
+  }
+
   async getJourStanding(): Promise<unknown> {
     return this.atelierGet('/jour/standing');
   }
