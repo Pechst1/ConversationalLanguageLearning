@@ -198,10 +198,10 @@ async def text_to_speech(
     """A French sentence nobody recorded, read by the narrator at the learner's pace.
 
     Never by a character: an exercise's sentence is not something Romy said, and hers
-    is the one voice with an accent of its own. What the app itself wrote is bought once for
-    everybody (:mod:`app.services.spoken_words`); anything else is spoken and kept nowhere.
+    is the one voice with an accent of its own.
     """
     user_id = current_user.id
+    # What the app itself wrote is bought once for everybody; anything else is spoken and kept nowhere.
     try:
         spoken = spoken_words.speak(
             llm_service,
