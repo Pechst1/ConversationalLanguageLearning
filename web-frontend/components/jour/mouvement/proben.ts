@@ -161,9 +161,9 @@ export const PHOTO: Marche = {
     {
       who: 'lila', places: ['table', 'pres', 'comptoir', 'fenetre'], ok: [['met', 'pres']],
       voeu: L('Et moi ? Gus sourit seulement quand je lui marche sur le pied.', 'Und ich? Gus lächelt nur, wenn ich ihm auf den Fuß trete.', 'And me? Gus only smiles when I step on his foot.', 'malice'),
-      re: L('Parfait. Le retardateur est mis. On ne bouge plus !', 'Perfekt. Der Selbstauslöser läuft. Keiner bewegt sich!', 'Perfect. The self-timer’s on. Nobody move!', 'joie', 'bravo'),
+      re: L('Parfait. J’ai mis le retardateur. On ne bouge plus !', 'Perfekt. Der Selbstauslöser läuft. Keiner bewegt sich!', 'Perfect. The self-timer’s on. Nobody move!', 'joie', 'bravo'),
       rate: {
-        assis: L('Assise, je n’arrive pas à son pied.', 'Im Sitzen komme ich nicht an seinen Fuß.', 'Sitting down I can’t reach his foot.', 'neutre'),
+        assis: L('Assise, je ne touche pas son pied.', 'Im Sitzen komme ich nicht an seinen Fuß.', 'Sitting down I can’t reach his foot.', 'neutre'),
         autre: L('D’ici ? Son pied est trop loin.', 'Von hier? Sein Fuß ist zu weit weg.', 'From here? His foot’s too far away.', 'malice'),
       },
     },
