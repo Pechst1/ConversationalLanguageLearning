@@ -993,7 +993,8 @@
 
 /* ---- one way through the day (docs/story/ein-tag.md), only where `jourEnsemble` is on ---- */
 .jr-fil { display: flex; justify-content: center; align-items: center; gap: 8px; list-style: none; }
-.jr-app .jr-fil { margin: 0 0 6px; padding: 0; }
+.jr-app .jr-fil { margin: 0 0 8px; padding: 0; }
+.jr-app .jr-fil + .jr-label { margin-top: 8px; }
 .jr-fil li { display: flex; align-items: center; gap: 7px; font-size: 0.94rem; font-weight: 600; color: var(--av2-muted); }
 .jr-fil li + li::before { content: ''; width: 26px; height: 3px; border-radius: 3px; background: var(--av2-line-2); }
 .jr-fil i { display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--av2-line-2); }
@@ -1020,4 +1021,5 @@
 .jr-veillee__liste b { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 1.2rem; line-height: 1.25; }
 .jr-veillee__liste small { font-size: 0.92rem; color: var(--av2-muted); }
 .jr-app .jr-soir__in > .jr-veillee__perle { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-@media (max-height: 700px) { .jr-app .jr-fil { margin-bottom: 2px; } .jr-app .jr-chemin:has(+ .jr-fil) { margin-bottom: 10px; } .jr-app .jr-lieux[data-ensemble] button { min-height: 48px; } }
+.jr-app .jr-soir__in > .jr-tr:has(+ .jr-veillee__liste) { margin-bottom: -8px; }
+@media (max-height: 700px) { .jr-veillee__liste li:nth-child(n + 3) { display: none; } .jr-app .jr-fil { margin-bottom: 2px; } .jr-app .jr-chemin:has(+ .jr-fil) { margin-bottom: 10px; } .jr-app .jr-lieux[data-ensemble] button { min-height: 48px; } }

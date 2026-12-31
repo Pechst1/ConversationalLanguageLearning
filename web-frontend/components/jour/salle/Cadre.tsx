@@ -189,7 +189,7 @@ const SIGNES: Record<string, React.ReactElement> = {
 };
 function Mode({ jeu, lang, soir }: { jeu: JeuId; lang: Lang; soir?: number }) {
   const t = textes(lang);
-  const pas: Array<[string, string]> = soir ? [...t.mode[jeu].filter(([signe]) => signe !== 'temps'), ['fil', t.sansMontre(soir)]] : t.mode[jeu];
+  const pas: Array<[string, string]> = soir ? [...t.mode[jeu].filter(([signe]) => signe !== 'temps').map(([signe, text]): [string, string] => [signe, t.modeSoir[signe] ?? text]), ['fil', t.sansMontre(soir)]] : t.mode[jeu];
   return (
     <ul className="jx-mode">
       {pas.map(([signe, text]) => <li key={signe}><i aria-hidden="true"><svg width={28} height={28} viewBox="0 0 28 28">{SIGNES[signe]}</svg></i><span>{text}</span></li>)}

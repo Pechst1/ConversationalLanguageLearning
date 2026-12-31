@@ -535,6 +535,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         <Jour
           key={playing.run} day={day} lang={lang} avatar={avatar} from={playing.from} chosen={etat.chosen} judge={answers} mended={mended} said={etat.dit} fins={etat.fins} practice={practice} nouvelle={async () => (await round.current?.nouvelle) ?? null} cran={cran} entendre={entendre} muted={muted}
           leaves={leaves} cadeaux={cadeaux}
+          fini={veillee ? motsEnsemble(lang)[episode(day.n) ? 'presque' : 'presqueLibre'] : undefined}
           after={veillee ? soiree(!day.n) : !day.n ? null : soir === 'ragot' && ragot && source.voisins ? <Soir ragot={ragot} maisonnee={source.voisins} lang={lang} onLeave={() => setPlaying(null)} />
             : soir === 'invite' && voisins && source.voisins ? <Chez voisins={voisins} maisonnee={source.voisins} avatar={avatar} lang={lang} onVoisins={setVoisins} onLeave={() => setPlaying(null)} />
               : <Avance bilan={bilan} first={premiers} lang={lang} onLeave={() => void rentrer()} onExam={passer} onStand={() => setStand(true)} />}

@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 
+import { serre } from './Bulle';
 import { Comptoir } from './Soir';
 import type { Soiree } from './carnet';
 import { choisir, garnir, repris } from './journee';
@@ -83,12 +84,12 @@ export function Veillee({ soiree, coulisse, fonds, jeux, jour, niveau, entendre,
     const right = fin.essais.filter((e) => e.ok).length;
     return (
       <Comptoir key="merci" line={ligne(jeu, 'merci')} lang={lang} name={TITRES[jeu][lang]}>
-        <h2>{fin.manques.length || !fin.essais.length ? t.sur(right, fin.essais.length) : t.sans}</h2>
+        <h2>{!fin.manques.length ? t.sans : right * 2 >= fin.essais.length ? t.sur(right, fin.essais.length) : t.fait}</h2>
         {news.perles.length ? <p className="jr-veillee__perle"><Coquillage perle size={30} />{t.perle(news.perles.length)}</p> : null}
         {fin.manques.length ? (
           <>
             <p className="jr-tr">{t.revient}</p>
-            <ul className="jr-veillee__liste">{fin.manques.slice(0, NOMMES).map((m) => <li key={m.id}><b lang="fr">{m.fr}</b>{m.tr ? <small>{m.tr}</small> : null}</li>)}</ul>
+            <ul className="jr-veillee__liste">{fin.manques.slice(0, NOMMES).map((m) => <li key={m.id}><b lang="fr">{serre(m.fr)}</b>{m.tr ? <small>{m.tr}</small> : null}</li>)}</ul>
           </>
         ) : null}
         <button type="button" className="jr-go" disabled={!pret} onClick={onLeave}>{dernier ? t.rentrer : t.suite}</button>
@@ -103,7 +104,7 @@ export function Veillee({ soiree, coulisse, fonds, jeux, jour, niveau, entendre,
       {sur.length ? (
         <div className="jr-veillee__sur">
           <p className="jr-tr">{t.bancal}</p>
-          <ul>{sur.slice(0, NOMMES).map((r) => <li key={r.id} lang="fr">{jeu === 'valises' ? r.coquille.fr : r.coquille.w ?? r.coquille.fr}</li>)}</ul>
+          <ul>{sur.slice(0, NOMMES).map((r) => <li key={r.id} lang="fr">{serre(jeu === 'valises' ? r.coquille.fr : r.coquille.w ?? r.coquille.fr)}</li>)}</ul>
         </div>
       ) : null}
       <button type="button" className="jr-go" disabled={!matiere} onClick={jouer}>{matiere ? t.jouer : textes(lang).charge}</button>

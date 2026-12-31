@@ -28,7 +28,7 @@ const de = {
   coquillesDit: 'Jeder Fehler wird eine Muschel. An drei Tagen gleich beim ersten Mal richtig: Dann ist eine Perle drin, und der Fehler ist weg.',
   perlesDit: 'Hat ein Wort seine Perle, darfst du es bald im Jour schreiben. Erst das zählt fürs Meistern.',
   jours: (n: number) => `${n} von 3 Tagen`, faux: 'War falsch', juste: 'Richtig',
-  pause: 'Pause', reprendre: 'Weiter', arreter: 'Aufhören', ton: 'Ton', muet: 'Ton aus', stop: 'Zeit!', fini: 'Fertig!', sansMontre: (n: number) => `Ohne Uhr: ${n} Aufgaben, dann seid ihr fertig.`,
+  pause: 'Pause', reprendre: 'Weiter', arreter: 'Aufhören', ton: 'Ton', muet: 'Ton aus', stop: 'Zeit!', fini: 'Fertig!', /** without points in the evening */ modeSoir: { saut: 'Spring, bevor das Dach zu Ende ist.', pause: 'Er hört dich nur, wenn er Luft holt. Triff die Pause.' } as Record<string, string>, sansMontre: (n: number) => `Ohne Uhr: ${n} Aufgaben, dann seid ihr fertig.`,
   regle: 'So geht’s', pret: 'Los',
   mode: {
     canal: [['pousse', 'Zieh Napoléon vor das Tor mit dem richtigen Wort.'], ['fonce', 'Nach einer richtigen Antwort hat er Schwung: Wisch nach oben, dann rast er los.'], ['temps', 'Richtig bringt Zeit. Je länger deine Serie, desto mehr.']],
@@ -66,7 +66,7 @@ const en: Textes = {
   coquillesDit: 'Every mistake becomes a shell. Right at the first try on three days, and there is a pearl in it: that mistake is gone.',
   perlesDit: 'Once a word has its pearl, you will soon be asked to write it in the Jour. Only that counts towards mastering it.',
   jours: (n) => `${n} of 3 days`, faux: 'Was wrong', juste: 'Right',
-  pause: 'Pause', reprendre: 'Go on', arreter: 'Stop here', ton: 'Sound', muet: 'Sound off', stop: 'Time!', fini: 'Done!', sansMontre: (n) => `No clock: ${n} questions, and you are both done.`,
+  pause: 'Pause', reprendre: 'Go on', arreter: 'Stop here', ton: 'Sound', muet: 'Sound off', stop: 'Time!', fini: 'Done!', modeSoir: { saut: 'Jump before the roof ends.', pause: 'He only hears you when he takes a breath. Hit the pause.' }, sansMontre: (n) => `No clock: ${n} questions, and you are both done.`,
   regle: 'How it works', pret: 'Go',
   mode: {
     canal: [['pousse', 'Pull Napoléon in front of the gate with the right word.'], ['fonce', 'After a right answer he has momentum: swipe up and off he goes.'], ['temps', 'Right answers bring time. The longer your row, the more.']],

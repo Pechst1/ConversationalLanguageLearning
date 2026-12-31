@@ -2,7 +2,7 @@
  * Le jour · the sample of one way through the day (docs/story/ein-tag.md) as a page of its own, without a login:
  * `node scripts/tag-page.mjs [folder]`. It begins with a choice of days, each with a learner who has played before;
  * «Probe» at the top left leads back to it, or on to the next day. Never in the app.
- *   `?tag=folge|spiel|kapitel|frei` straight into one, `?lang=en`, `?stufe=A2`
+ *   `?tag=folge|spiel|kapitel|frei` straight into one, `?lang=en`, `?stufe=A2`, `?tag=spiel&jeu=toits` for one of the six games
  */
 import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -19,6 +19,7 @@ import { kiosque } from './nouvelle';
 import { poche } from './poche';
 import { Cran, Pratique, SU } from './pratique';
 import type { Question } from './pratique';
+import { JEUX } from './salle/matiere';
 import { jourDe } from './script';
 import type { Lang, Version } from './types';
 import { setVoiceBase } from './voice';
@@ -58,6 +59,7 @@ async function eleve(tag: Tag, version: Version, lang: Lang) {
   const now = () => new Date(Date.now() + offset * JOUR);
   const passe = cahier({ memory, now: () => quand });
   let etat: Etat = { ...VIDE, version, vu: [VU.arrivee, VU.maison], portes: AVANT[tag].themes ? ['gus'] : [], ecrits: 5, chosen: { verite: 'tout' } };
+  if (AVANT[tag].themes) await passe.ouvrir('gus');
   let i = 0;
   for (const [n, avant] of AVANT[tag].jours) {
     quand = new Date(Date.now() - avant * JOUR);
@@ -71,7 +73,7 @@ async function eleve(tag: Tag, version: Version, lang: Lang) {
     if (avant) continue;
     // the day is over, and its game is still to come
     const sur = ratees(ronde, donnees);
-    etat = { ...etat, soiree: soiree(choisir({ sur, m: garnir((await passe.jeux?.(lang)) ?? { words: [], rules: [], mine: [] }, sur), niveau: version, muet: false }), sur, quand) };
+    etat = { ...etat, soiree: soiree(JEUX.find((j) => j === query.get('jeu')) ?? choisir({ sur, m: garnir((await passe.jeux?.(lang)) ?? { words: [], rules: [], mine: [] }, sur), niveau: version, muet: false }), sur, quand) };
   }
   let garde = etat;
   const store: Store = { load: () => garde, save: (e) => { garde = e; } };

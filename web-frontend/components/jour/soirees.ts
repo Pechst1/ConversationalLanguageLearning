@@ -34,7 +34,7 @@ export const HOTES: Record<JeuId, Hote> = {
     who: 'lila',
     bancal: t('Viens sur les toits. Là-haut, les verbes tiennent mieux.', 'Komm mit auf die Dächer. Da oben halten die Verben besser.', 'Come up on the roofs. Verbs hold better up there.'),
     bien: t('Là-haut, on voit tout Paris. Tu viens ?', 'Da oben sieht man ganz Paris. Kommst du mit?', 'You can see all of Paris from up there. Are you coming?', 'joie'),
-    merci: t('Seize sur vingt. Le reste, c’était le vent.', 'Sechzehn von zwanzig. Der Rest war der Wind.', 'Sixteen out of twenty. The rest was the wind.', 'joie'),
+    merci: t('Vingt sur vingt pour les toits. Pour nous, je réfléchis encore.', 'Zwanzig von zwanzig für die Dächer. Bei uns überlege ich noch.', 'Twenty out of twenty for the roofs. For us, I’m still thinking.', 'joie'),
   },
   service: {
     who: 'margaux',
@@ -52,7 +52,7 @@ export const HOTES: Record<JeuId, Hote> = {
 export const ligne = (jeu: JeuId, quoi: 'bancal' | 'bien' | 'merci'): Say => ({ ...HOTES[jeu][quoi], who: HOTES[jeu].who });
 
 /** So many questions make about three minutes. */
-export const QUESTIONS: Record<JeuId, number> = { canal: 14, coquilles: 14, valises: 9, toits: 10, service: 9, trou: 8 };
+export const QUESTIONS: Record<JeuId, number> = { canal: 14, coquilles: 14, valises: 12, toits: 12, service: 12, trou: 8 };
 
 const de = {
   aujourdhui: 'Heute', decouvrir: 'Entdecken', francais: 'Mein Französisch', lieux: 'Heute, Entdecken oder Mein Französisch', onglets: 'Themen oder Spiele',
@@ -60,7 +60,7 @@ const de = {
   libre: 'Freier Tag', repos: 'Die Geschichte ruht sich aus.', finale: 'Zum Schluss', attend: 'Im Mistral wartet noch jemand auf dich.', reposerDit: 'Heute noch einmal, was du schon gelernt hast. Nichts Neues.',
   jeuTitre: 'Noch ein Spiel', revueTitre: { fr: 'On révise', de: 'Kleine Wiederholung', en: 'A short review' } as T,
   jouer: 'Mitspielen', pasSoir: 'Heute nicht', bancal: 'Das war heute noch wackelig', suite: 'Weiter', rentrer: 'Nach Hause',
-  fini: 'Für heute ist alles getan', demain: (quoi: string) => `Morgen: ${quoi}`, demainLibre: 'Morgen geht es hier weiter.', sur: (a: number, b: number) => `${a} von ${b} gleich richtig`, sans: 'Alles gleich beim ersten Mal.', revient: 'Das kommt wieder', perle: (n: number) => (n === 1 ? 'Eine Perle: Dieser Fehler ist weg.' : `${n} Perlen: Diese Fehler sind weg.`),
+  fini: 'Für heute ist alles getan', demain: (quoi: string) => `Morgen: ${quoi}`, demainLibre: 'Morgen geht es hier weiter.', sur: (a: number, b: number) => `${a} von ${b} gleich richtig`, sans: 'Alles gleich beim ersten Mal.', fait: 'Geschafft!', presque: 'Folge geschafft!', presqueLibre: 'Fast geschafft!', revient: 'Das kommt wieder', perle: (n: number) => (n === 1 ? 'Eine Perle: Dieser Fehler ist weg.' : `${n} Perlen: Diese Fehler sind weg.`),
   fautes: 'Deine Fehler',
 };
 export type MotsEnsemble = typeof de;
@@ -70,7 +70,7 @@ const en: MotsEnsemble = {
   libre: 'Free day', repos: 'The story is having a rest.', finale: 'To finish', attend: 'Somebody is still waiting for you at the Mistral.', reposerDit: 'What you’ve learned so far, once more. Nothing new.',
   jeuTitre: 'One more game', revueTitre: { fr: 'On révise', de: 'Kleine Wiederholung', en: 'A short review' },
   jouer: 'Join in', pasSoir: 'Not today', bancal: 'Still a little shaky today', suite: 'Go on', rentrer: 'Home',
-  fini: 'All done for today', demain: (quoi) => `Tomorrow: ${quoi}`, demainLibre: 'It goes on here tomorrow.', sur: (a, b) => `${a} of ${b} right at once`, sans: 'Everything right at the first try.', revient: 'These come back', perle: (n) => (n === 1 ? 'A pearl: that mistake is gone.' : `${n} pearls: those mistakes are gone.`),
+  fini: 'All done for today', demain: (quoi) => `Tomorrow: ${quoi}`, demainLibre: 'It goes on here tomorrow.', sur: (a, b) => `${a} of ${b} right at once`, sans: 'Everything right at the first try.', fait: 'Done!', presque: 'Episode done!', presqueLibre: 'Nearly done!', revient: 'These come back', perle: (n) => (n === 1 ? 'A pearl: that mistake is gone.' : `${n} pearls: those mistakes are gone.`),
   fautes: 'Your mistakes',
 };
 export const motsEnsemble = (lang: Lang): MotsEnsemble => (lang === 'de' ? de : en);
