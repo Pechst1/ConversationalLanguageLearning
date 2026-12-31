@@ -112,20 +112,29 @@ test('a word written right shows which of its three days this is', () => {
 async function wrote(carte, given, aloud) {
   const heard = [];
   const waited = [];
+  const [asked, uttered] = [[], []];
   const shot = { place: 'zinc', cast: [{ who: 'gus', x: 100 }] };
   const ronde = { id: 'r', words: [carte], check: [], rules: [], answers: {} };
   const regie = new Regie({ n: 4, title: {}, cover: { shot }, hook: { who: 'gus', fr: 'À demain.', de: '', en: '' }, learn: { words: [], rules: [] }, steps: [{ do: 'prep', shot }] }, {
     say: async () => undefined, hush: () => undefined, wait: async (ms) => { waited.push(ms); if (regie.view.verdict) shown = regie.view.verdict; },
     sound: { right: (n, fort) => heard.push(fort ? 'fort' : 'right'), wrong: () => heard.push('wrong'), found: () => undefined, end: () => undefined, nailed: () => heard.push('nailed') },
     chosen: {}, choose: () => undefined, practice: async () => new Pratique(ronde, { cran: new Cran() }),
+    prepare: (mots) => asked.push(...mots), utter: async (fr, mot) => { uttered.push([fr, Boolean(mot)]); },
   });
   let shown = null;
   void regie.play();
   for (let i = 0; i < 40 && !regie.reply; i += 1) await settle();
   regie.answer(given, aloud);
   await settle();
-  return { shown: shown ?? regie.view.verdict, heard, waited };
+  return { shown: shown ?? regie.view.verdict, heard, waited, asked, uttered };
 }
+
+test('a word that was answered is heard in the voice that was bought for it, and one with its article as before', async () => {
+  const alone = await wrote(word({ fr: 'vendre', show: 'vendre', accept: ['vendre'] }), 'vendre');
+  assert.deepEqual([alone.asked, alone.uttered], [['vendre'], [['vendre', true]]]);
+  const noun = await wrote(word({}), 'clé');
+  assert.deepEqual([noun.asked, noun.uttered], [[], [['la clé', false]]]);
+});
 
 test('what was written or said by oneself is felt more, and the third day most', async () => {
   const second = await wrote(word({ days: 1 }), 'clé');

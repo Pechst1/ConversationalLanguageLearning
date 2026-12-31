@@ -222,6 +222,11 @@ export class Pratique {
     this.queue = this.queue.filter((t) => t.is !== 'retour' && (t.is !== 'carte' || t.carte.kind !== 'new'));
   }
 
+  /** The words that will be said, in their order. One that is answered with its article («la clé») is said as it stands there, and not as the card says it. */
+  get dits(): string[] {
+    return this.queue.flatMap((t) => (t.is === 'carte' && (!t.carte.ask || this.doux || (t.carte.show ?? t.carte.fr) === t.carte.fr) ? [t.carte.fr] : []));
+  }
+
   get progress(): number {
     return this.done / Math.max(1, this.done + this.queue.length + (this.current ? 1 : 0));
   }

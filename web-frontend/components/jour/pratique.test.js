@@ -151,6 +151,21 @@ test('on a day of first words only the episode brings new ones, and nothing is t
   assert.deepEqual(seen.sort(), ['carte maison', 'carte mer', 'carte page']);
 });
 
+test('a voice is asked for the words that will be said, in their order, and for no others', () => {
+  const words = [word('mer'), word('oui', { kind: 'new', is_new: true }), word('clé', { ask: 'type', show: 'la clé' }), word('vendre', { ask: 'type', show: 'vendre' })];
+  const p = new Pratique(round(words, [], { check: [word('pont', { kind: 'check' })] }), { cran: new Cran() });
+  const before = p.dits;
+  assert.deepEqual([...before].sort(), ['mer', 'oui', 'pont', 'vendre'], '«la clé» is said with its article, which nobody has bought');
+  const seen = [];
+  for (let q = p.next(); q; q = p.next()) { seen.push(q.carte.fr); p.answer(right(q)); }
+  assert.deepEqual(seen.filter((fr) => fr !== 'clé'), before);
+  assert.deepEqual(p.dits, []);
+  // on a day of first words nothing is asked in French, and new words that are not shown are not bought
+  const doux = new Pratique(round(words), { cran: new Cran() });
+  doux.doucement();
+  assert.deepEqual([...doux.dits].sort(), ['clé', 'mer', 'vendre']);
+});
+
 test('a card not known comes back four cards later until it is, and three times at most', () => {
   const ronde = round(['maison', 'jardin', 'cheval', 'route', 'arbre', 'pierre'].map((w) => word(w)));
   const first = new Pratique(ronde, { cran: new Cran() }).next().carte.fr;

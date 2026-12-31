@@ -163,3 +163,23 @@ test('a round of words is asked for one after the other, and whoever taps one do
   await soon();
   assert.deepEqual(asked, ['un', 'quatre', 'deux', 'trois'], 'and nothing is asked for twice');
 });
+
+test('a word of the round is heard in the studio’s voice; when that is late the phone says it, and the voice is there the next time', async () => {
+  const { voice, played } = phone(async () => ({ ok: true, status: 200, arrayBuffer: bytes }));
+  const said = [];
+  global.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  window.SpeechSynthesisUtterance = global.SpeechSynthesisUtterance;
+  window.speechSynthesis = { speaking: false, cancel() {}, getVoices: () => [{ lang: 'fr-FR', name: 'Thomas', localService: true }], speak(u) { said.push(u.text); setTimeout(() => u.onend(), 5); } };
+  const asked = [];
+  let late;
+  voice.setStudio((fr) => { asked.push(fr); return fr === 'tard' ? new Promise((ok) => { late = () => bytes().then(ok); }) : bytes(); });
+  assert.ok(voice.MOT.patience <= 2000, 'a card is turned every few seconds');
+  assert.equal(await voice.dire('mer', voice.MOT), true);
+  assert.deepEqual([asked, played.length, said], [['mer'], 1, []]);
+
+  assert.equal(await voice.dire('tard', { ...voice.MOT, patience: 20 }), true);
+  assert.deepEqual([played.length, said], [1, ['tard']]);
+  late();
+  assert.equal(await voice.dire('tard', { ...voice.MOT, patience: 20 }), true);
+  assert.deepEqual([asked, played.length, said], [['mer', 'tard'], 2, ['tard']], 'and it is asked for once');
+});

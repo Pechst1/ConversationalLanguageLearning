@@ -275,12 +275,15 @@ const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in
 const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'lucien', 'romy', 'roux'];
 const recorded = (all: Clips, fr: string) => VOICES.map((who) => clipOf(all, who, fr)).find(Boolean);
 
+/** A word of the round: in the studio's voice, which was asked for when the round began. A card is turned every few seconds, so it is not waited for long. */
+export const MOT = { good: true, patience: 1500 };
+
 /**
  * Says a word or a sentence of the exercises: the recording if there is one; for something that has
  * to be understood from the ear alone (`good`) the studio's voice; else the phone's own. Resolves
  * when it is over, false when nothing could be heard.
  */
-export async function dire(fr: string, { good = false, rate = 1, who }: { good?: boolean; rate?: number; /** whose mouth goes with it */ who?: Who } = {}): Promise<boolean> {
+export async function dire(fr: string, { good = false, rate = 1, who, patience = 6000 }: { good?: boolean; rate?: number; /** whose mouth goes with it */ who?: Who; /** so long the studio is waited for, then the phone says it */ patience?: number } = {}): Promise<boolean> {
   hush();
   const me = turn;
   const el = audio();
@@ -293,7 +296,7 @@ export async function dire(fr: string, { good = false, rate = 1, who }: { good?:
   const fini = (heard: boolean) => { if (who && me === turn) tell(null, null); return heard; };
   if (clip && own) return sound(el, own.slice(clip[1], clip[1] + clip[2]), pace(rate), me, bouche(clip[3])).then(fini);
   // nobody waits longer than for a live answer; what comes later is there for the next time
-  const data = good ? await Promise.race([taken(fr), wait(6000).then(() => null)]) : null;
+  const data = good ? await Promise.race([taken(fr), wait(patience).then(() => null)]) : null;
   if (me !== turn) return false;
   if (data) return sound(el, data, pace(rate), me, bouche()).then(fini);
   const voice = deviceVoice();

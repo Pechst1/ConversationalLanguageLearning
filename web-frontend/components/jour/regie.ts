@@ -121,7 +121,9 @@ export type Crew = {
   /** Romy's true story, if there is one today */
   nouvelle?: () => Promise<Nouvelle | null>;
   /** a word or a sentence nobody recorded */
-  utter?: (fr: string) => Promise<unknown>;
+  utter?: (fr: string, /** a word of the round, whose voice was asked for */ mot?: boolean) => Promise<unknown>;
+  /** the words that are about to be said, in their order */
+  prepare?: (mots: string[]) => void;
   cran?: Cran;
 };
 
@@ -402,6 +404,7 @@ export class Regie {
     this.set({ thinking: false });
     if (!table) return true;
     if (this.day.doux) table.doucement();
+    this.crew.prepare?.(table.dits);
     // where nothing is kept for later, the rest belongs to today's rule
     const part = step.part === 'regle' && !flat(this.day.steps, this.crew.chosen).some((s) => s.do === 'prep' && s.part === 'reste') ? undefined : step.part;
     for (let ex = table.next(part); ex && !this.closed; ex = table.next(part)) {
@@ -423,7 +426,7 @@ export class Regie {
       }
       const { ok, open, fr, tr } = truth;
       const note = truth.note ? { kind: truth.note, word: truth.word } : null;
-      const heard = this.crew.utter?.(fr) ?? Promise.resolve();
+      const heard = this.crew.utter?.(fr, ex.kind === 'mot' && fr === ex.carte.fr) ?? Promise.resolve();
       const own = ex.kind === 'mot' || (ex.kind === 'regle' && (ex.format === 'write' || ex.format === 'type' || ex.format === 'fix'));
       await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr }, was: truth.was, raison: truth.why, montre: truth.montre, intact: truth.intact, ...(ok && own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}), ...(ok && truth.jour ? { mot: { fr, jour: truth.jour } } : {}) });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);

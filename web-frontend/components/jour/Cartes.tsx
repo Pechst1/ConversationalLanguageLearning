@@ -16,6 +16,7 @@ import { sound } from './sounds';
 import type { TacheProps } from './Taches';
 import type { Lang } from './types';
 import { Vignette } from './vignettes';
+import { MOT } from './voice';
 
 const calm = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const curly = (fr: string): string => fr.replace(/'/g, '’');
@@ -130,7 +131,7 @@ export function Paquet({ ex, image, lang, answer, speak }: { ex: Of<'carte'>; /*
   if (on !== n) { setOn(n); turn(false); }
   const back = turned && on === n;
   const fr = carte.show ?? carte.fr;
-  const say = useCallback(() => speak({ who: 'toi', fr: carte.fr }), [speak, carte.fr]);
+  const say = useCallback(() => speak({ who: 'toi', fr: carte.fr }, MOT), [speak, carte.fr]);
   // heard as soon as it can be seen
   const seen = front === 'fr' || back;
   useEffect(() => { if (seen) say(); }, [seen, say, n]);
