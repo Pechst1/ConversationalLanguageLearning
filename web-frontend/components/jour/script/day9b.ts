@@ -61,7 +61,7 @@ export const day9b: Day = {
     {
       do: 'build',
       goal: n('Sag es: Du hast also einen Großvater, der fünf Minuten von hier wohnt.', 'Say it: so you have a grandfather who lives five minutes from here.'),
-      fr: 'Tu as donc un grand-père qui habite à cinq minutes d’ici.', extra: ['que', 'dont'],
+      fr: 'Tu as donc un grand-père qui habite à cinq minutes d’ici.', extra: ['que', 'dont'], alt: ['Donc, tu as un grand-père qui habite à cinq minutes d’ici.'],
       tip: tip('un grand-père *qui* habite', 'qui, weil der Großvater etwas tut: Er wohnt.', 'qui, because the grandfather does something: he lives there.'),
       after: [
         L('Ne dis pas « grand-père ». Pas avant le petit déjeuner.', 'Sag nicht „Großvater“. Nicht vor dem Frühstück.', 'Don’t say “grandfather”. Not before breakfast.', 'panique', 'oups'),
@@ -93,7 +93,7 @@ export const day9b: Day = {
     {
       do: 'say',
       lines: [L('Et si je ne le supporte pas ? Il parle de ses mains toute la journée !', 'Und wenn ich ihn nicht aushalte? Er redet den ganzen Tag von seinen Händen!', 'And what if I can’t bear him? He talks about his hands all day long!', 'panique')],
-      goal: n('Beruhige sie, mit einem Augenzwinkern.', 'Calm her down, with a wink.'),
+      goal: n('Beruhige sie: Sie muss nichts überstürzen.', 'Calm her down: there’s no need to rush.'),
       options: [
         { ...t('Tu n’es pas obligée de l’aimer tout de suite.', 'Du musst ihn nicht sofort lieben.', 'You don’t have to love him straight away.'), ok: true, re: [L('C’est la première chose intelligente qu’on me dit depuis hier.', 'Das ist das erste kluge Wort seit gestern.', 'That’s the first sensible thing anyone has said to me since yesterday.', 'emu')] },
         { ...t('Au moins, il ne pose jamais de questions.', 'Wenigstens stellt er nie Fragen.', 'At least he never asks questions.'), re: [L('Il en pose. Il n’écoute pas la réponse, c’est différent.', 'Doch. Er hört nur die Antwort nicht, das ist was anderes.', 'He does. He doesn’t listen to the answer, that’s different.', 'malice')] },
@@ -140,7 +140,7 @@ export const day9b: Day = {
           shot: { set: 'peintre', night: true, cast: [{ who: 'lucien', x: 330 }] },
           lines: [U('Vous, vous ne venez pas pour le thé. Je vous écoute, et de la bonne oreille.', 'Sie sind nicht zum Teetrinken gekommen. Ich höre, und zwar mit dem guten Ohr.', 'You haven’t come here to drink tea. I’m listening, and with my good ear.', 'emu')],
           goal: n('Sag es ihm: Odile hat eine Tochter bekommen, und Sie sind der Vater.', 'Tell him: Odile had a daughter, and you’re the father.'),
-          fr: 'Odile a eu une fille, et c’est vous, le père.', extra: ['avait', 'êtes'],
+          fr: 'Odile a eu une fille, et c’est vous, le père.', extra: ['avait', 'êtes'], alt: ['Odile a eu une fille, et vous êtes le père.', 'Odile a eu une fille, et le père, c’est vous.'],
           tip: tip('*c’est vous*, le père', 'Was wichtig ist, kommt nach vorn: c’est vous …', 'What matters goes to the front: c’est vous…'),
           after: [
             U('…Une fille.', '… Eine Tochter.', '…A daughter.', 'surprise', 'signature'),

@@ -51,9 +51,11 @@ import {
   clearResumeActivity,
   readCachedAtelierEdition,
 } from '@/lib/pilot-resilience';
+import { homeReads, useHomeDoor, type HomeReads } from '@/lib/home-first';
 import { homeRender, readHomeKind, rememberHomeKind, resolvedHomeKind, type HomeKind } from '@/lib/home-loading';
 import { type LuAskKind } from '@/components/laune/LaUne';
 import { ErrataReviewSheet } from '@/components/atelier-v2/errata/ErrataReviewSheet';
+import type { Bilan } from '@/components/jour/source';
 import { jourLeads, useJour } from '@/components/jour/useJour';
 import { HomeScreen, HomeSkeleton, type HomeBecause, type HomeChip, type HomeEntry, type HomeTile } from '@/components/atelier-v2/home/HomeScreen';
 import {
@@ -800,6 +802,17 @@ export default function AtelierPage() {
   useEffect(() => {
     setRememberedHomeKind(readHomeKind());
   }, []);
+  // Where Le jour leads, its door stands first and everything else is asked for after it
+  // (lib/home-first.ts). Once the address asks for anything else (a forge round, a session to
+  // resume), this page loads like the older one for as long as it stays open.
+  const { doorFirst, passing, doorReady, doorAnswered } = useHomeDoor(router);
+  const readDay = !doorFirst || doorReady;
+  const doorStanding = useCallback(
+    () => (apiService.getJourStanding() as Promise<Bilan>).finally(doorAnswered),
+    [doorAnswered],
+  );
+  /** The day's read asked for the open session as well (every Home but the one behind the door). */
+  const sessionWithDayRef = useRef(false);
   const aiPollTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   // Walk of 19 Nov: the attempt each item's screen belongs to. A poll for an older
   // attempt (the miss before a retry) must not paint over the retry's verdict.
@@ -929,11 +942,14 @@ export default function AtelierPage() {
     } else {
       setLoading(true);
     }
+    if (!readDay) return undefined;
     setLoadError(null);
     setActiveSessionReady(false);
+    sessionWithDayRef.current = !doorFirst;
     Promise.all([
       oncePerLoad('atelier/today', () => apiService.getAtelierToday()),
-      apiService.getVocabularyDueContext({
+      // Home behind the door needs neither the second count of words nor the open session.
+      doorFirst ? null : apiService.getVocabularyDueContext({
         limit: 1,
         due_limit: 1,
         fragile_limit: 0,
@@ -941,7 +957,7 @@ export default function AtelierPage() {
         topic_limit: 0,
         linked_limit: 0,
       }).catch(() => null),
-      loadActiveSession(() => alive),
+      doorFirst ? null : loadActiveSession(() => alive),
     ])
       .then(([todayData, vocabularyContext]) => {
         if (!alive) return;
@@ -962,7 +978,9 @@ export default function AtelierPage() {
     return () => {
       alive = false;
     };
-  }, [loadActiveSession, reloadKey]);
+    // `doorFirst` alone asks for nothing again: the effect on `reads.session` brings what is missing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadActiveSession, reloadKey, readDay]);
 
   useEffect(() => {
     if (!session || session.status === 'completed' || forgeViewOf(session.forge)?.mode === 'test_out') return;
@@ -1048,7 +1066,7 @@ export default function AtelierPage() {
   // unless they picked «Écrire» or the device refused the microphone); the
   // server always keeps text beside voice, so nothing is lost by asking.
   const journey = useDailyJourney({
-    enabled: !loading && !loadError,
+    enabled: readDay && !loading && !loadError,
     preferredInputMode: readAnswerMode('voice'),
   });
   // The server response is the only authority. A failed or absent `/today`
@@ -1244,6 +1262,15 @@ export default function AtelierPage() {
     journeyPhaseKind: journey.phase.kind,
     rememberedKind: rememberedHomeKind,
   }) === 'skeleton';
+  // The door stands on Home while the rest is still on its way.
+  const settling = doorFirst && !passing && view === 'today' && homePending;
+  const reads = homeReads({ doorFirst, doorReady, settling, journeyDay: practiceEntry !== null });
+  useEffect(() => {
+    if (!reads.session || sessionWithDayRef.current) return undefined;
+    let alive = true;
+    void loadActiveSession(() => alive);
+    return () => { alive = false; };
+  }, [reads.session, loadActiveSession, reloadKey]);
 
   // Clamp to the container's items. Live walk #148: against the output-scoped
   // index (always 0) this undid every forge seat on a second output item, so
@@ -2223,7 +2250,7 @@ export default function AtelierPage() {
             Édition précédente · mise à jour en cours…
           </div>
         )}
-        {loading ? (
+        {loading && !settling ? (
           <HomeSkeleton language={pageChromeLanguage}>
             <AtelierEditionNav active="atelier" />
           </HomeSkeleton>
@@ -2259,7 +2286,7 @@ export default function AtelierPage() {
           />
         ) : /* A capability that turns off mid-session falls back to Today, never
                into the legacy exercise view the learner did not ask for. */
-        (view === 'today' || view === 'journey' || !session) && homePending ? (
+        (view === 'today' || view === 'journey' || !session) && homePending && !settling ? (
           <HomeSkeleton language={pageChromeLanguage}>
             <AtelierEditionNav active="atelier" />
           </HomeSkeleton>
@@ -2269,6 +2296,8 @@ export default function AtelierPage() {
                 it in front of the legacy chain (branches 1–3 and 5), plus the
                 finished case, where branch 4 makes re-entry a read. */}
             <TodayView
+              // «Réessayer» asks for everything again, the door and its rows included.
+              key={reloadKey}
               // WP-81: the journey's entry sits in Home's hero slot, under the
               // masthead, instead of above the whole page.
               journeyCard={
@@ -2337,7 +2366,10 @@ export default function AtelierPage() {
               journeyEditionNo={journey.envelope?.journey?.edition_no ?? null}
               dayEnvelope={journey.envelope}
               // WP-82: Home's own words follow the one language rule.
-              chromeLanguage={journeyChromeLanguage(journey)}
+              chromeLanguage={settling ? pageChromeLanguage : journeyChromeLanguage(journey)}
+              settling={settling}
+              reads={reads}
+              doorStanding={doorStanding}
               noticeLanguage={pageChromeLanguage}
               // WP-119 phase 3: the Revue hero opens the day until it is done
               // (the hero hides the plan row; the Papier follows the day).
@@ -2593,6 +2625,9 @@ function TodayView({
   noticeLanguage,
   onOpenDay,
   onSessionChanged,
+  settling = false,
+  reads,
+  doorStanding,
 }: {
   today: AtelierToday | null;
   activeSession: AtelierSessionStart | null;
@@ -2646,6 +2681,12 @@ function TodayView({
   onOpenDay?: () => void;
   /** Round 3: the pace changed on the Tempo sheet; read the day again. */
   onSessionChanged?: () => void;
+  /** The door of Le jour stands; which Home stands around it is not known yet. */
+  settling?: boolean;
+  /** What Home asks for now (`lib/home-first.ts`). */
+  reads: HomeReads;
+  /** Le jour's own standing, asked by its door; its answer opens the rest of the reads. */
+  doorStanding?: () => Promise<Bilan>;
 }) {
   const router = useRouter();
   const hasActiveSession = dayProgress.sessionStatus === 'active';
@@ -2653,12 +2694,15 @@ function TodayView({
   const canStart = activeSessionReady && (hasActiveSession || concepts.length > 0);
   const [wordSlate, setWordSlate] = useState<DailyWordSlate | null>(null);
   useEffect(() => {
+    // Asked for behind the door too, though nothing there draws it: the first call of a day
+    // writes the day's word list, which the words page and the letters read.
+    if (!reads.day) return undefined;
     let alive = true;
     oncePerLoad('words-of-the-day', () => apiService.getWordsOfTheDay())
       .then((slate) => { if (alive) setWordSlate(slate); })
       .catch(() => { /* the slate is an enrichment — La Une renders without it */ });
     return () => { alive = false; };
-  }, [dayProgress.vocabularyDue, dayProgress.missionDone, dayProgress.feuilletonDone]);
+  }, [reads.day, dayProgress.vocabularyDue, dayProgress.missionDone, dayProgress.feuilletonDone]);
   /**
    * WP-37 / WP-31 §7.1 — the rehearsal debrief.
    *
@@ -2669,6 +2713,7 @@ function TodayView({
    */
   const [rehearsalEntry, setRehearsalEntry] = useState<'none' | 'debrief' | 'open'>('none');
   useEffect(() => {
+    if (!reads.olderRows) return undefined;
     let alive = true;
     oncePerLoad('rehearsals/state', () => apiService.getRehearsalState())
       .then((envelope) => {
@@ -2688,7 +2733,7 @@ function TodayView({
       })
       .catch(() => { /* an entry nobody can open is worse than no entry */ });
     return () => { alive = false; };
-  }, []);
+  }, [reads.olderRows]);
   /**
    * WP-38 / WP-34 — «Vos documents».
    *
@@ -2700,6 +2745,7 @@ function TodayView({
    */
   const [intakeOpen, setIntakeOpen] = useState(false);
   useEffect(() => {
+    if (!reads.olderRows) return undefined;
     let alive = true;
     oncePerLoad('intake', () => apiService.getIntakeArtefacts())
       .then((envelope) => {
@@ -2707,7 +2753,7 @@ function TodayView({
       })
       .catch(() => { /* an entry nobody can open is worse than no entry */ });
     return () => { alive = false; };
-  }, []);
+  }, [reads.olderRows]);
   /**
    * WP-65 — the Courrier's own row.
    *
@@ -2720,7 +2766,7 @@ function TodayView({
    * A row, not a press: an unread letter is the day's second action, and La
    * Une keeps exactly one primary.
    */
-  const courrierEntry = useCourrierHomeEntry();
+  const courrierEntry = useCourrierHomeEntry('fr', reads.day);
   /**
    * WP-119 phase 1 — this week's Revue, read beside the day and never ahead
    * of it. `{ enabled: false }` (the flag is off: a 404), a failed read, or
@@ -2730,12 +2776,13 @@ function TodayView({
   const [revueWeek, setRevueWeek] = useState<RvWeekResult | null>(null);
   const [revueSheetOpen, setRevueSheetOpen] = useState(false);
   useEffect(() => {
+    if (!reads.day) return undefined;
     let alive = true;
     oncePerLoad('revue/week', () => revueClient().week())
       .then((week) => { if (alive) setRevueWeek(week); })
       .catch(() => { /* the Revue is an enrichment — La Une renders without it */ });
     return () => { alive = false; };
-  }, []);
+  }, [reads.day]);
   const vocabularyReviewDue = Math.max(0, Number(dayProgress.vocabularyDue || 0));
   const repairDue = Math.max(0, Number(dayProgress.errataDue || 0));
   const serialAction = serialActionFromToday(today, activeSession);
@@ -3109,9 +3156,9 @@ function TodayView({
           : []),
       ]
     : [];
-  const radioWeek = useRadioWeek();
-  const correcteurWeek = useCorrecteurWeek();
-  const uneSemaine = useUneSemaine();
+  const radioWeek = useRadioWeek(reads.day);
+  const correcteurWeek = useCorrecteurWeek(reads.day);
+  const uneSemaine = useUneSemaine(undefined, reads.day);
   const jour = useJour();
   const homeChip = homeDayChip(
     streak,
@@ -3247,11 +3294,13 @@ function TodayView({
     <HomeScreen
       hero={homeHero}
       // «Le jour» leads Home where it is on; the edition is one tap away.
-      jour={jour}
-      dateLabel={chromeDate(new Date(), homeDay ? chromeLanguage : 'fr', 'heading') ?? ''}
+      jour={settling ? jour ?? { waiting: false } : jour}
+      settling={settling}
+      doorStanding={doorStanding}
+      dateLabel={chromeDate(new Date(), homeDay || settling ? chromeLanguage : 'fr', 'heading') ?? ''}
       editionLabel={editionLabel}
       special={specialEdition}
-      streak={homeChip.streak}
+      streak={settling ? 0 : homeChip.streak}
       // WP-79: the server's checked `streak.today_done` (WP-80), never inferred.
       // #396: with the day's session, «done» is the session's Done step, so the
       // chip does not move while the grammar step is still to do.
@@ -3278,7 +3327,8 @@ function TodayView({
       }
       entries={homeEntries}
       tiles={homeTiles}
-      day={homeDay}
+      // the mark stands empty until the day is known
+      day={settling ? dayMarkState(null, chromeLanguage) : homeDay}
       // WP-98: no scene between two seasons, so no plan row to fill.
       // WP-119: on the Revue day the card is the route, so the plan row stands down.
       // Round 3: with the day as one sequence, a news day keeps its programme
@@ -3290,7 +3340,7 @@ function TodayView({
         onTempo: () => setTempoOpen(true),
       } : null}
       chips={homeChips}
-      language={homeDay ? chromeLanguage : 'fr'}
+      language={homeDay || settling ? chromeLanguage : 'fr'}
       colophon={errorOnlyPage ? null : {
         lead: 'Demain — ',
         focus: upcomingFocus.topic,

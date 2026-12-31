@@ -94,7 +94,7 @@ export const day3a: Day = {
       goal: n('Gus braucht mehr Zeit. Bestell noch Milch dazu.', 'Gus needs more time. Ask for some milk too.'),
       fr: 'Avec du lait, s’il vous plaît.', extra: ['le', 'une'],
       alt: ['S’il vous plaît, avec du lait.'],
-      tip: tip('avec *du* lait', 'Etwas Milch: Im Französischen steht „du“ davor, im Deutschen nichts.', 'Some milk: French always says “du”, English often says nothing.'),
+      tip: tip('avec *du* lait', 'Etwas Milch: du lait. Etwas Marmelade: de la confiture. Keine Milch: pas de lait.', 'Some milk: du lait. Some jam: de la confiture. No milk: pas de lait.'),
       after: [X('Du lait. Voilà.', 'Milch. Bitte sehr.', 'Milk. There you go.', 'neutre'), X('Et du sucre ? Il est derrière moi.', 'Und Zucker? Er steht hinter mir.', 'And sugar? It’s behind me.', 'neutre')],
     },
     {
@@ -154,7 +154,7 @@ export const day3a: Day = {
         { id: 'bus', kw: /\bbus\b/, ok: true, lines: [X('Toujours ? Oh, c’est triste.', 'Immer? Ach, wie traurig.', 'Always? Oh, that’s sad.', 'malice')] },
         { id: 'manger', kw: /mange|croissant/, ok: true, lines: [X('Des croissants ? Et pour moi ? Rien ?', 'Croissants? Und für mich? Nichts?', 'Croissants? And for me? Nothing?', 'malice')] },
         { id: 'travail', kw: /travail/, ok: true, lines: [X('Beaucoup ? C’est trop.', 'Viel? Das ist zu viel.', 'A lot? That’s too much.', 'neutre')] },
-        { id: 'autre', kw: /\bje\b|beaucoup|toujours/, lines: [X('Oui ? Et puis ?', 'Ja? Und dann?', 'Yes? And then?', 'malice')] },
+        { id: 'autre', kw: /\bje\b|\bj'|beaucoup|toujours/, lines: [X('Oui ? Et puis ?', 'Ja? Und dann?', 'Yes? And then?', 'malice')] },
       ],
       other: [X('Pardon ? En français.', 'Wie bitte? Auf Französisch.', 'Excuse me? In French.', 'neutre')],
     },

@@ -57,6 +57,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
+from app.core.observability import code_of, outline
 from app.services import (
     cast_registry,
     correction_contract,
@@ -1532,7 +1533,7 @@ def keep_decisions_theirs(turn: engine.SemanticTurn, payload: dict) -> list[str]
         last = next((text for text in reversed(said) if text.strip()), "")
         turn.summary_native = learner_intent.said_fallback(language, last)
     taken = [row for rows in dropped.values() for row in rows]
-    logger.info("story_lanes: decided_for_learner removed %s", taken)
+    logger.info("story_lanes: decided_for_learner removed %s", outline(taken))
     return taken
 
 
@@ -1645,7 +1646,7 @@ def run_story_lane(
                 continue
             issues = review.issues or ["semantic_review_rejected"]
             feedback = list(dict.fromkeys([*feedback, *issues]))
-            reason = issues[0]
+            reason = code_of(issues[0], "semantic_review_rejected")
         except engine.StoryUnavailable as exc:
             reason = str(exc)
             feedback = list(dict.fromkeys([*feedback, exc.feedback]))
@@ -2445,7 +2446,7 @@ def _correct_learning_record(db: Session, *, user, journey, resolution, respond,
     )
     logger.warning(
         "story_lanes: released grade corrected %s → %s (%s)",
-        correction.get("from"), outcome, "; ".join(correction.get("issues") or [])[:300],
+        correction.get("from"), outcome, outline(correction.get("issues")),
     )
 
 
@@ -2468,7 +2469,7 @@ def _finish_job(db: Session, job: StoryJob, result: StoryLaneResult, payload: di
             return "superseded"
         events = PilotEventService(db)
         for issue in result.released_issues:
-            logger.warning("story_lanes: reply_refused_after_release: %s", issue)
+            logger.warning("story_lanes: reply_refused_after_release: %s", outline(issue))
             events.record("reply_refused_after_release", user_id=user.id, entity_type="living_story",
                           entity_id=str(journey.id), payload={"issue": issue[:300]}, cost_usd=0.0)
         for firing in result.firings if scene_record.enabled() else []:

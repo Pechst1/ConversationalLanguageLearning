@@ -208,6 +208,6 @@ async def session_stream(
                 )
                 continue
 
-            logger.debug("Unhandled WebSocket message", payload=data)
+            logger.debug("Unhandled WebSocket message", kind=type(data).__name__, characters=len(str(data)))
     finally:
         await connection_manager.disconnect(session_id=session.id, user_id=user.id)

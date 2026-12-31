@@ -415,6 +415,10 @@ def _pre_answer_texts(scene: dict[str, Any]) -> list[str]:
     ]
 
 
+#: What :func:`validate_rehearsal_scene` quotes from the scene, for a log line without it.
+_SCENE_QUOTED = re.compile(r"""['"].*['"]""", re.DOTALL)
+
+
 def validate_rehearsal_scene(scene: dict[str, Any], *, register: str) -> list[str]:
     """Problems with a rehearsal scene. Empty means it may be shown.
 
@@ -1121,7 +1125,11 @@ class RehearsalService:
             )
             problems = validate_rehearsal_scene(scene, register=str(brief["register"]))
             if problems:
-                logger.warning("Rehearsal scene rejected: {}", problems[:3])
+                # What a note quotes is the scene's, and the scene is about the learner's own appointment.
+                logger.warning(
+                    "Rehearsal {} scene rejected: {}",
+                    rehearsal.id, [_SCENE_QUOTED.sub("…", problem) for problem in problems[:3]],
+                )
                 last_reason = "scene_invalid"
                 continue
 

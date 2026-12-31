@@ -154,7 +154,7 @@ def run(
                 row = season_rollover.store(live, season_rollover.PENDING, **fields, attempts=attempts)
             _save(thread, live)
             db.commit()
-            logger.info("season_writer_job: thread %s attempt %s: %s", thread_id, record["n"], attempt.reason)
+            logger.info("season_writer_job: thread %s attempt %s: %s", thread_id, record["n"], str(attempt.reason).split(":", 1)[0])
             if outcome == "written":
                 break
         else:

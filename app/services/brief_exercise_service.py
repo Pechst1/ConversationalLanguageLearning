@@ -72,7 +72,7 @@ class BriefExerciseService:
         try:
             return json.loads(content)
         except json.JSONDecodeError as e:
-            logger.warning(f"Failed to parse JSON: {e}, content: {content[:300]}")
+            logger.warning("Failed to parse JSON: {} ({} characters)", e, len(content))
             return {"error": "Failed to parse response", "raw": content[:500]}
 
     def _normalize_text(self, value: str) -> str:
@@ -168,7 +168,7 @@ class BriefExerciseService:
             return {"error": f"Error {error_id} not found"}
 
         try:
-            logger.info(f"Generating error exercise for: {error.original_text}")
+            logger.info("Generating error exercise for error {}", error.id)
             user = self.db.get(User, error.user_id)
             bundle = await asyncio.to_thread(
                 ExerciseGenerationService(self.db, self.llm).generate_error_exercise,

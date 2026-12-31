@@ -17,7 +17,9 @@ from loguru import logger
 
 from app.config import settings
 from app.services.cast_voices import (
+    ELEVEN_FORMAT,
     ELEVEN_LOUDER,
+    ELEVEN_SETTINGS,
     FALLBACK_SPEECH_MODEL,
     LIVE_SPEECH_MODEL,
     provider_voice,
@@ -805,14 +807,14 @@ class ElevenLabsProvider:
             "text": f"{instructions} {text}" if instructions else text,
             "model_id": model,
             "language_code": "fr",
-            "voice_settings": {"stability": 0.4, "similarity_boost": 0.75},
+            "voice_settings": ELEVEN_SETTINGS,
         }
 
         def attempt(timeout: float) -> bytes:
             try:
                 with httpx.Client(base_url=self.base_url, timeout=timeout) as client:
                     response = client.post(
-                        f"/text-to-speech/{voice}?output_format=mp3_44100_64",
+                        f"/text-to-speech/{voice}?output_format={ELEVEN_FORMAT}",
                         json=payload,
                         headers={"xi-api-key": self.api_key, "Accept": "audio/mpeg"},
                     )

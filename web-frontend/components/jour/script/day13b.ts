@@ -22,20 +22,20 @@ export const day13b: Day = {
       card: {
         de: {
           fr: 'La maison est debout *grâce à* Margaux.', tr: 'Das Haus steht noch, dank Margaux.',
-          rule: 'grâce à = dank, für etwas Gutes. à cause de = wegen, für etwas Schlechtes oder ohne Urteil. Danach steht ein Nomen, kein ganzer Satz.',
+          rule: 'grâce à = dank, für etwas Gutes. à cause de = wegen, für etwas Schlechtes oder ohne Urteil. Danach steht ein Nomen oder ein Wort wie toi, kein ganzer Satz.',
           wrong: 'Elle a menti *parce que* une promesse.', right: 'Elle a menti *à cause d’*une promesse.',
         },
         en: {
           fr: 'La maison est debout *grâce à* Margaux.', tr: 'The house is still standing thanks to Margaux.',
-          rule: 'grâce à = thanks to, for something good. à cause de = because of, for something bad or without judging. A noun comes after them, not a whole sentence.',
+          rule: 'grâce à = thanks to, for something good. à cause de = because of, for something bad or without judging. A noun or a word like toi comes after them, not a whole sentence.',
           wrong: 'Elle a menti *parce que* une promesse.', right: 'Elle a menti *à cause d’*une promesse.',
         },
       },
       items: [
         exo('p13b:tableau', 'judge', 'Lila a retrouvé son grand-père', 'grâce à un tableau', 'du bar.', ['parce qu’un tableau', 'grâce un tableau'], 'Lila hat ihren Großvater dank eines Bildes aus der Bar wiedergefunden.', 'Lila found her grandfather again thanks to a picture from the bar.'),
-        exo('p13b:machine', 'choose', 'Marin dort mal', 'à cause de la machine', 'à café.', ['parce que la machine', 'grâce la machine'], 'Marin schläft schlecht wegen der Kaffeemaschine.', 'Marin sleeps badly because of the coffee machine.'),
-        exo('p13b:croissant', 'choose', 'Gus a raté son train', 'à cause d’un croissant', 'aux amandes.', ['parce qu’un croissant', 'grâce un croissant'], 'Gus hat wegen eines Mandelcroissants seinen Zug verpasst.', 'Gus missed his train because of an almond croissant.'),
-        exo('p13b:dessins', 'tiles', 'On se comprend', 'grâce à tes', 'dessins.', ['parce que tes', 'grâce tes'], 'Wir verstehen uns dank deiner Zeichnungen.', 'We understand each other thanks to your drawings.', { spare: ['que', 'cause'] }),
+        exo('p13b:machine', 'choose', 'Marin dort mal', 'à cause de la machine', 'à café.', ['grâce à la machine', 'parce que la machine'], 'Marin schläft schlecht wegen der Kaffeemaschine.', 'Marin sleeps badly because of the coffee machine.'),
+        exo('p13b:croissant', 'choose', 'Gus a raté son train', 'à cause d’un croissant', 'aux amandes.', ['grâce à un croissant', 'parce qu’un croissant'], 'Gus hat wegen eines Mandelcroissants seinen Zug verpasst.', 'Gus missed his train because of an almond croissant.'),
+        exo('p13b:dessins', 'tiles', 'On se comprend', 'grâce à tes', 'dessins.', ['parce que tes', 'grâce tes'], 'Wir verstehen uns dank deiner Zeichnungen.', 'We understand each other thanks to your drawings.', { spare: ['que', 'cause'], accept: ['Grâce à tes dessins, on se comprend.'] }),
         exo('p13b:escalier', 'write', 'Je suis en retard', 'à cause de l’escalier', '.', ['parce que l’escalier', 'à cause l’escalier'], 'Ich bin wegen der Treppe zu spät.', 'I’m late because of the stairs.', { accept: ['À cause de l’escalier, je suis en retard.'] }),
       ],
     },
@@ -54,8 +54,8 @@ export const day13b: Day = {
       do: 'build', shot: DEHORS,
       lines: [G('Elle m’a parlé à travers la vitre. J’ai lu sur ses lèvres.', 'Sie hat durch die Scheibe mit mir geredet. Ich habe es ihr von den Lippen abgelesen.', 'She spoke to me through the window. I read her lips.', 'panique', 'montre')],
       goal: n('Frag Gus, ob sie gesagt hat, dass sie wieder aufmachen würde.', 'Ask Gus whether she said that she would open again.'),
-      fr: 'Elle a dit qu’elle rouvrirait ?', extra: ['rouvrira', 'rouvrir'], alt: ['Est-ce qu’elle a dit qu’elle rouvrirait ?'],
-      tip: tip('Elle a dit qu’elle *rouvrirait*', 'Sie sagte: „Je rouvrirai.“ Nach „a dit que“ wird das Futur zum Conditionnel. Das kennst du vom Verhör.', 'She said: «Je rouvrirai.» After «a dit que» the future becomes the conditional. You know it from the interrogation.'),
+      fr: 'Elle a dit qu’elle rouvrirait ?', extra: ['rouvert', 'rouvrir'], alt: ['Est-ce qu’elle a dit qu’elle rouvrirait ?', 'Elle a dit qu’elle rouvrira ?', 'Est-ce qu’elle a dit qu’elle rouvrira ?', 'Elle a dit qu’elle allait rouvrir ?'],
+      tip: tip('Elle a dit qu’elle *rouvrirait*', 'Sie sagte: „Je rouvrirai.“ Nach „a dit que“ wird das Futur zum Conditionnel. Das kennst du vom Verhör. Die Bar ist noch zu, also geht auch rouvrira.', 'She said: «Je rouvrirai.» After «a dit que» the future becomes the conditional. You know it from the interrogation. The bar is still closed, so rouvrira works too.'),
       after: [
         G('Elle a dit : « Va-t’en. » Ou : « Du thon. » J’hésite.', 'Sie hat gesagt: „Hau ab.“ Oder: „Thunfisch.“ Ich schwanke noch.', 'She said: “Go away.” Or: “Tuna.” I can’t decide.', 'surprise', 'reflechit'),
         X('Toi, tu entres. Gus, c’était « va-t’en ».', 'Du kommst rein. Gus, es war „Hau ab“.', 'You, come in. Gus, it was “go away”.', 'neutre'),
@@ -152,7 +152,7 @@ export const day13b: Day = {
       then: [{
         do: 'build',
         goal: n('Erklär es Camille: Margaux hat wegen eines Versprechens gelogen.', 'Explain it to Camille: Margaux lied because of a promise.'),
-        fr: 'Margaux a menti à cause d’une promesse.', extra: ['parce', 'grâce'],
+        fr: 'Margaux a menti à cause d’une promesse.', extra: ['parce', 'grâce'], alt: ['À cause d’une promesse, Margaux a menti.'],
         tip: tip('*à cause d’*une promesse', 'Danach steht nur ein Nomen, kein ganzer Satz: à cause de. Vor une wird daraus d’.', 'Only a noun follows, not a whole sentence: à cause de. Before une it becomes d’.'),
         after: [C('Une promesse à qui ? …À Odile. C’est sa cuisine qui a brûlé.', 'Ein Versprechen an wen? … An Odile. Ihre Küche hat gebrannt.', 'A promise to whom? …To Odile. It was her kitchen that burnt.', 'surprise', 'reflechit')],
       }],
@@ -191,8 +191,8 @@ export const day13b: Day = {
         C('La franchise, c’est la part que l’assurance ne paie pas.', 'Die „franchise“ ist der Teil, den die Versicherung nicht zahlt.', 'The “franchise” is the part the insurance company doesn’t pay.', 'neutre', 'montre'),
         { ...C('L’autre franchise, c’est celle que vous me devez.', 'Die andere „franchise“, die Offenheit, die schulden Sie mir.', 'The other “franchise”, frankness, is what you owe me.', 'fache'), to: 'margaux' },
       ],
-      texte: C('Locataire, vous devez prévenir votre assurance dans les cinq jours ouvrés. Dites ce qui a brûlé, où et quand. Et gardez une copie.', 'Als Mieter müssen Sie Ihre Versicherung innerhalb von fünf Werktagen informieren. Sagen Sie, was gebrannt hat, wo und wann. Und behalten Sie eine Kopie.', 'As a tenant you must inform your insurance company within five working days. Say what burnt, where and when. And keep a copy.'),
-      mots: [{ fr: 'prévenir', tr: n('informieren', 'to inform') }, { fr: 'un jour ouvré', tr: n('ein Werktag', 'a working day') }],
+      texte: C('Locataire, vous devez prévenir votre assurance dans les cinq jours ouvrés. Dites ce qui a brûlé, où et quand. Et gardez une copie.', 'Als Mieter müssen Sie Ihre Versicherung innerhalb von fünf Arbeitstagen informieren. Sagen Sie, was gebrannt hat, wo und wann. Und behalten Sie eine Kopie.', 'As a tenant you must inform your insurance company within five working days. Say what burnt, where and when. And keep a copy.'),
+      mots: [{ fr: 'prévenir', tr: n('informieren', 'to inform') }, { fr: 'un jour ouvré', tr: n('ein Arbeitstag', 'a working day') }],
     },
     {
       do: 'build',
@@ -202,6 +202,10 @@ export const day13b: Day = {
       ],
       goal: n('Schreib: Die Küche wurde wegen eines Feuers beschädigt.', 'Write: the kitchen was damaged because of a fire.'),
       fr: 'La cuisine a été abîmée à cause d’un feu.', extra: ['grâce', 'parce'],
+      alt: [
+        'La cuisine a été abîmée à cause d’un incendie.', 'La cuisine a été endommagée à cause d’un feu.', 'La cuisine a été endommagée à cause d’un incendie.',
+        'À cause d’un feu, la cuisine a été abîmée.', 'À cause d’un incendie, la cuisine a été endommagée.',
+      ],
       tip: tip('*à cause d’*un feu', 'Ein Schaden: à cause de, nie grâce à. Sonst klingt es, als hättest du dich gefreut.', 'Damage: à cause de, never grâce à. Otherwise it sounds as if you were pleased.'),
       after: [C('Sobre. Exact. Il ne manquait que ça.', 'Sachlich. Genau. Mehr hat nicht gefehlt.', 'Plain. Exact. That’s all that was missing.', 'emu')],
     },

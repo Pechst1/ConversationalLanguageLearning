@@ -99,7 +99,7 @@ export const day2b: Day = {
     {
       do: 'build',
       goal: n('Frag ihn: Fehlt sie Ihnen immer noch so sehr?', 'Ask him: do you still miss her that much?'),
-      fr: 'Elle vous manque toujours autant ?', extra: ['manquez', 'aussi'],
+      fr: 'Elle vous manque toujours autant ?', extra: ['manquez', 'aussi'], alt: ['Est-ce qu’elle vous manque toujours autant ?'],
       tip: tip('*Elle* vous *manque*.', 'Wie im Deutschen: Sie fehlt Ihnen. Das Verb richtet sich nach „elle“.', 'Literally “she is missing to you”. The verb goes with “elle”.'),
       after: [
         M('Surtout le dimanche. Les autres jours, j’ai des factures.', 'Vor allem sonntags. An den anderen Tagen habe ich Rechnungen.', 'Mostly on Sundays. The other days I have bills.', 'emu'),
