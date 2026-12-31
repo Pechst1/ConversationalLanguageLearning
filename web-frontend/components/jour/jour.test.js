@@ -487,7 +487,7 @@ test('the story can be told at two levels, and whoever changes in the middle los
   assert.deepEqual([null, 'A1', 'A2.2', 'B1.1', 'B2', 'C1'].map(versionDe), ['A2', 'A1', 'A2', 'B1', 'B1', 'B1']);
 });
 
-test('every episode asks one question, and the French itself answers it', () => {
+test('an episode asks at most one question, the first fifteen each have one, and the French itself answers it', () => {
   // the line that settles the bet of the same day; the others are cliffhangers, paid off on a later day
   const answers = {
     voleur: [/^Règle numéro deux :|^On prend toujours deux choses/], canape: [/passer devant sa porte|passe devant la porte|^La porte d’Odile, c’est trop triste/], signature: [/je ne signe rien/],
@@ -497,7 +497,10 @@ test('every episode asks one question, and the French itself answers it', () => 
   };
   for (const d of [...LIVRE.A2, ...LIVRE.B1, ...LIVRE.A1]) {
     const bets = all(d.steps).filter((s) => s.do === 'bet');
-    assert.equal(bets.length, 1, `${nom(d)}: one bet`);
+    assert.ok(bets.length <= 1, `${nom(d)}: at most one bet`);
+    // from week 4 on a bet is not needed every day (owner, 31 December 2026)
+    if (d.n <= 15) assert.equal(bets.length, 1, `${nom(d)}: one bet`);
+    if (!bets.length) continue;
     const [{ key }] = bets;
     if (!answers[key]) {
       const story = Object.values(LIVRE).find((days) => days.includes(d));

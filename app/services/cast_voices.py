@@ -73,7 +73,7 @@ CAST_VOICES: dict[str, str] = {
 }
 
 #: People of the story who are not in the world bible's cast but keep one voice too («Le jour»).
-GUEST_VOICES: dict[str, str] = {"camille_marchand": "ash", "lucien_aubry": "cedar"}
+GUEST_VOICES: dict[str, str] = {"camille_marchand": "ash", "lucien_aubry": "cedar", "bastien_roux": "ballad"}
 
 #: Short ids and nicknames a scene may use for the same person. Matching also
 #: falls back to the id's first token, so ``marin`` and ``marin_leveque`` are
@@ -184,6 +184,7 @@ ELEVEN_VOICES: dict[str, str] = {
     "alloy": "yAx91dNOYOuNNoNBew7P",  # Margaux: designed, smoky and dry
     "echo": "8PVuV6XmhKIq8kB1DRTf",  # M. Marchand: designed, old and gravelly
     "cedar": "gGeJQr0efDgzjaRAnTk5",  # Lucien: designed, a hoarse old charmer
+    "ballad": "iTTldEy0so6E2eYwtbLC",  # Bastien Roux: designed, a warm smooth baritone (the owner's choice of 30 December 2026)
     "ash": "pTYaJgJD73ipTOIJkC6p",  # Camille: designed, neither a man's nor a woman's
     "sage": "tKaoyJLW05zqV0tIH9FD",  # Narrator: Gaëlle
     "coral": "tLK6fPv15M0oKv4V3ACR",  # The learner: Melanie (the first one, Yara, was recorded in a room that echoes)
@@ -203,6 +204,7 @@ _ELEVEN_CUES: dict[str, str] = {
     "echo": "[grumpy, deadpan]",
     "cedar": "[charmed, theatrical]",
     "ash": "[worried, precise]",
+    "ballad": "[charming, smiling]",
 }
 
 #: The backup has no nova, onyx or fable; everybody else keeps their name there.
@@ -281,6 +283,11 @@ _PERSONA: dict[str, tuple[str, str]] = {
         _ACCENT_PARIS,
         "Personnage : Lucien, quatre-vingts ans, peintre. Voix d'homme âgé, grave, un peu voilée, chaude et "
         "charmeuse ; il prend son temps, il savoure ses mots, avec un sourire. Galant, jamais larmoyant. Vouvoie toujours.",
+    ),
+    "bastien_roux": (
+        _ACCENT_PARIS,
+        "Personnage : Bastien Roux, 38 ans, il achète des maisons pour Solvel. Voix de baryton, chaude et lisse, posée ; "
+        "charmant, toujours un sourire de trop, sincèrement aimable, jamais pressant. Vouvoie toujours.",
     ),
 }
 

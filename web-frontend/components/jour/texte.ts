@@ -1,7 +1,7 @@
 /** Le jour · an episode as text: plain data, with its patterns written out, so that it can come from the server (saison.ts). */
 
 /** What this app can play: goes up when an episode needs a place, a person or a kind of question that was not there before. */
-export const MOTEUR = 2;
+export const MOTEUR = 3;
 
 const MOTIF = '$re';
 /** Patterns become `{ $re: [source, flags] }`; anything else that is not data must not be in an episode. */
