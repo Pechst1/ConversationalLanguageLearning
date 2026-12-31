@@ -213,7 +213,7 @@ async def text_to_speech(
         )
         # After the call, so a failed synthesis is not billed; and what was there already is not either.
         if spoken.bought:
-            _record_speech_cost(db, user_id=user_id, text=request.text, model=spoken.bought)
+            _record_speech_cost(db, user_id=user_id, text=spoken.text, model=spoken.bought)
         return Response(
             content=spoken.audio,
             media_type="audio/mpeg",

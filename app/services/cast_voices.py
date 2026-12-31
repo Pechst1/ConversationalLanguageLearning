@@ -192,6 +192,9 @@ ELEVEN_VOICES: dict[str, str] = {
 
 #: Two of the voices come quieter than the others (measured on 6 and 12 lines: by 3 and 4 dB). So many steps of 1.5 dB louder; the provider has no setting for it.
 ELEVEN_LOUDER: dict[str, int] = {ELEVEN_VOICES["shimmer"]: 2, ELEVEN_VOICES["coral"]: 3}
+#: What every line is made with there. Part of the key under which the app's own words are kept (``spoken_words``).
+ELEVEN_SETTINGS: dict[str, float] = {"stability": 0.4, "similarity_boost": 0.75}
+ELEVEN_FORMAT = "mp3_44100_64"
 
 #: How each person says everything at ElevenLabs. A cue that is too strong eats words (a
 #: giggling Lila lost one in nine), so a new one is transcribed on a dozen lines first.
@@ -492,7 +495,9 @@ def line_audio_url(voice: str, text: str | None) -> str:
 
 
 __all__ = [
+    "ELEVEN_FORMAT",
     "ELEVEN_LOUDER",
+    "ELEVEN_SETTINGS",
     "ELEVEN_VOICES",
     "FALLBACK_SPEECH_MODEL",
     "FALLBACK_VOICES",

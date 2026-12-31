@@ -166,13 +166,18 @@ def test_a_clip_made_for_one_learner_by_another_door_stays_theirs(house) -> None
     assert house.speak(1, WORD).audio != b"theirs"
     assert house.speak(0, WORD).audio != b"theirs"
     assert len(house.studio.calls) == 1
+    ours = next(clip for clip in house.kept() if clip.audio != b"theirs")
+    assert ours.clip_id.startswith("app-") and ours.character_id == spoken_words.SPEAKER, "no other door finds it by its id"
+    assert cast_voices.voice_of_clip_id(ours.clip_id) is None
 
 
 def test_the_apps_spelling_is_spoken_not_the_one_that_was_sent(house) -> None:
     """What everybody hears must not depend on how the first one wrote it."""
 
-    house.speak(0, f"  {WORD}\n\n\n ")
+    house.speak(0, f"  {WORD}\n\n\n " + " " * 900)
     assert house.studio.said == [WORD]
+    with house.make() as db:
+        assert db.scalar(sa.select(PilotEvent.payload).where(PilotEvent.event_type == "audio_speech"))["chars"] == len(WORD), "and that is what it costs"
     house.speak(1, ORDER.replace("’", "'").replace("\u00a0", " "))
     house.speak(0, ORDER)
     assert house.studio.said == [WORD, ORDER]
@@ -195,6 +200,12 @@ def test_a_new_voice_a_new_model_or_another_pace_is_another_clip(house, monkeypa
     house.speak(1, WORD)
     house.speak(0, WORD)
     assert len(house.studio.calls) == 5, "the pace"
+    monkeypatch.setitem(cast_voices.ELEVEN_SETTINGS, "stability", 0.9)
+    house.speak(0, WORD)
+    assert len(house.studio.calls) == 6, "the settings"
+    monkeypatch.setitem(cast_voices.ELEVEN_LOUDER, "somebody-else", 2)
+    house.speak(0, WORD)
+    assert len(house.studio.calls) == 7, "how loud it is made"
 
 
 def test_an_error_is_not_kept(house) -> None:
@@ -248,6 +259,14 @@ def test_two_at_once_buy_it_once(house) -> None:
     assert spoken_words.waiting() == 0
 
 
+def test_two_at_once_at_different_levels_each_hear_their_own_pace(house) -> None:
+    with house.make() as db:
+        db.get(User, house.ids[1]).cefr_estimate = "A1.1"
+        db.commit()
+    assert [one.status for one in _together(house, [WORD, WORD])] == [200, 200]
+    assert len(house.studio.calls) == 2 and len({clip.model for clip in house.kept()}) == 2
+
+
 def test_two_at_once_with_a_sentence_of_their_own_each_have_it_made(house) -> None:
     assert [one.status for one in _together(house, [OWN, OWN])] == [200, 200]
     assert len(house.studio.calls) == 2 and house.kept() == []
@@ -261,13 +280,43 @@ def test_when_it_fails_for_one_it_fails_for_who_waited_and_the_next_one_tries_ag
     assert house.speak(0, WORD).status == 200
 
 
-def test_nobody_holds_the_database_while_the_provider_speaks(house) -> None:
+def test_nobody_holds_the_database_while_the_provider_speaks_or_somebody_else_waits(house) -> None:
+    """The pool has thirty connections for every route; thirty people waiting for one word must not have them all."""
+
     busy: list[int] = []
     speak = house.studio.text_to_speech
-    house.studio.text_to_speech = lambda *args, **kwargs: (busy.append(house.engine.pool.checkedout()), speak(*args, **kwargs))[1]
-    # who the learner is was asked on the same connection; the route behind it gives it back first
-    assert house.speak(0, WORD).status == 200
+
+    def slow(*args, **kwargs) -> bytes:
+        out = speak(*args, **kwargs)  # behind the gate: by now the others wait
+        busy.append(house.engine.pool.checkedout())
+        return out
+
+    house.studio.text_to_speech = slow
+    assert [one.status for one in _together(house, [WORD] * 5)] == [200] * 5
     assert busy == [0]
+
+
+def test_nobody_waits_for_the_database_of_somebody_elses_request(house, monkeypatch) -> None:
+    """Putting it away can take as long as somebody holds the buyer's row; the word is there before."""
+
+    storing, go_on, keep = threading.Event(), threading.Event(), spoken_words._keep
+
+    def stuck(*args, **kwargs) -> None:
+        storing.set()
+        assert go_on.wait(10)
+        keep(*args, **kwargs)
+
+    monkeypatch.setattr(spoken_words, "_keep", stuck)
+    buyer = threading.Thread(target=house.speak, args=(0, WORD))
+    buyer.start()
+    assert storing.wait(10)
+    try:
+        assert house.speak(1, WORD).status == 200
+        assert len(house.studio.calls) == 1, "and it is not bought a second time meanwhile"
+    finally:
+        go_on.set()
+        buyer.join(20)
+    assert len(house.kept()) == 1
 
 
 def test_the_shelf_has_an_end_and_the_oldest_goes_first(house, monkeypatch) -> None:
@@ -286,13 +335,20 @@ def test_something_far_too_long_is_heard_and_not_kept(house, monkeypatch) -> Non
     assert house.kept() == []
 
 
-def test_a_shelf_that_cannot_be_written_costs_nobody_the_word(house, monkeypatch) -> None:
-    def broken(*_args, **_kwargs):
-        raise sa.exc.OperationalError("insert", {}, Exception("full"))
+@pytest.mark.parametrize("statement", ["INSERT INTO line_audio_clips", "SELECT line_audio_clips"])
+def test_a_shelf_out_of_reach_costs_nobody_the_word(house, statement) -> None:
+    """The database refuses: it is heard, and its cost is written down on the same connection."""
 
-    monkeypatch.setattr(spoken_words, "_keep", broken)
-    assert house.speak(0, WORD).status == 200
-    assert house.paid() == 1
+    def refuse(_conn, _cursor, sql, *_rest) -> None:
+        if sql.startswith(statement):
+            raise sa.exc.OperationalError(sql, {}, Exception("full"))
+
+    sa.event.listen(house.engine, "before_cursor_execute", refuse)
+    heard = [house.speak(0, WORD), house.speak(1, WORD)]
+    sa.event.remove(house.engine, "before_cursor_execute", refuse)
+    assert [one.status for one in heard] == [200, 200]
+    assert len(house.studio.calls) == 2 == house.paid()
+    assert house.kept() == []
 
 
 def test_it_goes_with_the_account_it_was_bought_for_and_is_bought_again(house) -> None:
