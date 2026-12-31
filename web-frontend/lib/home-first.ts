@@ -69,11 +69,11 @@ export type HomeReads = {
   day: boolean;
   /** The rows only the older Home draws: words of the day, the rehearsal, the learner's documents. */
   olderRows: boolean;
-  /** An exercise session left open: the older Home's button, and the edition once it is opened. */
+  /** An exercise session left open: only the older Home's button and tile draw it. */
   session: boolean;
 };
 
-export function homeReads({ doorFirst, doorReady, settling, journeyDay, editionOpen }: {
+export function homeReads({ doorFirst, doorReady, settling, journeyDay }: {
   doorFirst: boolean;
   /** The door has its answer, or has waited long enough. */
   doorReady: boolean;
@@ -81,10 +81,8 @@ export function homeReads({ doorFirst, doorReady, settling, journeyDay, editionO
   settling: boolean;
   /** The journey owns the day: Home is the door, the mark and the chips. */
   journeyDay: boolean;
-  /** «L'édition du jour» was tapped. */
-  editionOpen: boolean;
 }): HomeReads {
   if (!doorFirst) return { day: true, olderRows: true, session: true };
   const older = doorReady && !settling && !journeyDay;
-  return { day: doorReady, olderRows: older, session: older || editionOpen };
+  return { day: doorReady, olderRows: older, session: older };
 }

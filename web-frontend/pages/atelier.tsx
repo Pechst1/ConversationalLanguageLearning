@@ -806,7 +806,6 @@ export default function AtelierPage() {
   // (lib/home-first.ts). Once the address asks for anything else (a forge round, a session to
   // resume), this page loads like the older one for as long as it stays open.
   const { doorFirst, passing, doorReady, doorAnswered } = useHomeDoor(router);
-  const [editionOpen, setEditionOpen] = useState(false);
   const readDay = !doorFirst || doorReady;
   const doorStanding = useCallback(
     () => (apiService.getJourStanding() as Promise<Bilan>).finally(doorAnswered),
@@ -1265,7 +1264,7 @@ export default function AtelierPage() {
   }) === 'skeleton';
   // The door stands on Home while the rest is still on its way.
   const settling = doorFirst && !passing && view === 'today' && homePending;
-  const reads = homeReads({ doorFirst, doorReady, settling, journeyDay: practiceEntry !== null, editionOpen });
+  const reads = homeReads({ doorFirst, doorReady, settling, journeyDay: practiceEntry !== null });
   useEffect(() => {
     if (!reads.session || sessionWithDayRef.current) return undefined;
     let alive = true;
@@ -2297,6 +2296,8 @@ export default function AtelierPage() {
                 it in front of the legacy chain (branches 1–3 and 5), plus the
                 finished case, where branch 4 makes re-entry a read. */}
             <TodayView
+              // «Réessayer» asks for everything again, the door and its rows included.
+              key={reloadKey}
               // WP-81: the journey's entry sits in Home's hero slot, under the
               // masthead, instead of above the whole page.
               journeyCard={
@@ -2369,7 +2370,6 @@ export default function AtelierPage() {
               settling={settling}
               reads={reads}
               doorStanding={doorStanding}
-              onEdition={() => setEditionOpen(true)}
               noticeLanguage={pageChromeLanguage}
               // WP-119 phase 3: the Revue hero opens the day until it is done
               // (the hero hides the plan row; the Papier follows the day).
@@ -2628,7 +2628,6 @@ function TodayView({
   settling = false,
   reads,
   doorStanding,
-  onEdition,
 }: {
   today: AtelierToday | null;
   activeSession: AtelierSessionStart | null;
@@ -2688,8 +2687,6 @@ function TodayView({
   reads: HomeReads;
   /** Le jour's own standing, asked by its door; its answer opens the rest of the reads. */
   doorStanding?: () => Promise<Bilan>;
-  /** «L'édition du jour» was opened. */
-  onEdition?: () => void;
 }) {
   const router = useRouter();
   const hasActiveSession = dayProgress.sessionStatus === 'active';
@@ -3298,7 +3295,6 @@ function TodayView({
       jour={settling ? jour ?? { waiting: false } : jour}
       settling={settling}
       doorStanding={doorStanding}
-      onEdition={onEdition}
       dateLabel={chromeDate(new Date(), homeDay || settling ? chromeLanguage : 'fr', 'heading') ?? ''}
       editionLabel={editionLabel}
       special={specialEdition}

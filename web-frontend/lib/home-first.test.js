@@ -56,6 +56,11 @@ Module._load = function load(request, ...rest) {
 const { DOOR_PATIENCE_MS, homeDoorFirst, homeReads, useHomeDoor } = require('./home-first.ts');
 Module._load = originalLoad;
 
+/** What the page does with the hook. */
+function Door({ router }) {
+  return useHomeDoor(router);
+}
+
 /** The page standing at `search`, with a router whose events the test sends. */
 function open(t, search, { on = true } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -79,7 +84,7 @@ function open(t, search, { on = true } = {}) {
       do {
         hooks.at = 0;
         hooks.dirty = false;
-        door = useHomeDoor(router);
+        door = Door({ router });
         hooks.effects.splice(0).forEach((run) => run());
       } while (hooks.dirty);
       return door;
@@ -150,7 +155,7 @@ test('leaving for another page’s address does not start the older reads', (t) 
 test('without Le jour nothing waits', (t) => {
   assert.equal(open(t, '', { on: false }).now().doorFirst, false);
   assert.deepEqual(
-    homeReads({ doorFirst: false, doorReady: false, settling: true, journeyDay: true, editionOpen: false }),
+    homeReads({ doorFirst: false, doorReady: false, settling: true, journeyDay: true }),
     { day: true, olderRows: true, session: true },
   );
 });
@@ -159,7 +164,7 @@ test('a reminder passes through: no door is drawn', (t) => {
   assert.equal(open(t, '?start=today').now().passing, true);
 });
 
-const behindDoor = { doorFirst: true, doorReady: true, settling: false, journeyDay: true, editionOpen: false };
+const behindDoor = { doorFirst: true, doorReady: true, settling: false, journeyDay: true };
 
 test('behind the door the older rows and the open session are not asked for', () => {
   assert.deepEqual(homeReads({ ...behindDoor, doorReady: false, settling: true }), { day: false, olderRows: false, session: false });
@@ -167,8 +172,7 @@ test('behind the door the older rows and the open session are not asked for', ()
   assert.deepEqual(homeReads(behindDoor), { day: true, olderRows: false, session: false });
 });
 
-test('the edition brings its session when it is opened, and an older Home brings all it draws', () => {
-  assert.deepEqual(homeReads({ ...behindDoor, editionOpen: true }), { day: true, olderRows: false, session: true });
+test('an older Home brings all it draws', () => {
   assert.deepEqual(homeReads({ ...behindDoor, journeyDay: false }), { day: true, olderRows: true, session: true });
 });
 
@@ -197,6 +201,14 @@ test('the page asks for each row only when homeReads says so', () => {
   for (const call of ["useCourrierHomeEntry('fr', reads.day)", 'useRadioWeek(reads.day)', 'useCorrecteurWeek(reads.day)', 'useUneSemaine(undefined, reads.day)']) {
     assert.ok(page.includes(call), call);
   }
+});
+
+test('«Réessayer» builds Home anew, so the door and every row ask again', () => {
+  assert.match(read('pages/atelier.tsx'), /<TodayView\s+(?:\/\/[^\n]*\s+)?key=\{reloadKey\}/);
+});
+
+test('opening the edition asks for nothing, so a lost net cannot take it away', () => {
+  assert.match(read('components/atelier-v2/home/HomeScreen.tsx'), /data-chip="edition" onClick=\{\(\) => setEdition\(true\)\}/);
 });
 
 test('the four hooks ask for nothing while they are not enabled', () => {

@@ -269,8 +269,6 @@ export type HomeScreenProps = {
   settling?: boolean;
   /** What the door asks the server for; the page hears when it is answered. */
   doorStanding?: () => Promise<Bilan>;
-  /** Today's edition was opened behind its button. */
-  onEdition?: () => void;
   /** The tab bar, rendered last so it sits under the page in the same scroll. */
   children?: React.ReactNode;
 };
@@ -318,7 +316,6 @@ export function HomeScreen({
   jour = null,
   settling = false,
   doorStanding,
-  onEdition,
   children,
 }: HomeScreenProps) {
   const copy = atelierCopy(language);
@@ -346,7 +343,7 @@ export function HomeScreen({
   const [edition, setEdition] = React.useState(false);
   const editionHere = !leads || edition;
   const editionChip = leads && hero && !edition ? (
-    <button type="button" className="av2-chip" data-chip="edition" onClick={() => { setEdition(true); onEdition?.(); }}>
+    <button type="button" className="av2-chip" data-chip="edition" onClick={() => setEdition(true)}>
       <ShapeToken kind="story" size="sm" />
       <span>{EDITION_DOOR[language] ?? EDITION_DOOR.fr}</span>
     </button>
