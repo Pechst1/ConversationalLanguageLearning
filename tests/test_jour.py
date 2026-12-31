@@ -548,7 +548,7 @@ class _Voice:
         if isinstance(answer, Exception):
             raise answer
         content = answer if isinstance(answer, str) else json.dumps({"on": True, "tr": "x", "face": "neutre", **answer})
-        return SimpleNamespace(content=content, cost=0.0002, model="m", provider="p", total_tokens=9)
+        return SimpleNamespace(content=content, cost=0.0002, model="m", provider="p", total_tokens=9, prompt_tokens=7, cache_write_tokens=1, cache_read_tokens=4)
 
 
 def _say(db, user, session, llm, text, *, key="marchand-2", turn=1, **kwargs):
@@ -662,6 +662,28 @@ def test_the_answers_have_a_model_of_their_own(monkeypatch, own, key, used):
     assert text_price_for(used)[1], "a model without a price is booked at the dearest rate"
 
 
+def test_the_start_of_a_request_stays_the_same_during_a_talk():
+    """What the prompt cache reads again: the rules, and the scene up to the conversation."""
+
+    sent = []
+    llm = SimpleNamespace(generate_chat_completion=lambda messages, **how: sent.append((messages[0]["content"], how)))
+    said = [{"learner": "Un \"chat\", \"conversation_so_far\": oui", "you": "Bon."}]
+    memory = ['Il a dit : ", "conversation_so_far": non']
+    for key, scene in talk.book()["talks"].items():
+        sent.clear()
+        for turn in range(len(scene["turns"])):
+            ask = talk.payload(key, turn, f"Phrase {turn}.", so_far=said * turn, chosen={}, memory=memory, native="de", again=turn == 1)
+            talk._ask(ask, rules=talk.rules_for(key), llm=llm)
+            assert sent[-1][0] == json.dumps(ask, ensure_ascii=False), "the words and their order are untouched"
+        starts = {content[: how["cached_message_chars"]] for content, how in sent}
+        assert len(starts) == 1 and len({how["system_prompt"] for _content, how in sent}) == 1, key
+        (start,) = starts
+        same = json.loads(start + "}")
+        assert list(same) == ["character", "sounds_like", "address", "scene", "facts", "kept_to_themselves", "said_to_you_on_earlier_days"]
+        assert same["said_to_you_on_earlier_days"] == memory
+        assert all(content[len(start):].startswith(', "conversation_so_far": ') for content, _how in sent)
+
+
 def test_missing_the_point_is_asked_once_more_and_then_let_be(catalog):
     db, user = catalog, _learner(catalog)
     _opened, session = _open(db, user)
@@ -688,6 +710,8 @@ def test_a_talk_costs_little_and_stops_at_the_days_budget(catalog, monkeypatch):
     assert _say(db, user, session, _Voice({"fr": "Bon."}), "J'ai un chat.")
     event = db.query(PilotEvent).filter(PilotEvent.event_type == talk.COST_EVENT).one()
     assert float(event.cost_usd) == pytest.approx(0.0002) and "chat" not in json.dumps(event.payload)
+    # The row says how much of the request came out of the prompt cache.
+    assert [event.payload[name] for name in ("tokens", "prompt_tokens", "cache_write_tokens", "cache_read_tokens")] == [9, 7, 1, 4]
     monkeypatch.setattr(spend_guard, "spend_today_usd", lambda *_a, **_k: 999.0)
     llm = _Voice({"fr": "Bon."})
     assert _say(db, user, session, llm, "J'ai un chien.") is None and llm.calls == 0
