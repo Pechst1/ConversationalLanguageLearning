@@ -113,6 +113,78 @@ def test_a_claude_effort_is_passed_through_and_an_unknown_one_dropped(monkeypatc
     assert "output_config" not in sent[1]
 
 
+def _talk_call(service: llm_service.LLMService, **extra: Any) -> LLMResult:
+    return service.generate_chat_completion(
+        [{"role": "user", "content": '{"scene": "Le café", "learner_says": "Bonjour"}'}],
+        system_prompt="Rules.",
+        response_format={"type": "json_object"},
+        model="claude-sonnet-5-6",
+        **extra,
+    )
+
+
+def test_a_cached_claude_call_says_the_same_words_in_blocks(monkeypatch) -> None:
+    sent = _capture(monkeypatch, _claude("{}"))
+    service = llm_service.LLMService(providers=[_anthropic()])
+    _talk_call(service)
+    _talk_call(service, cached_message_chars=19)
+    plain, cached = sent
+    # A call that does not ask for it is sent as it always was.
+    assert isinstance(plain["system"], str) and isinstance(plain["messages"][0]["content"], str)
+    assert "cache_control" not in str(plain)
+    system, message = cached["system"], cached["messages"][0]["content"]
+    assert "".join(block["text"] for block in system) == plain["system"]
+    assert "".join(block["text"] for block in message) == plain["messages"][0]["content"]
+    assert [block.get("cache_control") for block in [*system, *message]] == [{"type": "ephemeral"}, {"type": "ephemeral"}, None]
+    assert message[0]["text"] == '{"scene": "Le café"'
+    assert {**cached, "system": None, "messages": None} == {**plain, "system": None, "messages": None}
+
+
+@pytest.mark.parametrize("chars", [0, 10_000])
+def test_without_a_part_that_stays_the_message_is_one_block(monkeypatch, chars) -> None:
+    """An empty block would be refused, and a breakpoint after the learner's words never read again."""
+
+    sent = _capture(monkeypatch, _claude("{}"))
+    _talk_call(llm_service.LLMService(providers=[_anthropic()]), cached_message_chars=chars)
+    assert sent[0]["messages"][0]["content"] == [{"type": "text", "text": '{"scene": "Le café", "learner_says": "Bonjour"}'}]
+
+
+def test_another_provider_never_hears_of_the_cache(monkeypatch) -> None:
+    sent = _capture(monkeypatch, {"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
+    service = llm_service.LLMService(providers=[OpenAIProvider(api_key="k", model="gpt-6-luna", base_url="https://story-models.invalid/o")])
+    for extra in ({}, {"cached_message_chars": 5}):
+        service.generate_chat_completion([{"role": "user", "content": "Bonjour"}], system_prompt="Rules.", model="gpt-6-luna", **extra)
+    assert sent[0] == sent[1]
+
+
+@pytest.mark.parametrize(
+    ("usage", "prompt", "dollars"),
+    [
+        # US$ per million on Sonnet 5.6: 2 in, 2.50 written, 0.10 read, 10 out.
+        ({"input_tokens": 300, "cache_creation_input_tokens": 2000, "cache_read_input_tokens": 0}, 2300, 0.0006 + 0.005 + 0.005),
+        ({"input_tokens": 300, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 2000}, 2300, 0.0006 + 0.0002 + 0.005),
+        ({"input_tokens": 300, "cache_creation_input_tokens": 500, "cache_read_input_tokens": 1500}, 2300, 0.0006 + 0.00125 + 0.00015 + 0.005),
+        ({"input_tokens": 2300}, 2300, 0.0046 + 0.005),
+        ({"input_tokens": 2300, "cache_creation_input_tokens": None, "cache_read_input_tokens": None}, 2300, 0.0046 + 0.005),
+    ],
+)
+def test_cached_tokens_are_counted_and_paid_at_their_own_price(monkeypatch, usage, prompt, dollars) -> None:
+    owed: list[float] = []
+    monkeypatch.setattr("app.services.spend_ledger.note_paid_call", owed.append)
+    _capture(monkeypatch, _claude("{}") | {"usage": {**usage, "output_tokens": 500}})
+    result = _talk_call(llm_service.LLMService(providers=[_anthropic()]), cached_message_chars=19)
+    assert result.cost == pytest.approx(dollars) and owed == [result.cost]
+    assert (result.prompt_tokens, result.completion_tokens, result.total_tokens) == (prompt, 500, prompt + 500)
+    assert result.cache_write_tokens == (usage.get("cache_creation_input_tokens") or 0)
+    assert result.cache_read_tokens == (usage.get("cache_read_input_tokens") or 0)
+
+
+def test_a_model_without_a_cheaper_read_pays_the_usual_tenth() -> None:
+    assert estimate_text_cost_usd("claude-haiku-5-5", 0, 0, cache_read_tokens=1_000_000) == pytest.approx(0.01)
+    assert estimate_text_cost_usd("claude-sonnet-5-6", 0, 0, cache_read_tokens=1_000_000) == pytest.approx(0.1)
+    assert estimate_text_cost_usd("claude-sonnet-5-6", 0, 0, cache_write_tokens=1_000_000) == pytest.approx(2.5)
+
+
 def test_a_claude_refusal_is_an_error_not_an_answer(monkeypatch) -> None:
     _capture(monkeypatch, {"content": [], "stop_reason": "refusal", "usage": {}})
     with pytest.raises(LLMProviderError, match="refusal"):
