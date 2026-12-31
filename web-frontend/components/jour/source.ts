@@ -24,6 +24,13 @@ export type Epreuve = { id: string; band: string; pass: number; tasks: Array<{ i
 export type Note = { passed: boolean; right: number; asked: number; band: string; next: string | null; retry_on: string | null; tasks: Array<{ id: string; ok: boolean; given: string; fr: string; tr: string }> };
 
 /** Where somebody stands (`app/services/jour/standing.py`). */
+/** The line to the next level (`app/services/jour/ligne.py`): ten stops, the last one is the exam. */
+export type Ligne = { at: number; stops: number; /** where it was before today; null where nobody knows */ from: number | null; /** days to the next stop, at the speed of the last ones */ next_days: number | null; /** the level can be reached in so many weeks, from … to */ weeks: [number, number] | null };
+
+/** How fast somebody goes, and what the three speeds mean for them (`app/services/jour/allure.py`). */
+export type Vitesse = 'ruhig' | 'normal' | 'schnell';
+export type Allures = { now: Vitesse; options: Array<{ pace: Vitesse; /** how long «Getting ready» takes */ seconds: number; /** words written or said a day */ written: number; words_week: number; weeks: [number, number] | null }> };
+
 export type Bilan = {
   /** how far the next level is; the phone alone cannot say */
   level: {
@@ -34,7 +41,10 @@ export type Bilan = {
     rules: { held: number; required: number; total?: number; /** how many of them there are exercises for */ practised?: number };
     /** the exam that closes the level; `retry_on` is a day, 2027-01-05 */
     exam?: { state: string; retry_on: string | null; tasks: number; pass: number };
+    line?: Ligne;
   } | null;
+  /** what today has added: words met, words nailed, and how far the day's rule is */
+  today?: { met: number; nailed: MotDit[]; rule: { title: string; done: number; steps: number } | null } | null;
   /** nailed: written or said on three days and still there; understood: known on the cards; shaky: the rest */
   words: { nailed: number; understood: number; shaky: number; due_now: number; due_tomorrow: number; nailed_list: MotDit[]; understood_list: MotDit[]; shaky_list: MotDit[] };
   rules: { nailed: number; shaky: number; nailed_list: string[]; shaky_list: string[]; /** what each rule in work still needs */ steps?: Etape[] };
@@ -43,6 +53,7 @@ export type Bilan = {
   streak: { days: number; today: boolean };
   /** how long «Getting ready» takes at the learner's speed */
   ready_seconds?: number;
+  speeds?: Allures;
   /** the house after today (`finish`) */
   house?: Maison;
 };
@@ -74,6 +85,8 @@ export type Source = {
   standing: (lang: Lang) => Promise<Bilan | null>;
   /** the level the exercises begin at; `set` is false where an exam knows better, and null is no answer */
   niveau?: (depart: Depart) => Promise<{ set: boolean; bilan: Bilan } | null>;
+  /** another speed, from the next round on; null where it could not be kept */
+  allure?: (v: Vitesse) => Promise<Bilan | null>;
   /** everything met so far; the phone alone has only its lists (`Bilan`) */
   sammlung?: Sammlung;
   /** the house: its open doors, and the gold to open the next one with */

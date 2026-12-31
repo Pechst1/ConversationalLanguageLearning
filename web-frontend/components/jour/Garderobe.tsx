@@ -37,7 +37,7 @@ export function Cadeaux({ pieces, lang }: { pieces: Piece[]; lang: Lang }) {
   };
   return (
     <section className="jr-cadeaux" aria-label={t.gift(pieces.length)}>
-      <h3>{t.gift(pieces.length)}</h3>
+      <h3>{t.gift(1)}</h3>
       <div>
         <Rarete key={piece.item} tier={piece.tier} vif arrive><AvatarPortrait config={{ ...(avatar ?? DEFAULT_AVATAR), [piece.slot]: piece.item }} view={SLOT_VIEW[piece.slot]} size={64} /></Rarete>
         <p>
@@ -46,6 +46,7 @@ export function Cadeaux({ pieces, lang }: { pieces: Piece[]; lang: Lang }) {
         {avatar ? <button type="button" aria-pressed={on} disabled={busy} onClick={() => void wear()}>{on ? t.worn : t.wear}</button> : null}
       </div>
       {piece.quote ? <p className="jr-cadeaux__dit">{fill(AVATAR_COPY[lang].said_to, { who: piece.quote.who })} <q lang="fr">{cited(piece.quote.fr, 52)}</q></p> : null}
+      {pieces.length > 1 && !piece.quote ? <p className="jr-cadeaux__plus">{t.giftMore(pieces.length - 1)}</p> : null}
     </section>
   );
 }

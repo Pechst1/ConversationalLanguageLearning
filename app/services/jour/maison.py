@@ -2,7 +2,7 @@
 
 L'or is the app's one currency (:mod:`app.services.gold_ledger`); here it gets something to buy. It pays
 for evidence, never for activity: a rule used right, a sentence of the learner's own that somebody
-understood. A card one rates oneself pays nothing, a sentence taken from the suggestion pays nothing,
+understood, a word written or said right on its third day. A card one rates oneself pays nothing, a sentence taken from the suggestion pays nothing,
 and nothing is ever lost.
 
 A door is a story of five evenings (``web-frontend/components/jour/portes.ts``). Opening one is a
@@ -23,9 +23,11 @@ from app.core import forge
 from app.core import gold as core
 from app.db.models.atelier import AtelierSession
 from app.db.models.gold import GoldBalance, GoldLedgerEntry
+from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
 from app.db.savepoint import best_effort
 from app.services import gold_ledger
+from app.services.jour.preuve import DAYS, recall_of, zone_of
 from app.services.jour.talk import book
 
 SOURCE_RULE = "jour_rule"
@@ -36,6 +38,7 @@ ENTRY_SPEND = "spend"
 #: What a door costs: about four or five evenings of a session.
 PRICE = 100
 _DOOR_KEY = "gold:door:"
+_WORD_KEY = "gold:milestone:word:"
 #: From how many words on an answer is a sentence.
 SENTENCE = 4
 
@@ -76,6 +79,39 @@ def rule_contact(db: Session, *, user: User, item: dict[str, Any], rung: int) ->
     """R4: when this rule was last answered, read before the new answer is written."""
 
     return gold_ledger.forge_contact_before(db, user=user, concept_id=item["concept_id"], rung=rung, verdict=forge.Verdict.right())
+
+
+def pay_word(db: Session, *, user: User, word_id: int, now: datetime) -> int:
+    """A word that is nailed with the answer just given: one leaf, once for good (owner, 30 December 2026).
+
+    So the leaves follow the words one makes one's own, and whoever writes more of them a day earns more. A word that
+    is lost and won back does not pay again, and neither do those that were nailed before this was so.
+    """
+
+    if not gold_ledger.ledger_on():
+        return 0
+    progress = (
+        db.query(UserVocabularyProgress)
+        .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.word_id == word_id)
+        .one_or_none()
+    )
+    if progress is None:
+        return 0
+    # the answer that has just been given belongs to it
+    db.flush()
+    db.refresh(progress, ["reviews"])
+    zone = zone_of(user)
+    if not recall_of(progress, zone=zone).proven or recall_of(progress, zone=zone, before=now.astimezone(zone).date()).days >= DAYS:
+        return 0
+    paid = 0
+    with best_effort(db, "gold: le jour, a word", log=logger):
+        gold_ledger._hold_credit(db, user)
+        entry = gold_ledger._write_milestone(
+            db, user=user, milestone=core.Milestone.WORD_NAILED, source_key=f"{_WORD_KEY}{word_id}", reached_at=now,
+            detail={"word_id": word_id}, target={"kind": "word", "id": str(word_id)}, now=now,
+        )
+        paid = int(entry.amount) if entry is not None else 0
+    return paid
 
 
 def pay_reply(
@@ -184,4 +220,4 @@ def open_door(db: Session, *, user: User, door: str, now: datetime | None = None
     return house(db, user=user, now=now)
 
 
-__all__ = ["PRICE", "NotEnough", "doors", "house", "open_door", "pay_reply", "pay_rule", "rule_contact"]
+__all__ = ["PRICE", "NotEnough", "doors", "house", "open_door", "pay_reply", "pay_rule", "pay_word", "rule_contact"]
