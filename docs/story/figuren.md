@@ -176,4 +176,4 @@ Nothing here is in the app. Each needs a new recording and the owner's yes.
 | 2 B1 | Lila | Margaux ? Ça fait trois ans qu’elle me sert mon café en me regardant dans les yeux ! | Margaux ? Elle ? Trois ans, et pas un mot ? | The reproach with the coffee belongs to Camille in episode 13. |
 | 5 B1 | Monsieur Marchand | Vous, Margaux ? Vous me serviez mon café tous les matins ! | Vous, Margaux ? Trois ans ? | The reproach with the coffee belongs to Camille in episode 13. Margaux’ next line, «Et tous les matins …», is read again with it. |
 | 3 A2 and B1 | Marin | (new) | Un gant. Tout seul. Je le garde ? | In the first week he only cries; once he takes something small seriously. |
-| 5 A2 | Monsieur Marchand | « Il va croire que c’est non. Mais c’était oui. » | « Mais c’était oui. » | As it stands the line answers the question that follows it. |
+| 5 A2 | Monsieur Marchand | « Il va croire que c’est non. Mais c’était oui. » | « Mais c’était oui. » | He is told to read only the last line and reads two. |
