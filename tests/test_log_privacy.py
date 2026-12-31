@@ -91,6 +91,23 @@ def test_the_words_of_the_turn_critic_stay_out_of_the_reason(monkeypatch, log) -
     _silent_about(log())
 
 
+def test_the_critic_of_an_ending_gives_its_code_too(monkeypatch, log) -> None:
+    from app.services import living_story as engine
+    from app.services import story_lanes as lanes
+    from tests.test_scene_facts_467 import HISTORY, REPLY_4, _payload, _run_lane
+
+    note = f"reply_ignores_learner: the learner wrote «{SAID}»"
+    story = lanes.StoryTurn(resolution_fr="Les pâtes sont prêtes.", summary_native="The pasta is ready.")
+    monkeypatch.setattr(engine, "CRITIC_ENABLED", True)
+    monkeypatch.setattr(
+        engine, "_json_call",
+        lambda _s, _p, asked, *_a, **_k: (lanes.TurnReview(accepted=False, issues=[note]) if asked is lanes.TurnReview else story, None),
+    )
+    result = _run_lane(_payload(REPLY_4, HISTORY))
+    assert result.turn is None and result.reason == "reply_ignores_learner" and note in result.hint
+    _silent_about(log())
+
+
 # -- a database error -------------------------------------------------------------
 
 
@@ -105,6 +122,7 @@ def test_the_words_of_the_turn_critic_stay_out_of_the_reason(monkeypatch, log) -
         (psycopg2.DataError(f'invalid value "{SAID}" for "YYYY"\nDETAIL:  Value must be an integer.\n'), 'invalid value "…"'),
         (psycopg2.DataError(f'invalid input syntax for type integer: "constraint "{SAID}" x"'), 'invalid input syntax for type integer: "…"'),
         (psycopg2.IntegrityError('insert or update on table "a" violates foreign key constraint "a_b_fkey"\nDETAIL:  Key (b)=(1)'), 'insert or update on table "a" violates foreign key constraint "a_b_fkey"'),
+        (psycopg2.OperationalError('connection to server on socket "/tmp/x" failed: FATAL:  database "y" does not exist'), 'connection to server on socket "/tmp/x" failed: FATAL:  database "y" does not exist'),
         (psycopg2.OperationalError("server closed the connection unexpectedly\n\tThis probably means the server terminated"), "server closed the connection unexpectedly"),
         (LookupError(f"'{SAID}' is not among the defined enum values"), f"{len(SAID) + 39} characters not shown"),
         (TypeError("Object of type datetime is not JSON serializable"), "Object of type datetime is not JSON serializable"),
@@ -243,19 +261,22 @@ def test_a_very_long_line_costs_no_time(line) -> None:
 #: What holds an answer, a sentence or the reasons that quote them, by the names the code uses.
 _WORDS = {"content", "text", "original_text", "corrected_text", "learner_text", "said", "sentence", "answer", "hint", "feedback", "issues", "transcript",
     "problems", "errors", "repairs", "taken", "dropped", "found", "payload", "data", "proposed"}
-#: Calls that use one of these names for something else, read one by one.
+#: What is handed over under one of these names and is something else, read one by one. The
+#: whole argument stands here: another one in the same file is looked at anew.
 _LOOKED_AT = {
-    ("app/api/v1/endpoints/analytics.py", "payload"): "a crash of the signed-out app: its route and the browser's message",
-    ("app/services/answer_memo.py", "taken"): "a number",
-    ("app/services/atelier.py", "errors"): "what a set built from our own bank breaks",
-    ("app/services/journey_conversation.py", "proposed"): "one of the declared outcome keys",
-    ("app/services/journey_latency.py", "payload"): "the names of the parts that moved",
-    ("app/services/missions.py", "problems"): "the kinds of the problems",
-    ("app/services/rehearsal.py", "problems"): "our own notes, what they quote cut out",
-    ("app/services/revue/pictogram.py", "errors"): "what a drawing for the news breaks",
-    ("app/services/season/bridges.py", "problems"): "the written season",
-    ("app/services/season/epilogue.py", "problems"): "the written season",
-    ("app/services/session_moment_planner.py", "payload"): "a number",
+    ("api/v1/endpoints/analytics.py", "payload.source"): "the crash of a signed-out app: where, and the browser's message",
+    ("api/v1/endpoints/analytics.py", "payload.route"): "the crash of a signed-out app: where, and the browser's message",
+    ("api/v1/endpoints/analytics.py", "payload.message[:200]"): "the crash of a signed-out app: where, and the browser's message",
+    ("services/answer_memo.py", "taken"): "a number",
+    ("services/atelier.py", "errors[:5]"): "what a set from our own bank breaks",
+    ("services/journey_conversation.py", "proposed"): "one of the declared outcome keys",
+    ("services/journey_latency.py", "', '.join(_moved_parts(payload.get('key_parts'), parts)) or 'unknown'"): "the names of the parts that moved",
+    ("services/missions.py", "[problem.kind for problem in problems]"): "the kinds of the problems",
+    ("services/rehearsal.py", "[_SCENE_QUOTED.sub('…', problem) for problem in problems[:3]]"): "our own notes, what they quote cut out",
+    ("services/revue/pictogram.py", "'; '.join(errors)"): "what a drawing for the news breaks",
+    ("services/season/bridges.py", "'; '.join(problems[:8])"): "the written season",
+    ("services/season/epilogue.py", "'; '.join(problems[:8])"): "the written season",
+    ("services/session_moment_planner.py", "payload['deck_words_used']"): "a number",
 }
 _LEVELS = {"debug", "info", "warning", "error", "exception", "critical"}
 
@@ -280,6 +301,7 @@ def test_no_log_call_is_handed_an_answer_or_a_sentence() -> None:
             if not ast.unparse(call.func.value).lower().startswith("logg"):
                 continue
             for argument in [*call.args, *(keyword.value for keyword in call.keywords)]:
-                found += [f"{path.relative_to(root)}:{call.lineno} {ast.unparse(node)}" for node in _handed_over(argument)
-                          if ast.unparse(node) != "response.text" and (str(path.relative_to(root)), ast.unparse(node)) not in _LOOKED_AT]
+                if (path.relative_to(root / "app").as_posix(), ast.unparse(argument)) in _LOOKED_AT:
+                    continue
+                found += [f"{path.relative_to(root)}:{call.lineno} {ast.unparse(node)}" for node in _handed_over(argument) if ast.unparse(node) != "response.text"]
     assert found == []

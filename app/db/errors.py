@@ -16,7 +16,7 @@ from sqlalchemy.engine import Engine
 #: input syntax for type uuid: "…"», «time zone "…" not recognized»). Only what it calls by
 #: one of these words is a thing; from any other quote to the last one it may be a value.
 _QUOTED = re.compile(
-    r'\b(?:constraint|relation|table|column|index|type|function|schema|sequence|database|user|role|parameter|server at)'
+    r'\b(?:constraint|relation|table|column|index|type|function|schema|sequence|database|user|role|parameter|server at|socket)'
     r' "[^"]*"|".*"',
     re.DOTALL,
 )

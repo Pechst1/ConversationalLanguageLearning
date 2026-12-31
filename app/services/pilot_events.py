@@ -148,7 +148,10 @@ class PilotEventService:
         # A refused set of theirs is described by a critic, a report by themselves: both in words.
         reports = self.db.scalars(select(AtelierGenerationEvent).where(AtelierGenerationEvent.user_id == owner)).all()
         for report in reports:
-            spoken = {"reason": None} if report.event_type == "user_report" else {}
+            spoken = {}
+            if report.event_type in {"user_report", "ai_critique"}:  # a reason of one word looks like a code
+                verdicts = [row for row in (report.payload or {}).get("verdicts") or [] if isinstance(row, dict)]
+                spoken = {"reason": None, "verdicts": [{**row, "reason": None} for row in verdicts] or None}
             report.payload = counts_and_codes({**(report.payload or {}), **spoken})
         self.db.flush()
         return len(changed) + len(reports)

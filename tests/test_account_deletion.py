@@ -252,6 +252,8 @@ def _forgotten(tables: dict[str, sa.Table]) -> list[str]:
     """Columns that may point at a learner and do not say what becomes of the row."""
 
     owned, wrong = _owned(tables), []
+    #: «daily_journeys» → «journey»: a loose «journey_id» leads back to a learner
+    things = {name.rsplit("_", 1)[-1].removesuffix("s") for name in owned}
     linked = {name for name, table in tables.items() if any(key.column.table.name == "users" for key in table.foreign_keys)}
     for name, table in tables.items():
         for key in table.foreign_keys:
@@ -265,9 +267,13 @@ def _forgotten(tables: dict[str, sa.Table]) -> list[str]:
             if target in owned and rule not in {"CASCADE", "SET NULL"} and name not in linked - set(KEPT_AS_A_COUNT):
                 wrong.append(f"{name}.{key.parent.name} holds {target} back: {rule}")
         for column in table.columns:
-            if column.foreign_keys or column.primary_key:
+            if column.foreign_keys:
                 continue
-            if _AN_ACCOUNT.search(column.name) or (name not in owned and "UUID" in repr(column.type).upper()):
+            loose = name not in owned and name != "users"
+            if _AN_ACCOUNT.search(column.name) or loose and (
+                column.name in {"email", *(f"{thing}_id" for thing in things)}
+                or ("UUID" in repr(column.type).upper() and column.name != "id")
+            ):
                 wrong.append(f"{name}.{column.name} may be a learner's id and has no key")
     return wrong
 
@@ -295,6 +301,9 @@ def test_every_key_to_an_account_says_what_becomes_of_the_row(engine) -> None:
         lambda: sa.Column("user_uuid", sa.String(36)),
         lambda: sa.Column("player", sa.String(36)),
         lambda: sa.Column("user_ids", sa.JSON),
+        lambda: sa.Column("user_id", sa.Uuid, primary_key=True),
+        lambda: sa.Column("journey_id", sa.String(36)),
+        lambda: sa.Column("email", sa.String(200)),
     ],
 )
 def test_a_new_table_that_forgets_the_learner_is_noticed(column) -> None:
@@ -394,3 +403,24 @@ def test_a_row_in_every_table_goes_with_its_account_and_no_other_row_does(house)
             assert "mark0" not in json.dumps(left[name]["payload"]), name
         assert {name: _again(conn, name, row) for name, row in kept.items()} == kept
         assert conn.scalar(sa.select(User.id).where(User.id == accounts[1])) == accounts[1]
+
+
+def test_a_reason_of_one_word_does_not_stay_behind(house) -> None:
+    from app.db.models.atelier import AtelierGenerationEvent
+    from app.db.models.user import User
+    from app.services.users import UserService
+
+    account = uuid.uuid4()
+    with house.session() as db:
+        db.add(User(id=account, email=f"{account.hex}@example.com", hashed_password="x", target_language="fr"))
+        db.flush()
+        event = AtelierGenerationEvent(
+            user_id=account, event_type="ai_critique", generator_version="1", source="llm", passed=False,
+            payload={"attempt": 2, "verdicts": [{"round": "read", "passes": False, "reason": "Partante"}]},
+        )
+        db.add(event)
+        db.commit()
+        kept = event.id
+        UserService(db).delete(db.get(User, account))
+        db.expire_all()
+        assert db.get(AtelierGenerationEvent, kept).payload == {"attempt": 2, "verdicts": [{"round": "read", "passes": False}]}
