@@ -1,5 +1,7 @@
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 
+import { tokenNeedsRefresh } from './jwt-expiry';
+
 export type NativeAuthUser = {
   id?: string;
   email?: string;
@@ -21,7 +23,6 @@ type TokenResponse = {
 const ACCESS_TOKEN_KEY = 'atelier.accessToken';
 const REFRESH_TOKEN_KEY = 'atelier.refreshToken';
 const USER_KEY = 'atelier.user';
-const EXPIRY_SKEW_MS = 30_000;
 
 function normalizeApiBaseUrl(value: string) {
   const trimmed = value.replace(/\/+$/, '');
@@ -76,25 +77,6 @@ async function removeSecureValue(key: string) {
   } catch {
     // Already gone is a successful logout/hydration state.
   }
-}
-
-function decodeJwtExpiry(token?: string | null) {
-  if (!token) return 0;
-  try {
-    const payload = token.split('.')[1];
-    if (!payload) return 0;
-    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64.padEnd(base64.length + ((4 - base64.length % 4) % 4), '=');
-    const decoded = JSON.parse(window.atob(padded));
-    return typeof decoded.exp === 'number' ? decoded.exp * 1000 : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function tokenNeedsRefresh(token?: string | null) {
-  const expiry = decodeJwtExpiry(token);
-  return !expiry || Date.now() >= expiry - EXPIRY_SKEW_MS;
 }
 
 async function storeNativeTokens(tokens: TokenResponse, fallbackRefresh?: string | null) {
