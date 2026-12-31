@@ -64,11 +64,11 @@ export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: Sc
   const still = useMemo(motionIsStill, []);
   const parole = useParole();
   const [scene, taille] = useTaille<HTMLDivElement>();
-  const zoom = taille.w / VUE.w;
+  const zoom = Math.min(taille.w / VUE.w, Math.max(taille.w / 686, taille.h / 330));
   const bas = Math.min(taille.h - 10, taille.h * 0.95) - 412 * zoom;
   const dernier = marche.tours[marche.tours.length - 1].who;
 
-  const [gens, setGens] = useState<Gens>([{ who: dernier, d: { x: 470, fond: 2, assis: false, place: 'milieu' } }]);
+  const [gens, setGens] = useState<Gens>([{ who: dernier, d: { x: 486, fond: 2, assis: false, place: 'milieu' } }]);
   const la = useRef<Partial<Record<Who, Debout>>>({});
   const [n, setN] = useState(0);
   const [table, setTable] = useState(false);

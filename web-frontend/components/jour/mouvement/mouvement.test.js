@@ -19,10 +19,10 @@ const { ARMOIRE, FENETRE, PHOTO } = require('./proben.ts');
 const { enMouvement } = require('./montage.ts');
 const { ESSAIS, dits } = require('./essai.ts');
 const { BLOC, Rue, VITESSE, ecart } = require('./trajet.ts');
-const { dit, execute, lieuEn, ordres, ouEst, route, trajetVers } = require('./chemin.ts');
+const { dit, enRoute, execute, lieuEn, ordres, ouEst, route, trajetVers } = require('./chemin.ts');
+const { CHOSES, chosesDe } = require('./rue.tsx');
 const { juste, mises, phrase, placer, replique } = require('./marche.ts');
 const { duree, JAMBES } = require('./pas.ts');
-const { CHOSES } = require('./rue.tsx');
 const { MOTS, TEXTES } = require('./textes.ts');
 const { CAST_NAMES } = require('../../../lib/generated/cast.ts');
 const { spoken, minutesDe } = require('../engine.ts');
@@ -99,6 +99,25 @@ test('without motion the same street goes on piece by piece, and everything in i
   }
 });
 
+test('without motion a narrow window shows every thing whole once', () => {
+  for (const vue of [240, 262, 330]) for (const t of FENETRE.tours) if (t.rue) {
+    const r = new Rue(t.rue, vue);
+    r.saute();
+    const entier = new Set();
+    for (let k = 0; k < t.rue.length * 2 + 1; k += 1) { for (const b of r.visibles()) for (const id of chosesDe(b.id)) { const [x, , w] = CHOSES[id].box; if (b.x + x >= -8 && b.x + x + w <= vue + 8) entier.add(id); } r.saute(); }
+    for (const b of t.rue) for (const id of chosesDe(b)) assert.ok(entier.has(id), `${vue}: ${id}`);
+  }
+});
+test('whoever presses because they can see their stop has pressed at the right time', () => {
+  const r = new Rue(['ecole', 'pont', 'ecole2', 'piscine'], 384);
+  while (r.devant !== 'pont') r.avance(1 / 60);
+  assert.equal(r.file[r.vise('ecole2')], 'pont', 'not yet in sight');
+  while (!r.visibles().some((b) => b.id === 'ecole2' && b.x < 300)) r.avance(1 / 60);
+  assert.equal(r.devant, 'pont');
+  assert.equal(r.file[r.vise('ecole2')], 'ecole2');
+  assert.equal(r.file[r.vise('ecole')], 'pont', 'another one does not count');
+});
+
 /* ---- the way ---- */
 const { plan, depart, suivre, but, reperes } = ARMOIRE;
 test('the way that is told leads to the door that is right, and to no other', () => {
@@ -140,6 +159,17 @@ test('whatever was said before, there is a way on from there, and never a long o
   assert.ok(mieux.length / ordres(reperes).length < 0.25, mieux.map(dit).join(' '));
   assert.ok(ouEst(plan, but));
 });
+test('an order that goes a stretch of the right way is right, turning on the spot or leaving it is not', () => {
+  let at = depart;
+  for (const s of suivre) for (const o of s.ordres) at = execute(plan, at, o).fin;
+  const way = route(plan, at, but, reperes);
+  const un = execute(plan, at, way[0], but).fin;
+  const plus = { va: 'droit', repere: 'kiosque' };
+  assert.ok(enRoute(plan, un, execute(plan, un, plus, but).fin, but, reperes));
+  assert.ok(!enRoute(plan, un, execute(plan, un, { va: 'demi' }, but).fin, but, reperes));
+  const juste = ordres(reperes).filter((o) => { const t = execute(plan, at, o, but); return !t.rate && (route(plan, t.fin, but, reperes).length < way.length || enRoute(plan, at, t.fin, but, reperes)); });
+  assert.ok(juste.length / ordres(reperes).length < 0.3, juste.map(dit).join(' '));
+});
 test('every order is French that people say', () => {
   const said = ordres(reperes).map(dit);
   assert.ok(said.includes('Va tout droit jusqu’au pont.') && said.includes('Tourne à gauche après la pharmacie.') && said.includes('Fais demi-tour.') && said.includes('Tourne à droite ici.'));
@@ -161,7 +191,7 @@ test('a wish never names the place, every direction gets an answer, and only a f
       assert.ok(r?.fr, `${t.who} ${m.verbe} ${m.place}`);
       assert.equal(r === t.re, juste(t, m));
       const d = placer(la, t.who, m, PHOTO.pres);
-      assert.ok(d.x > 40 && d.x < 690);
+      assert.ok(d.x > 40 && d.x < 590, `${t.who} is in the picture`);
       assert.equal(d.assis, m.verbe === 'assoit', 'they do what was said, not what was meant');
       for (const [who, o] of Object.entries(la)) if (who !== t.who && (o.fond === 0) === (d.fond === 0)) assert.ok(Math.abs(o.x - d.x) > 60, `${t.who} stands in ${who}`);
     }

@@ -105,9 +105,9 @@ export const ARMOIRE: Chemin = {
   ],
   but: 'mistral', reperes: ['pharmacie', 'kiosque', 'pont', 'fleuriste', 'mistral'],
   perdu: {
-    introuvable: N('Je ne l’ai pas trouvé. Mais j’ai bien marché.', 'Ich habe es nicht gefunden. Aber ich bin schön gelaufen.', 'I didn’t find it. But I had a nice walk.', 'joie'),
+    introuvable: N('Je n’ai pas trouvé. Mais j’ai bien marché.', 'Ich habe nichts gefunden. Aber ich bin schön gelaufen.', 'I couldn’t find it. But I had a nice walk.', 'joie'),
     mur: N('Ça, c’est un mur. Je le sens avec le nez.', 'Das ist eine Wand. Das merke ich an der Nase.', 'That’s a wall. My nose tells me so.', 'emu'),
-    loin: [N('C’est encore loin ? Mes bras sont déjà plus longs.', 'Ist es noch weit? Meine Arme sind schon länger.', 'Is it much further? My arms are longer already.', 'fatigue'), N('Je suis déjà passé ici, non ? Bonjour, madame.', 'Hier war ich doch schon, oder? Guten Tag.', 'I’ve been here before, haven’t I? Good evening.', 'neutre')],
+    loin: [N('C’est encore loin ? Mes bras sont déjà plus longs.', 'Ist es noch weit? Meine Arme sind schon länger.', 'Is it much further? My arms are longer already.', 'fatigue'), N('Je suis déjà passé ici, non ? Bonsoir, madame.', 'Hier war ich doch schon, oder? Guten Abend.', 'I’ve been here before, haven’t I? Good evening.', 'neutre')],
   },
   butin: { '0,1': 'baguette', '0,1-1,1': 'baguette', '0,0': 'chat', '0,1-0,2': 'canard', '2,1-2,2': 'canard', '0,2-1,2': 'fleurs', '2,3': 'journal' },
   arrive: N('Ça sent le café. On est arrivés !', 'Es riecht nach Kaffee. Wir sind da!', 'It smells of coffee. We’re there!', 'joie'),
@@ -152,7 +152,7 @@ export const PHOTO: Marche = {
       re: G('Là ! Tout le monde me voit. C’est pratique, pour eux.', 'Da! Alle sehen mich. Das ist praktisch für sie.', 'There! Everybody can see me. That’s handy for them.', 'fier', 'signature'),
       rate: {
         comptoir: G('Derrière ? Un artiste, derrière ?', 'Dahinter? Ein Künstler, dahinter?', 'Behind? An artist, behind?', 'surprise'),
-        fenetre: G('C’est le bord, ça ! Adieu, mon bras gauche.', 'Das ist doch der Rand! Leb wohl, linker Arm.', 'That’s the edge! Farewell, left arm.', 'panique'),
+        fenetre: G('C’est le bord, ça ! Adieu, mon bras droit.', 'Das ist doch der Rand! Leb wohl, rechter Arm.', 'That’s the edge! Farewell, right arm.', 'panique'),
         table: G('Ici ? Je suis presque au bord. Presque coupé.', 'Hier? Da bin ich fast am Rand. Fast abgeschnitten.', 'Here? I’m nearly at the edge. Nearly cut off.', 'panique'),
         assis: G('Par terre ? Avec ce pantalon ?', 'Auf den Boden? Mit dieser Hose?', 'On the floor? In these trousers?', 'surprise'),
         autre: G('Non, non, non.', 'Nein, nein, nein.', 'No, no, no.', 'neutre'),

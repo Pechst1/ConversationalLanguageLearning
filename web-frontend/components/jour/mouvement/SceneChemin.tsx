@@ -12,7 +12,7 @@ import { DECORS } from '../decors';
 import { sound } from '../sounds';
 import type { Say } from '../types';
 import { nameOf } from '../mots';
-import { DIT_VA, dit, ditRepere, execute, lieuEn, ouEst, ordres, nomme, reste, route, trajetVers } from './chemin';
+import { DIT_VA, dit, ditRepere, enRoute, execute, lieuEn, ouEst, ordres, nomme, reste, route, trajetVers } from './chemin';
 import type { Ou } from './chemin';
 import { Cases, Titre, attends, useAttente, useIso, useParole, useRecit, useTaille } from './commun';
 import type { SceneProps } from './commun';
@@ -132,11 +132,11 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
       const ordre: Ordre = v === 'demi' ? { va: v } : { va: v, repere: repere || 'ici' };
       const tr = execute(plan, now, ordre, but);
       const avant = reste(plan, now, but, reperes);
-      const mieux = tr.arrive || (!tr.rate && reste(plan, tr.fin, but, reperes) < avant);
+      const mieux = tr.arrive || (!tr.rate && (reste(plan, tr.fin, but, reperes) < avant || enRoute(plan, now, tr.fin, but, reperes)));
       await parole.dit({ who: 'toi', fr: dit(ordre), de: '', en: '' });
       if (!ici()) return;
       const juste = Boolean(mieux) && (!tr.arrive || nomme(ordre, but));
-      if (!faux) onEssai(juste, juste ? dit(ordre) : undefined); else if (mieux) sound.right(0); else sound.wrong();
+      if (!faux) onEssai(juste, juste ? dit(ordre) : undefined, tr.arrive && !juste); else if (mieux) sound.right(0); else sound.wrong();
       await marcher(tr.par, ici);
       if (!ici()) return;
       if (tr.arrive) break;
@@ -178,6 +178,8 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
   const [cx, cy] = CAP[at.sens];
   // whoever walks has their left on the other side of the paper when they come towards us
   const [gx, gy] = [cy, -cx];
+  // on a small phone the map shrinks, its two words do not
+  const loupe = Math.max(1, 0.85 / zoom);
 
   if (phase === 'porte') return <Devant chemin={chemin} ouverte={ouverte} butin={butin} parole={parole} lang={lang} avatar={avatar} />;
   return (
@@ -190,12 +192,12 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
         <div className="mv-plan__monde" style={{ transform: `translate(${ox}px,${oy}px) scale(${zoom})`, width: CARTE.w, height: CARTE.h }}>
           {phase === 'suis' || rate ? parmi.map((id) => {
             const [x, y, w, h] = boite(plan, id);
-            return <button key={id} type="button" className="mv-lieu" data-lieu={id} data-etat={rate === id ? 'non' : montre === id ? 'montre' : undefined} disabled={phase !== 'suis'} aria-label={`${id.replace(/\d/, '')}, ${lieuEn(plan, ouEst(plan, id)) ? `${Math.round(x)}·${Math.round(y)}` : ''}`} style={{ left: x, top: y, width: w, height: h }} onClick={(e) => { e.stopPropagation(); donner(id); }} />;
+            return <button key={id} type="button" className="mv-lieu" data-lieu={id} data-etat={rate === id ? 'non' : montre === id ? 'montre' : undefined} disabled={phase !== 'suis'} aria-label={`${id.replace(/\d/, '')}, ${t.coin(x + w / 2 > CARTE.w / 2, (y + h) / CARTE.h)}`} style={{ left: x, top: y, width: w, height: h }} onClick={(e) => { e.stopPropagation(); donner(id); }} />;
           }) : null}
           {phase === 'guide' ? <i className="mv-but" style={{ left: surCarte(ouEst(plan, but))[0], top: surCarte(ouEst(plan, but))[1] - 82 }} aria-hidden="true" /> : null}
           <div className="mv-homme" ref={homme}>
             <svg viewBox="-60 -150 120 160" aria-hidden="true" data-va={va || undefined}><Porteur sens={at.sens} butin={butin} guide={dArmoire && parole.live} /></svg>
-            {cap && !va ? <><b className="mv-cap" style={{ transform: `translate(${gx * 58}px,${gy * 44 - 34}px)` }}>{t.gauche}</b><b className="mv-cap" style={{ transform: `translate(${-gx * 58}px,${-gy * 44 - 34}px)` }}>{t.droite}</b></> : null}
+            {cap && !va ? <><b className="mv-cap" style={{ transform: `translate(${gx * 58 * loupe}px,${gy * 44 * loupe - 34}px) scale(${loupe})` }}>{t.gauche}</b><b className="mv-cap" style={{ transform: `translate(${-gx * 58 * loupe}px,${-gy * 44 * loupe - 34}px) scale(${loupe})` }}>{t.droite}</b></> : null}
           </div>
         </div>
       </div>

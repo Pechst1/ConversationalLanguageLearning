@@ -22,7 +22,7 @@ export type EtapeMouvement = { do: 'trajet'; trajet: Trajet } | { do: 'chemin'; 
 export function Mouvement({ step, lang, avatar, answer }: { step: EtapeMouvement; lang: Lang; avatar?: AvatarConfig | null; answer: (v: string) => void }) {
   const props = {
     lang, avatar,
-    onEssai: (ok: boolean, fr?: string) => answer(`${ok ? 'oui' : 'non'}:${fr ?? ''}`),
+    onEssai: (ok: boolean, fr?: string, muet?: boolean) => answer(`${ok ? 'oui' : 'non'}:${muet ? 'muet' : fr ?? ''}`),
     onPart: (n: number) => answer(`part:${n}`),
     onFin: () => answer('fin'),
   };

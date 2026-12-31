@@ -529,7 +529,7 @@ export class Regie {
 
   /**
    * A scene that moves (mouvement/): it tells and asks by itself. `oui:` and `non:` are first tries, which count like
-   * everywhere else, with the sentence if it was one; `part:` is how far it is; anything else, and it is over.
+   * everywhere else, with the sentence if it was one (`non:muet`: it counts, and nobody makes a sound); `part:` is how far it is; anything else, and it is over.
    */
   private mouvement(step: StepOf<'trajet'> | StepOf<'chemin'> | StepOf<'marche'>): Promise<boolean> {
     this.crew.hush();
@@ -545,7 +545,7 @@ export class Regie {
         if (ok) this.tally.right += 1;
         if (ok && rest) this.tally.said += 1;
         const streak = ok ? this.view.streak + 1 : 0;
-        if (ok) this.crew.sound.right(streak - 1); else this.crew.sound.wrong();
+        if (ok) this.crew.sound.right(streak - 1); else if (rest !== 'muet') this.crew.sound.wrong();
         this.set({ streak });
       };
       this.reply = hear;

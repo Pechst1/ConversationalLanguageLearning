@@ -45,6 +45,12 @@ export class Rue {
   get milieu(): number { return Math.max(0, Math.floor((this.pos + this.vue / 2) / BLOC)); }
   get devant(): BlocId { return this.file[this.milieu]; }
 
+  /** What somebody means who calls out now: the piece in the middle, or the one they wait for if it is already in sight. */
+  vise(bloc: BlocId): number {
+    const i = this.milieu;
+    return this.file[i] !== bloc && this.file[i + 1] === bloc && (i + 1) * BLOC - this.pos < this.vue - 50 ? i + 1 : i;
+  }
+
   /** Brakes: what is in the middle now stays in the window, in its middle if there is still room for that. */
   freiner(i = this.milieu): number {
     this.remplir();
@@ -79,8 +85,15 @@ export class Rue {
     return dt ? (this.v - was) / dt : 0;
   }
 
-  /** The next piece at once, for whoever wants nothing to move. */
-  saute() { this.arret = null; this.v = 0; this.pos = (this.milieu + 1) * BLOC + (BLOC - this.vue) / 2; this.remplir(); }
+  /** The next piece at once, for whoever wants nothing to move. A window narrower than a piece shows its beginning, then its end. */
+  saute(entier = false) {
+    this.arret = null; this.v = 0;
+    const i = this.milieu;
+    const fin = i * BLOC + BLOC - this.vue;
+    if (entier || this.vue >= BLOC) this.pos = (i + 1) * BLOC + (BLOC - this.vue) / 2;
+    else this.pos = this.pos < fin - 1 ? fin : (i + 1) * BLOC;
+    this.remplir();
+  }
 
   visibles(): Array<{ i: number; id: BlocId; x: number }> {
     const from = Math.max(0, Math.floor(this.pos / BLOC));

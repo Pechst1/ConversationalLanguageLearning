@@ -87,6 +87,18 @@ export function reste(plan: Plan, from: Ou, but: LieuId, reperes: LieuGroupe[]):
 /** Says where to in so many words. Whoever only comes past it has arrived, but that was luck. */
 export const nomme = (o: Ordre, but: LieuId): boolean => o.repere === groupe(but);
 /** The shortest way to say it. */
+/** Whether an order leads along the way that is recommended, even if it does not go as far as one could. */
+export function enRoute(plan: Plan, from: Ou, fin: Ou, but: LieuId, reperes: LieuGroupe[]): boolean {
+  if (fin.ou === from.ou) return false;
+  let o = from;
+  for (const ordre of route(plan, from, but, reperes)) {
+    const tr = execute(plan, o, ordre, but);
+    if (tr.par.some((p) => p.ou === fin.ou && p.sens === fin.sens)) return true;
+    o = tr.fin;
+  }
+  return false;
+}
+
 export function route(plan: Plan, from: Ou, but: LieuId, reperes: LieuGroupe[]): Ordre[] {
   const seen = new Set([`${from.ou}${from.sens}`]);
   let front: Array<{ at: Ou; dits: Ordre[] }> = [{ at: from, dits: [] }];

@@ -24,7 +24,10 @@ export function placer(la: Partial<Record<Who, Debout>>, who: Who, { verbe, plac
     return { x, fond: p.fond, assis, place };
   }
   const [x, fond] = OU[place];
-  const at = [x, x + ECART, x - ECART, x + 2 * ECART].filter((v) => v > 40 && v < 690).find((v) => libre(v, fond)) ?? x;
+  // the room is cut off on the right and full in the middle: there one moves up to the left
+  // (behind the counter further along, so that whoever waits in front does not hide them)
+  const cote = place === 'comptoir' ? -1.6 * ECART : place === 'table' ? -ECART : ECART;
+  const at = [x, x + cote, x - cote, x + 2 * cote].filter((v) => v > 40 && v < 690).find((v) => libre(v, fond)) ?? x;
   return { x: at, fond, assis, place };
 }
 

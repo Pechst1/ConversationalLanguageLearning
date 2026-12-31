@@ -33,8 +33,8 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
   const parole = useParole();
   const [vitre, taille] = useTaille<HTMLDivElement>();
   const [tour, setTour] = useState<TourTrajet>(premier);
-  // big enough to touch; what does not fit is the roofs
-  const zoom = Math.max(taille.h / 330, taille.w / (tour.quoi === 'dire' ? 640 : 470));
+  // big enough to touch; what does not fit is the roofs, never a balcony
+  const zoom = Math.min(taille.h / 262, Math.max(taille.h / 330, taille.w / (tour.quoi === 'dire' ? 640 : 470)));
   r.vue = taille.w / zoom;
 
   const [phase, setPhase] = useState<Phase>('parle');
@@ -88,15 +88,17 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
   }, [pose, r, still]);
   useEffect(() => pose(), [vus, pose, zoom]);
 
+  /** how fast it goes when nothing holds it up: what the learner asked for lasts for the whole round */
+  const allure = useRef(VITESSE.normale);
   const rouler = (v: number) => { if (!still) r.rouler(v); };
   /** brakes in front of a certain piece of street, however far that is */
   const devant = async (bloc: BlocId) => {
-    if (still) { for (let i = 0; i < 40 && r.devant !== bloc; i += 1) r.saute(); if (r.devant !== bloc) r.saute(); pose(true); return; }
+    if (still) { for (let i = 0; i < 40 && r.devant !== bloc; i += 1) r.saute(true); pose(true); return; }
     r.jusqua(bloc);
     for (let i = 0; i < 400 && !r.arrete; i += 1) await attends(60);
   };
-  const freiner = async () => {
-    const i = r.freiner();
+  const freiner = async (voulu: BlocId) => {
+    const i = r.freiner(r.vise(voulu));
     if (still) { pose(true); return i; }
     for (let k = 0; k < 100 && !r.arrete; k += 1) await attends(60);
     return i;
@@ -106,7 +108,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
     const essais = trajet.tours.length;
     for (const [n, etape] of Array.from(trajet.tours.entries())) {
       if (!ici()) return;
-      setTour(etape); setTrouve(null); setMontre(null); setModele(null); setPense(false); setArretBloc(false); setLent(false);
+      setTour(etape); setTrouve(null); setMontre(null); setModele(null); setPense(false); setArretBloc(false); setLent(false); allure.current = VITESSE.normale;
       if (etape.quoi !== 'dire') { r.tourner(etape.rue); if (still && n) { r.saute(); pose(true); } }
       rouler(VITESSE.normale);
       let rates = 0;
@@ -126,7 +128,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           if (!ici()) return;
           setTrouve(null);
           if (rates >= ESSAIS) setMontre(etape.ok);
-          rouler(VITESSE.normale);
+          rouler(allure.current);
           void parole.dit(etape.line);
         }
       } else if (etape.quoi === 'dire') {
@@ -161,7 +163,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           await attendre();
           if (!ici()) return;
           setPhase('parle'); setArretBloc(true);
-          const bloc = r.file[await freiner()];
+          const bloc: BlocId = r.file[await freiner(etape.ok)];
           if (!ici()) return;
           const ok = bloc === etape.ok;
           if (!rates) onEssai(ok); else if (ok) sound.right(0); else sound.wrong();
@@ -169,7 +171,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           rates += 1;
           await parole.dit(etape.rate[bloc] ?? etape.line);
           if (!ici()) return;
-          setArretBloc(false); rouler(VITESSE.normale);
+          setArretBloc(false); rouler(allure.current);
           if (rates >= ESSAIS) {
             // the driver knows the way, and does not dawdle
             if (!still) { rouler(260); await attends(700); }
@@ -192,8 +194,9 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
 
   const lentement = async () => {
     setLent(true);
+    allure.current = VITESSE.lente;
+    rouler(allure.current);
     await say({ who: 'toi', fr: trajet.lent.fr });
-    rouler(VITESSE.lente);
   };
   const toucher = (id: VuId) => { if (phase === 'cherche' && !trouve) donner(id); };
   const { line } = parole;
@@ -229,6 +232,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
             <Acteur who={qui} face={now?.face} width={150} crop="bust" /><Acteur who="toi" width={150} crop="bust" avatar={avatar} />
           </div>
           <div className="mv-verre" aria-hidden="true" />
+          {tour.quoi === 'dire' && phase === 'dit' ? <p className="mv-lu">{tour.cases.map((row, i) => row.find((m) => m.id === tour.ok[i])?.[lang]).join(', ')}</p> : null}
           {pense && tour.quoi === 'dire' ? <div className="mv-pense" key={valeur.join()}><Image dit={valeur.map((v) => v ?? undefined)} /><i /><i /></div> : null}
         </div>
         <div className="mv-siege" data-toi={mienne || undefined}>

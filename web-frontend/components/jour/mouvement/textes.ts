@@ -5,8 +5,9 @@ const de = {
   regarde: 'Sieh aus dem Fenster und tippe es an', raconte: 'Beschreib ihm, was du siehst', descends: 'Drück den Knopf an der richtigen Stelle', stop: 'STOP',
   dire: 'Sagen', mots: 'Was heißen die Wörter?', avance: 'Weiterfahren', suite: 'Weiter', encore: 'Sieh noch mal genau hin', montre: 'Ich zeige es dir',
   suis: 'Wohin führt der Weg? Tippe das Geschäft an', guide: 'Sag ihm, wohin er gehen soll', but: 'Zum Mistral', cote: 'Wo ist links?', gauche: 'links', droite: 'rechts', seul: 'Weiter ohne mich',
-  place: (nom: string) => `Wohin mit ${nom}?`, placeDit: 'Hör auf den Wunsch und gib die Anweisung', photo: 'Das Foto ist fertig', garde: 'Foto behalten', passe: 'Tippe, um weiterzugehen',
+  place: (nom: string) => `Wohin mit ${nom}?`, placeDit: 'Hör dir den Wunsch an und gib die Anweisung', photo: 'Das Foto ist fertig', garde: 'Foto behalten', passe: 'Tippe, um weiterzugehen',
   modele: 'So sagt man es', dehors: 'Die Straße vor dem Busfenster', carte: 'Das Viertel von oben', salle: 'Das Mistral', laisse: 'Zeig es mir',
+  coin: (droite: boolean, y: number) => `${y < 0.4 ? 'oben' : y < 0.75 ? 'in der Mitte' : 'unten'} ${droite ? 'rechts' : 'links'}`,
 };
 type Textes = typeof de;
 const en: Textes = {
@@ -15,6 +16,7 @@ const en: Textes = {
   suis: 'Where does the way lead? Tap the shop', guide: 'Tell him where to go', but: 'To the Mistral', cote: 'Which way is left?', gauche: 'left', droite: 'right', seul: 'Go on without me',
   place: (nom) => `Where does ${nom} go?`, placeDit: 'Listen to the wish and give the direction', photo: 'The photo is ready', garde: 'Keep the photo', passe: 'Tap to go on',
   modele: 'This is how you say it', dehors: 'The street outside the bus window', carte: 'The quarter from above', salle: 'The Mistral', laisse: 'Show me',
+  coin: (droite, y) => `${y < 0.4 ? 'top' : y < 0.75 ? 'middle' : 'bottom'} ${droite ? 'right' : 'left'}`,
 };
 export const TEXTES: Record<Lang, Textes> = { de, en };
 

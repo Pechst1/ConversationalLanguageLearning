@@ -15,7 +15,7 @@ export type SceneProps = {
   lang: Lang;
   avatar?: AvatarConfig | null;
   /** the first try at something: right or wrong (it counts), and the sentence if it was one */
-  onEssai: (ok: boolean, fr?: string) => void;
+  onEssai: (ok: boolean, fr?: string, /** it counts, but nobody makes a sound */ muet?: boolean) => void;
   /** every sentence that was said and understood; `n`: how far the scene is, 0–1 */
   onPart?: (n: number) => void;
   onFin: () => void;
@@ -41,18 +41,23 @@ export function useParole(): Parole {
   const skip = useRef<(() => void) | null>(null);
   const held = useRef<{ wait: Promise<void>; go: () => void } | null>(null);
   const take = useRef(0);
+  const la = useRef(true);
   const resume = useCallback(() => { held.current?.go(); held.current = null; }, []);
   const dit = useCallback(async (line: Say) => {
+    // whoever has left the scene hears nothing more of it
+    if (!la.current) return;
     // a word that was being looked up in the line before does not hold this one
     resume();
     take.current += 1;
     const mine = { face: line.face ?? 'neutre', act: line.act ?? null, take: take.current } as const;
     setNow((v) => ({ line, live: true, playing: { ...v.playing, [line.who]: mine } }));
-    const skipped = new Promise<true>((done) => { skip.current = () => done(true); });
+    let passe = () => undefined as void;
+    const skipped = new Promise<true>((done) => { passe = () => done(true); });
+    skip.current = passe;
     const cut = await Promise.race([say(line).then(() => false), skipped]);
     if (cut) hush(); else await Promise.race([attends(380 + line.fr.length * 9), skipped]);
     while (held.current) await held.current.wait;
-    skip.current = null;
+    if (skip.current === passe) skip.current = null;
     setNow((v) => (v.line === line ? { ...v, live: false } : v));
   }, [resume]);
   const hold = useCallback(() => {
@@ -61,7 +66,7 @@ export function useParole(): Parole {
     const wait = new Promise<void>((done) => { go = done; });
     held.current = { wait, go };
   }, []);
-  useEffect(() => () => hush(), []);
+  useEffect(() => { la.current = true; return () => { la.current = false; hush(); }; }, []);
   return useMemo(() => ({
     ...now, dit, hold, resume,
     tais: () => setNow((v) => ({ ...v, line: null, live: false })),
