@@ -147,8 +147,9 @@ Ein Tag heißt: Ein Chat arbeitet rund acht Stunden, mit allen Prüfungen. Etwa 
 ersten bis zum letzten Stand. In jedem Weg kommt dazu: die Aufgabe mitten in den 15 fertigen Folgen (zwei bis drei Tage und neue
 Aufnahmen), die Technik für die Besuche (ein bis zwei Tage) und jedes Thema in allen Stufen (etwa zwei Stunden, ohne Stimmen).
 
-**Im Betrieb** kosten vor allem live beantwortete Sätze. Ein Besuch bekommt höchstens zwei, der Rest ist geschrieben. Das Skizzenbuch wäre
-am teuersten, weil eine KI jeden freien Satz lesen muss. Gerechnet ist das noch nicht.
+**Im Betrieb** kosten vor allem live beantwortete Sätze, nach der Messung von Ende Dezember knapp ein Cent je Satz. Ein Besuch bekommt
+höchstens zwei und kostet damit rund zwei Cent, der Rest ist geschrieben. Das Skizzenbuch wäre am teuersten, weil eine KI jeden freien Satz
+lesen muss.
 
 **Warum die Mischung.** Das Café lebt, zeigt aber kaum, wie weit man ist. Das Haus zeigt es, man bleibt aber draußen. Zusammen sind es zwei
 Bilder und ein Weg: drinnen spielen, draußen sehen. Die Straße kann später vor der Tür wachsen, das Skizzenbuch später das Heft ablösen.
