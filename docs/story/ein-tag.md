@@ -38,6 +38,8 @@ das Thema selbst geöffnet hat; vor der Geschichte steht nie Gold. Nichts läuft
 
 ## Die Entscheidung: Soll das Spiel zählen?
 
+**Entschieden am 31. Dezember 2026: ja, nach einer Woche Probe.** Bis dahin bleibt der Schalter aus.
+
 Heute bewegen Spiele nichts im Lernplan. In der Probe bleibt das so. Die kleinste Änderung wäre:
 
 1. Das Spiel fragt zuerst, was heute schiefging. Das zählt **nicht**, denn der erste Versuch war schon.
@@ -47,7 +49,7 @@ Heute bewegen Spiele nichts im Lernplan. In der Probe bleibt das so. Die kleinst
 5. Raten hilft nicht mehr als heute: Ein Tor hat so viele Möglichkeiten wie die Auswahl beim Üben, ein zweiter Versuch zählt nie, und
    ein Fehler holt das Wort früher zurück.
 
-Technisch ist es ein Schalter (`JEU_COMPTE` in `journee.ts`), ohne neue Tabelle. **Empfehlung: ja, nach einer Woche Probe.** Solange er aus
+Technisch ist es ein Schalter (`JEU_COMPTE` in `journee.ts`), ohne neue Tabelle. Solange er aus
 ist, bleibt fällig, was das Üben abgibt, und kommt am nächsten Tag wieder. Darum gibt es nur wenig ab. Zählt das Spiel, kann es mehr
 übernehmen, und der Tag ist wieder so lang wie heute.
 
