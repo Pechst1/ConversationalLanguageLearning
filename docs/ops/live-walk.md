@@ -1,7 +1,7 @@
 # The live walk
 
-Every night a cloud routine plays «Le jour» as one learner: the real app, the production API, the real
-model, a test account, one real day. It judges what `npm run walk:jour` cannot, because that walk reaches no
+Twice a week, in the nights to Tuesday and to Friday, a cloud routine plays «Le jour» as one learner: the real app, the production API, the real
+model, a test account, one real day. It played every night until 30 December 2026; by then it found more than anybody repaired. It judges what `npm run walk:jour` cannot, because that walk reaches no
 model and knows every answer beforehand: whether the characters answer what the learner wrote, whether the
 exercises fit, whether the day is worth coming back for.
 
@@ -10,6 +10,14 @@ journey, La Forge, Courrier, Cahier, Lexique, Quartier) are not opened, not scor
 
 The routine runs at 03:43 Berlin, with `ATELIER_WALK_EMAIL` and `ATELIER_WALK_PASSWORD` in its environment. It
 finds and reports; it never changes the app.
+
+## What comes first
+
+1. **What was repaired.** Every open finding about Le jour whose fix is in the release, as far as tonight's day reaches its place: does it hold? Close it with the
+   screenshot, or say what is still wrong. This is worth more than a new finding.
+2. **What is new** in the release since the last walk: a new episode, a new game, a changed screen.
+3. **Then the night as below.** Are ten or more findings about Le jour open? Then file only what stops the day, loses something or teaches wrong French, and count the
+   rest in the report without an issue.
 
 ## What one night plays
 
@@ -134,11 +142,11 @@ rules: write «old rules» over its column. The report does not touch
 
 ## Findings
 
-- Only about Le jour, or something that breaks it. At most six new issues a night, the worst first; search the open
+- Only about Le jour, or something that breaks it. At most three new issues a night, the worst first; search the open
   `walk-finding` issues before, and comment «seen again» instead of filing twice.
 - The title begins with the lane that owns the place (`docs/ops/lanes.md`): `Geschichte:`, `Spiel:` or `Fundament:`. Labels:
   `walk-finding`, `live-walk`, one `area:*`, one `sev:*`. No `queue:*`, `lane:*` or `size:*` label: those belong to the
-  night shift, which is off.
+  old night shift. `docs/ops/reparatur.md` picks the findings by their title.
 - The body says where (day, version, place), what was on the screen word for word, what was expected, the
   screenshot, and ends with **Done when:** and the check a fix must pass.
 - Re-test open findings about Le jour when the night reaches their place, once their fix is in the release: close with the
@@ -149,7 +157,10 @@ rules: write «old rules» over its column. The report does not touch
 
 ## The report
 
-`docs/ops/live-walks/<date>.md`, screenshots (only the ones the text needs) in `docs/ops/live-walks/<date>/`:
+`docs/ops/live-walks/<date>.md`, screenshots (only the ones the text needs) in `docs/ops/live-walks/<date>/`, committed to the branch
+`claude/pruefer-berichte` and pushed. **No pull request and no merge:** a report changes nothing in the app, and each one used to cost a full
+run of the checks and a new deploy. The branch starts from `main` once and is only added to; earlier reports are read there. Issues link their
+screenshots on that branch.
 
 1. Release, day and version played, what was decided, what was played in the themes.
 2. The score table (`| # | question | jour 27 Dec | … | why |`), with the reason for every score in its last column.

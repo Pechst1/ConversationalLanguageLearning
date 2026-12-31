@@ -1,5 +1,11 @@
 # The improvement loop
 
+> **State on 30 December 2026.** This page describes the loop of the old surfaces. For «Le jour» `docs/ops/lanes.md` holds: the Prüfer walks
+> twice a week (`live-walk.md`), the Reparatur fixes at most three findings a day (`reparatur.md`). Off are the explore walk, the night shift
+> and the Quartier forge (since 4 December) and the paid gold transcripts, nightly, weekly and the day of acts (since 30 December, the
+> owner's word: they scored the old serial). The free gold gate in the checks stays: a change to a prompt of an old surface still fails without a
+> paid run, so leave those prompts alone.
+
 Goal: the app gets a little better every day without anyone having to remember to
 test it. The walks find problems, issues hold them as a queue, the night shift fixes
 as many as it can in parallel, the owner merges in the morning, the next walk checks
