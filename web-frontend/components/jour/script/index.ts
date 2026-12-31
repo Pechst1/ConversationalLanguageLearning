@@ -10,12 +10,16 @@ import { day1b } from './day1b';
 import { day1debut } from './day1debut';
 import { day2 } from './day2';
 import { day2b } from './day2b';
+import { day2debut } from './day2debut';
 import { day3 } from './day3';
 import { day3b } from './day3b';
+import { day3debut } from './day3debut';
 import { day4 } from './day4';
 import { day4b } from './day4b';
+import { day4debut } from './day4debut';
 import { day5 } from './day5';
 import { day5b } from './day5b';
+import { day5debut } from './day5debut';
 import { GUS } from './gus';
 import { MARIN } from './marin';
 import { ORDINAIRES, ordinaire } from './ordinaire';
@@ -28,6 +32,8 @@ export const JOURS_B1: Day[] = [day1b, day2b, day3b, day4b, day5b];
 
 /** The same story in its first words, as far as it is written (`A1_ECRITS`): what comes after it is told at A2. */
 export const JOURS_A1: Day[] = [day1a];
+/** A sample for whoever has never said a word of French: each episode over two days (docs/story/a1-weg.md). In no season; the switch `jourDebut` opens it. */
+export const DEBUTS: Array<Day & { texte: string }> = [day1debut, day2debut, day3debut, day4debut, day5debut];
 const BROUGHT: Record<Version, Day[]> = { A1: JOURS_A1, A2: JOURS, B1: JOURS_B1 };
 
 /** What is told behind the doors of the house (portes.ts). */
@@ -41,8 +47,7 @@ const venus = new Map<string, Day>();
 export const installer = (day: Day, version: Version): void => { venus.set(`${day.n}-${version}`, day); };
 /** An episode of the season, if it is on this phone. */
 export const episodeDe = (n: number, version: Version): Day | null => {
-  // a sample for whoever has never said a word of French: the first episode over two days (docs/story/a1-weg.md)
-  if (n === 1 && version === 'A1' && jourDebutOn()) return day1debut;
+  if (version === 'A1' && DEBUTS[n - 1] && jourDebutOn()) return DEBUTS[n - 1];
   const day = venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
   return day && jourFilmOn() ? avecFilm(day) : day;
 };

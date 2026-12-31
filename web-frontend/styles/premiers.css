@@ -79,3 +79,8 @@
 .jr-pm-page main { box-sizing: border-box; max-width: 440px; min-height: 100%; margin: 0 auto; padding: 32px 20px 28px; display: flex; flex-direction: column; justify-content: center; gap: 14px; line-height: 1.45; }
 .jr-pm-page__gens { display: flex; justify-content: center; margin-bottom: 6px; }
 .jr-app.jr-pm-page h1 { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 2.2rem; line-height: 1.08; }
+.jr-pm-page__folge { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding-top: 12px; border-top: 2px solid currentColor; }
+.jr-pm-page__folge p { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; }
+.jr-pm-page__folge b { font-family: var(--av2-serif); font-style: italic; font-size: 1.25rem; line-height: 1.15; }
+/* a page with its translation under it: on a small phone the words to lay stay in sight */
+@media (max-height: 700px) { .jr-app .jr-page:has(+ .jr-tr) { max-height: 29vh; margin-bottom: 10px; } }

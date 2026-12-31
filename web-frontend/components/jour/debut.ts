@@ -21,7 +21,7 @@ export type Jeu =
   /** which letter is written and not heard? One tap a word */
   | { type: 'muettes'; ask: Native; mots: Muette[]; why: Native }
   /** one word after another by ear: which of the two sounds is in it? */
-  | { type: 'oreille'; ask: Native; sons: Son[]; tours: Array<T & { who?: Say['who']; son: string }> }
+  | { type: 'oreille'; ask: Native; sons: Son[]; /** the sound stands between `*`, and is shown once it is answered */ tours: Array<T & { who?: Say['who']; son: string }> }
   /** a word without a model, in the sentence somebody needs it for; its letters are there for whoever wants them */
   | { type: 'memoire'; goal: Native; a: string; w: string; b: string; tr: Native; /** letters that do not belong to it */ de_trop: string }
   /** a line from before, by ear: now it can be understood */
@@ -33,7 +33,7 @@ export type Jeu =
 
 /** `mot` stands in `fr` once, and the places in it that nobody hears (none: every letter is heard). */
 export type Muette = T & { /** whose recording it is, where it is not the learner's own */ who?: Say['who']; mot: string; muet: number[] };
-export type Son = Native & { id: string; /** a word that has it, heard before anything is asked */ fr: string; /** what the mouth does */ how: Native };
+export type Son = Native & { id: string; /** whose recording it is, where it is not the learner's own */ who?: Say['who']; /** a word that has it, heard before anything is asked */ fr: string; /** what the mouth does */ how: Native };
 
 type Premier = Extract<Step, { do: 'premier' }>;
 const jeuDe = (s: Step): Jeu | null => (s.do === 'premier' ? (s as Premier).jeu : null);

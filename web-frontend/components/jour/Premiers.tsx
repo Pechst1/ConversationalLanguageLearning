@@ -22,13 +22,13 @@ const MOTS = {
     ecoute: 'Hör zu', toi: 'Jetzt du: Sprich es laut nach', tete: 'Aus dem Kopf: laut oder ganz leise', voila: 'So klingt es', dit: 'Ich hab’s gesagt', su: 'Ich hab’s', muet: 'Lieber nur zuhören', montre: 'Zeig es mir', nom: 'dein Name',
     encore: 'Noch einmal', lent: 'Langsamer', suite: 'Weiter', son: 'Der Klang von heute', oui: 'Genau!', non: 'Den hört man.', toutes: 'Man hört alle', stumm: (l: string[]) => (!l.length ? 'Hier hört man jeden Buchstaben.' : l.length > 1 ? `Stumm sind ${l.join(' und ')}.` : `Stumm ist das ${l[0]}.`),
     sourd: 'Ich kann gerade nicht zuhören', lis: 'Dann lies es:', faux: 'Nicht ganz.', deux: 'Hör beide an und sprich sie nach.', dits: 'Ich hab beide gesagt', ecris: 'Aus dem Kopf: Schreib das Wort', lettres: 'Hier sind die Buchstaben. Zwei sind zu viel.', presque: 'Noch nicht ganz. Hier sind die Buchstaben. Zwei sind zu viel.', efface: 'Löschen', seul: 'Ganz allein geschrieben!', bien: 'Da steht es!', reponse: 'So schreibt man es:', aide: 'Buchstaben',
-    regle: 'Deine erste Regel', compris: 'Verstanden', fini: 'Tag eins ist geschafft', demain: 'Bis morgen', deja: 'Gleich weitermachen',
+    regle: 'Die Regel von heute', compris: 'Verstanden', fini: 'Für heute geschafft', demain: 'Bis morgen', deja: 'Gleich weitermachen',
   },
   en: {
     ecoute: 'Listen', toi: 'Now you: say it out loud', tete: 'From memory: out loud or in your head', voila: 'This is how it sounds', dit: 'I’ve said it', su: 'I’ve got it', muet: 'I’d rather just listen', montre: 'Show me', nom: 'your name',
     encore: 'Once more', lent: 'Slower', suite: 'Continue', son: 'Today’s sound', oui: 'Exactly!', non: 'You can hear that one.', toutes: 'You hear them all', stumm: (l: string[]) => (!l.length ? 'Here you hear every letter.' : l.length > 1 ? `${l.join(' and ')} are silent.` : `The ${l[0]} is silent.`),
     sourd: 'I can’t listen right now', lis: 'Then read it:', faux: 'Not quite.', deux: 'Listen to both and say them.', dits: 'I’ve said both', ecris: 'From memory: write the word', lettres: 'Here are the letters. Two don’t belong.', presque: 'Not quite yet. Here are the letters. Two don’t belong.', efface: 'Delete', seul: 'Written all by yourself!', bien: 'There it is!', reponse: 'This is how it’s written:', aide: 'Letters',
-    regle: 'Your first rule', compris: 'Got it', fini: 'Day one is done', demain: 'See you tomorrow', deja: 'Carry on now',
+    regle: 'Today’s rule', compris: 'Got it', fini: 'Done for today', demain: 'See you tomorrow', deja: 'Carry on now',
   },
 } as const;
 
@@ -40,7 +40,7 @@ const Lien = ({ children, onClick }: { children: React.ReactNode; onClick: () =>
 const Marks = ({ text }: { text: string }) => <span lang="fr">{marked(serre(text)).map(([s, on], i) => (on ? <b key={i}>{s}</b> : <React.Fragment key={i}>{s}</React.Fragment>))}</span>;
 
 /** In the recording of whoever says it, else the learner's own. */
-const joue = ({ who, fr }: { who?: Say['who']; fr: string }, rate = 1) => (who ? say({ who, fr }, { rate }) : dire(fr, { rate }));
+const joue = ({ who, fr }: { who?: Say['who']; fr: string }, rate = 1) => (who ? say({ who, fr: plain(fr) }, { rate }) : dire(plain(fr), { rate }));
 
 /** Hear it again, and slowly. */
 function Sons({ play, lang }: { play: (rate?: number) => void; lang: Lang }) {
@@ -157,7 +157,7 @@ function Modeles({ jeu, lang, onDone }: { jeu: Of<'oreille'>; lang: Lang; onDone
     <div className="jr-pm">
       <Consigne label={t.son}>{t.deux}</Consigne>
       <div className="jr-pm-sonner">
-        {jeu.sons.map((s) => <Choix key={s.id} fr onPick={() => { void joue({ fr: plain(s.fr) }, 0.85); if (!heard.includes(s.id)) setHeard([...heard, s.id]); }}><Speaker size={22} /><Marks text={s.fr} /><small lang={lang}>{s[lang]}</small><small lang={lang}>{s.how[lang]}</small></Choix>)}
+        {jeu.sons.map((s) => <Choix key={s.id} fr onPick={() => { void joue(s, 0.85); if (!heard.includes(s.id)) setHeard([...heard, s.id]); }}><Speaker size={22} /><Marks text={s.fr} /><small lang={lang}>{s[lang]}</small><small lang={lang}>{s.how[lang]}</small></Choix>)}
       </div>
       <div className="jr-foot"><Go off={!all} onClick={() => onDone(true)}>{t.dits}</Go>{all ? null : <Lien onClick={() => onDone(false)}>{t.sourd}</Lien>}</div>
     </div>
@@ -176,7 +176,7 @@ function Tours({ jeu, lang, answer, muet }: Props<'oreille'> & { muet: boolean }
   const [right, setRight] = useState(0);
   const [lu, setLu] = useState(muet);
   const tour = jeu.tours[n];
-  const sonne = useSonne(tour.fr, tour.who);
+  const sonne = useSonne(plain(tour.fr), tour.who);
   const play = useCallback((rate = 1) => { void joue(tour, rate); }, [tour]);
   useEffect(() => play(), [play]);
   const lire = lu || !sonne;
@@ -186,7 +186,6 @@ function Tours({ jeu, lang, answer, muet }: Props<'oreille'> & { muet: boolean }
     if (id === tour.son) { setRight(right + 1); sound.right(n); } else { sound.wrong(); play(0.72); }
   };
   const next = () => { if (last) answer(`${right}/${jeu.tours.length}`); else { setN(n + 1); setMine(null); } };
-  const son = jeu.sons.find((s) => s.id === tour.son);
   return (
     <div className="jr-pm">
       <Consigne label={t.son}>{jeu.ask[lang]}</Consigne>
@@ -195,7 +194,7 @@ function Tours({ jeu, lang, answer, muet }: Props<'oreille'> & { muet: boolean }
         {mine === null && !lire ? <button type="button" className="jr-ecoute__play" aria-label={t.encore} onClick={() => play()}><Speaker size={30} /></button> : (
           <p className="jr-phrase" lang="fr">
             {mine === null && lire ? <small lang={lang}>{t.lis} </small> : null}
-            {mine === null || !son ? tour.fr : serre(tour.fr).split(new RegExp(`(${son.id === 'u' ? '(?<!o)u' : 'o[uù]'})`, 'i')).map((s, i) => (i % 2 ? <b key={i}>{s}</b> : s))}
+            {mine === null ? serre(plain(tour.fr)) : <Marks text={tour.fr} />}
             {mine === null ? null : <small lang={lang}> {tour[lang]}</small>}
           </p>
         )}

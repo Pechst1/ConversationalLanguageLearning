@@ -17,7 +17,7 @@ import { ajouterMots } from './glossary';
 export const NEUVES = { lignes: 38, signes: 782 };
 
 /** Words nobody has said in the season so far; with a sample alone they do not go into its list (words.json). */
-ajouterMots({ 'enchanté': ['freut mich', 'nice to meet you'], 'affiche': ['der Aushang', 'notice'], 'palais': ['der Palast', 'palace'], 'femme': ['die Frau', 'woman'], 'revoir': ['wiedersehen', 'see again'] });
+ajouterMots({ 'enchanté': ['freut mich', 'nice to meet you'], 'affiche': ['der Aushang', 'notice'], 'palais': ['der Palast', 'palace'], 'femme': ['die Frau', 'woman'], 'revoir': ['wiedersehen', 'see again'], 'vendez': ['Sie verkaufen', 'you sell'], 'seconde': ['die Sekunde', 'second'], 'secondes': ['die Sekunden', 'seconds'], 'x': ['das x', 'the x'], 'signes': ['du unterschreibst', 'you sign'] });
 
 /** Heard on the first day by ear alone and shown without a meaning; on the second day it is understood. */
 const AVEU = X('Bon. La page est chez moi.', 'Na gut. Die Seite ist bei mir.', 'All right. The page is at my place.', 'neutre', 'signature');
@@ -187,8 +187,8 @@ export const PARLER: Step[] = [
         { id: 'ou', fr: '*Où* ?', ...n('Wo?', 'Where?'), how: n('wie u in «gut»', 'like “oo” in “food”') },
       ],
       tours: [
-        { ...t('Bonjour !', 'Hallo!', 'Hello!'), son: 'ou' }, { ...t('C’est une femme.', 'Es ist eine Frau.', 'It’s a woman.'), who: 'lila', son: 'u' },
-        { ...t('Super ! Vite !', 'Super! Schnell!', 'Great! Quick!'), who: 'gus', son: 'u' }, { ...t('On va où ?', 'Wohin gehen wir?', 'Where are we going?'), son: 'ou' },
+        { ...t('Bonj*ou*r !', 'Hallo!', 'Hello!'), son: 'ou' }, { ...t('On va *où* ?', 'Wohin gehen wir?', 'Where are we going?'), son: 'ou' },
+        { ...t('C’est *u*ne femme.', 'Es ist eine Frau.', 'It’s a woman.'), who: 'lila', son: 'u' }, { ...t('S*u*per ! Vite !', 'Super! Schnell!', 'Great! Quick!'), who: 'gus', son: 'u' },
       ],
     },
     after: [L('Et dis « vous » à Margaux !', 'Und sag «vous» zu Margaux, also Sie!', 'And say “vous” to Margaux: the polite “you”!', 'neutre', 'montre')],
@@ -273,7 +273,7 @@ export const PARLER: Step[] = [
   pareil(day1a, 'bet'),
 ];
 
-export const day1debut: Day = {
+export const day1debut: Day & { texte: string } = {
   ...day1a,
   // where it was left in the other episode 1 is no place in this one
   texte: 'debut-1',
