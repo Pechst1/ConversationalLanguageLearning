@@ -92,7 +92,10 @@ def speak(provider: Synthesizer, db: Session, *, user_id: uuid.UUID, text: str, 
         audio, used, _live = _made(provider, text=text, band=band, model=model)
         return Spoken(audio, used, text)
     # Whoever waits, for the provider or for somebody else's clip, does not keep a connection meanwhile.
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError as exc:
+        _no_shelf(db, exc)
     clip_id = _clip_id(mine)
     key = spec_for(NARRATOR_ID, band, model=model).cache_key
     with _lock:
@@ -162,7 +165,7 @@ def _kept(db: Session, *, clip_id: str, key: str) -> bytes | None:
     return bytes(audio) if audio else None
 
 
-def _no_shelf(db: Session, exc: SQLAlchemyError) -> None:
+def _no_shelf(db: Session, exc: Exception) -> None:
     """Whatever is wrong with the shelf, the word is there to be heard and its cost to be written down."""
 
     db.rollback()
@@ -194,7 +197,7 @@ def _keep(db: Session, *, user_id: uuid.UUID, text: str, clip_id: str, key: str,
         if old := list(db.scalars(beyond)):
             db.execute(delete(LineAudioClip).where(LineAudioClip.id.in_(old)))
         db.commit()
-    except SQLAlchemyError as exc:
+    except Exception as exc:  # noqa: BLE001 - it is paid for by now: it is heard and written down, whatever happens here
         _no_shelf(db, exc)
 
 

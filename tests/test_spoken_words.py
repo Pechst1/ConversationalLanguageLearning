@@ -351,6 +351,29 @@ def test_a_shelf_out_of_reach_costs_nobody_the_word(house, statement) -> None:
     assert house.kept() == []
 
 
+def test_a_lost_connection_before_the_shelf_costs_nobody_the_word(house, monkeypatch) -> None:
+    commit, lost = Session.commit, []
+
+    def cut(self) -> None:
+        if not lost:
+            lost.append(1)
+            raise sa.exc.OperationalError("COMMIT", {}, Exception("the server closed the connection"))
+        commit(self)
+
+    monkeypatch.setattr(Session, "commit", cut)
+    assert house.speak(0, WORD).status == 200
+    assert lost and len(house.studio.calls) == 1 == house.paid()
+
+
+def test_what_is_paid_for_is_heard_whatever_goes_wrong_while_it_is_put_away(house, monkeypatch) -> None:
+    def full(*_args, **_kwargs):
+        raise OSError("full")
+
+    monkeypatch.setattr(spoken_words, "LineAudioClip", type("Clip", (LineAudioClip,), {"__abstract__": True, "__init__": full}))
+    assert house.speak(0, WORD).status == 200
+    assert len(house.studio.calls) == 1 == house.paid()
+
+
 def test_it_goes_with_the_account_it_was_bought_for_and_is_bought_again(house) -> None:
     house.speak(0, WORD)
     with house.make() as db:
