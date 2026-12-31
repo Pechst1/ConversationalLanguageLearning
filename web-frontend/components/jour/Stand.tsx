@@ -95,16 +95,17 @@ function Etapes({ steps, lang }: { steps: Etape[]; lang: Lang }) {
   );
 }
 
-export function Stand({ bilan, attend, lang, onLeave, onExam, onTempo, sammlung }: { /** to the choice of the speed */ onTempo?: () => void; bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** everything met so far, where a server knows it */ sammlung?: Sammlung }) {
+export function Stand({ bilan, attend, lang, onLeave, onExam, onTempo, sammlung, page }: { /** a place of its own instead of a sheet over another page (Francais.tsx) */ page?: { titre: string; coin: React.ReactNode; dessous: React.ReactNode }; /** to the choice of the speed */ onTempo?: () => void; bilan: Bilan | null; /** it is still being asked for */ attend?: boolean; lang: Lang; onLeave?: () => void; /** the way to the exam, where there is one */ onExam?: () => void; /** everything met so far, where a server knows it */ sammlung?: Sammlung }) {
   const t = mots(lang);
   const w = bilan?.words;
   const r = bilan?.rules;
   const level = bilan?.level;
   const some = Boolean(w && r && (w.nailed + w.understood + w.shaky + r.nailed + r.shaky > 0));
   return (
-    <div className="jr-stand" role="dialog" aria-modal="true" aria-label={t.stand}>
+    <div className="jr-stand" {...(page ? { role: 'region', 'aria-label': page.titre, 'data-page': '' } : { role: 'dialog', 'aria-modal': true, 'aria-label': t.stand })}>
       <div className="jr-stand__in">
-        <header><h2>{t.stand}</h2><button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button></header>
+        <header><h2>{page ? page.titre : t.stand}</h2>{page ? page.coin : <button type="button" className="jr-rondel" aria-label={t.close} onClick={onLeave}><Croix /></button>}</header>
+        {page?.dessous}
         {!bilan ? <p className="jr-tr">{attend ? t.loading : t.offline}</p> : !some || !w || !r ? <p className="jr-tr">{t.standNone}</p> : (
           <>
             {sammlung ? null : (

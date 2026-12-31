@@ -67,6 +67,7 @@ export function Canal(props: JeuProps) {
   /** The next sentence, and its lock as far away as it takes to read it. */
   const suivante = useCallback(() => {
     const w = m.current;
+    if (jeuRef.current?.assez(w.porte !== null)) return;
     const raw = portes.next();
     if (!raw) return;
     // the same sentence has its answers in another order the next time

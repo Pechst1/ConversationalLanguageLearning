@@ -123,12 +123,14 @@ export function Service(props: JeuProps) {
   }, [phase, n, lacher]);
   useEffect(() => () => { tour.current += 1; if (route.current) clearTimeout(route.current); hush(); }, []);
 
+  const { assez } = j;
   const avancer = useCallback(() => {
+    if (assez(true)) return;
     setIssue(null); setMontre(false); setPlateau([]); setVise(null);
     setC(suivante.current ?? appels.prochaine());
     suivante.current = null;
     setN((x) => x + 1);
-  }, [appels]);
+  }, [appels, assez]);
 
   const libre = court && !issue && !tombe;
   const servir = useCallback((table: number) => {

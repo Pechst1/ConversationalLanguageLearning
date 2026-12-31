@@ -17,6 +17,8 @@ import type { PieceId } from './Maison';
 import { Coche, Semaine } from './Marques';
 import type { Jours7 } from './Marques';
 import { dite, entre } from './carnet';
+import { Fil, Suite as SuiteDuJour } from './Suite';
+import type { Etape } from './Suite';
 import { mots, nommer } from './mots';
 import { motsEntree } from './motsEntree';
 import type { Avis } from './script/entree';
@@ -90,9 +92,11 @@ export type AccueilProps = {
   /** how the story is told, and the other way it could be; null once it is told */
   version?: Version | null;
   onVersion?: (v: Version) => void;
+  /** where the day is one way (journee.ts): what comes next */
+  etape?: Etape;
 };
 
-export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, matin, onMatin, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, onTempo, version, onVersion }: AccueilProps) {
+export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revue, onRevue, premiere, onExplique, onArrivee, avis, onAvis, matin, onMatin, manque, onRetry, onExerce, vieille, bref, oubli, today: day, before: hier, done, vus, started, waiting, finished, racontee, semaine, lang, avatar, onPlay, onLieu, onReglages, extra, bilan, fins = [], other, onStand, onTempo, version, onVersion, etape }: AccueilProps) {
   const t = mots(lang);
   const e = motsEntree(lang);
   const [sheet, setSheet] = useState<'heft' | 'folgen' | 'rappel' | 'aide' | null>(premiere ? 'aide' : null);
@@ -102,6 +106,8 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revu
   const ici: PieceId = line.who === 'odile' ? 'odile' : 'mistral';
   const souvenirs: ObjId[] = racontee ? ['cle', 'polaroid'] : [];
   const shut = () => setSheet(null);
+  // an episode is shown as it always was; everything else a day may bring has a page of its own
+  const suite = etape && etape.pas.quoi !== 'folge' ? etape : null;
   return (
     <div className="jr-accueil" data-lieu="histoire">
       <div className="jr-accueil__scene">
@@ -118,7 +124,8 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revu
             })}
           </ol>
         )}
-        {repos ? (
+        {etape?.pas.quoi === 'folge' ? <Fil pas={etape.pas} lang={lang} /> : null}
+        {suite ? <SuiteDuJour etape={suite} lang={lang} /> : repos ? (
           <>
             <div className="jr-accueil__haut"><p className="jr-label">{t.repos}</p></div>
             <p className="jr-demain">{t.reposDit}<br />{t.ensuite(day.n)}{folgen[day.n - 1]?.title ? <>: <span lang="fr">{day.title.fr}</span></> : '.'}</p>
@@ -145,7 +152,7 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revu
           </>
         )}
         {vieille ? <p className="jr-tr jr-accueil__note" role="status">{t.update}</p> : null}
-        {repos ? null : manque && !waiting ? (
+        {repos || suite ? null : manque && !waiting ? (
           manque === 'charge' ? <p className="jr-tr jr-accueil__note" role="status">{t.coming}</p> : (
             <>
               <p className="jr-tr jr-accueil__note" role="status">{t.notHere}</p>
@@ -154,13 +161,13 @@ export function Accueil({ chemin, folgen, joues, cinquieme, repos, onSuite, revu
             </>
           )
         ) : waiting ? null
-          : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setSheet('rappel') : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(minutesDe(day, false, bilan?.ready_seconds))}</small></button>}
+          : <button type="button" className="jr-go" onClick={() => (oubli && bref.length && !started ? setSheet('rappel') : onPlay(day.n))}>{started ? t.resume : t.start}<small>{t.minutes(etape ? etape.minutes : minutesDe(day, false, bilan?.ready_seconds))}</small></button>}
         {avis ? <Question n={avis.n} suite={avis.suite} lang={lang} onAvis={onAvis} /> : null}
         {matin && (!avis || avis.suite) ? <Matin {...matin} lang={lang} onOui={() => onMatin(true)} onNon={() => onMatin(false)} /> : null}
         <div className="jr-accueil__pied">
           {repos ? <button type="button" className="jr-link" onClick={() => onSuite(day.n)}>{t.quandMeme}</button>
             : waiting && !manque ? <button type="button" className="jr-link" onClick={() => onPlay(day.n)}>{t.early}</button> : null}
-          <TempoLien allures={bilan?.speeds} lang={lang} onOpen={onTempo} />
+          {etape ? null : <TempoLien allures={bilan?.speeds} lang={lang} onOpen={onTempo} />}
           <button type="button" className="jr-link" onClick={() => setSheet('folgen')}>{t.folgen}</button>
           <button type="button" className="jr-link" onClick={() => setSheet('aide')}>{e.howLink}</button>
         </div>

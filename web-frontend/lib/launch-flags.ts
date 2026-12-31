@@ -107,6 +107,27 @@ export function jourFilmOn(): boolean {
   return Boolean((launchFlags as Record<string, unknown>).jourFilm);
 }
 
+/** This device's override of `jourEnsemble` (`on`/`off`), for the owner's phone. */
+export const JOUR_ENSEMBLE_STORAGE_KEY = 'atelier.jourEnsemble';
+
+/**
+ * One way through the day: the episode or a chapter, and then one game that takes up what was shaky
+ * (`docs/story/ein-tag.md`). A sample, off until the owner has tried it: `jourEnsemble` in `launch-flags.json`,
+ * or `atelier.jourEnsemble` = `on` on one device.
+ */
+export function jourEnsembleOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_ENSEMBLE_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourEnsemble);
+}
+
 /** Where the app opens and where «home» leads: Le jour, or La Une where it is off. */
 export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/atelier');
 

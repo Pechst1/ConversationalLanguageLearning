@@ -33,7 +33,11 @@ export class Partie {
   readonly premiers = new Map<string, boolean>();
   private readonly aides = new Set<string>();
 
-  constructor(readonly reglage: Reglage) {
+  /** questions that are over, at the end of a day */
+  faites = 0;
+
+  /** `questions`: the game at the end of a day (journee.ts) has no clock, it is over after so many */
+  constructor(readonly reglage: Reglage, private readonly questions?: number) {
     this.temps = reglage.depart;
   }
 
@@ -48,11 +52,13 @@ export class Partie {
 
   /** How far the clock is from empty, 0 to 1. */
   get reste(): number {
+    // there the bar fills up instead of running out
+    if (this.questions) return Math.min(1, this.faites / this.questions);
     return Math.max(0, Math.min(1, this.temps / this.reglage.plein));
   }
 
   tic(dt: number): void {
-    this.temps = Math.max(0, this.temps - dt);
+    if (!this.questions) this.temps = Math.max(0, this.temps - dt);
     this.duree += dt;
     this.depuis += dt;
   }

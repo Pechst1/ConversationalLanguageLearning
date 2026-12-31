@@ -141,13 +141,15 @@ export function Souffleur(props: JeuProps) {
   useEffect(() => { if (phase === 'pause' || phase === 'fini') taisToi(); }, [phase, taisToi]);
 
   const chose = (dit: string) => ({ id: r.id, memo: { ...r.memo, faux: r.moi ? r.memo.faux : dit } });
+  const { assez } = j;
   const avancer = useCallback(() => {
+    if (assez(true)) return;
     setIssue(null); setMontre(false); setText(''); setAttend(false); setMots(false);
     const next = roles.prochaine();
     setR(next); setPiece(roles.piece); setN((k) => k + 1);
     silence.current = 0; vide.current = 0; depuis.current = 0;
     prepare(next.fr);
-  }, [roles]);
+  }, [roles, assez]);
 
   /** It was wrong: with the tiles it counts neither way. */
   const compter = (dit: string, avis: Avis) => {

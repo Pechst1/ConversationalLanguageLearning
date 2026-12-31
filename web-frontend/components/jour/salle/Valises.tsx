@@ -105,6 +105,7 @@ export function Valises(props: JeuProps) {
   const poser = useCallback((list: number[]) => { w.current.path = list; setPath(list); tracer(list); }, []);
 
   const suivante = useCallback(() => {
+    if (jeuRef.current?.assez(w.current.v !== null)) return;
     const m = sac.next();
     const next = m ? valiseDe(m) : null;
     if (!next) return;
