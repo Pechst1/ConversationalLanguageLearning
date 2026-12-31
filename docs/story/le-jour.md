@@ -22,7 +22,8 @@ fetches text and voices from the server, so a new week needs no new version of t
 6. **The plot is hand-written; the answers are live.** What happens, every decision and every ending is
    written. What a character says to the learner's own sentence is made up on the spot, inside a written scene.
 7. **One real decision a day.** Somebody comes back to it on a later day, and the last two lead to one of three endings.
-8. **One question a day, and the French answers it.** The learner bets on what happens (`bet`), never on what a word means. Getting
+8. **Where there is a bet, the French answers it.** Episodes 1 to 15 have one each; from week 4 on two or three in a week are enough
+   (owner, 31 December 2026). The learner bets on what happens (`bet`), never on what a word means. Getting
    ready comes before the bet, only the scene lies between bet and answer, and the answer is a line the learner has to understand
    (`hear`) or complete (`write`). Nobody says «right»: the scene goes on. No card and no earlier line may give it away.
 

@@ -82,9 +82,9 @@ second waits, or merges `main` after the first one is in.
 
 | Lane | Task | Waits for |
 | --- | --- | --- |
-| Geschichte | 1. Week 3, «Le feu du 14 mars»: recorded (#1396) · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner: play week 3, say yes to the brief, say how A1 begins |
-| Spiel & Lernen | The way at the end of the day, a speed to choose, a reason after a mistake (#1393) | the owner |
-| Fundament | The iPhone build with #1394 (merged) goes to TestFlight · then: 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
+| Geschichte | 1. Week 3, «Le feu du 14 mars»: recorded and green (#1396) · 2. Episode 1 for people without any French, a sample over two days: being built · 3. Week 4: the brief is written | 1. and 3.: the owner |
+| Spiel & Lernen | 1. The way at the end of the day, a speed to choose, a reason after a mistake (#1393) · 2. Samples of scenes that move · 3. A sample of one way through the day, with the theme and the game in it | 1.: the owner. 2. and 3. are being built |
+| Fundament | The iPhone build with #1394 goes to TestFlight · 1. Home without the old surfaces' requests: being built · then: 2. Remove code nothing uses | — |
 | Reparatur | The open findings about Le jour, then the five below | #1393: it changes the same files |
 | Prüfer | Twice a week since 31 December | — |
 
@@ -103,5 +103,5 @@ Ideas kept from there, not decided: a look back at the week (#983), more right a
 Built and not merged, on the owner's Mac only: five evenings about the cassoulet and Gus' wall of dates (`claude/geschichte-zeitleiste`; the owner tries them in
 «Atelier Test»), and «Das Haus redet über dich» (`claude/spiel-geruecht`; before it is switched on it needs a trial with real scenes and a sentence in the privacy text).
 
-Next, in this order: week 4; the old serial off for two weeks by its switch and then removed; the privacy and cost work that must
-be done before the app opens to everybody; weeks 5 and 6. An own beginning for A1 comes before week 4 if the owner says so.
+Next, in this order: the owner's word on the three samples; week 4; the old serial off for two weeks by its switch and then removed; the privacy and cost work that must
+be done before the app opens to everybody; weeks 5 and 6. What the samples of 31 December show (A1, one way through the day, moving scenes) goes into week 4 before it is written.

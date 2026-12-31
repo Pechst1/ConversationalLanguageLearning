@@ -107,7 +107,7 @@ he watched and never opened the window. The back of the picture says «Pour L. E
 decisions, because every day has one: `rival` (7: does Lucien hear about M. Marchand) and `croissant` (8: cut it, or give it to one of
 them); and `portrait` (10: the face stays empty until she comes, or Lila draws it), which episode 11 has to pick up. Every day has one bet: those in 6
 (`aubry`, who Lucien is) and 8 (`elle`, who has his hands) are answered a day later, the others by a French line of the same day (table in
-`le-jour.md`). Every episode still to be written needs its question and that line too. What the learner says is kept as `modele`, `famille`, `appris`.
+`le-jour.md`). From week 4 on not every episode has a bet (owner, 31 December 2026); one that has needs its question and that line too, and every one has a moment that moves (`folgenwerkstatt.md`). What the learner says is kept as `modele`, `famille`, `appris`.
 Nobody says in front of M. Marchand that Odile forgets things.
 
 
