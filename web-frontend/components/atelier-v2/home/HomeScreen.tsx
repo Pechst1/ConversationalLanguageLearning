@@ -58,6 +58,7 @@ import type { ControlLanguage } from '@/types/daily-journey';
 import { ShellCorner } from '@/components/layout/ShellCorner';
 import { DaySessionPlan } from '@/components/atelier-v2/home/DaySession';
 import { StreakSaucers } from '@/components/atelier-v2/home/StreakSaucers';
+import type { Bilan } from '@/components/jour/source';
 import type { SessionRow } from '@/lib/day-session';
 import { QuickSettings } from '@/components/layout/QuickSettings';
 import { resolveSettingsLanguage, settingsCopy } from '@/lib/settings-copy';
@@ -264,6 +265,12 @@ export type HomeScreenProps = {
    * plan row wait behind one button. `waiting`: today's day is played.
    */
   jour?: { waiting: boolean } | null;
+  /** Only the door stands: what is around it is still on its way, and asks for nothing itself yet. */
+  settling?: boolean;
+  /** What the door asks the server for; the page hears when it is answered. */
+  doorStanding?: () => Promise<Bilan>;
+  /** Today's edition was opened behind its button. */
+  onEdition?: () => void;
   /** The tab bar, rendered last so it sits under the page in the same scroll. */
   children?: React.ReactNode;
 };
@@ -309,6 +316,9 @@ export function HomeScreen({
   chips,
   language = 'fr',
   jour = null,
+  settling = false,
+  doorStanding,
+  onEdition,
   children,
 }: HomeScreenProps) {
   const copy = atelierCopy(language);
@@ -336,7 +346,7 @@ export function HomeScreen({
   const [edition, setEdition] = React.useState(false);
   const editionHere = !leads || edition;
   const editionChip = leads && hero && !edition ? (
-    <button type="button" className="av2-chip" data-chip="edition" onClick={() => setEdition(true)}>
+    <button type="button" className="av2-chip" data-chip="edition" onClick={() => { setEdition(true); onEdition?.(); }}>
       <ShapeToken kind="story" size="sm" />
       <span>{EDITION_DOOR[language] ?? EDITION_DOOR.fr}</span>
     </button>
@@ -389,11 +399,11 @@ export function HomeScreen({
           </Link>
         ) : null}
         {/* O-2: l'or beside the saucers (drawn before them), only where the switch shows it. */}
-        <GoldPill />
+        {settling ? null : <GoldPill />}
       </header>
       <QuickSettings open={quickOpen} onClose={() => setQuickOpen(false)} />
 
-      {leads ? <div className="av2-home__section av2-home__section--first"><Porte /></div> : null}
+      {leads ? <div className="av2-home__section av2-home__section--first"><Porte standing={doorStanding} /></div> : null}
       {editionChip && !chipRow ? <div className="av2-home__section av2-home__chips">{editionChip}</div> : null}
 
       {hero && editionHere && <div className={`av2-home__section${leads ? '' : ' av2-home__section--first'} av2-home__hero`}>{hero}</div>}
@@ -468,7 +478,7 @@ export function HomeScreen({
       ) : null}
 
       {/* WP-81: at most one quiet row — a letter waiting, words due. */}
-      {oneThing && shownChips.length === 0 && <MurChip className="av2-home__section av2-home__chips" />}
+      {oneThing && !settling && shownChips.length === 0 && <MurChip className="av2-home__section av2-home__chips" />}
       {oneThing && shownChips.length > 0 && (
         <div className="av2-home__section av2-home__chips">
           {editionChip}
@@ -560,7 +570,7 @@ export function HomeScreen({
 
       {/* WP-75: the placement, offered only after day three and never to a
           «Nouveau» learner. Renders nothing until the server says so. */}
-      <PlacementOfferChip className="av2-home__section" />
+      {settling ? null : <PlacementOfferChip className="av2-home__section" />}
 
       {!oneThing && phrase && (
         <div className="av2-home__section">

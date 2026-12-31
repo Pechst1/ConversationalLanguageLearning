@@ -61,9 +61,10 @@ export function withRadioChip<T extends { id: string }>(chips: T[], chip: T | nu
 }
 
 /** `GET /revue/radio/week`, once per page load; null until it answers or when it fails. */
-export function useRadioWeek(): RadioWeekResult | null {
+export function useRadioWeek(enabled = true): RadioWeekResult | null {
   const [week, setWeek] = useState<RadioWeekResult | null>(null);
   useEffect(() => {
+    if (!enabled) return undefined;
     let alive = true;
     oncePerLoad('revue/radio/week', () => radioClient().week())
       .then((result) => {
@@ -75,6 +76,6 @@ export function useRadioWeek(): RadioWeekResult | null {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabled]);
   return week;
 }

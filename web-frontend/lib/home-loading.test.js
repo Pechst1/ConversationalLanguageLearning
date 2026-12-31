@@ -84,7 +84,9 @@ test('the remembered kind is account-scoped cache: read back, validated, swept o
 test('the Atelier page gates Home and its cache note on the settled kind', () => {
   const page = fs.readFileSync(path.join(WEB_ROOT, 'pages/atelier.tsx'), 'utf8');
   assert.ok(page.includes('const homePending = homeRender({'));
-  assert.ok(page.includes("(view === 'today' || view === 'journey' || !session) && homePending ? ("));
+  assert.ok(page.includes("(view === 'today' || view === 'journey' || !session) && homePending && !settling ? ("));
+  // Only where Le jour leads does its door stand instead of the skeleton (lib/home-first.ts).
+  assert.ok(page.includes("const settling = doorFirst && !passing && view === 'today' && homePending;"));
   assert.ok(page.includes('{cachedEditionAt && !homePending && !journeyEnabled && ('), 'the cache note is the legacy Home\'s');
   assert.ok(page.includes('rememberHomeKind(settledHomeKind)'));
   const screen = fs.readFileSync(path.join(WEB_ROOT, 'components/atelier-v2/home/HomeScreen.tsx'), 'utf8');
