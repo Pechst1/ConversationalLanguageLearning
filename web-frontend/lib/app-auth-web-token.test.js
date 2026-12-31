@@ -109,3 +109,22 @@ test('a wrong password reads nothing', async () => {
   assert.equal((await auth.signInWithCredentials('someone@example.com', 'x')).ok, false);
   assert.deepEqual(calls, ['signIn']);
 });
+
+test('the web provider listens for other tabs and stops when it goes', () => {
+  // Effects do not run in a server render, so the real one is caught and run by hand.
+  const effects = [];
+  const real = React.useEffect;
+  React.useEffect = (effect) => { effects.push(effect); };
+  const heard = new Set();
+  window.addEventListener = (name) => heard.add(name);
+  window.removeEventListener = (name) => heard.delete(name);
+  try {
+    open();
+    const stops = effects.map((effect) => effect());
+    assert.deepEqual([...heard].sort(), ['pageshow', 'storage']);
+    stops.forEach((stop) => stop?.());
+    assert.equal(heard.size, 0);
+  } finally {
+    React.useEffect = real;
+  }
+});
