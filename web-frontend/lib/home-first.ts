@@ -3,7 +3,7 @@
  *
  * Where «Le jour» leads Home, its door is what Home is for: it stands as soon as the app is open and
  * waits for nobody. What stands around it (the count of days, the mark, the row of chips, the edition behind
- * its button) is asked for once the door has what it needs, so nothing else keeps the server busy
+ * its button) is asked for once the door's standing is answered, so nothing else keeps the server busy
  * while a learner waits to go in. What only the older Home draws is not asked for at all.
  *
  * Only the bare address is this Home. `/atelier?mode=forge`, `?view=journey`, a session to resume and every
@@ -30,7 +30,7 @@ const HOME = '/atelier';
 const staysHome = (url: string): boolean => /^\/atelier\/?(?:[?#]|$)/.test(url);
 
 /**
- * The door on this page: whether it goes first, and when it has what it needs. A learner who is already on
+ * The door on this page: whether it goes first, and when its standing is answered. A learner who is already on
  * the way in is not made to wait for Home: from the tap on, nothing more is asked for.
  */
 export function useHomeDoor(router: Pick<NextRouter, 'pathname' | 'events'>): { doorFirst: boolean; /** on the way to `/jour`: no door is drawn */ passing: boolean; doorReady: boolean; doorAnswered: () => void } {
@@ -65,9 +65,9 @@ export function useHomeDoor(router: Pick<NextRouter, 'pathname' | 'events'>): { 
 
 /** What Home asks for now, apart from what the door asks itself. */
 export type HomeReads = {
-  /** The day: the count of days, the mark, the edition (`/atelier/today`, `/daily-journeys/today`). */
+  /** The day: the count of days, the mark, the edition, the day's word list, the chips. */
   day: boolean;
-  /** The rows only the older Home draws: words of the day, the rehearsal, the learner's documents. */
+  /** The rows only the older Home draws: the rehearsal, the learner's documents. */
   olderRows: boolean;
   /** An exercise session left open: only the older Home's button and tile draw it. */
   session: boolean;

@@ -187,7 +187,7 @@ const effectAround = (source, call) => {
 test('the page asks for each row only when homeReads says so', () => {
   const page = read('pages/atelier.tsx');
   for (const [call, gate] of [
-    ['apiService.getWordsOfTheDay()', 'reads.olderRows'],
+    ['apiService.getWordsOfTheDay()', 'reads.day'],
     ['apiService.getRehearsalState()', 'reads.olderRows'],
     ['apiService.getIntakeArtefacts()', 'reads.olderRows'],
     ['revueClient().week()', 'reads.day'],

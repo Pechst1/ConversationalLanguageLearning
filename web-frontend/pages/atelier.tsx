@@ -2694,13 +2694,15 @@ function TodayView({
   const canStart = activeSessionReady && (hasActiveSession || concepts.length > 0);
   const [wordSlate, setWordSlate] = useState<DailyWordSlate | null>(null);
   useEffect(() => {
-    if (!reads.olderRows) return undefined;
+    // Asked for behind the door too, though nothing there draws it: the first call of a day
+    // writes the day's word list, which the words page and the letters read.
+    if (!reads.day) return undefined;
     let alive = true;
     oncePerLoad('words-of-the-day', () => apiService.getWordsOfTheDay())
       .then((slate) => { if (alive) setWordSlate(slate); })
       .catch(() => { /* the slate is an enrichment — La Une renders without it */ });
     return () => { alive = false; };
-  }, [reads.olderRows, dayProgress.vocabularyDue, dayProgress.missionDone, dayProgress.feuilletonDone]);
+  }, [reads.day, dayProgress.vocabularyDue, dayProgress.missionDone, dayProgress.feuilletonDone]);
   /**
    * WP-37 / WP-31 §7.1 — the rehearsal debrief.
    *
