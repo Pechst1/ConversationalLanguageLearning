@@ -1,5 +1,5 @@
 import type { Day } from '../types';
-import { day6 } from './day6';
+import { TABLEAUX, day6 } from './day6';
 import { G, O, U, V, entend, n, pareil, t, tip } from './dire';
 
 const CHEZ_LUI = { set: 'peintre' as const, cast: [{ who: 'gus' as const, x: 150 }, { who: 'lucien' as const, x: 330 }] };
@@ -93,7 +93,7 @@ export const day6b: Day = {
     {
       do: 'build',
       goal: n('Mach ihm Mut: Es sind nur drei Stockwerke.', 'Encourage him: it’s only three floors.'),
-      fr: 'Courage, il n’y a que trois étages.', extra: ['pas', 'seulement'],
+      fr: 'Courage, il n’y a que trois étages.', extra: ['pas', 'seulement'], alt: ['Il n’y a que trois étages, courage !'],
       tip: tip('il *n’*y a *que* trois étages', 'ne … que = nur. Das ist keine Verneinung.', 'ne … que = only. It isn’t a negation.'),
       after: [G('Si je tombe avant le dernier palier, tu gardes ma casquette.', 'Wenn ich vor dem letzten Treppenabsatz umfalle, behältst du meine Mütze.', 'If I collapse before the last landing, you keep my cap.', 'fatigue')],
     },
@@ -142,14 +142,14 @@ export const day6b: Day = {
       ...entend(day6, 'lucien-6', 0),
     },
     {
-      do: 'free', talk: ['lucien-6b', 1],
+      do: 'free', talk: ['lucien-6b', 1], shot: TABLEAUX,
       lines: [U('Regardez-les tranquillement. Qu’est-ce que vous diriez de cette femme ?', 'Sehen Sie sie sich in Ruhe an. Was würden Sie über diese Frau sagen?', 'Take your time looking at them. What would you say about this woman?', 'fier', 'montre')],
       goal: n('Beschreib sie und sag, was du vermutest.', 'Describe her and say what you suspect.'),
       help: t('On dirait qu’elle est toujours en train de partir.', 'Es sieht aus, als wäre sie immer gerade dabei zu gehen.', 'It looks as if she’s always about to leave.'), extra: ['partie'],
       ...entend(day6, 'lucien-6', 1),
     },
     {
-      do: 'free', talk: ['lucien-6b', 2],
+      do: 'free', talk: ['lucien-6b', 2], shot: CHEZ_LUI,
       lines: [U('Et maintenant ? Qu’est-ce qu’elle est devenue ?', 'Und jetzt? Was ist aus ihr geworden?', 'And now? What has become of her?', 'emu')],
       goal: n('Erzähl ihm, was du über ihr Leben weißt.', 'Tell him what you know about her life.'),
       help: t('Elle a quitté la maison il y a trois ans, sans rien dire.', 'Sie hat das Haus vor drei Jahren verlassen, ohne etwas zu sagen.', 'She left the house three years ago without a word.'), extra: ['depuis'],

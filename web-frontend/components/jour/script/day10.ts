@@ -1,5 +1,5 @@
 import type { Day, Shot } from '../types';
-import { C, G, L, U, V, n, t, tip } from './dire';
+import { C, G, L, U, V, n, t, tip, tiret } from './dire';
 
 const ENSEMBLE: Shot = { set: 'peintre', cast: [{ who: 'lila', x: 170 }, { who: 'lucien', x: 340 }] };
 
@@ -19,7 +19,7 @@ export const day10: Day = {
       { fr: 'l’erreur', de: 'der Fehler', en: 'the mistake', line: 'Regardez nos dessins. Où est l’erreur ?' },
       { fr: 'commencer', de: 'anfangen', en: 'to begin', line: 'Tout le monde commence par la tête. Nous, par les mains.', form: 'commence' },
       { fr: 'le pinceau', de: 'der Pinsel', en: 'the brush', line: 'Prenez le pinceau. Non. Comme une cuillère.' },
-      { fr: 'pareil', de: 'gleich', en: 'the same', line: 'Vos deux mains sont pareilles !', form: 'pareilles' },
+      { fr: 'pareil', de: 'gleich', en: 'the same', line: 'Vos deux mains sont pareilles !', form: 'pareilles', dit: n('Ihre beiden Hände sind gleich!', 'Your two hands are the same!') },
       { fr: 'apprendre', de: 'lernen, beibringen', en: 'to learn, to teach', line: 'Dites-moi : qui vous a appris quelque chose d’important ?', form: 'appris' },
       { fr: 'garder', de: 'behalten', en: 'to keep', line: 'Je garde ce bleu jusqu’à dimanche.', form: 'garde' },
     ],
@@ -59,7 +59,7 @@ export const day10: Day = {
     {
       do: 'build',
       goal: n('Sag den beiden, dass ihre Hände gleich sind.', 'Tell the two of them that their hands are the same.'),
-      fr: 'Vos deux mains sont pareilles !', extra: ['pareil', 'pareils'],
+      fr: 'Vos deux mains sont pareilles !', extra: ['pareil', 'pareils'], alt: ['Vos mains sont pareilles !'],
       tip: tip('deux mains pareil*les*', 'main ist weiblich, und es sind zwei: -les.', 'main is feminine and there are two: -les.'),
       after: [U('Non. La mienne est plus vieille.', 'Nein. Meine ist älter.', 'No. Mine is older.', 'malice')],
     },
@@ -97,7 +97,7 @@ export const day10: Day = {
     {
       do: 'build',
       goal: n('Bitte ihn höflich, dir auch etwas zu zeigen.', 'Politely ask him to show you something too.'),
-      fr: 'Vous pourriez me montrer, s’il vous plaît ?', extra: ['pouvais', 'moi'],
+      fr: 'Vous pourriez me montrer, s’il vous plaît ?', extra: ['pouvais', 'moi'], alt: ['S’il vous plaît, vous pourriez me montrer ?', ...tiret('Pourriez-vous me montrer, s’il vous plaît ?')],
       tip: tip('Vous *pourriez* me montrer ?', 'pourriez statt pouvez: Könnten Sie …? So bittet man höflich.', 'pourriez instead of pouvez: could you…? That’s how you ask politely.'),
       after: [
         U('Prenez le pinceau. Non. Comme une cuillère.', 'Nehmen Sie den Pinsel. Nein. Wie einen Löffel.', 'Take the brush. No. Like a spoon.', 'joie', 'montre'),
@@ -123,6 +123,7 @@ export const day10: Day = {
       goal: n('Antworte ihm.', 'Answer him.'),
       help: t('Non, pas encore. Je vais lui écrire.', 'Nein, noch nicht. Ich schreibe es ihr.', 'No, not yet. I’m going to write to her.'), extra: ['écris'],
       hears: [
+        { id: 'perdu', kw: /\bmort|decede|n'est plus la/, ok: true, lines: [U('Ça, on ne l’oublie pas. Les mains se souviennent.', 'So etwas vergisst man nicht. Die Hände erinnern sich.', 'You don’t forget that. The hands remember.', 'emu')] },
         { id: 'oui', kw: /\boui\b|merci|souvent|toujours|chaque|bien sur|deja/, ok: true, lines: [U('Bien. Moi, je l’ai dit trop tard.', 'Gut. Ich habe es zu spät gesagt.', 'Good. I said it too late.', 'emu')] },
         { id: 'non', kw: /\bnon\b|pas\b|jamais|encore|mort|trop tard/, ok: true, lines: [U('Écrivez-lui. Une carte, c’est trois minutes.', 'Schreiben Sie. Eine Karte dauert drei Minuten.', 'Write to them. A card takes three minutes.', 'neutre')] },
         { id: 'autre', kw: /\bje\b|vais|ecri|appel|telephon|demain/, ok: true, lines: [U('Faites-le aujourd’hui. Demain, c’est cinquante ans.', 'Tun Sie es heute. Morgen, das dauert fünfzig Jahre.', 'Do it today. Tomorrow takes fifty years.', 'emu')] },
@@ -159,7 +160,7 @@ export const day10: Day = {
     },
     {
       do: 'choice', key: 'portrait',
-      lines: [L('Et le portrait ? Il n’a toujours pas de visage.', 'Und das Porträt? Es hat immer noch kein Gesicht.', 'And the portrait? It still has no face.', 'emu', 'montre'), U('Je ne vois plus son visage. Vous l’avez connue, Lila.', 'Ich sehe ihr Gesicht nicht mehr. Sie kennen es, Lila.', 'I can’t see her face any more. You know it, Lila.', 'emu')],
+      lines: [L('Et le portrait ? Il n’a toujours pas de visage.', 'Und das Porträt? Es hat immer noch kein Gesicht.', 'And the portrait? It still has no face.', 'emu', 'montre'), U('Je ne vois plus son visage. Vous l’avez connue, Lila.', 'Ich sehe ihr Gesicht nicht mehr. Sie haben sie gekannt, Lila.', 'I can’t see her face any more. You knew her, Lila.', 'emu')],
       ask: n('Das Porträt hat kein Gesicht. Was rätst du?', 'The portrait has no face. What do you suggest?'),
       options: [
         { id: 'attendre', ...t('Laissez-le comme ça. Elle va revenir.', 'Lassen Sie es so. Sie kommt zurück.', 'Leave it like that. She’ll come back.'), re: [U('Alors, je garde une place. Au milieu.', 'Dann halte ich ihr einen Platz frei. In der Mitte.', 'Then I’ll keep a place for her. In the middle.', 'emu')] },

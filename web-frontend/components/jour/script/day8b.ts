@@ -6,6 +6,11 @@ const DEUX = { set: 'mistral' as const, cast: [{ who: 'marchand' as const, x: 17
 const TROIS = { ...DEUX, cast: [...DEUX.cast, { who: 'marin' as const, x: 596 }] };
 const COMPTOIR = { set: 'mistral' as const, cast: [{ who: 'lucien' as const, x: 300 }, { who: 'margaux' as const, x: 450, behind: true }] };
 
+/** He hoped for a flaw: whoever names one, however kindly, has given him what he wanted. */
+const defaut = ({ hears, other }: ReturnType<typeof entend>) => ({
+  hears: [{ id: 'defaut', kw: /mais (il )?(n'|ne |est (trop|vieux|sourd|bizarre))|n'ecoute/, ok: true, lines: hears.find((h) => h.id === 'moins')!.lines }, ...hears], other,
+});
+
 /** Monday at B1: a duel of good manners, and what a picture has kept to itself for fifty years. */
 export const day8b: Day = {
   n: 8, voix: 308, day: day8.day, title: day8.title, bref: day8.bref,
@@ -75,7 +80,7 @@ export const day8b: Day = {
     {
       do: 'build',
       goal: n('Mach dem Ganzen ein Ende: Und wenn Sie zusammen hineingehen?', 'Put an end to it: what if you went in together?'),
-      fr: 'Et si vous entriez tous les deux en même temps ?', extra: ['entrez', 'ensemble'],
+      fr: 'Et si vous entriez tous les deux en même temps ?', extra: ['entrez', 'ensemble'], alt: ['Et si vous entriez ensemble ?'],
       tip: tip('Et si vous entr*iez* ?', 'Et si + Imparfait: ein Vorschlag. Und wenn Sie … würden?', 'Et si + imperfect: a suggestion. What if you…?'),
       after: [
         U('Côte à côte ? À nos âges, on risque de rester coincés.', 'Seite an Seite? In unserem Alter bleiben wir womöglich stecken.', 'Side by side? At our age we might get stuck.', 'malice'),
@@ -118,7 +123,7 @@ export const day8b: Day = {
       lines: [M('Je ne suis pas jaloux. Je me renseigne. Quel genre d’homme est-ce ?', 'Ich bin nicht eifersüchtig. Ich erkundige mich. Was für ein Mensch ist er?', 'I’m not jealous. I’m making enquiries. What sort of man is he?', 'neutre', 'reflechit')],
       goal: n('Beschreib ihm Lucien, ehrlich und taktvoll.', 'Describe Lucien to him, honestly and tactfully.'),
       help: t('C’est quelqu’un de charmant, mais il n’écoute que ce qui l’arrange.', 'Er ist charmant, aber er hört nur, was ihm passt.', 'He’s charming, but he only hears what suits him.'), extra: ['qui'],
-      ...entend(day8, 'marchand-8', 0),
+      ...defaut(entend(day8, 'marchand-8', 0)),
     },
     {
       do: 'free', talk: ['marchand-8b', 1],

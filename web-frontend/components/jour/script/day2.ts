@@ -192,7 +192,7 @@ export const day2: Day = {
       goal: n('Erzähl ihm, wer dir fehlt. Oder dass dir niemand fehlt.', 'Tell him who you miss. Or that you miss no one.'),
       help: t('Ma famille me manque un peu.', 'Meine Familie fehlt mir ein wenig.', 'I miss my family a little.'), extra: ['manquent'],
       hears: [
-        { id: 'mort', kw: /\bmort|decede|n'est plus la/, ok: true, lines: [M('Je suis désolé. Le dimanche, c’est long.', 'Das tut mir leid. Der Sonntag ist lang.', 'I’m sorry. Sundays are long.', 'emu')] },
+        { id: 'mort', kw: /\bmort|decede|n'est plus la|(pas|plus|sans) (de )?(famille|parents|amis?)\b/, ok: true, lines: [M('Je suis désolé. Le dimanche, c’est long.', 'Das tut mir leid. Der Sonntag ist lang.', 'I’m sorry. Sundays are long.', 'emu')] },
         { id: 'proche', kw: /famille|mere|pere|soeur|frere|parents|maman|papa|ami|copain|copine|fille|fils|enfant|mari|femme|grand/, ok: true, lines: [M('Alors, appelez. Ce soir, pas dimanche prochain.', 'Dann rufen Sie an. Heute Abend, nicht nächsten Sonntag.', 'Then call. Tonight, not next Sunday.', 'joie')] },
         { id: 'pays', kw: /ville|pays|maison|allemagne|angleterre|chien|chat|mer\b|montagne/, ok: true, lines: [M('On emporte toujours un peu de chez soi.', 'Man nimmt immer ein Stück Zuhause mit.', 'One always takes a little bit of home along.', 'neutre')] },
         { id: 'personne', kw: /\bnon\b|personne|\bpas\b/, ok: true, lines: [M('Vous avez de la chance.', 'Da haben Sie Glück.', 'You’re lucky.', 'neutre')] },

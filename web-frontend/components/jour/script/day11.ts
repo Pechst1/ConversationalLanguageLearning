@@ -1,6 +1,6 @@
 import { exo } from '../lecon';
 import type { Day, Shot } from '../types';
-import { C, G, L, X, n, t, tip } from './dire';
+import { C, G, L, X, n, t, tip, tiret } from './dire';
 
 const EN_HAUT: Shot = { set: 'odile', cast: [{ who: 'lila', x: 150 }, { who: 'camille', x: 420 }] };
 const A_TROIS: Shot = { set: 'odile', cast: [{ who: 'lila', x: 110 }, { who: 'gus', x: 290 }, { who: 'camille', x: 460 }] };
@@ -24,12 +24,12 @@ export const day11: Day = {
       card: {
         de: {
           fr: 'Gus *s’est caché*. Il *a caché* le chocolat.', tr: 'Gus hat sich versteckt. Er hat die Schokolade versteckt.',
-          rule: 'Tut man es mit sich selbst, steht se davor, und die Vergangenheit braucht être. Mit einem Ding: kein se, und avoir.',
+          rule: 'Tut man es mit sich selbst, steht se davor, und die Vergangenheit braucht être. Versteckt man etwas anderes: kein se, und avoir.',
           wrong: 'Gus *s’a caché*.', right: 'Gus *s’est caché*.',
         },
         en: {
           fr: 'Gus *s’est caché*. Il *a caché* le chocolat.', tr: 'Gus hid. He hid the chocolate.',
-          rule: 'If you do it to yourself, se comes first and the past takes être. With a thing: no se, and avoir.',
+          rule: 'If you do it to yourself, se comes first and the past takes être. If you hide something else: no se, and avoir.',
           wrong: 'Gus *s’a caché*.', right: 'Gus *s’est caché*.',
         },
       },
@@ -37,13 +37,13 @@ export const day11: Day = {
         exo('p11:cache', 'judge', 'Gus', 's’est caché', 'dans le placard.', ['s’a caché', 'a caché'], 'Gus hat sich im Schrank versteckt.', 'Gus hid in the cupboard.', { verb: 'se cacher' }),
         exo('p11:chocolat', 'choose', 'Gus', 'a caché', 'le chocolat de Lila.', ['s’est caché', 'est caché'], 'Gus hat Lilas Schokolade versteckt.', 'Gus hid Lila’s chocolate.', { verb: 'cacher' }),
         exo('p11:reveille', 'choose', 'Monsieur Marchand', 's’est réveillé', 'à six heures.', ['a réveillé', 's’a réveillé'], 'Monsieur Marchand ist um sechs aufgewacht.', 'Monsieur Marchand woke up at six.', { verb: 'se réveiller' }),
-        exo('p11:canard', 'tiles', 'Le canard', 's’est arrêté', 'devant la porte.', ['a arrêté', 's’a arrêté'], 'Die Ente ist vor der Tür stehen geblieben.', 'The duck stopped in front of the door.', { verb: 's’arrêter', spare: ['a', 'arrête'] }),
+        exo('p11:canard', 'tiles', 'Le canard', 's’est arrêté', 'devant la porte.', ['a arrêté', 's’a arrêté'], 'Die Ente ist vor der Tür stehen geblieben.', 'The duck stopped in front of the door.', { verb: 's’arrêter', spare: ['a', 'arrête'], accept: ['Devant la porte, le canard s’est arrêté.'] }),
         exo('p11:leve', 'write', 'Gus', 's’est levé', 'très tard.', ['a levé', 's’a levé'], 'Gus ist sehr spät aufgestanden.', 'Gus got up very late.', { verb: 'se lever', accept: ['Gus s’est réveillé très tard.'] }),
       ],
     },
     words: [
       { fr: 'tenir', de: 'halten', en: 'to hold', line: 'Tenez le mètre. Droit. Plus droit.', form: 'Tenez' },
-      { fr: 'le placard', de: 'der Schrank', en: 'the cupboard', line: 'Il s’est caché dans le placard.' },
+      { fr: 'le placard', de: 'der Schrank', en: 'the cupboard', line: 'J’ai poussé le placard. Avec un doigt. Bon, avec le dos.' },
       { fr: 'l’échelle', de: 'die Leiter', en: 'the ladder', line: 'Il me faut l’échelle. Elle est chez moi.' },
       { fr: 'la fumée', de: 'der Rauch', en: 'the smoke', line: 'La fumée est montée jusqu’au plafond.' },
       { fr: 'le gant', de: 'der Handschuh', en: 'the glove', line: 'Il y avait un gant, là, derrière.' },
@@ -67,7 +67,7 @@ export const day11: Day = {
       do: 'build',
       lines: [C('Deux mètres quarante. Non. Deux mètres quarante et un.', 'Zwei Meter vierzig. Nein. Zwei Meter einundvierzig.', 'Two metres forty. No. Two metres forty-one.', 'neutre')],
       goal: n('Biete Camille höflich Hilfe an: Könnte ich Ihnen helfen?', 'Politely offer to help Camille: could I help you?'),
-      fr: 'Je pourrais vous aider ?', extra: ['peux', 'te'], alt: ['Est-ce que je pourrais vous aider ?'],
+      fr: 'Je pourrais vous aider ?', extra: ['peux', 'te'], alt: ['Est-ce que je pourrais vous aider ?', 'Je peux vous aider ?', ...tiret('Pourrais-je vous aider ?')],
       tip: tip('Je *pourrais* vous aider ?', 'pourrais = könnte. Das kennst du von Lucien: So bietet man höflich etwas an.', 'pourrais = could. You know it from Lucien’s: that’s how you offer something politely.'),
       after: [C('Tenez le mètre. Droit. Plus droit.', 'Halten Sie das Maßband. Gerade. Noch gerader.', 'Hold the tape measure. Straight. Straighter.', 'neutre', 'montre')],
     },

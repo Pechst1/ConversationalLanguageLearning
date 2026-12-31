@@ -21,6 +21,8 @@ export const V = voice('toi');
 
 export const n = (de: string, en: string): Native => ({ de, en });
 export const t = (fr: string, de: string, en: string): T => ({ fr, de, en });
+/** A question turned round, as it is written and as it can be laid: the tiles have no hyphen, and it counts either way. */
+export const tiret = (fr: string): string[] => [fr, fr.replace(/-(?=(je|tu|vous)\b)/g, ' ')];
 /** The French with the part that matters between `*`, then why. */
 export const tip = (fr: string, de: string, en: string): Tip => ({ fr, de, en });
 

@@ -100,7 +100,7 @@ export const day2a: Day = {
       do: 'build',
       goal: n('Eins ist für ihn. Und das andere: Für wen ist das?', 'One is for him. And the other one: who is it for?'),
       fr: 'L’autre, c’est pour qui ?', extra: ['où', 'croissant'],
-      alt: ['C’est pour qui, l’autre ?', 'Pour qui c’est, l’autre ?', 'L’autre, pour qui c’est ?'],
+      alt: ['C’est pour qui, l’autre ?', 'Pour qui c’est, l’autre ?', 'L’autre, pour qui c’est ?', 'L’autre croissant, c’est pour qui ?'],
       tip: tip('pour *qui* ?', 'für wen? qui = wer, où = wo.', 'who for? qui = who, où = where.'),
       after: [
         M('L’autre ? C’est pour Odile.', 'Das andere? Das ist für Odile.', 'The other one? It’s for Odile.', 'emu'),

@@ -1,5 +1,5 @@
 import type { Day, Placed } from '../types';
-import { G, L, N, X, n, t, tip } from './dire';
+import { G, L, N, X, n, t, tip, tiret } from './dire';
 
 /** Gus, creeping along behind the counter: a little nearer to the till each time. */
 const guet = (x: number, up = -96): Placed[] => [{ who: 'margaux', x: 440, behind: true }, { who: 'gus', x, up, behind: true, face: 'malice' }];
@@ -68,7 +68,7 @@ export const day3: Day = {
     },
     {
       do: 'bet', key: 'voleur',
-      ask: n('Wer hat heute Nacht am Ende Odiles Seite?', 'Who ends up with Odile’s page tonight?'),
+      ask: n('Wer holt Odiles Seite heute Nacht aus dem Café?', 'Who gets Odile’s page out of the café tonight?'),
       options: [
         { id: 'margaux', who: 'margaux', ...t('Margaux', 'Margaux', 'Margaux') },
         { id: 'gus', who: 'gus', ...t('Gus', 'Gus', 'Gus') },
@@ -90,7 +90,7 @@ export const day3: Day = {
       do: 'build',
       goal: n('Halt sie am Reden: Seit wann arbeiten Sie hier?', 'Keep her talking: how long have you worked here?'),
       fr: 'Vous travaillez ici depuis quand ?', extra: ['travailliez', 'pendant'],
-      alt: ['Depuis quand vous travaillez ici ?'],
+      alt: ['Depuis quand vous travaillez ici ?', ...tiret('Depuis quand travaillez-vous ici ?')],
       tip: tip('Vous *travaillez* ici depuis…', 'Mit depuis steht die Gegenwart, wie im Deutschen: Sie arbeiten hier seit …', 'With depuis French uses the present: “you work here since…”.'),
       after: [X('Depuis vingt-deux ans. Avant, j’étais coiffeuse.', 'Seit zweiundzwanzig Jahren. Vorher war ich Friseurin.', 'For twenty-two years. Before that I was a hairdresser.', 'neutre')],
     },
