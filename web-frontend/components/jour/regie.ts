@@ -418,6 +418,8 @@ export class Regie {
       const truth = table.answer(given);
       this.tally.first = { ...table.first };
       this.tally.cartes = { ...table.cartes };
+      // a card that is swiped away takes its word along: on the next one it would give the answer away
+      if (ex.kind === 'carte') this.crew.hush();
       // a rule read, a card turned: nothing to be right about
       if (!truth) continue;
       if (ex.kind === 'retour') {
@@ -431,6 +433,11 @@ export class Regie {
       await this.verdict({ ok, open, note, answer: { fr, de: tr, en: tr }, was: truth.was, raison: truth.why, montre: truth.montre, intact: truth.intact, ...(ok && own ? { fort: this.aloud ? 'voix' as const : 'main' as const } : {}), ...(ok && truth.jour ? { mot: { fr, jour: truth.jour } } : {}) });
       if (ok) await Promise.race([heard, this.crew.wait(1500)]);
       else await this.tapped();
+      if (ex.kind === 'mot') {
+        this.crew.hush();
+        // it comes back as a card, which says the word alone
+        if (!ok) this.crew.prepare?.([ex.carte.fr]);
+      }
       if (ex.kind !== 'regle' || !ok) continue;
       if (ex.format === 'tiles' || ex.format === 'fix' || ex.format === 'write') this.tally.said += 1;
       // a whole sentence that has just come out right: now by mouth

@@ -32,7 +32,8 @@ export function JourServi({ onGarderobe, ...props }: Omit<JourAppProps, 'source'
   const [presse] = useState(() => kiosque(revueClient()));
   const [reveil] = useState(() => leReveil());
   useEffect(() => {
-    setStudio((fr) => apiService.synthesizeSpeech(fr));
+    // when it cannot be had the phone says it: nobody has to be told
+    setStudio((fr) => apiService.synthesizeSpeech(fr, undefined, true));
     setLive(voix);
     // whose voice the learner's lines are heard in (until it is known, and for «neutral», the voice of «toi»), and how fast
     let here = true;

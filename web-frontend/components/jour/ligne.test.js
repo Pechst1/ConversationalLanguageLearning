@@ -113,10 +113,11 @@ async function wrote(carte, given, aloud) {
   const heard = [];
   const waited = [];
   const [asked, uttered] = [[], []];
+  let hushed = 0;
   const shot = { place: 'zinc', cast: [{ who: 'gus', x: 100 }] };
   const ronde = { id: 'r', words: [carte], check: [], rules: [], answers: {} };
   const regie = new Regie({ n: 4, title: {}, cover: { shot }, hook: { who: 'gus', fr: 'À demain.', de: '', en: '' }, learn: { words: [], rules: [] }, steps: [{ do: 'prep', shot }] }, {
-    say: async () => undefined, hush: () => undefined, wait: async (ms) => { waited.push(ms); if (regie.view.verdict) shown = regie.view.verdict; },
+    say: async () => undefined, hush: () => { hushed += 1; }, wait: async (ms) => { waited.push(ms); if (regie.view.verdict) shown = regie.view.verdict; },
     sound: { right: (n, fort) => heard.push(fort ? 'fort' : 'right'), wrong: () => heard.push('wrong'), found: () => undefined, end: () => undefined, nailed: () => heard.push('nailed') },
     chosen: {}, choose: () => undefined, practice: async () => new Pratique(ronde, { cran: new Cran() }),
     prepare: (mots) => asked.push(...mots), utter: async (fr, mot) => { uttered.push([fr, Boolean(mot)]); },
@@ -126,7 +127,7 @@ async function wrote(carte, given, aloud) {
   for (let i = 0; i < 40 && !regie.reply; i += 1) await settle();
   regie.answer(given, aloud);
   await settle();
-  return { shown: shown ?? regie.view.verdict, heard, waited, asked, uttered };
+  return { shown: shown ?? regie.view.verdict, heard, waited, asked, uttered, regie, hushed: () => hushed };
 }
 
 test('a word that was answered is heard in the voice that was bought for it, and one with its article as before', async () => {
@@ -134,6 +135,37 @@ test('a word that was answered is heard in the voice that was bought for it, and
   assert.deepEqual([alone.asked, alone.uttered], [['vendre'], [['vendre', true]]]);
   const noun = await wrote(word({}), 'clé');
   assert.deepEqual([noun.asked, noun.uttered], [[], [['la clé', false]]]);
+});
+
+test('a word that went wrong is asked for before it comes back as a card', async () => {
+  const { regie, asked, hushed } = await wrote(word({}), 'gare');
+  assert.deepEqual(asked, []);
+  const before = hushed();
+  regie.next();
+  await settle();
+  assert.deepEqual([asked, regie.view.ex.kind], [['clé'], 'carte']);
+  assert.ok(hushed() > before, 'and the word that was heard does not go on over it');
+});
+
+test('a card that is swiped away takes its word along', async () => {
+  const { regie, hushed } = await wrote(word({ ask: undefined }), 'again');
+  assert.equal(regie.view.ex.kind, 'carte');
+  assert.ok(regie.view.ex.again && hushed() > 0, 'or it would be said over the next card, which asks for it');
+});
+
+test('a card says its word in the voice that was bought', () => {
+  const { Paquet } = require('./Cartes.tsx');
+  const { MOT } = require('./voice.ts');
+  const { useEffect } = React;
+  const said = [];
+  // what a drawing does once it is on the screen
+  React.useEffect = (then) => { then(); };
+  try {
+    const draw = (front) => renderToStaticMarkup(React.createElement(Paquet, { ex: { kind: 'carte', carte: word({}), front, left: 1, n: 0, again: false }, lang: 'de', answer() {}, speak: (...what) => said.push(what) }));
+    draw('fr');
+    draw('tr');
+  } finally { React.useEffect = useEffect; }
+  assert.deepEqual(said, [[{ who: 'toi', fr: 'clé' }, MOT]], 'and not before it can be seen');
 });
 
 test('what was written or said by oneself is felt more, and the third day most', async () => {
