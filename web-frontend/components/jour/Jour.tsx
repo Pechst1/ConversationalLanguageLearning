@@ -57,6 +57,8 @@ export type JourProps = {
   entendre?: Oral['entendre'];
   /** what stands after the day: where the learner stands */
   after?: React.ReactNode;
+  /** the last page says this instead, where the day is not over yet */
+  fini?: string;
   /** the gold leaves this session has brought so far */
   leaves?: number;
   /** what the day has brought to wear (vestiaire.ts) */
@@ -97,7 +99,7 @@ export const Haut = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mended, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, leaves = 0, cadeaux = SANS, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
+export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mended, said = {}, keep, fins = [], onFin, practice, nouvelle, cran, entendre, after, fini, leaves = 0, cadeaux = SANS, muted, signaler, onVie, onMute, onAt, onDone, onLeave }: JourProps) {
   const t = mots(lang);
   // «can't speak right now» holds for the rest of the day
   const [tu, setTu] = useState(false);
@@ -239,7 +241,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
           </div>
         ) : null}
         {verdict && ask && !view.over ? <Verdict key={`v${view.turn}-${view.tour}`} regie={regie} lang={lang} signaler={signaler} /> : null}
-        {view.over ? <Fin doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} cadeaux={cadeaux} lang={lang} more={Boolean(after)} onDone={after ? () => setStand(true) : onLeave} /> : null}
+        {view.over ? <Fin titre={fini} doux={view.doux} tally={regie.tally} objects={objects} leaves={leaves} cadeaux={cadeaux} lang={lang} more={Boolean(after)} onDone={after ? () => setStand(true) : onLeave} /> : null}
       </section>
       {stand ? after : null}
     </div>
@@ -326,12 +328,12 @@ function Compte({ to }: { to: number }) {
 }
 
 /** The end of a day, first page: one thing that was done, and what it has brought. Where that leads to is on the next (Ligne.tsx). */
-function Fin({ tally, objects, leaves, cadeaux, lang, doux, more, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; /** another page follows */ more: boolean; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
+function Fin({ titre, tally, objects, leaves, cadeaux, lang, doux, more, onDone }: { titre?: string; /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; /** another page follows */ more: boolean; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
   const n = tally.oral || tally.said;
   return (
     <div className="jr-fin">
-      <h2>{t.over}</h2>
+      <h2>{titre ?? t.over}</h2>
       {n ? <p className="jr-fin__n"><strong><Compte to={n} /></strong> {tally.oral ? t.spoken(n) : (doux ? t.built : t.sentences)(n)}</p> : null}
       {leaves ? (
         <div className="jr-fin__or">

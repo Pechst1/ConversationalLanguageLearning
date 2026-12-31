@@ -26,7 +26,7 @@ const place = (who: Say['who']): Shot => ({ set: 'mistral', night: true, cast: [
 const HAUT = -46;
 
 /** Somebody says one line in the café, and under it lies what there is to do. */
-function Comptoir({ line, lang, name, dessus, children }: { line: Say; lang: Lang; /** what this page is called */ name: string; /** a sheet over it */ dessus?: React.ReactNode; children: React.ReactNode }) {
+export function Comptoir({ line, lang, name, dessus, children }: { line: Say; lang: Lang; /** what this page is called */ name: string; /** a sheet over it */ dessus?: React.ReactNode; children: React.ReactNode }) {
   const area = useRef<HTMLDivElement>(null);
   const task = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(720);

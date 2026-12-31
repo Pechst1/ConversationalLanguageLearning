@@ -83,6 +83,7 @@ export function Presse(props: JeuProps) {
   const passer = useCallback((next: Etape) => { w.current.etape = next; setEtape(next); }, []);
 
   const suivante = useCallback(() => {
+    if (jeuRef.current?.assez(w.current.e !== null)) return;
     const raw = sac.next();
     if (!raw) return;
     // the second time it is not the same picture again: another order, perhaps without the mistake
@@ -130,10 +131,12 @@ export function Presse(props: JeuProps) {
     } else if (step === 'lit') {
       const secs = lecture(x) * (1.45 - 0.65 * allure.v);
       y.current -= y.current > 0.86 ? dt * 1.7 : (dt * 0.86) / secs;
+      // in the evening the paper waits before the roller
+      if (props.soir) y.current = Math.max(0.03, y.current);
       if (y.current <= 0) rate('rate');
     } else if (step === 'choisis') y.current = Math.max(0.12, y.current - dt * 0.02);
     void partie;
-  }, [suivante, allure, rate]);
+  }, [suivante, allure, rate, props.soir]);
   const j = useJeu('coquilles', REGLAGE, props, tic);
   jeuRef.current = j;
   useEffect(() => { if (!w.current.e) suivante(); }, [suivante]);

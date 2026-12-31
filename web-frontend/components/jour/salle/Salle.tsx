@@ -22,19 +22,20 @@ import type { Fin } from './Cadre';
 import { Canal } from './Canal';
 import { JEUX, combien, jouable } from './matiere';
 import type { JeuId, Matiere } from './matiere';
-import { JOURS_PERLE, apres, avecCoquilles, combienDe, mures } from './memoire';
+import { JOURS_PERLE, avecCoquilles, combienDe, mures } from './memoire';
 import type { Jeux, Nouvelles } from './memoire';
 import { Objet, TROUVES } from './objets';
 import { Presse } from './Presse';
 import { Service } from './Service';
 import { Souffleur } from './Souffleur';
-import { TABLEAU, devant, gagnes, nomDe, place } from './tableau';
+import { noter } from './noter';
+import { TABLEAU, devant, nomDe, place } from './tableau';
 import type { Rival } from './tableau';
 import { TITRES, compte, textes } from './textes';
 import { Toits } from './Toits';
 import { Valises } from './Valises';
 
-const SCENES = { canal: Canal, coquilles: Presse, valises: Valises, toits: Toits, service: Service, trou: Souffleur };
+export const SCENES = { canal: Canal, coquilles: Presse, valises: Valises, toits: Toits, service: Service, trou: Souffleur };
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function Volet({ titre, sous, lang, onClose, children }: { titre: string; sous: string; lang: Lang; onClose: () => void; children: React.ReactNode }) {
@@ -100,7 +101,7 @@ function Regal({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () =>
 }
 
 /** The learner's own mistakes: the shells that are still open, and those that hold a pearl. */
-function Fautes({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
+export function Fautes({ jeux, lang, onClose }: { jeux: Jeux; lang: Lang; onClose: () => void }) {
   const t = textes(lang);
   const shells = Object.entries(jeux.coquilles).sort(([, a], [, b]) => b.jours.length - a.jours.length || (a.le < b.le ? 1 : -1));
   return (
@@ -175,17 +176,12 @@ export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, a
   };
   const fini = (j: JeuId, tour: number, played: Matiere, fin: Fin) => {
     hush();
-    const manquees = new Set([...(played.dus ?? []).map((id) => ({ id, missed: true })), ...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
     const avant = jeux.best[j] ?? 0;
-    const known = new Map(Object.entries(jeux.coquilles).map(([id, c]) => [id, c.jours.length]));
     const at = now();
-    const vues = (from: Jeux) => (fin.formes?.length ? { formes: Array.from(new Set([...(from.formes ?? []), ...fin.formes])) } : {});
-    const compter = (from: Jeux) => ({ ...apres(from, j, fin.points, fin.essais, fin.asked.map((d) => ({ ...d, manquee: manquees.has(d.id) })), jour, at), won: gagnes(j, fin.points, from.objets, from.best[j] ?? 0), vues: vues(from) });
-    const { jeux: next, news, won } = compter(jeux);
-    const avance = Object.entries(next.coquilles).filter(([id, c]) => known.has(id) && c.jours.length > (known.get(id) ?? 0)).length;
+    const { news, won } = noter(jeux, { jeu: j, fin, matiere: played, jour, now: at });
     // counted again on what is there now: another phone may have sent something in the meantime
-    onJeux((current) => { const x = compter(current); return { ...x.jeux, ...x.vues, objets: [...x.jeux.objets, ...x.won.flatMap((r) => r.objet ?? [])] }; });
-    setVue({ quoi: 'bilan', jeu: j, tour, fin, avant, news: { ...news, avance }, gagne: won });
+    onJeux((current) => noter(current, { jeu: j, fin, matiere: played, jour, now: at }).jeux);
+    setVue({ quoi: 'bilan', jeu: j, tour, fin, avant, news, gagne: won });
   };
 
   const gens = voisins?.people ?? PERSONNE;

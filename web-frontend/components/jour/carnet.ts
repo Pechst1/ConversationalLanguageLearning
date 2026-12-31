@@ -1,7 +1,8 @@
 /** Le jour · what is remembered between two visits. */
 import { DEHORS, PORTES, PORTE_IDS, SOIRS, soirDe, suite } from './portes';
 import { fondreJeux } from './salle/memoire';
-import type { Jeux } from './salle/memoire';
+import type { Demande, Jeux } from './salle/memoire';
+import type { JeuId } from './salle/matiere';
 import type { Lieu, PorteId, Version } from './types';
 
 /**
@@ -27,6 +28,11 @@ export type Marque = {
   /** how many seconds of it were really played so far (chrono.ts) */
   s?: number;
 };
+
+/** What was not right at the first try in a day's exercises; `comment`: how it was asked, as far as that is known. */
+export type Ratee = Pick<Demande, 'id' | 'coquille'> & { comment: string | null };
+/** The game at the end of a day (journee.ts), kept until it has been played or left out: whoever closes the app finds it again. */
+export type Soiree = { /** the learner's own day it belongs to (`dayOf`) */ jour: string; le: string; jeu: JeuId; sur: Ratee[]; fait?: 'oui' | 'non' };
 
 export type Etat = {
   v: 1;
@@ -65,6 +71,8 @@ export type Etat = {
   vu?: string[];
   /** what the games remember (salle/memoire.ts) */
   jeux?: Jeux;
+  /** the game at the end of the last day, where the day is one way (`jourEnsemble`) */
+  soiree?: Soiree;
   /** when this was last changed, and whose account it belongs to (compte.ts) */
   maj?: string;
   pour?: string;
@@ -213,6 +221,13 @@ function fondreVoyage(two: Deux, porte: PorteId) {
   return { repris, done, chosen: { ...(since ? lost.chosen : {}), ...win.chosen }, dit: { ...(since ? lost.dit : {}), ...win.dit }, la: la && !done[la.day] ? la : null };
 }
 
+/** The later evening; of the same one, the phone on which it is over. */
+const fondreSoiree = (a?: Soiree, b?: Soiree): Soiree | undefined => {
+  if (!a || !b) return a ?? b;
+  if (a.jour === b.jour) return b.fait || !a.fait ? b : a;
+  return a.le > b.le ? a : b;
+};
+
 const plein = <V extends object>(all: V): V | undefined => (Object.keys(all).length ? all : undefined);
 /**
  * Two memories of the same learner, `ici` and another one (the account's, another phone's): nothing played
@@ -228,8 +243,9 @@ export function fondre(ici: Etat, autre: Etat): Etat {
   // what a newer app knows and this one does not is carried along
   const autres = (d: string) => episode(Number(d)) || entre(Number(d)) || soirDe(Number(d)) !== null;
   const inconnu = <V,>(x?: Partial<Record<PorteId, V>>, y?: Partial<Record<PorteId, V>>) => sans({ ...x, ...y } as Record<string, V>, (p) => p in PORTES);
+  const soiree = fondreSoiree(old.soiree, late.soiree);
   return {
-    ...old, ...late,
+    ...old, ...late, ...(soiree ? { soiree } : {}),
     said: Math.max(ici.said, autre.said), fins: Array.from(new Set([...(autre.fins ?? []), ...(ici.fins ?? [])])), ecrits: Math.max(ici.ecrits ?? 0, autre.ecrits ?? 0) || undefined,
     vu: old.vu || late.vu ? Array.from(new Set([...(old.vu ?? []), ...(late.vu ?? [])])) : undefined, jeux: fondreJeux(old.jeux, late.jeux), maj: late.maj, pour: autre.pour ?? ici.pour, tour: Math.max(ici.tour ?? 0, autre.tour ?? 0) || undefined,
     portes: old.portes || late.portes ? Array.from(new Set([...(late.portes ?? []), ...(old.portes ?? [])])) : undefined, suit: late.suit ?? old.suit,

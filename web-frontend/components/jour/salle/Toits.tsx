@@ -29,6 +29,8 @@ const VITESSE = { min: 84, max: 132 };
 const ICI = 0.3;
 const SAUT = 0.72;
 const CHUTE = 0.95;
+/** So far from the edge she stands still, where nobody hurries her. */
+const BORD = 14;
 
 /** Seconds until the edge, for somebody who is learning: to read the sign, and to turn what has to be turned. */
 const delai = (x: Saut, premier: boolean): number => {
@@ -62,7 +64,7 @@ function Nouvelle({ f, sauf, lang, onSuite }: { f: FormeId; sauf: string; lang: 
 const explique = (x: Saut, dit: Trois, lang: JeuProps['lang']) => { const { coquille, regle } = memo(x, dit, lang); return { tr: coquille.tr, regle }; };
 
 export function Toits(props: JeuProps) {
-  const { matiere, lang, avatar, niveau, vues } = props;
+  const { matiere, lang, avatar, niveau, vues, soir } = props;
   const t = textes(lang);
   const parcours = useMemo(() => new Parcours(niveau, matiere), [niveau, matiere]);
   const allure = useMemo(() => new Allure(0.12), []);
@@ -86,6 +88,7 @@ export function Toits(props: JeuProps) {
   /** The next sign, and as much roof as it takes to turn the drums. */
   const suivante = useCallback(() => {
     const m = w.current;
+    if (jeuRef.current?.assez(m.saut !== null)) return;
     const premier = parcours.nouveau() !== null;
     const next = parcours.prochain();
     const v = VITESSE.min + (VITESSE.max - VITESSE.min) * allure.v;
@@ -156,6 +159,8 @@ export function Toits(props: JeuProps) {
     const next = m.rangs[m.rangs.length - 1];
     if (m.etape === 'roule' || m.etape === 'elan') {
       m.pos += m.v * dt;
+      // in the evening she waits at the edge until she is told to jump
+      if (soir && m.etape === 'roule') m.pos = Math.min(m.pos, m.bord - BORD);
       for (const p of m.pigeons) if (!p.parti && p.at - m.pos < 46) { p.parti = m.time; }
       if (m.pos >= m.bord) {
         m.pos = m.bord;
@@ -190,7 +195,7 @@ export function Toits(props: JeuProps) {
       m.lean = 20 * (1 - k);
       if (k >= 1) { m.lean = 0; m.store = 0; m.y = -next.dy; bruit.pose(); suivante(); }
     }
-  }, [suivante, juger]);
+  }, [suivante, juger, soir]);
   const j = useJeu('toits', REGLAGE, props, tic);
   jeuRef.current = j;
   const court = j.court;
