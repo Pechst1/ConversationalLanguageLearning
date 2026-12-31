@@ -2,6 +2,7 @@
 import React from 'react';
 
 import { C, L, R } from '../decors/kit';
+import type { Vu } from './types';
 
 type P = { x: number; y: number; s?: number };
 const At = ({ x, y, s = 1, flip, children }: P & { flip?: boolean; children: React.ReactNode }) => <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>{children}</g>;
@@ -72,15 +73,15 @@ export function Passant({ x, y, s, dame, manteau = C.navy, peau = '#e0a882', che
   );
 }
 
-export const TEINTES: Record<string, string> = { rouge: C.red, jaune: C.yellow, bleu: C.blue };
+export const TEINTES: Record<string, string> = { rouge: C.red, jaune: C.yellow, bleu: C.blue, vert: C.green, noir: C.ink, blanc: '#fff', gris: C.grey, rose: C.rose, orange: '#d9813a' };
 
 /** What somebody pictures when they are told: exactly what was said, whether it makes sense or not. 150 × 150. */
-export function Image({ dit }: { dit: Array<string | undefined> }) {
-  const [qui, quoi, teinte] = dit;
+export function Image({ vu: { qui, quoi, teinte, temps } }: { vu: Vu }) {
   const c = teinte ? TEINTES[teinte] : C.stone;
   const chien = qui === 'chien';
   return (
     <svg viewBox="0 0 150 150" aria-hidden="true">
+      {temps === 'sec' ? <circle cx={128} cy={24} r={13} fill={C.yellow} /> : temps === 'pluie' ? <L d="M20,14 l-5,15 M46,6 l-5,15 M118,8 l-5,15 M138,26 l-5,15 M126,54 l-5,15 M14,50 l-5,15" c={C.blue} w={3.4} /> : null}
       {quoi === 'velo' ? <Velo x={chien ? 80 : 92} y={138} s={1.05} c={c} /> : null}
       {chien ? <Chien x={quoi === 'velo' ? 84 : 58} y={quoi === 'velo' ? 88 : 138} s={quoi === 'velo' ? 0.8 : 0.95} /> : qui ? <Passant x={52} y={140} s={0.98} dame={qui === 'dame'} manteau={qui === 'dame' ? C.green : '#4a4338'} cheveux={qui === 'dame' ? '#7a4d28' : '#3a2a1c'} bras={quoi !== 'velo'} /> : <text x={52} y={104} textAnchor="middle" fontFamily="AtelierSerif, EB Garamond, serif" fontStyle="italic" fontSize={64} fill={C.stone}>?</text>}
       {quoi === 'parapluie' ? <Parapluie x={chien ? 20 : 84} y={chien ? 62 : 28} s={chien ? 0.62 : 0.86} c={c} /> : null}

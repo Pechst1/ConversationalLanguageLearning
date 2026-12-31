@@ -1,6 +1,6 @@
 /**
  * Le mouvement · the three trials on a page of their own: no login, nothing sent, nothing remembered.
- * `node scripts/mouvement-page.mjs <folder>` builds it. `?ici=trajet|chemin|marche` begins there, `?lang=en`, `?muet`.
+ * `node scripts/mouvement-page.mjs <folder>` builds it. `?ici=trajet|chemin|marche` begins there, `?niveau=A1|A2|B1|B2`, `?lang=en`, `?muet`.
  */
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -12,7 +12,8 @@ import type { Lang } from '../types';
 import { setMuted, unlock } from '../voice';
 import { Mouvement } from './Mouvement';
 import type { EtapeMouvement } from './Mouvement';
-import { ARMOIRE, FENETRE, PHOTO } from './proben';
+import { PALIERS } from './paliers';
+import type { Palier } from './types';
 import { Porteur } from './armoire';
 import { Bloc } from './rue';
 import { Marcheur } from './Marcheur';
@@ -20,11 +21,15 @@ import { Marcheur } from './Marcheur';
 type Id = EtapeMouvement['do'];
 const q = new URLSearchParams(window.location.search);
 const LANG: Lang = q.get('lang') === 'en' ? 'en' : 'de';
-const ETAPES: Record<Id, EtapeMouvement> = { trajet: { do: 'trajet', trajet: FENETRE }, chemin: { do: 'chemin', chemin: ARMOIRE }, marche: { do: 'marche', marche: PHOTO } };
-const E: Record<Lang, { quoi: string; titre: string; dit: string; scenes: Record<Id, [string, string]>; fait: (k: number, n: number) => string; muet: string }> = {
-  de: { quoi: 'Drei Proben für «Le jour»', titre: 'Es bewegt sich, und du lenkst', dit: 'Jede dauert ein bis zwei Minuten. Die Stimmen sind noch nicht aufgenommen, die Sätze stehen zum Lesen da.', muet: 'noch ohne Stimmen', fait: (k, n) => `${k} von ${n} beim ersten Mal richtig`,
+const IDS: Id[] = ['trajet', 'chemin', 'marche'];
+const NIVEAUX = Object.keys(PALIERS) as Palier[];
+const etape = (id: Id, p: Palier): EtapeMouvement => (id === 'trajet' ? { do: id, trajet: PALIERS[p].trajet } : id === 'chemin' ? { do: id, chemin: PALIERS[p].chemin } : { do: id, marche: PALIERS[p].marche });
+const E: Record<Lang, { quoi: string; titre: string; dit: string; scenes: Record<Id, [string, string]>; niveau: string; palier: Record<Palier, string>; fait: (k: number, n: number) => string; muet: string }> = {
+  de: { quoi: 'Drei Proben für «Le jour»', titre: 'Es bewegt sich, und du lenkst', dit: 'Jede dauert ein bis zwei Minuten und ist auf jeder Stufe anders. Die Stimmen sind noch nicht aufgenommen, die Sätze stehen zum Lesen da.', muet: 'noch ohne Stimmen', fait: (k, n) => `${k} von ${n} beim ersten Mal richtig`,
+    niveau: 'Stufe', palier: { A1: 'Kurze Sätze mit Übersetzung, alles zum Tippen.', A2: 'Sätze aus Bausteinen.', B1: 'Bei Bus und Schrank schreibst du eigene Sätze.', B2: 'Rätsel statt Namen, überall eigene Sätze.' },
     scenes: { trajet: ['Der Fensterplatz', 'Folge 2: Fahr mit im Bus und sieh für ihn hinaus.'], chemin: ['Der Schrank', 'Folge 3: Lenk einen Schrank durchs Viertel.'], marche: ['Das Foto', 'Folge 5: Schick alle an ihren Platz.'] } },
-  en: { quoi: 'Three trials for «Le jour»', titre: 'It moves, and you steer', dit: 'Each takes a minute or two. The voices aren’t recorded yet, so the lines are there to read.', muet: 'no voices yet', fait: (k, n) => `${k} of ${n} right first time`,
+  en: { quoi: 'Three trials for «Le jour»', titre: 'It moves, and you steer', dit: 'Each takes a minute or two and is different at every level. The voices aren’t recorded yet, so the lines are there to read.', muet: 'no voices yet', fait: (k, n) => `${k} of ${n} right first time`,
+    niveau: 'Level', palier: { A1: 'Short sentences with their meaning, everything is tapped.', A2: 'Sentences from building blocks.', B1: 'You write your own sentences on the bus and with the wardrobe.', B2: 'Riddles instead of names, your own sentences everywhere.' },
     scenes: { trajet: ['The window seat', 'Episode 2: ride along and look out for him.'], chemin: ['The wardrobe', 'Episode 3: steer a wardrobe through the quarter.'], marche: ['The photograph', 'Episode 5: send everybody to their place.'] } },
 };
 const VIGNETTE: Record<Id, React.ReactNode> = {
@@ -35,6 +40,7 @@ const VIGNETTE: Record<Id, React.ReactNode> = {
 
 function Page() {
   const [ici, setIci] = useState<Id | null>((q.get('ici') as Id) ?? null);
+  const [palier, setPalier] = useState<Palier>(NIVEAUX.find((p) => p === q.get('niveau')) ?? 'A2');
   const [fois, setFois] = useState(0);
   const [part, setPart] = useState(0);
   const [score, setScore] = useState<Partial<Record<Id, [number, number]>>>({});
@@ -52,7 +58,7 @@ function Page() {
   if (ici) {
     return (
       <>
-        <Mouvement key={`${ici}${fois}`} step={ETAPES[ici]} lang={LANG} answer={answer} />
+        <Mouvement key={`${ici}${fois}`} step={etape(ici, palier)} lang={LANG} answer={answer} />
         <header className="jr-haut">
           <button type="button" className="jr-rondel" aria-label={t.close} onClick={() => setIci(null)}><Croix /></button>
           <div className="jr-barre"><i style={{ width: `${Math.max(4, part * 100)}%` }} /></div>
@@ -66,7 +72,9 @@ function Page() {
       <p className="jr-label">{e.quoi}</p>
       <h1>{e.titre}</h1>
       <p>{e.dit}</p>
-      {(Object.keys(ETAPES) as Id[]).map((id) => {
+      <div className="mv-niveaux" role="group" aria-label={e.niveau}>{NIVEAUX.map((p) => <button key={p} type="button" className="jr-mot mv-mot" aria-pressed={p === palier} onClick={() => { sound.tap(); setPalier(p); setScore({}); }}>{p}</button>)}</div>
+      <p>{e.palier[palier]}</p>
+      {IDS.map((id) => {
         const s = score[id];
         return (
           <button key={id} type="button" className="mv-carton" data-scene={id} onClick={() => go(id)}>

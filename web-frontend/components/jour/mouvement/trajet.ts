@@ -2,12 +2,12 @@
  * Le mouvement · the ride, as numbers: where the bus is, which pieces of street are outside, how it brakes.
  * Nothing here draws; the clock is turned from outside, so a test can drive too.
  */
-import type { BlocId } from './types';
+import type { BlocId, Vu } from './types';
 
 /** How wide a piece of street is, in the window's own units; the window shows about this much. */
 export const BLOC = 360;
 /** Units a second. Slowly is what the learner asks for; nobody has to be quick. */
-export const VITESSE = { normale: 128, lente: 58 };
+export const VITESSE = { normale: 128, douce: 92, lente: 58 };
 
 export class Rue {
   pos = 0;
@@ -112,4 +112,13 @@ export function ecart(dit: string[], vrai: string[]): 'chien' | 'qui' | 'objet' 
   if (dit[0] !== vrai[0]) return dit[0] === 'chien' ? 'chien' : 'qui';
   if (dit[1] !== vrai[1]) return 'objet';
   return dit[2] !== vrai[2] ? 'couleur' : null;
+}
+
+const ORDRE = ['qui', 'quoi', 'teinte', 'temps'] as const;
+/** The same for somebody's own words: what is wrong comes before what was left out. */
+export function ecartDit(dit: Vu, vrai: Vu): { quoi: 'faux' | 'manque'; de: typeof ORDRE[number] } | null {
+  const faux = ORDRE.find((c) => dit[c] && (vrai[c] ?? (c === 'temps' ? 'sec' : dit[c])) !== dit[c]);
+  if (faux) return { quoi: 'faux', de: faux };
+  const manque = ORDRE.find((c) => vrai[c] && !dit[c]);
+  return manque ? { quoi: 'manque', de: manque } : null;
 }

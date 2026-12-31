@@ -3,6 +3,7 @@ import { jourFilmOn, jourMouvementOn } from '@/lib/launch-flags';
 import { ENTRE, dite } from '../carnet';
 import { enFilm } from '../film/montage';
 import { enMouvement } from '../mouvement/montage';
+import { auPalier } from '../mouvement/paliers';
 import { DEHORS, soirDe } from '../portes';
 import type { Day, PorteId, Version } from '../types';
 import { day1 } from './day1';
@@ -43,7 +44,7 @@ export const installer = (day: Day, version: Version): void => { venus.set(`${da
 export const episodeDe = (n: number, version: Version): Day | null => {
   const day = venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
   const filme = day && jourFilmOn() ? avecFilm(day) : day;
-  return filme && jourMouvementOn() ? enMarche(filme) : filme;
+  return filme && jourMouvementOn() ? enMarche[version](filme) : filme;
 };
 /** The first `many` episodes, as far as they are here. */
 export const saison = (version: Version, many = JOURS.length): Day[] => Array.from({ length: many }, (_, i) => episodeDe(i + 1, version)).filter((d): d is Day => d !== null);
@@ -63,9 +64,11 @@ const refait = (change: (d: Day) => Day) => {
 /** With its silent film, where the episode has one (film/montage.ts). */
 const avecFilm = refait(enFilm);
 /** With its scene that moves, where there is a trial of one (mouvement/montage.ts). */
-const enMarche = refait(enMouvement);
+const enMarche: Record<Version, (d: Day) => Day> = { A1: refait((d) => enMouvement(d, 'A1')), A2: refait((d) => enMouvement(d, 'A2')), B1: refait((d) => enMouvement(d, 'B1')) };
 /** For somebody at A1 who plays what is only written at A2: the meaning stands under every line, and nothing is typed. */
-export const enDouceur = refait((d) => (d.doux ? d : { ...d, doux: true, aide: true }));
+export const enDouceur = refait((d) => (d.doux ? d : { ...auPalier(d, 'A1'), doux: true, aide: true }));
+/** For somebody above B1, who is told the story of B1: what moves asks for more. */
+export const enHauteur = refait((d) => auPalier(d, 'B2'));
 /** A day without an episode while the story rests between two weeks: a scene, everything that was learned, a talk. No news, it brings new words. */
 export const enRevue = refait((d) => ({ ...d, revue: true, steps: d.steps.filter((s) => s.do !== 'nouvelle') }));
 

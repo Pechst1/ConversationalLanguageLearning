@@ -10,31 +10,32 @@ import { Acteur } from '../Acteur';
 import { Bulle } from '../Bulle';
 import { sound } from '../sounds';
 import { say } from '../voice';
-import { Cases, Titre, attends, enPhrase, useAttente, useParole, useRecit, useTaille } from './commun';
+import { Cases, Ecrire, Titre, attends, enPhrase, useAttente, useParole, useRecit, useTaille } from './commun';
 import type { SceneProps } from './commun';
+import { entendRue, plat } from './entend';
 import { ESSAIS } from './essai';
 import { Image } from './passants';
 import { Bloc, CHOSES, Lointain, chosesDe } from './rue';
 import { TEXTES } from './textes';
-import { BLOC, Rue, VITESSE, ecart } from './trajet';
-import type { BlocId, TourTrajet, Trajet, VuId } from './types';
+import { BLOC, Rue, VITESSE, ecart, ecartDit } from './trajet';
+import type { BlocId, TourTrajet, Trajet, Vu, VuId } from './types';
 
 type Phase = 'parle' | 'cherche' | 'dit' | 'arret';
 const POTEAUX = [0, 520, 1040];
 
-export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: SceneProps & { trajet: Trajet }) {
+export function SceneTrajet({ trajet, lang, avatar, oral, onEssai, onPart, onFin }: SceneProps & { trajet: Trajet }) {
   const t = TEXTES[lang];
   const { qui } = trajet;
   const still = useMemo(motionIsStill, []);
   const premier = trajet.tours[0];
   const rue = useRef<Rue | null>(null);
-  rue.current ??= new Rue(premier.quoi === 'dire' ? [premier.bloc] : premier.rue);
+  rue.current ??= new Rue('bloc' in premier ? [premier.bloc] : premier.rue);
   const r = rue.current;
   const parole = useParole();
   const [vitre, taille] = useTaille<HTMLDivElement>();
   const [tour, setTour] = useState<TourTrajet>(premier);
   // big enough to touch; what does not fit is the roofs, never a balcony
-  const zoom = Math.min(taille.h / 262, Math.max(taille.h / 330, taille.w / (tour.quoi === 'dire' ? 640 : 470)));
+  const zoom = Math.min(taille.h / 262, Math.max(taille.h / 330, taille.w / ('bloc' in tour ? 640 : 470)));
   r.vue = taille.w / zoom;
 
   const [phase, setPhase] = useState<Phase>('parle');
@@ -42,8 +43,12 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
   const [lent, setLent] = useState(false);
   const [trouve, setTrouve] = useState<VuId | null>(null);
   const [montre, setMontre] = useState<VuId | null>(null);
-  const [valeur, setValeur] = useState<Array<string | null>>([null, null, null]);
-  const [pense, setPense] = useState(false);
+  const [valeur, setValeur] = useState<Array<string | null>>([]);
+  const [pense, setPense] = useState<Vu | null>(null);
+  /** on a day of first words the meaning is there; what a question depends on only after a miss */
+  const [clair, setClair] = useState(false);
+  const [essai, setEssai] = useState(0);
+  const [aide, setAide] = useState(false);
   const [modele, setModele] = useState<string[] | null>(null);
   const [arretBloc, setArretBloc] = useState(false);
   const [attendre, donner] = useAttente<string>();
@@ -89,7 +94,8 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
   useEffect(() => pose(), [vus, pose, zoom]);
 
   /** how fast it goes when nothing holds it up: what the learner asked for lasts for the whole round */
-  const allure = useRef(VITESSE.normale);
+  const normale = trajet.doux ? VITESSE.douce : VITESSE.normale;
+  const allure = useRef<number>(normale);
   const rouler = (v: number) => { if (!still) r.rouler(v); };
   /** brakes in front of a certain piece of street, however far that is */
   const devant = async (bloc: BlocId) => {
@@ -108,9 +114,9 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
     const essais = trajet.tours.length;
     for (const [n, etape] of Array.from(trajet.tours.entries())) {
       if (!ici()) return;
-      setTour(etape); setTrouve(null); setMontre(null); setModele(null); setPense(false); setArretBloc(false); setLent(false); allure.current = VITESSE.normale;
-      if (etape.quoi !== 'dire') { r.tourner(etape.rue); if (still && n) { r.saute(); pose(true); } }
-      rouler(VITESSE.normale);
+      setTour(etape); setTrouve(null); setMontre(null); setModele(null); setPense(null); setAide(false); setClair(false); setArretBloc(false); setLent(false); allure.current = normale;
+      if ('rue' in etape) { r.tourner(etape.rue); if (still && n) { r.saute(); pose(true); } }
+      rouler(normale);
       let rates = 0;
       if (etape.quoi === 'trouver') {
         setPhase('cherche');
@@ -127,12 +133,13 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           await parole.dit(etape.rate[id] ?? etape.line);
           if (!ici()) return;
           setTrouve(null);
+          setClair(true);
           if (rates >= ESSAIS) setMontre(etape.ok);
           rouler(allure.current);
           void parole.dit(etape.line);
         }
       } else if (etape.quoi === 'dire') {
-        setPhase('parle');
+        setPhase('parle'); setValeur(etape.cases.map(() => null));
         r.tourner([etape.bloc, 'piscine']);
         await devant(etape.bloc);
         if (!ici()) return;
@@ -143,7 +150,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           if (!ici()) return;
           const faux = ecart(ids, etape.ok);
           const fr = enPhrase(etape.debut, etape.cases, ids, etape.liens);
-          setPhase('parle'); setPense(true);
+          setPhase('parle'); setPense({ qui: ids[0], quoi: ids[1], teinte: ids[2] ?? 'rouge' });
           await parole.dit({ who: 'toi', fr, de: '', en: '' });
           if (!ici()) return;
           if (!rates) onEssai(!faux, faux ? undefined : fr); else if (faux) sound.wrong(); else sound.right(0);
@@ -152,10 +159,52 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           rates += 1;
           await parole.dit(etape.rate[faux]);
           if (!ici()) return;
-          setPense(false);
+          setPense(null);
           if (rates >= ESSAIS) { setModele(etape.ok); setValeur(etape.ok); } else setValeur((v) => v.map((x, i) => (x === etape.ok[i] ? x : null)));
         }
-        setPense(false);
+        setPense(null);
+      } else if (etape.quoi === 'raconter') {
+        setPhase('parle');
+        r.tourner([etape.bloc, 'piscine']);
+        await devant(etape.bloc);
+        if (!ici()) return;
+        await parole.dit(etape.line);
+        // what was right stays true: somebody who is asked for the colour only says the colour
+        let su: Vu = {};
+        // a sentence of their own: who and what, and something that ties them together. Single words get there too, for no point
+        let phrase: string | undefined;
+        for (let k = 1; ; k += 1) {
+          setEssai(k); setPhase('dit');
+          const fr = await attendre();
+          if (!ici()) return;
+          const dit = entendRue(fr);
+          const vu: Vu = { ...su, ...Object.fromEntries(Object.entries(dit).filter(([, v]) => v)) };
+          const e = ecartDit(vu, etape.ok);
+          setPhase('parle');
+          if (Object.values(dit).some(Boolean)) setPense(vu);
+          await parole.dit({ who: 'toi', fr, de: '', en: '' });
+          if (!ici()) return;
+          if (!Object.values(dit).some(Boolean)) {
+            // nobody can be wrong who was not understood
+            const e0 = Object.keys(su).length ? ecartDit(su, etape.ok) : null;
+            await parole.dit((e0?.quoi === 'manque' && etape.manque[e0.de]) || etape.pardon);
+            if (!ici()) return;
+            if (k >= ESSAIS) setAide(true);
+            continue;
+          }
+          if (dit.qui && dit.quoi && /\b(avec|sous|a|porte|tient|il y a|c'est|ouvert)\b/.test(plat(fr))) phrase ??= fr;
+          if (!e) { if (!rates) onEssai(Boolean(phrase), phrase, !phrase); else sound.right(0); await attends(500); await parole.dit(etape.re); break; }
+          if (e.quoi === 'manque') { su = vu; await parole.dit(etape.manque[e.de] ?? etape.pardon); if (!ici()) return; if (k > ESSAIS) setAide(true); continue; }
+          if (!rates) onEssai(false); else sound.wrong();
+          rates += 1;
+          await attends(500);
+          await parole.dit(etape.rate[e.de]);
+          if (!ici()) return;
+          su = Object.fromEntries(Object.entries(vu).filter(([c, v]) => v === etape.ok[c as keyof Vu]));
+          setPense(null);
+          if (rates >= ESSAIS) setAide(true);
+        }
+        setPense(null);
       } else {
         setPhase('arret');
         void parole.dit(etape.line);
@@ -169,6 +218,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           if (!rates) onEssai(ok); else if (ok) sound.right(0); else sound.wrong();
           if (ok) { await parole.dit(etape.re); break; }
           rates += 1;
+          setClair(true);
           await parole.dit(etape.rate[bloc] ?? etape.line);
           if (!ici()) return;
           setArretBloc(false); rouler(allure.current);
@@ -205,7 +255,7 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
   const mienne = line?.who === 'toi';
 
   return (
-    <div className="mv" data-scene="trajet" onClick={() => { if (phase === 'parle') parole.passer(); }}>
+    <div className="mv" data-scene="trajet" data-ecrit={(tour.quoi === 'raconter' && phase === 'dit') || undefined} data-court={(line && line.fr.length < 80) || undefined} onClick={() => { if (phase === 'parle') parole.passer(); }}>
       <div className="mv-bus">
         <div className="mv-courroies" ref={courroies} aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>
         <div className="mv-vitre" ref={vitre} role="group" aria-label={t.dehors}>
@@ -233,17 +283,21 @@ export function SceneTrajet({ trajet, lang, avatar, onEssai, onPart, onFin }: Sc
           </div>
           <div className="mv-verre" aria-hidden="true" />
           {tour.quoi === 'dire' && phase === 'dit' ? <p className="mv-lu">{tour.cases.map((row, i) => row.find((m) => m.id === tour.ok[i])?.[lang]).join(', ')}</p> : null}
-          {pense && tour.quoi === 'dire' ? <div className="mv-pense" key={valeur.join()}><Image dit={valeur.map((v) => v ?? undefined)} /><i /><i /></div> : null}
+          {tour.quoi === 'raconter' && phase === 'dit' ? <p className="mv-lu">{tour.modele[lang]}</p> : null}
+          {pense ? <div className="mv-pense" key={Object.values(pense).join()}><Image vu={pense} /><i /><i /></div> : null}
         </div>
         <div className="mv-siege" data-toi={mienne || undefined}>
           <Acteur who={qui} face={now?.face} act={now?.act} take={now?.take} width={122} crop="bust" />
-          {line ? <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={{ w: 300, h: 120 }} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} /> : null}
+          {line ? <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={{ w: 300, h: 120 }} aide={trajet.doux && (clair || phase === 'parle')} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} /> : null}
         </div>
       </div>
       <section className="mv-panneau">
         {tour.quoi === 'dire' ? (
           <><Titre>{modele ? t.modele : t.raconte}</Titre>
-            <Cases lang={lang} debut={tour.debut} liens={tour.liens} off={phase !== 'dit'} cases={tour.cases} value={valeur} modele={modele} onChange={setValeur} onDire={() => donner(valeur.join(','))} /></>
+            <Cases lang={lang} debut={tour.debut} liens={tour.liens} doux={trajet.doux} off={phase !== 'dit'} cases={tour.cases} value={valeur} modele={modele} onChange={setValeur} onDire={() => donner(valeur.join(','))} /></>
+        ) : tour.quoi === 'raconter' ? (phase === 'dit'
+          ? <Ecrire tour={essai} but={tour.but} modele={tour.modele} extra={tour.extra} aide={aide} lang={lang} oral={oral} onDire={donner} />
+          : <Titre>{t.raconte}</Titre>
         ) : tour.quoi === 'arret' ? (
           <><Titre>{t.descends}</Titre>
             <button type="button" className="mv-stop" data-allume={arretBloc || undefined} disabled={phase !== 'arret'} onClick={(e) => { e.stopPropagation(); donner('stop'); }}><span>{t.stop}</span></button></>

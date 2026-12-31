@@ -13,21 +13,22 @@ import { C, L, R } from '../decors/kit';
 import { nameOf } from '../mots';
 import type { Playing } from '../Scene';
 import { sound } from '../sounds';
-import type { Who } from '../types';
-import { Cases, Titre, attends, useAttente, useParole, useRecit, useTaille } from './commun';
+import type { Native, Who } from '../types';
+import { Cases, Ecrire, Titre, attends, useAttente, useParole, useRecit, useTaille } from './commun';
 import type { SceneProps } from './commun';
+import { entendMise } from './entend';
 import { ESSAIS } from './essai';
 import { Marcheur } from './Marcheur';
-import { VERBES, ditPlace, juste, phrase, placer, replique } from './marche';
-import type { Debout, Mise } from './marche';
+import { VERBES, ditPlace, juste, phrase, placer, replique, voisin } from './marche';
+import type { Debout } from './marche';
 import { JAMBES } from './pas';
 import { TEXTES } from './textes';
-import type { Marche, Mot, PlaceId, Verbe } from './types';
+import type { Marche, Mise, Mot, PlaceId, Verbe } from './types';
 
 /** The part of the room that is seen, in its own units. */
 const VUE = { x: 34, w: 584 };
 const H = 288;
-const PLACE: Record<Exclude<PlaceId, 'pres'>, [de: string, en: string]> = { comptoir: ['hinter die Theke', 'behind the counter'], milieu: ['in die Mitte', 'in the middle'], fenetre: ['vor das Fenster', 'in front of the window'], table: ['an den Tisch', 'at the table'] };
+const PLACE: Partial<Record<PlaceId, [de: string, en: string]>> = { comptoir: ['hinter die Theke', 'behind the counter'], milieu: ['in die Mitte', 'in the middle'], fenetre: ['vor das Fenster', 'in front of the window'], table: ['an den Tisch', 'at the table'] };
 const VERBE: Record<Verbe, [de: string, en: string]> = { met: ['stellt sich', 'stands'], assoit: ['setzt sich', 'sits down'] };
 
 /** Sitting looks different on a bench, behind a table, behind the zinc and on the floor. */
@@ -59,7 +60,12 @@ function Salle({ gens, playing, avatar, passant, pris }: { gens: Gens; playing: 
   );
 }
 
-export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: SceneProps & { marche: Marche }) {
+/** Words that lie on the table with the right ones. */
+const PLUS = ['s’assoit', 'devant', 'au bord'];
+const fais = (n: Native, nom: string): Native => ({ de: n.de.replace('%s', nom), en: n.en.replace('%s', nom) });
+const miseDe = (said: string): Mise => { const [verbe, place] = said.split(',') as [Verbe, PlaceId]; return { verbe, place }; };
+
+export function SceneMarche({ marche, lang, avatar, oral, onEssai, onPart, onFin }: SceneProps & { marche: Marche }) {
   const t = TEXTES[lang];
   const still = useMemo(motionIsStill, []);
   const parole = useParole();
@@ -80,7 +86,11 @@ export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: Sc
   const [attendre, donner] = useAttente<string>();
   const tour = marche.tours[n];
   const nom = nameOf(tour.who);
-  const pres = nameOf(marche.pres);
+  const { doux, libre } = marche;
+  const cote = (p: PlaceId): string => { const w = voisin(p, marche.pres); return w ? nameOf(w) : ''; };
+  const [clair, setClair] = useState(false);
+  const [essai, setEssai] = useState(0);
+  const [aide, setAide] = useState(false);
 
   const va = async (who: Who, d: Debout) => {
     const was = gensNow.current.find((g) => g.who === who)?.d.x ?? 0;
@@ -94,21 +104,30 @@ export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: Sc
     for (const l of marche.debut) { await parole.dit(l); if (!ici()) return; }
     const total = marche.tours.length + 1;
     for (const [i, x] of Array.from(marche.tours.entries())) {
-      setN(i); setModele(null); setValeur([null, null]);
+      setN(i); setModele(null); setValeur([null, null]); setClair(false); setAide(false);
       // everybody who is still outside comes in through the door on the left and stops in front
       const devant: Debout = { x: 318, fond: 2, assis: false, place: 'milieu' };
       if (gensNow.current.some((g) => g.who === x.who)) await va(x.who, { ...devant, x: gensNow.current.find((g) => g.who === x.who)?.d.x ?? 318 });
       else { setGens((g) => [...g, { who: x.who, d: devant, de: -60 }]); await attends(still ? 80 : 1900); }
       if (!ici()) return;
       let rates = 0;
-      for (;;) {
-        setPhase('place'); setTable(true);
+      for (let k = 1; ; k += 1) {
+        setEssai(i * 100 + k); setPhase('place'); setTable(true);
         void parole.dit(x.voeu);
-        const [verbe, place] = (await attendre()).split(',') as [Verbe, PlaceId];
+        const said = await attendre();
         if (!ici()) return;
-        const mise: Mise = { verbe, place };
-        const fr = phrase(nameOf(x.who), mise, pres);
+        const entendu = libre ? entendMise(said, gensNow.current.filter((g) => g.who !== x.who && la.current[g.who]).map((g) => [g.who, nameOf(g.who)]), x.ok) : miseDe(said);
+        // beside the one the picture is about has a name of its own
+        const mise = entendu?.place === `pres-${marche.pres}` && !x.places.includes(entendu.place) ? { ...entendu, place: 'pres' as const } : entendu;
         setPhase('parle');
+        if (!mise) {
+          await parole.dit({ who: 'toi', fr: said, de: '', en: '' });
+          if (ici() && libre) await parole.dit(libre.pardon);
+          if (!ici()) return;
+          if (k >= ESSAIS) setAide(true);
+          continue;
+        }
+        const fr = libre ? said : phrase(nameOf(x.who), mise, cote(mise.place));
         await parole.dit({ who: 'toi', fr, de: '', en: '' });
         if (!ici()) return;
         const d = placer(la.current, x.who, mise, marche.pres);
@@ -121,7 +140,8 @@ export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: Sc
         if (!ici()) return;
         if (ok) { la.current = { ...la.current, [x.who]: d }; break; }
         rates += 1;
-        if (rates >= ESSAIS) { const [v, p] = x.ok[0]; setModele([v, p]); setValeur([v, p]); } else setValeur([null, null]);
+        setClair(true);
+        if (rates >= ESSAIS) { const [v, p] = x.ok[0]; setAide(true); setModele([v, p]); setValeur([v, p]); } else setValeur([null, null]);
       }
       onPart?.((i + 1) / total);
     }
@@ -145,12 +165,12 @@ export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: Sc
   const qui = line ? (passant?.who === line.who ? null : gens.find((g) => g.who === line.who)) : null;
   const cases: Mot[][] = [
     (['met', 'assoit'] as const).map((v) => ({ id: v, fr: VERBES[v], de: VERBE[v][0], en: VERBE[v][1] })),
-    tour.places.map((p) => ({ id: p, fr: ditPlace(p, pres), de: p === 'pres' ? `neben ${pres}` : PLACE[p][0], en: p === 'pres' ? `next to ${pres}` : PLACE[p][1] })),
+    tour.places.map((p) => ({ id: p, fr: ditPlace(p, cote(p)), de: PLACE[p]?.[0] ?? `neben ${cote(p)}`, en: PLACE[p]?.[1] ?? `next to ${cote(p)}` })),
   ];
   const tete = qui ? { x: (qui.d.x - VUE.x) * zoom, y: bas + ((qui.d.fond === 2 ? 412 : 404) - H * 0.69 + Math.max(0, assise(qui.who, qui.d))) * zoom, r: H * 0.17 * zoom } : { x: taille.w * 0.5, y: bas + 190 * zoom, r: H * 0.17 * zoom };
 
   return (
-    <div className="mv" data-scene="marche" onClick={() => { if (phase !== 'place') parole.passer(); }}>
+    <div className="mv" data-scene="marche" data-ecrit={(libre && phase === 'place') || undefined} onClick={() => { if (phase !== 'place') parole.passer(); }}>
       <div className="mv-plateau" ref={scene} aria-label={t.salle}>
         <div className="mv-place" style={{ transform: `translate(${-VUE.x * zoom}px, ${bas}px) scale(${zoom})` }}><Salle gens={gens} playing={playing} avatar={avatar} passant={phase === 'photo' ? null : passant} /></div>
         {eclair ? <i className="mv-eclair" aria-hidden="true" /> : null}
@@ -160,13 +180,16 @@ export function SceneMarche({ marche, lang, avatar, onEssai, onPart, onFin }: Sc
             <figcaption lang="fr">Le Mistral, au complet</figcaption>
           </figure>
         ) : null}
-        {line && !mienne ? <Bulle key={line.fr} line={line} lang={lang} at="head" head={phase === 'photo' ? { x: taille.w / 2, y: 148, r: 0 } : tete} view={taille} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} /> : null}
+        {line && !mienne ? <Bulle key={line.fr} line={line} lang={lang} at="head" head={phase === 'photo' ? { x: taille.w / 2, y: 148, r: 0 } : tete} view={taille} aide={doux && (clair || phase !== 'place')} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} /> : null}
       </div>
       <section className="mv-panneau">
         {phase === 'photo' ? <><Titre>{t.photo}</Titre><button type="button" className="jr-go" onClick={onFin}>{t.garde}</button></>
-          : table ? (
+          : table && libre ? (phase === 'place'
+            ? <Ecrire tour={essai} but={fais(libre.but, nom)} modele={{ fr: phrase(nom, { verbe: tour.ok[0][0], place: tour.ok[0][1] }, cote(tour.ok[0][1])), de: '', en: '' }} extra={PLUS} aide={aide} lang={lang} oral={oral} onDire={donner} />
+            : <Titre label={t.placeDit}>{t.place(nom)}</Titre>
+          ) : table ? (
             <><Titre label={modele ? t.modele : t.placeDit}>{t.place(nom)}</Titre>
-              <Cases lang={lang} debut={nom} cases={cases} value={valeur} onChange={setValeur} modele={modele} off={phase !== 'place'} onDire={() => donner(valeur.join(','))} /></>
+              <Cases key={doux ? n : undefined} lang={lang} doux={doux} debut={nom} cases={cases} value={valeur} onChange={setValeur} modele={modele} off={phase !== 'place'} onDire={() => donner(valeur.join(','))} /></>
           ) : <p className="mv-attend">{t.passe}</p>}
       </section>
     </div>

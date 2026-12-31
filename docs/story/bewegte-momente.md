@@ -8,6 +8,7 @@ Regel des Besitzers: In jeder Folge bewegt sich mindestens einmal etwas, und Fra
 - Der erste Versuch zählt. Nach dem zweiten Fehler zeigt jemand, wie es geht. Nichts läuft ab, was vorbei ist, kommt wieder.
 - Unter 90 Sekunden. Ein Tippen reicht, ziehen muss niemand. Mit «Bewegung reduzieren» steht das Bild und ist genauso lösbar.
 - Der Moment erzählt etwas. Fehlt er, fehlt der Folge ein Stück Geschichte.
+- Es gibt ihn auf vier Stufen: A1, A2, B1 und B2. Wer einen neuen schreibt, schreibt ihn viermal, bevor etwas aufgenommen wird.
 
 ## Die drei Bausteine
 
@@ -16,6 +17,21 @@ Regel des Besitzers: In jeder Folge bewegt sich mindestens einmal etwas, und Fra
 | **Fahrt** | aus dem Fenster sehen: antippen, beschreiben, an der richtigen Stelle halten | `do: 'trajet'` | Folge 2, der Fensterplatz |
 | **Weg** | einer Wegbeschreibung folgen, dann selbst eine geben | `do: 'chemin'` | Folge 3, der Schrank |
 | **Platz** | mit einem Satz sagen, wer wohin geht und was er dort tut | `do: 'marche'` | Folge 5, das Foto |
+
+## Die vier Stufen
+
+Dieselbe Geschichte und derselbe Witz, aber eine andere Aufgabe. Die Texte stehen in `mouvement/paliers.ts` (A2 in `proben.ts`), und die Prüfungen verlangen alle vier.
+
+| | A1 | A2 | B1 | B2 |
+| --- | --- | --- | --- | --- |
+| Was man hört | höchstens neun Wörter je Satz, die Bedeutung steht darunter | klare Sätze | umschrieben, nicht genannt | Rätsel, Umwege, ein Versprecher |
+| Was man tut | tippen, weniger Schritte | Sätze aus Bausteinen | bei Fahrt und Weg eigene Sätze | überall eigene Sätze |
+| Fahrt | zwei Aufgaben, langsamer | vier Aufgaben | die Straße selbst beschreiben | dazu sagen, was daran nicht stimmt |
+| Weg | eine Ansage, ein Schritt; dann zwei eigene | zwei Ansagen, dann drei eigene | eine lange Ansage, dann frei führen | den ganzen Weg in einem Zug |
+| Platz | der Wunsch ist kurz und direkt | der Wunsch deutet es an | zwei Wünsche hängen zusammen | dazu selbst schreiben, wer wohin geht |
+
+- **Eigene Sätze** liest `mouvement/entend.ts` mit festen Regeln, ohne KI und ohne Kosten. Tippfehler, fehlende Akzente und viele Arten, dasselbe zu sagen, gehen durch. Was nicht verstanden wird, ist kein Fehler: Es wird nachgefragt, und nach zwei Mal liegen die Wörter bereit.
+- **Wer welche Stufe bekommt:** Die Geschichte wird in A1, A2 und B1 erzählt. Wer darüber ist, hört sie wie B1 und bekommt die Szenen von B2. Wer bei A1 ist, bekommt die A1-Szene auch in Folgen, die noch in A2 erzählt werden.
 
 Dazu für jede normale Szene: `marche: true` an der Einstellung, dann gehen alle zu Fuß, `par: 'gauche'` lässt jemanden von links hereinkommen. Das kostet eine Zeile.
 

@@ -28,7 +28,7 @@ import type { Maison } from './portes';
 import type { Saison } from './saison';
 import { AUCUN } from './salle/memoire';
 import { Salle } from './salle/Salle';
-import { HISTOIRES, enDouceur, enRevue, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
+import { HISTOIRES, enDouceur, enHauteur, enRevue, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
 import { AVIS_APRES, NIVEAUX, ajuster } from './script/entree';
 import type { Avis, Niveau } from './script/entree';
 import type { Folge } from './Heft';
@@ -62,11 +62,11 @@ const OUBLI = 4;
 const attendue = (n: number, title: T): Day => ({ ...jourDe(ENTRE + 1), n, title });
 
 /** What is on, and how: as it is written, with a hand to hold on to at A1, and without anything new while the story rests. */
-type Joue = { n: number; version: Version; doux?: boolean; revue?: boolean };
-const leJour = ({ n, version, doux, revue }: Joue): Day => {
+type Joue = { n: number; version: Version; doux?: boolean; /** above B1 */ haut?: boolean; revue?: boolean };
+const leJour = ({ n, version, doux, haut, revue }: Joue): Day => {
   const day = jourDe(n, version);
   const told = revue ? enRevue(day) : day;
-  return doux ? enDouceur(told) : told;
+  return doux ? enDouceur(told) : haut ? enHauteur(told) : told;
 };
 
 /** How long the exercises wait for the words of today's story. */
@@ -179,6 +179,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   useEffect(() => source.gagne((n) => { setLeaves((all) => all + n); setTimeout(sound.leaf, 260); }), [source]);
   // the level decides how the story is told; a day that is being played stays as it is
   const band = bilan?.level?.band;
+  const niveauDe = useRef(band);
+  niveauDe.current = band;
   useEffect(() => { if (ready && band && versionDe(band) !== latest.current.version) keep((e) => ({ ...e, version: versionDe(band) })); }, [ready, band, keep]);
   const run = playing?.run ?? 0;
   // one stair for the day, from where it was left; it moves by itself while playing
@@ -352,7 +354,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const from = anew ? 0 : reprise(here, n, texte);
     chrono.current = new Chrono(anew ? 0 : dejaJoue(here, n, texte));
     pas.current = null;
-    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
+    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', haut: versionOf(here) === 'B1' && /^(B2|C)/.test(niveauDe.current ?? ''), revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
   };
   // where somebody begins: how the story is told changes at once, the exercises when the server has it
   const ici = (): Niveau => NIVEAUX.find((x) => x === bilan?.level?.band.slice(0, 2)) ?? versionOf(latest.current);

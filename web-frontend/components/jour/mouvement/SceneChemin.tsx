@@ -12,10 +12,11 @@ import { DECORS } from '../decors';
 import { sound } from '../sounds';
 import type { Say } from '../types';
 import { nameOf } from '../mots';
-import { DIT_VA, dit, ditRepere, enRoute, execute, lieuEn, ouEst, ordres, nomme, reste, route, trajetVers } from './chemin';
-import type { Ou } from './chemin';
-import { Cases, Titre, attends, useAttente, useIso, useParole, useRecit, useTaille } from './commun';
+import { DIT_VA, dit, ditTout, ditRepere, enRoute, enchaine, execute, lieuEn, ouEst, ordres, nomme, reste, route, trajetVers } from './chemin';
+import type { Ou, Suite } from './chemin';
+import { Cases, Ecrire, Titre, attends, useAttente, useIso, useParole, useRecit, useTaille } from './commun';
 import type { SceneProps } from './commun';
+import { entendChemin } from './entend';
 import { ESSAIS } from './essai';
 import { Marcheur } from './Marcheur';
 import { Armoire, Porteur } from './armoire';
@@ -31,9 +32,16 @@ const CHOSE: Record<LieuGroupe, [de: string, deDat: string, en: string]> = {
 };
 const motRepere = (va: Ordre['va'], r: LieuGroupe | 'ici'): Mot => (r === 'ici' ? { id: r, fr: 'ici', de: 'hier', en: 'here' } : { id: r, fr: ditRepere(va, r), de: CHOSE[r][va === 'droit' ? 0 : 1], en: `${va === 'droit' ? 'as far as' : 'after'} ${CHOSE[r][2]}` });
 
-export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: SceneProps & { chemin: Chemin }) {
+const sensDe = (o: Ordre) => { const m = o.repere && o.repere !== 'ici' && o.repere !== 'coin' ? motRepere(o.va, o.repere) : null; return { de: `${VERS[o.va][0]}${m ? ` ${m.de}` : ''}.`, en: `${VERS[o.va][1]}${m ? ` ${m.en}` : ''}.` }; };
+/** Words that lie on the table with the right ones. */
+const DROIT: Ordre = { va: 'droit', repere: 'mistral' };
+const PLUS = ['gauche', 'droite', 'le pont', 'ici'];
+const ordreDe = (said: string): Ordre => { const [va, repere] = said.split(',') as [Ordre['va'], Ordre['repere'] | '']; return va === 'demi' ? { va } : { va, repere: repere || 'ici' }; };
+
+export function SceneChemin({ chemin, lang, avatar, oral, onEssai, onPart, onFin }: SceneProps & { chemin: Chemin }) {
   const t = TEXTES[lang];
-  const { plan, but, reperes } = chemin;
+  const { plan, but, reperes, doux, libre } = chemin;
+  const l1 = Boolean(libre);
   const still = useMemo(motionIsStill, []);
   const parole = useParole();
   const [scene, taille] = useTaille<HTMLDivElement>();
@@ -50,6 +58,9 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
   const [valeur, setValeur] = useState<Array<string | null>>([null, null]);
   const [cap, setCap] = useState(false);
   const [modele, setModele] = useState<Ordre | null>(null);
+  const [clair, setClair] = useState(false);
+  const [essai, setEssai] = useState(0);
+  const [aide, setAide] = useState(false);
   const [ouverte, setOuverte] = useState(false);
   const [pas, setPas] = useState<Array<[number, number]>>([]);
   const [attendre, donner] = useAttente<string>();
@@ -83,7 +94,7 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
     const total = chemin.suivre.length + 2;
     for (const [n, s] of Array.from(chemin.suivre.entries())) {
       const depart = ici1.current;
-      setParmi(s.parmi); setMontre(null); setRate(null);
+      setParmi(s.parmi); setCap(false); setMontre(null); setRate(null); setClair(false);
       setPhase('suis');
       void parole.dit(s.line);
       for (let rates = 0; ;) {
@@ -100,7 +111,7 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
           break;
         }
         rates += 1;
-        setRate(id);
+        setRate(id); setClair(true); setCap(true);
         const aller = chezSoi(trajetVers(plan, depart, id));
         await marcher(aller, ici);
         await parole.dit(s.rate);
@@ -116,8 +127,15 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
     }
     for (const l of chemin.passage) { await parole.dit(l); if (!ici()) return; }
     let faux = 0;
+    let sourd = 0;
+    let vient: Ordre | undefined;
+    // a whole way is one question, however many sentences it takes
+    let compte = false;
+    let morceaux = 0;
+    // in one's own words the last answer stays on screen: it is what one answers
     for (let n = 0; ; n += 1) {
-      parole.tais();
+      if (!libre) parole.tais();
+      setEssai(n);
       setPhase('guide'); setValeur([null, null]);
       const said = await attendre();
       if (!ici()) return;
@@ -125,27 +143,38 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
       const now = ici1.current;
       if (said === 'seul') {
         let o = now;
-        for (const ordre of route(plan, now, but, reperes)) { const tr = execute(plan, o, ordre, but); await marcher(tr.par, ici); o = tr.fin; if (!ici()) return; }
+        for (const ordre of route(plan, now, but, reperes, l1)) { const tr = execute(plan, o, ordre, but); await marcher(tr.par, ici); o = tr.fin; if (!ici()) return; }
         break;
       }
-      const [v, repere] = said.split(',') as [Ordre['va'], Ordre['repere'] | ''];
-      const ordre: Ordre = v === 'demi' ? { va: v } : { va: v, repere: repere || 'ici' };
-      const tr = execute(plan, now, ordre, but);
-      const avant = reste(plan, now, but, reperes);
-      const mieux = tr.arrive || (!tr.rate && (reste(plan, tr.fin, but, reperes) < avant || enRoute(plan, now, tr.fin, but, reperes)));
-      await parole.dit({ who: 'toi', fr: dit(ordre), de: '', en: '' });
+      const tous = libre ? entendChemin(said) : [ordreDe(said)];
+      if (libre && !tous.length) {
+        await parole.dit({ who: 'toi', fr: said, de: '', en: '' });
+        if (ici()) await parole.dit(libre.pardon);
+        if (!ici()) return;
+        sourd += 1;
+        if (sourd >= ESSAIS) setAide(true);
+        continue;
+      }
+      const fr = libre ? said : dit(tous[0]);
+      const tr: Suite = libre ? enchaine(plan, now, tous, but, vient) : execute(plan, now, tous[0], but);
+      const avant = reste(plan, now, but, reperes, l1);
+      const mieux = tr.arrive || (!tr.rate && (reste(plan, tr.fin, but, reperes, l1) < avant || enRoute(plan, now, tr.fin, but, reperes, l1)));
+      await parole.dit({ who: 'toi', fr, de: '', en: '' });
       if (!ici()) return;
-      const juste = Boolean(mieux) && (!tr.arrive || nomme(ordre, but));
-      if (!faux) onEssai(juste, juste ? dit(ordre) : undefined, tr.arrive && !juste); else if (mieux) sound.right(0); else sound.wrong();
+      const juste = Boolean(mieux) && (!tr.arrive || (libre ? !tr.hasard : nomme(tous[0], but)));
+      const entier = libre?.entier;
+      if (entier ? !compte && (tr.arrive || !mieux) : !faux) { const point = juste && !(entier && morceaux); onEssai(point, point ? fr : undefined, tr.arrive && !point); compte = true; } else if (mieux) sound.right(0); else sound.wrong();
       await marcher(tr.par, ici);
       if (!ici()) return;
       if (tr.arrive) break;
-      if (mieux) { faux = 0; continue; }
+      vient = mieux && libre ? tous[tous.length - 1] : undefined;
+      morceaux += 1;
+      if (mieux) { faux = 0; if (libre) await parole.dit(libre.encore); if (!ici()) return; continue; }
       faux += 1;
       await parole.dit(tr.rate ? chemin.perdu[tr.rate] : chemin.perdu.loin[(faux - 1) % chemin.perdu.loin.length]);
       if (!ici()) return;
       setCap(true);
-      if (faux >= ESSAIS) setModele(route(plan, ici1.current, but, reperes)[0] ?? null);
+      if (faux >= ESSAIS) { setModele(route(plan, ici1.current, but, reperes, l1)[0] ?? null); setAide(true); }
     }
     if (!ici()) return;
     onPart?.((total - 1) / total);
@@ -175,6 +204,8 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
     const ok = v[0] === 'demi' ? ['', null] : v[0] === valeur[0] ? [v[1], null] : [ordres(reperes).some((o) => o.va === v[0] && o.repere === v[1]) ? v[1] : null, null];
     setValeur([v[0], ok[0] as string | null]);
   };
+  const aider = libre && phase === 'guide' ? route(plan, at, but, reperes, true) : [];
+  const mots = libre?.entier && !essai ? { fr: ditTout(aider), de: '', en: '' } : { fr: dit(aider[0] ?? DROIT), ...sensDe(aider[0] ?? DROIT) };
   const [cx, cy] = CAP[at.sens];
   // whoever walks has their left on the other side of the paper when they come towards us
   const [gx, gy] = [cy, -cx];
@@ -183,7 +214,7 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
 
   if (phase === 'porte') return <Devant chemin={chemin} ouverte={ouverte} butin={butin} parole={parole} lang={lang} avatar={avatar} />;
   return (
-    <div className="mv" data-scene="chemin" onClick={() => { if (phase === 'parle') parole.passer(); }}>
+    <div className="mv" data-scene="chemin" data-ecrit={(libre && phase === 'guide') || undefined} onClick={() => { if (phase === 'parle') parole.passer(); }}>
       <div className="mv-carte" ref={scene} role="group" aria-label={t.carte}>
         <svg className="mv-plan" viewBox={`${-ox / zoom} ${-oy / zoom} ${taille.w / zoom} ${taille.h / zoom}`} aria-hidden="true">
           <Quartier plan={plan} />
@@ -205,12 +236,17 @@ export function SceneChemin({ chemin, lang, avatar, onEssai, onPart, onFin }: Sc
         {line ? (
           <div className="mv-parle" data-qui={line.who}>
             {mienne ? null : dArmoire ? <span className="mv-tel"><svg viewBox="-34 -94 68 84" aria-hidden="true"><Porteur sens="S" butin={[]} guide /></svg></span> : <Acteur who={line.who} face={line.face} act={line.act} width={84} crop="head" />}
-            <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={{ w: 300, h: 120 }} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} />
+            <Bulle key={line.fr} line={line} lang={lang} at="me" head={null} view={{ w: 300, h: 120 }} aide={doux && (clair || phase !== 'suis')} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} />
           </div>
         ) : null}
-        {phase === 'suis' ? <Titre>{t.suis}</Titre> : phase === 'guide' ? (
+        {phase === 'suis' ? <Titre>{t.suis}</Titre> : phase === 'guide' && libre ? (
+          <>
+            <Ecrire tour={essai} but={libre.but} modele={mots} extra={PLUS} aide={aide} lang={lang} oral={oral} onDire={donner} />
+            {modele ? <div className="jr-liens"><button type="button" className="jr-link" onClick={() => donner('seul')}>{t.seul}</button></div> : null}
+          </>
+        ) : phase === 'guide' ? (
           <><Titre>{modele ? `${t.modele}: ${dit(modele)}` : `${t.guide}: ${t.but}`}</Titre>
-            <Cases key={at.ou + at.sens + String(cap)} lang={lang} cases={cases} value={verbe === 'demi' ? [valeur[0]] : valeur.slice(0, valeur[0] ? 2 : 1)} onChange={(v) => change([v[0], v[1] ?? valeur[1]])} modele={modele ? [modele.va, modele.repere ?? ''] : null} onDire={() => donner(`${valeur[0]},${valeur[1] ?? ''}`)}
+            <Cases key={at.ou + at.sens + String(cap)} lang={lang} doux={doux} cases={cases} value={verbe === 'demi' ? [valeur[0]] : valeur.slice(0, valeur[0] ? 2 : 1)} onChange={(v) => change([v[0], v[1] ?? valeur[1]])} modele={modele ? [modele.va, modele.repere ?? ''] : null} onDire={() => donner(`${valeur[0]},${valeur[1] ?? ''}`)}
               pied={<>{cap ? null : <button type="button" className="jr-link" onClick={() => setCap(true)}>{t.cote}</button>}{modele ? <button type="button" className="jr-link" onClick={() => donner('seul')}>{t.seul}</button> : null}</>} /></>
         ) : null}
       </section>
@@ -238,7 +274,7 @@ function Devant({ chemin, ouverte, butin, parole, lang, avatar }: { chemin: Chem
           </div>
           <Marcheur who={chemin.porteur} x={X.porteur} y={404} h={296} de={300} z={3} face={p[chemin.porteur]?.face} act={p[chemin.porteur]?.act} take={p[chemin.porteur]?.take} avatar={avatar} />
         </div>
-        {dit ? <Bulle key={dit.fr} line={dit} lang={lang} at="head" head={{ x: ((dit.who === chemin.porteur ? X.porteur : X.armoire) - x0) * zoom, y: taille.h * 0.93 - (dit.who === chemin.porteur ? 200 : 208) * zoom, r: 50 * zoom }} view={taille} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} /> : null}
+        {dit ? <Bulle key={dit.fr} line={dit} lang={lang} at="head" head={{ x: ((dit.who === chemin.porteur ? X.porteur : X.armoire) - x0) * zoom, y: taille.h * 0.93 - (dit.who === chemin.porteur ? 200 : 208) * zoom, r: 50 * zoom }} view={taille} aide={chemin.doux} onHold={parole.hold} onResume={parole.resume} onAgain={parole.again} /> : null}
       </div>
     </div>
   );

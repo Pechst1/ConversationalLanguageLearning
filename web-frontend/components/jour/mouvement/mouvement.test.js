@@ -27,7 +27,7 @@ const { MOTS, TEXTES } = require('./textes.ts');
 const { CAST_NAMES } = require('../../../lib/generated/cast.ts');
 const { spoken, minutesDe } = require('../engine.ts');
 const { Regie } = require('../regie.ts');
-const { LIVRE } = require('../script/livre.ts');
+const { ECRITS, LIVRE } = require('../script/livre.ts');
 const script = require('../script/index.ts');
 const flags = require('../../../launch-flags.json');
 const { JOUR_MOUVEMENT_STORAGE_KEY, jourMouvementOn } = require('../../../lib/launch-flags.ts');
@@ -221,7 +221,7 @@ test('every line is there three times, typeset, and nobody is called by name in 
   assert.equal(ESSAIS, 2);
 });
 test('no name is written into the engines and the scenes: they come from the data and the registry', () => {
-  for (const f of fs.readdirSync(__dirname).filter((n) => /\.tsx?$/.test(n) && !['proben.ts', 'page.tsx', 'montage.ts'].includes(n))) {
+  for (const f of fs.readdirSync(__dirname).filter((n) => /\.tsx?$/.test(n) && !['proben.ts', 'paliers.ts', 'page.tsx', 'montage.ts'].includes(n))) {
     const code = fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     for (const n of Object.values(CAST_NAMES)) assert.ok(!new RegExp(`\\b${n}\\b`).test(code), `${f}: ${n}`);
   }
@@ -230,11 +230,11 @@ test('no name is written into the engines and the scenes: they come from the dat
 /* ---- in the day ---- */
 test('three episodes get one scene each, and nothing that was there is changed or lost', () => {
   const quoi = { 2: 'trajet', 3: 'chemin', 5: 'marche' };
-  for (const day of jours) {
+  for (const [version, day] of ['A1', 'A2', 'B1'].flatMap((v) => ECRITS[v].map((d) => [v, d]))) {
     const before = JSON.stringify(day);
-    const made = enMouvement(day);
+    const made = enMouvement(day, version);
     assert.equal(JSON.stringify(day), before);
-    if (!quoi[day.n] || day.doux) { assert.equal(made, day); continue; }
+    if (!quoi[day.n]) { assert.equal(made, day); continue; }
     assert.deepEqual(kinds(made.steps).filter(bouge), [quoi[day.n]], `episode ${day.n}`);
     assert.notEqual(made.texte, day.texte);
     const lines = (d) => spoken(d.steps.filter((s) => !bouge(s.do))).map((l) => l.who + l.fr);
@@ -256,7 +256,7 @@ test('nobody has them until they are switched on, and one phone can have them al
 });
 test('the day waits for the scene, counts first tries like everywhere else, and goes on', async () => {
   for (const n of [2, 3, 5]) {
-    const made = enMouvement(LIVRE.A2.find((d) => d.n === n));
+    const made = enMouvement(LIVRE.A2.find((d) => d.n === n), 'A2');
     const i = kinds(made.steps).findIndex(bouge);
     const crew = { say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {} };
     const regie = new Regie({ ...made, steps: made.steps.slice(i, i + 1) }, crew);

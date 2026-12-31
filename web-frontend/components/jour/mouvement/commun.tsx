@@ -6,7 +6,9 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { serre } from '../Bulle';
 import type { Playing } from '../Scene';
 import { sound } from '../sounds';
-import type { Lang, Say } from '../types';
+import type { Oral } from '../Parler';
+import { Libre } from '../Taches';
+import type { Lang, Native, Say, T } from '../types';
 import { hush, say } from '../voice';
 import type { Mot } from './types';
 import { TEXTES } from './textes';
@@ -14,6 +16,8 @@ import { TEXTES } from './textes';
 export type SceneProps = {
   lang: Lang;
   avatar?: AvatarConfig | null;
+  /** somebody listens: one's own sentence can be said */
+  oral?: Oral;
   /** the first try at something: right or wrong (it counts), and the sentence if it was one */
   onEssai: (ok: boolean, fr?: string, /** it counts, but nobody makes a sound */ muet?: boolean) => void;
   /** every sentence that was said and understood; `n`: how far the scene is, 0–1 */
@@ -112,9 +116,9 @@ export function useTaille<E extends HTMLElement>(): [React.RefObject<E>, { w: nu
 }
 
 /** A sentence out of pieces: one from every row. The words can be explained; what fits is for the learner to find. */
-export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onChange, onDire, off, modele }: { lang: Lang; debut?: string; fin?: string; /** what always stands before a piece («avec») */ liens?: string[]; /** more help, beside the meanings */ pied?: React.ReactNode; cases: Mot[][]; value: Array<string | null>; onChange: (v: Array<string | null>) => void; onDire: () => void; off?: boolean; /** shown at last: these are the ones */ modele?: string[] | null }) {
+export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onChange, onDire, off, modele, doux }: { lang: Lang; debut?: string; fin?: string; /** what always stands before a piece («avec») */ liens?: string[]; /** more help, beside the meanings */ pied?: React.ReactNode; cases: Mot[][]; value: Array<string | null>; onChange: (v: Array<string | null>) => void; onDire: () => void; off?: boolean; /** shown at last: these are the ones */ modele?: string[] | null; /** the meanings are there from the start */ doux?: boolean }) {
   const t = TEXTES[lang];
-  const [aide, setAide] = useState(false);
+  const [aide, setAide] = useState(Boolean(doux));
   const mots = cases.map((row, i) => row.find((m) => m.id === value[i]) ?? null);
   return (
     <div className="mv-cases">
@@ -139,6 +143,11 @@ export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onCha
   );
 }
 export const enPhrase = (debut: string, cases: Mot[][], ids: string[], liens: string[] = [], fin = '.'): string => `${[debut, ...cases.flatMap((row, i) => [liens[i] ?? '', row.find((m) => m.id === ids[i])?.fr ?? ''])].filter(Boolean).join(' ')}${fin}`;
+
+/** One's own sentence, asked for the way the whole app does it: said, typed, or put together from the words of a good one. `tour` is another for every new try. */
+export function Ecrire({ tour, but, modele, extra, aide, lang, oral, onDire }: { tour: string | number; but: Native; modele: T; extra: string[]; /** straight to the words */ aide: boolean; lang: Lang; oral?: Oral; onDire: (text: string) => void }) {
+  return <div className="jr-tache mv-ecrire"><Libre key={tour} step={{ do: 'free', goal: but, help: modele, extra, hears: [], other: [] }} view={{ helped: aide }} lang={lang} oral={oral} answer={onDire} /></div>;
+}
 
 /** What is asked of the learner, in the panel's first line. */
 export const Titre = ({ label, children }: { label?: string; children: React.ReactNode }) => (

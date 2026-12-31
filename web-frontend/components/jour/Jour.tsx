@@ -217,7 +217,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
 
       {scene ? (
         <div className="jr-film mv-dans" key={`mv${view.turn}`}>
-          <Suspense fallback={null}><Mouvement step={scene} lang={lang} avatar={avatar} answer={regie.answer} /></Suspense>
+          <Suspense fallback={null}><Mouvement step={scene} lang={lang} avatar={avatar} oral={oral} answer={regie.answer} /></Suspense>
         </div>
       ) : null}
 

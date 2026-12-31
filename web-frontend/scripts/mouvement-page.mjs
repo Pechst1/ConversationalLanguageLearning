@@ -15,7 +15,7 @@ await build({
   loader: { '.webp': 'empty', '.png': 'empty', '.svg': 'empty' },
 });
 const fonts = new Map();
-const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'jour'].map((name) => readFileSync(path.join(root, 'styles', `${name}.css`), 'utf8')).join('\n')
+const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'jour', 'clavier'].map((name) => readFileSync(path.join(root, 'styles', `${name}.css`), 'utf8')).join('\n')
   .replace(/url\((['"]?)(\/[^'")]+\.woff2)\1\)/g, (_, _q, file) => { const name = path.basename(file); fonts.set(name, path.join(root, 'public', file)); return `url('fonts/${name}')`; });
 for (const [name, file] of fonts) cpSync(file, path.join(out, 'fonts', name));
 cpSync(path.join(root, 'public/jour/hand-LICENSE.txt'), path.join(out, 'fonts/hand-LICENSE.txt'));

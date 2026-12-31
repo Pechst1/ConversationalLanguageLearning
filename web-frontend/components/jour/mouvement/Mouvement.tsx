@@ -8,6 +8,7 @@ import React from 'react';
 import type { AvatarConfig } from '@/lib/avatar';
 
 import { ajouterMots } from '../script/glossary';
+import type { Oral } from '../Parler';
 import type { Lang } from '../types';
 import { SceneChemin } from './SceneChemin';
 import { SceneMarche } from './SceneMarche';
@@ -19,9 +20,9 @@ ajouterMots(MOTS);
 
 export type EtapeMouvement = { do: 'trajet'; trajet: Trajet } | { do: 'chemin'; chemin: Chemin } | { do: 'marche'; marche: Marche };
 
-export function Mouvement({ step, lang, avatar, answer }: { step: EtapeMouvement; lang: Lang; avatar?: AvatarConfig | null; answer: (v: string) => void }) {
+export function Mouvement({ step, lang, avatar, oral, answer }: { step: EtapeMouvement; lang: Lang; avatar?: AvatarConfig | null; oral?: Oral; answer: (v: string) => void }) {
   const props = {
-    lang, avatar,
+    lang, avatar, oral,
     onEssai: (ok: boolean, fr?: string, muet?: boolean) => answer(`${ok ? 'oui' : 'non'}:${muet ? 'muet' : fr ?? ''}`),
     onPart: (n: number) => answer(`part:${n}`),
     onFin: () => answer('fin'),
