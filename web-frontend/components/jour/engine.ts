@@ -4,6 +4,7 @@
 import { CAST_NAMES } from '@/lib/generated/cast';
 
 import { DUREE_JEU, ditDans, tranche } from './debut';
+import { dits } from './mouvement/essai';
 import drills from './script/drills.json';
 import type { Day, Say, Step, T } from './types';
 
@@ -139,6 +140,11 @@ export function spoken(steps: Step[]): Say[] {
       case 'recette':
         out.push(...s.tours.map((x) => x.line), ...s.table.map(me));
         break;
+      case 'trajet':
+      case 'chemin':
+      case 'marche':
+        out.push(...dits({ ...s, lines: null, after: null }));
+        break;
       case 'when':
         out.push(...spoken(s.then), ...spoken(s.else));
         break;
@@ -176,7 +182,7 @@ export const marked = (text: string): Array<[string, boolean]> =>
   text.split('*').map((part, i): [string, boolean] => [part, i % 2 === 1]).filter(([part]) => part);
 
 /** Seconds somebody takes for a question, besides listening to it. */
-const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, gap: 13, build: 18, write: 20, who: 9, pick: 9, pairs: 25, page: 45, hold: 6, bet: 9, choice: 9, clue: 5, free: 38, prep: 215, vrai: 55, recette: 60, papier: 35, fin: 12, film: 130 };
+const DUREE: Partial<Record<Step['do'], number>> = { say: 11, hear: 9, find: 9, gap: 13, build: 18, write: 20, who: 9, pick: 9, pairs: 25, page: 45, hold: 6, bet: 9, choice: 9, clue: 5, free: 38, prep: 215, vrai: 55, recette: 60, papier: 35, fin: 12, film: 130, trajet: 70, chemin: 75, marche: 70 };
 /** «Getting ready» on a day of first words, whatever the speed: the episode's own words and one rule. */
 const DOUX = 150;
 /** What the button promises, in minutes: what is said, what is asked, and Romy's story where there is one today. */

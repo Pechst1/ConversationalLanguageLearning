@@ -28,7 +28,7 @@ import type { Maison } from './portes';
 import type { Saison } from './saison';
 import { AUCUN } from './salle/memoire';
 import { Salle } from './salle/Salle';
-import { HISTOIRES, enDouceur, enRevue, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
+import { HISTOIRES, enDouceur, enHauteur, enRevue, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
 import { AVIS_APRES, NIVEAUX, ajuster } from './script/entree';
 import type { Avis, Niveau } from './script/entree';
 import type { Folge } from './Heft';
@@ -56,17 +56,23 @@ export const autre = (e: Etat): number | null => {
   return [e.chosen.verite === 'tout' ? 'bus' : 'cafes', 'lettre'].some((id) => !seen.has(id)) ? 5 : 4;
 };
 
+/** «B2.1» is B2. */
+const niveauDuBand = (band: string | null | undefined): Niveau | undefined => NIVEAUX.find((x) => x === band?.slice(0, 2));
+/** Is this day played as for somebody above B1? Only what moves differs there, so only then is a level waited for that is still on its way. */
+export const enHaut = async (day: Day | null, version: Version, band: string | undefined, coming: () => Promise<string | undefined>): Promise<boolean> =>
+  version === 'B1' && day !== null && enHauteur(day) !== day && /^(B2|C)/.test(band ?? (await coming()) ?? '');
+
 /** After so many days somebody has forgotten a little. */
 const OUBLI = 4;
 /** What a day is called while it is on its way: somebody from the café stands in for it. */
 const attendue = (n: number, title: T): Day => ({ ...jourDe(ENTRE + 1), n, title });
 
 /** What is on, and how: as it is written, with a hand to hold on to at A1, and without anything new while the story rests. */
-type Joue = { n: number; version: Version; doux?: boolean; revue?: boolean };
-const leJour = ({ n, version, doux, revue }: Joue): Day => {
+type Joue = { n: number; version: Version; doux?: boolean; /** above B1 */ haut?: boolean; revue?: boolean };
+const leJour = ({ n, version, doux, haut, revue }: Joue): Day => {
   const day = jourDe(n, version);
   const told = revue ? enRevue(day) : day;
-  return doux ? enDouceur(told) : told;
+  return doux ? enDouceur(told) : haut ? enHauteur(told) : told;
 };
 
 /** How long the exercises wait for the words of today's story. */
@@ -141,6 +147,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const source = given ?? own;
   const [bilan, setBilan] = useState<Bilan | null>(null);
   const asked = useRef<Promise<Bilan | null>>(Promise.resolve(null));
+  // somebody has said how an episode was, and it is being looked at: a second tap says nothing new
+  const jugeant = useRef(false);
   const [attend, setAttend] = useState(true);
   const [stand, setStand] = useState(Boolean(standing));
   // the choice of the speed, over whatever page it was opened from
@@ -179,6 +187,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   useEffect(() => source.gagne((n) => { setLeaves((all) => all + n); setTimeout(sound.leaf, 260); }), [source]);
   // the level decides how the story is told; a day that is being played stays as it is
   const band = bilan?.level?.band;
+  const niveauDe = useRef(band);
+  niveauDe.current = band;
   useEffect(() => { if (ready && band && versionDe(band) !== latest.current.version) keep((e) => ({ ...e, version: versionDe(band) })); }, [ready, band, keep]);
   const run = playing?.run ?? 0;
   // one stair for the day, from where it was left; it moves by itself while playing
@@ -326,16 +336,19 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const mended: Crew['mended'] = (step, text, ok) => {
     void round.current?.ronde.then((r) => { if (r?.id && step.talk) source.file(r, { id: `t:${step.talk.join(':')}`, format: 'fix', answer: text }, { ok, open: !ok, fr: '', tr: '' }); });
   };
+  /** The level that may still be on its way: waited for, but not for long. */
+  const level = () => Promise.race([asked.current.catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE / 2))]);
   const play = async (n: number, how?: 'neuf' | 'revoir') => {
     unlock();
     wakeSounds();
     // the very first time the level may still be on its way
     if (!versionOfLevel(latest.current)) {
-      const b = await Promise.race([asked.current.catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE / 2))]);
+      const b = await level();
       if (b?.level) keep((e) => ({ ...e, version: versionDe(b.level?.band) }));
     }
     const here = latest.current;
     if (episode(n) && !episodeDe(n, versionOf(here)) && !(await chercher(n, versionOf(here)))) return;
+    const haut = await enHaut(episode(n) ? episodeDe(n, versionOf(here)) : null, versionOf(here), niveauDe.current, async () => (await level())?.level?.band);
     // the first week once more, for another ending; the whole story from the beginning; or an episode just to see it again
     const back = how === 'neuf' || (how !== 'revoir' && episode(n) && n <= SEMAINE && racontee(here) && !passee(here));
     setLeaves(0);
@@ -352,10 +365,9 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     const from = anew ? 0 : reprise(here, n, texte);
     chrono.current = new Chrono(anew ? 0 : dejaJoue(here, n, texte));
     pas.current = null;
-    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
+    setPlaying({ n, from, run: runs.current, version: dite(n, versionOf(here)), doux: n > 0 && versionOf(here) === 'A1', haut, revue: entre(n) && !programme(here, now()).finished, revoir: how === 'revoir' });
   };
   // where somebody begins: how the story is told changes at once, the exercises when the server has it
-  const ici = (): Niveau => NIVEAUX.find((x) => x === bilan?.level?.band.slice(0, 2)) ?? versionOf(latest.current);
   const poser = async (v: Version, depart: Depart) => {
     keep((e) => ({ ...e, version: v, voulu: v }));
     const r = await Promise.race([source.niveau?.(depart) ?? Promise.resolve(null), new Promise<null>((done) => setTimeout(() => done(null), PATIENCE))]);
@@ -370,14 +382,22 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     setEntree(null);
     if (first) await play(1);
   };
-  const juger = (n: number, felt: Avis) => {
-    const [v, niveau] = [versionOf(latest.current), ici()];
+  const ici = (): Niveau => niveauDuBand(bilan?.level?.band) ?? versionOf(latest.current);
+  const juger = async (n: number, felt: Avis) => {
+    if (jugeant.current) return;
+    jugeant.current = true;
+    // above B1 the story is told as at B1, so the way it is told does not say the level: it is waited for
+    const su = niveauDuBand(niveauDe.current ?? (await level())?.level?.band);
+    const v = versionOf(latest.current);
+    const niveau = su ?? v;
     const to = ajuster(felt, v, niveau);
     const same = to.version === v && to.niveau === niveau;
     keep((e) => ({ ...voir(e, VU.avis(n)), ...(same && felt === 'hard' ? { cran: 0 } : {}) }));
     setSuite({ n, ...(to.version !== v ? { version: to.version, up: felt === 'easy' } : same ? { soft: felt === 'hard', top: felt === 'easy' } : { niveau: to.niveau }) });
     const depart: Depart = { level: to.niveau, how: 'felt', day: n, felt };
-    if (same) void source.niveau?.(depart); else void poser(to.version, depart);
+    // a level that is not known is not confirmed either: somebody at B2 would be put down to B1
+    if (!same) void poser(to.version, depart); else if (su) void source.niveau?.(depart);
+    jugeant.current = false;
   };
   const practice = async () => {
     const ronde = await round.current?.ronde;
@@ -496,7 +516,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           onSuite={(n) => { keep((e) => ({ ...e, vite: n })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(repasse)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
           revue={minutesDe(leJour({ n: repasse, version, doux: version === 'A1', revue: true }), false, bilan?.ready_seconds)} onRevue={() => void play(repasse)}
           premiere={finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison)} onExplique={() => keep((e) => voir(e, VU.maison))} onArrivee={(niveau) => setEntree(niveau ? 'niveau' : 'tout')}
-          avis={avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null} onAvis={(a) => { if (avis) juger(avis, a); }}
+          avis={avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null} onAvis={(a) => { if (avis) void juger(avis, a); }}
           matin={matin} onMatin={(oui) => void repondre(oui)}
           racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)} onTempo={source.allure ? () => setTempo(true) : undefined}
         />

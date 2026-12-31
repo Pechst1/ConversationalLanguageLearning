@@ -10,6 +10,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from './Acteur';
 import { DECORS, WORLD } from './decors';
+import { Marcheur } from './mouvement/Marcheur';
 import type { Placed, Shot, Who } from './types';
 
 export type Playing = Partial<Record<Who, { face?: ExpressionId; act?: GestureId | null; take?: number; loop?: boolean }>>;
@@ -118,6 +119,14 @@ export function Scene({ shot, playing, speaker, frame, covered = 0, avatar = nul
       const h = heightOf(p);
       const w = (h * 200) / 420;
       const now = playing[p.who] ?? {};
+      if (shot.marche) {
+        // on their feet: in from the side they are said to come from, and over to where the next shot has them
+        return (
+          <div key={p.who} className="jr-marche" data-on={(star ?? shot.cast[0]) === p || undefined}>
+            <Marcheur who={p.who} x={p.x} y={WORLD.floor - (p.up ?? 0)} h={h} de={p.par ? (p.par === 'gauche' ? -w : WORLD.w + w) : undefined} ombre={!p.up && !p.behind} face={now.face ?? p.face} act={now.act === undefined ? p.act ?? null : now.act} take={now.take} loop={now.loop} avatar={avatar} />
+          </div>
+        );
+      }
       return (
         <div key={p.who} className="jr-person" data-on={(star ?? shot.cast[0]) === p || undefined} style={{ left: p.x - w / 2, top: WORLD.floor - (p.up ?? 0) - h, width: w, height: h }}>
           <div className="jr-person__in">

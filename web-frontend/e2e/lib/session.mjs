@@ -10,7 +10,7 @@ export async function registerLearner({ api, secret, native = 'en', level = 'A1.
   const reg = await fetch(`${api}/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password, full_name: `Walk ${native}`, native_language: native, starting_point: level.startsWith('B') ? 'comfortable' : level.startsWith('A2') ? 'some' : 'new' }),
+    body: JSON.stringify({ email, password, full_name: `Walk ${native}`, native_language: native, starting_point: level.startsWith('B2') ? 'confident' : level.startsWith('B') ? 'comfortable' : level.startsWith('A2') ? 'some' : 'new' }),
   });
   if (!reg.ok) throw new Error(`register failed ${reg.status}: ${await reg.text()}`);
   const login = await fetch(`${api}/auth/login`, {

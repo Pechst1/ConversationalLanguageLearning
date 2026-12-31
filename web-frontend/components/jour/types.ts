@@ -5,6 +5,7 @@
 import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 
 import type { Jeu } from './debut';
+import type { Chemin, Marche, Trajet } from './mouvement/types';
 import type { Heard } from './regie';
 
 export type Who = 'gus' | 'marin' | 'lila' | 'margaux' | 'marchand' | 'romy' | 'camille' | 'odile' | 'lucien' | 'roux' | 'toi';
@@ -56,9 +57,11 @@ export type Placed = {
   behind?: boolean;
   /** lifts the feet off the floor line (a seat, a stool) */
   up?: number;
+  /** where they come in from, in a shot in which people walk (`Shot.marche`); without it they are simply there */
+  par?: 'gauche' | 'droite';
 };
 
-export type Shot = { set: SetId; night?: boolean; /** the kitchen without its cake */ vide?: boolean; cast: Placed[] };
+export type Shot = { set: SetId; night?: boolean; /** the kitchen without its cake */ vide?: boolean; /** whoever comes, goes or changes places does it on their feet (mouvement/Marcheur.tsx) */ marche?: boolean; cast: Placed[] };
 
 export type Option = T & {
   ok?: boolean;
@@ -135,6 +138,10 @@ export type Step = Base & (
   | { do: 'clue'; name: T }
   /** the silent film that shows what the learner writes; `key`: the bet it settles. Put in by film/montage.ts, never written in a script */
   | { do: 'film'; key: string; /** what was bet */ pari?: string }
+  /** scenes that move, and French decides how (mouvement/): a ride past things that are named, a way that is told, people who are sent to their places */
+  | { do: 'trajet'; trajet: Trajet }
+  | { do: 'chemin'; chemin: Chemin }
+  | { do: 'marche'; marche: Marche }
   | { do: 'bet'; key: string; ask: Native; options: Array<T & { id: string; who?: Who }> }
   | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string; who?: Who; /** what the others say to it */ re?: Say[] }>; /** picked, not said */ muet?: boolean }
   /** one of the endings, and how many there are */

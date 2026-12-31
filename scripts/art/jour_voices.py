@@ -7,6 +7,7 @@
     ... --figures                                           # the characters only; the learner's lines stay as they are
     ... --lui                                               # also the learner's lines in a man's voice (726 lines)
     ... --days 211 311 --keep DIR           # only what these days need; every clip is written down in DIR at once
+    ... --scenes                            # only what is said in the scenes that move (components/jour/mouvement)
 
 With --into (DIR/clips) or --keep (DIR) every clip is written down at once, so a run that was stopped goes on where it was.
 
@@ -233,6 +234,7 @@ if __name__ == "__main__":
     asked.add_argument("--takes", type=int, default=TAKES)
     asked.add_argument("--figures", action="store_true")
     asked.add_argument("--lui", action="store_true")
+    asked.add_argument("--scenes", action="store_true")
     args = asked.parse_args()
     if args.day is not None and not args.into:
         asked.error("--day needs --into: the app's own files always hold every day")
@@ -254,7 +256,7 @@ if __name__ == "__main__":
         have |= {clip.stem: clip.read_bytes() for clip in CLIPS.glob("*.mp3")}
     new = [line for line in lines if (line["id"] not in have or line["id"] in args.clips)
            and not (args.figures and line["who"] in ("toi", "lui")) and (args.lui or line["who"] != "lui")
-           and (not args.days or line["day"] in args.days)]
+           and (not args.days or line["day"] in args.days) and (not args.scenes or line.get("scene"))]
     with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
         for line, clip in zip(new, pool.map(record, new, [have.get(line["id"]) for line in new]), strict=True):
             if clip:

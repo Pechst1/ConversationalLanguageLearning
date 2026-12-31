@@ -69,6 +69,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | Sets and objects | `web-frontend/components/jour/decors/`, `objets.tsx` |
 | Screens and exercises | `web-frontend/components/jour/Jour.tsx`, `Taches.tsx`, `Accueil.tsx` |
 | The silent film of episode 7 | `film/`: where it stands in the day `montage.ts`, its stops `Tournage.tsx`, what a sentence shows `recit.ts`, the pictures `plans.tsx`; looks in `styles/film.css` |
+| The scenes that move | `mouvement/`: the ride `trajet.ts`, the way `chemin.ts`, the places `marche.ts`, whoever walks `Marcheur.tsx`; what is said in them `proben.ts` (A2) and `paliers.ts` (A1, B1, B2), sentences in one's own words `entend.ts`, where they stand `montage.ts`; looks at the end of `styles/jour.css` |
 | The keyboard of the house | `Clavier.tsx`, what its keys do in `frappe.ts`, looks in `styles/clavier.css`; whether it is on in `lib/clavier.ts` |
 | Speaking: the button, «now you say it» | `Parler.tsx`; the recording in `micro.ts`, what was understood in `oral.ts` |
 | Speaking: from a recording to text | `app/services/jour/ear.py` |
@@ -315,6 +316,21 @@ Darstellung › Tastatur, for this device and at once (`localStorage['atelier.cl
 `Saisie` (`Exercices.tsx`) and `Libre` (`Taches.tsx`) are the two places that use it. `clavier.test.js` checks that every answer
 the script and the exercises expect can be written with its keys.
 
+## Scenes that move
+
+Three kinds of step in which something really moves and French decides how: `trajet` (a ride past things that are named, described
+or stopped at), `chemin` (a way that is followed, then told) and `marche` (people who are sent to their places). They stand in
+episodes 2, 3 and 5 and are **on** (`jourMouvement` in `web-frontend/launch-flags.json`); `localStorage['atelier.jourMouvement']` = `off` takes them out on one device.
+Everything that is said in them is recorded, also what the learner puts together from pieces, right or wrong (`mouvement/voix.ts`; the files are the episode's own, 42, 43 and 45 for A1).
+A sentence in somebody's own words is shown and not heard. Each has four levels (A1, A2, B1, B2), and the tests ask for all of them. Ideas for every episode: `docs/story/bewegte-momente.md`.
+
+- **What is said is what happens**, right or wrong, and every wrong answer has its own. The first try counts; after the second mistake somebody shows it.
+- Nothing runs out: the street comes round again, and from every corner there is a way on.
+- Transform and opacity only. Under reduced motion the same scene goes on piece by piece and can be solved in the same way.
+- In any other scene `marche: true` on a shot lets its people walk to their places; `par` says from which side somebody comes in.
+
+`node web-frontend/scripts/mouvement-page.mjs <folder>` builds the three as a page of its own, without a login.
+
 ## The silent film
 
 In episode 7, right after the bet whether Lucien ever saw her again, a silent film plays what the learner writes. It
@@ -444,7 +460,7 @@ to hold on to (`enDouceur()`): the meaning stands under every line (`aide`), not
 - **The meaning is there, then goes.** It stands under a line as long as a word in it has not been met. A tap brings it back.
 - **Nothing is typed.** Sentences are put together from their words, the learner's own one too.
 - **Only the episode's own words are new.** The new words the learner's speed would add wait for another day (`doucement()` in `pratique.ts`).
-- The voices are packs 41 to 45, one for each episode, spoken at the slow pace of band `A1`. 42 to 45 are not recorded yet.
+- The voices are packs 41 to 45, one for each episode, spoken at the slow pace of band `A1`. 42 to 45 are not recorded yet; 42, 43 and 45 so far hold the scenes that move.
 
 What is asked for changes from day to day, so that the week is not five times the same:
 
@@ -602,6 +618,7 @@ walks turn the session off for themselves (`editionFirst` in `e2e/lib/session.mj
 picks the decisions. It writes on the keys of the house by touch and is back on the phone's keyboard for the last day;
 `--clavier off` chooses the phone's in the settings from the start. A walk reaches no model, so it plays the written answers. Days 1, 3 and 5 are spoken: Chromium's
 test microphone is really recorded, and `mouth()` swaps the sound for the words the server's own fake reads out of it. On the other days the first line to be said is declined.
+In episodes 2, 3 and 5 it plays the scene that moves as well (`e2e/lib/jour-scenes.mjs`), at the level it was started with; `--level B2` is told B1 and gets the scenes of B2.
 
 ## What it does not do yet
 

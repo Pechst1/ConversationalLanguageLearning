@@ -267,7 +267,8 @@ export function Marques({ marks }: { marks?: Marque[] }) {
   return told.length ? <ul className="jr-marques">{told.map((m) => <li key={m.fr + m.why}><b lang="fr">{m.fr}</b> {m.why}</li>)}</ul> : null;
 }
 
-function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view: View; lang: Lang } & Pick<TacheProps, 'answer' | 'oral'>) {
+/** One's own sentence: said, typed or put together. The scenes that move ask for one too (mouvement/commun.tsx). */
+export function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>; view: Pick<View, 'helped'>; lang: Lang } & Pick<TacheProps, 'answer' | 'oral'>) {
   const t = mots(lang);
   const [text, setText] = useState(step.draft ?? '');
   // a sentence for the paper is written; anything one says to somebody is said

@@ -41,6 +41,8 @@ ajouterMots(require('./script/words-saison.json'));
 const { A1_ECRITS, VIDE, dite, encore, programme, reprise, semaine, versionOf } = require('./carnet.ts');
 const { dessine } = require('./vignettes.tsx');
 const { clipId } = require('./voice.ts');
+const { enMouvement } = require('./mouvement/montage.ts');
+const { voixDe } = require('./mouvement/voix.ts');
 const juge = require('./juge.ts');
 const { Silence, choisir, compris, enLettres, nombre } = require('./oral.ts');
 const { autre } = require('./JourApp.tsx');
@@ -231,7 +233,7 @@ test('as long as only some episodes have their first words, the others are told 
   assert.deepEqual([1, A1_ECRITS + 1].map((n) => dite(n, 'A1')), ['A1', 'A2']);
   assert.deepEqual([dite(3, 'A2'), dite(1, 'B1')], ['A2', 'B1']);
   assert.equal(jourDe(1, 'A1'), LIVRE.A1[0]);
-  assert.equal(jourDe(2, 'A1'), LIVRE.A2[1]);
+  assert.deepEqual(jourDe(2, 'A1'), enMouvement(LIVRE.A2[1], 'A1'), 'the story of A2, and what moves in it at A1');
   const e = { ...VIDE, version: 'A1', at: { day: 2, step: 5, version: 'A2' } };
   assert.equal(reprise(e, 2), 5, 'begun at A2 before there was an A1');
   assert.equal(reprise({ ...e, at: { day: 1, step: 5, version: 'A2' } }, 1), 0, 'the first one begins again');
@@ -300,6 +302,12 @@ test('every line has a recorded voice, and every recording a line', () => {
   const said = [...[...ALLE.filter((d) => !waiting.has(d)), ...ORDINAIRES].flatMap(saidIn), ...PAROLES, ...LIGNES];
   const wanted = new Set(said.map((l) => clipId(l.who, l.fr)));
   assert.deepEqual(said.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
+  // the scenes that move are switched on only with their voices (mouvement/voix.ts)
+  const scenes = ['A1', 'A2', 'B1', 'B2'].flatMap((p) => voixDe(p).flatMap(([, lines]) => lines));
+  const muettes = [...new Set(scenes.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`))];
+  if (require('../../launch-flags.json').jourMouvement) assert.deepEqual(muettes, []);
+  for (const l of scenes) wanted.add(clipId(l.who, l.fr));
+  said.push(...scenes);
   // the learner's lines may be there a second time, in a man's voice
   for (const l of said) if (l.who === 'toi') wanted.add(clipId('lui', l.fr));
   assert.deepEqual(Object.keys(clips).filter((id) => !wanted.has(id)), []);
@@ -323,7 +331,7 @@ test('an episode without its voices is written, but no learner can open it', () 
   assert.deepEqual(LIVRE.A1.map((d) => d.n), LIVRE.A1.map((_, i) => i + 1));
   for (const d of ATTENTE.A1) {
     assert.ok(d.n > A1_ECRITS, nom(d));
-    assert.equal(jourDe(d.n, 'A1'), jourDe(d.n, 'A2'), `${nom(d)} is not in the app`);
+    assert.deepEqual(jourDe(d.n, 'A1'), enMouvement(LIVRE.A2[d.n - 1], 'A1'), `${nom(d)} is not in the app`);
   }
 });
 
@@ -481,7 +489,7 @@ test('the story can be told at two levels, and whoever changes in the middle los
     const [easy, full] = [own(a), own(b)];
     const same = [...full].filter((fr) => easy.has(fr)).length;
     assert.ok(same / full.size < 0.3, `${nom(b)}: ${same} of ${full.size} lines are the easy ones`);
-    if (a.n <= JOURS.length) assert.deepEqual([jourDe(a.n, 'B1'), jourDe(a.n)], [b, a]);
+    if (a.n <= JOURS.length) assert.deepEqual([jourDe(a.n, 'B1'), jourDe(a.n)], [enMouvement(b, 'B1'), enMouvement(a, 'A2')]);
   });
   assert.equal(jourDe(502, 'B1'), jourDe(502), 'after the story there is one version');
   assert.deepEqual([null, 'A1', 'A2.2', 'B1.1', 'B2', 'C1'].map(versionDe), ['A2', 'A1', 'A2', 'B1', 'B1', 'B1']);

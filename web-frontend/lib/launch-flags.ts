@@ -107,6 +107,26 @@ export function jourFilmOn(): boolean {
   return Boolean((launchFlags as Record<string, unknown>).jourFilm);
 }
 
+/** This device's override of `jourMouvement` (`on`/`off`), for the owner's phone. */
+export const JOUR_MOUVEMENT_STORAGE_KEY = 'atelier.jourMouvement';
+
+/**
+ * The three scenes that move (`components/jour/mouvement`), in episodes 2, 3 and 5. On since the owner has played
+ * them and they have their voices: `jourMouvement` in `launch-flags.json`, or `atelier.jourMouvement` = `off` on one device.
+ */
+export function jourMouvementOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_MOUVEMENT_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourMouvement);
+}
+
 /** This device's override of `jourDebut` (`on`/`off`), for the owner's phone. */
 export const JOUR_DEBUT_STORAGE_KEY = 'atelier.jourDebut';
 

@@ -88,6 +88,14 @@ test('too easy goes one step up, too hard one step down, and at the ends nothing
   for (const v of ['A1', 'A2', 'B1']) assert.deepEqual(ajuster('right', v, 'B1'), { version: v, niveau: 'B1' });
 });
 
+test('what somebody says about an episode never puts a level down that has only not arrived yet', () => {
+  const app = require('node:fs').readFileSync(path.join(__dirname, 'JourApp.tsx'), 'utf8');
+  const juger = app.slice(app.indexOf('const juger ='), app.indexOf('const practice ='));
+  assert.match(juger, /niveauDuBand\(niveauDe\.current \?\? \(await level\(\)\)\?\.level\?\.band\)/, 'the level is waited for');
+  assert.match(juger, /else if \(su\) void source\.niveau/, 'and nothing is confirmed that is not known');
+  assert.doesNotMatch(juger, /ici\(\)/);
+});
+
 test('whoever finds an episode too hard gets the next one easier, even where the exercises would still allow the harder one', () => {
   for (const felt of ['easy', 'right', 'hard']) for (const version of ['A1', 'A2', 'B1']) for (const niveau of NIVEAUX) {
     const to = ajuster(felt, version, niveau);

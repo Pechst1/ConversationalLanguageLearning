@@ -1,7 +1,9 @@
-import { jourDebutOn, jourFilmOn } from '@/lib/launch-flags';
+import { jourDebutOn, jourFilmOn, jourMouvementOn } from '@/lib/launch-flags';
 
 import { ENTRE, dite } from '../carnet';
 import { enFilm } from '../film/montage';
+import { enMouvement } from '../mouvement/montage';
+import { FICHIER, auPalier } from '../mouvement/paliers';
 import { DEHORS, soirDe } from '../portes';
 import type { Day, PorteId, Version } from '../types';
 import { day1 } from './day1';
@@ -44,7 +46,8 @@ export const episodeDe = (n: number, version: Version): Day | null => {
   // a sample for whoever has never said a word of French: the first episode over two days (docs/story/a1-weg.md)
   if (n === 1 && version === 'A1' && jourDebutOn()) return day1debut;
   const day = venus.get(`${n}-${dite(n, version)}`) ?? BROUGHT[dite(n, version)][n - 1] ?? null;
-  return day && jourFilmOn() ? avecFilm(day) : day;
+  const filme = day && jourFilmOn() ? avecFilm(day) : day;
+  return filme && jourMouvementOn() ? enMarche[version](filme) : filme;
 };
 /** The first `many` episodes, as far as they are here. */
 export const saison = (version: Version, many = JOURS.length): Day[] => Array.from({ length: many }, (_, i) => episodeDe(i + 1, version)).filter((d): d is Day => d !== null);
@@ -63,20 +66,28 @@ const refait = (change: (d: Day) => Day) => {
 };
 /** With its silent film, where the episode has one (film/montage.ts). */
 const avecFilm = refait(enFilm);
+/** With its scene that moves, where there is a trial of one (mouvement/montage.ts). */
+const enMarche: Record<Version, (d: Day) => Day> = { A1: refait((d) => enMouvement(d, 'A1')), A2: refait((d) => enMouvement(d, 'A2')), B1: refait((d) => enMouvement(d, 'B1')) };
 /** For somebody at A1 who plays what is only written at A2: the meaning stands under every line, and nothing is typed. */
-export const enDouceur = refait((d) => (d.doux ? d : { ...d, doux: true, aide: true }));
+export const enDouceur = refait((d) => (d.doux ? d : { ...auPalier(d, 'A1'), doux: true, aide: true }));
+/** For somebody above B1, who is told the story of B1: what moves asks for more. */
+export const enHauteur = refait((d) => auPalier(d, 'B2'));
 /** A day without an episode while the story rests between two weeks: a scene, everything that was learned, a talk. No news, it brings new words. */
 export const enRevue = refait((d) => ({ ...d, revue: true, steps: d.steps.filter((s) => s.do !== 'nouvelle') }));
 
 /**
  * Which file a day's voices are in (`voice.ts`). In the app: 0 is what Romy says every day, 1 to 5 the
  * first week, 6 to 13 the days without an episode, 21 to 25 the first week at B1, 31 to 40 the doors,
- * 41 to 45 the first week at A1 (42 to 45 are not recorded yet, see `ATTENTE` in livre.ts).
+ * 41 to 45 the first week at A1 (42 to 45 hold only the scenes that move so far, see `ATTENTE` in livre.ts).
  * From the server: 200 and 300 more than the episode, at A2 and at B1.
  */
 export const paquet = ({ n, voix }: Pick<Day, 'n' | 'voix'>): number => voix ?? (n <= JOURS.length ? Math.max(0, n) : JOURS.length + 1 + ((n - ENTRE - 1) % ORDINAIRES.length));
-/** The same, nearest first: what both versions of an episode say is in the first one's file. */
-export const paquets = (d: Pick<Day, 'n' | 'voix'>): number[] => (!d.voix ? [paquet(d)] : d.n > DEHORS ? [d.voix] : d.voix > VENUE ? [d.voix, VENUE + d.n] : [d.voix, d.n]);
+/** The same, nearest first: what both versions of an episode say is in the first one's file. A scene that moves has its lines for A1 in the file of A1 (mouvement/voix.ts). */
+export const paquets = (d: Pick<Day, 'n' | 'voix'> & Partial<Pick<Day, 'doux' | 'texte'>>): number[] => {
+  const siens = !d.voix ? [paquet(d)] : d.n > DEHORS ? [d.voix] : d.voix > VENUE ? [d.voix, VENUE + d.n] : [d.voix, d.n];
+  const a1 = FICHIER.A1 + d.n;
+  return d.doux && d.texte?.endsWith('+mouvement') && !siens.includes(a1) ? [...siens, a1] : siens;
+};
 /** The files from here on are fetched, not brought along. */
 export const VENUE = 200;
 export { ORDINAIRES };
