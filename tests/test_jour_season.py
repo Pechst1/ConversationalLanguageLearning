@@ -176,9 +176,9 @@ def test_the_cast_of_the_script_is_known_to_the_reminder():
     from app.services.cast_registry import resolve_id
     from app.services.serial_notifications import MORNING_LINES_TU
 
-    # a guest of the story writes too, without a portrait
+    # a guest of the story writes too, without a portrait: Lucien, and Roux at the end of episode 14
     said = {entry["who"] for entry in saison.season()["episodes"]}
-    assert "lucien" in said and {who for who in said if resolve_id(who) is None} == {"lucien"}
+    assert "lucien" in said and {who for who in said if resolve_id(who) is None} == {"lucien", "roux"}
     assert rappel.callers() and set(rappel.callers()) <= set(MORNING_LINES_TU)
     json.dumps(saison.season())
 

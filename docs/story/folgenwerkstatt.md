@@ -18,7 +18,7 @@ reading: somebody who wrote a line cannot hear any more whether it is good.
 
 ## The brief
 
-One page. Per episode: what happens, in two sentences; what the learner decides; the bet; the rule for A2 and B1, and **what the wrong form makes happen in the story**; the last line.
+One page. Per episode: what happens, in two sentences; what the learner decides; **what moves**; the bet, if there is one; the rule for A2 and B1, and **what the wrong form makes happen in the story**; the last line.
 It is kept in `docs/story/briefe/`. Then: who is new, what has to be drawn, what comes back from earlier weeks, who is angry with whom, and at most two open questions with a recommendation.
 
 ## The four readers
@@ -33,6 +33,17 @@ They are agents in `.claude/agents/` and get the episodes, not the writer's reas
 | `leser-lernende` | Plays both versions as a learner: where was it dull, where was I lost, where did I laugh, would I come back tomorrow? |
 
 The writer answers every point: changed, or why not. Two readers who contradict each other are a question for the owner, not a compromise.
+
+## Every episode moves
+
+The owner, 31 December 2026: the episodes were too static, all built from the same blocks.
+
+- **At least one moment in every episode moves, and French steers it.** Somebody is led through a street, the bus really drives and one has to act on what
+  passes, people walk because of what the learner said. What could be solved without the French is decoration and does not count.
+- **Not the same kind two days running,** and nothing counts down. With reduced motion the moment is still there and just as solvable.
+- **Two or three bets in a week of five, not one every day.** A bet stands where the evening's French really answers it; the other days have
+  something else to look forward to. The episodes that are out keep theirs.
+- **The list is never finished.** A better idea replaces a block from here. Whoever writes a week brings at least one idea nobody has seen in the app yet.
 
 ## What always holds
 
