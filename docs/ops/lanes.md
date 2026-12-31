@@ -17,6 +17,22 @@ everybody are in `CLAUDE.md`. Three lanes build, on order; three run by the cloc
 
 A new kind of game is Spiel & Lernen's; which episode plays it, and with what, is Geschichte's.
 
+## Where the owner talks
+
+In one chat: the **Leitstelle**, pinned at the top. He says there what he wants, in his own words, and does not need to know which lane it
+belongs to.
+
+| What he says | Where it happens |
+| --- | --- |
+| A question, an idea, a concept | in the Leitstelle |
+| Look something up, check something | a subagent of the Leitstelle; the answer comes back there |
+| Build something | a chat of its own, started by the Leitstelle, named «Lane: task». It stands beneath it in the sidebar |
+| Look every day, repair small things | the cloud routines; the Leitstelle reads their reports |
+
+At most three building chats are open, one for each of Geschichte, Spiel & Lernen and Fundament. He may talk to one directly, for example while he
+tries what it built; what is decided there is reported to the Leitstelle. A chat whose work is merged is archived with his yes: what is still open goes
+into the table «Now», files that lie only in its worktree are kept, its branch stays. How the Leitstelle works, and how a new one takes over: `.claude/skills/leitstelle/SKILL.md`.
+
 ## Who runs when
 
 | Lane | When (Berlin) | Stops by itself when |
@@ -28,7 +44,7 @@ A new kind of game is Spiel & Lernen's; which episode plays it, and with what, i
 | Spiel & Lernen, Fundament | on order, one task each | their last pull request waits for the owner |
 
 **A clock is for looking and for small repairs, an order is for building.** What runs by the clock lives in the cloud and needs
-nobody's computer. A task with a result of its own is a chat of its own. A piece inside a task is a subagent: at most four at
+nobody's computer. A piece inside a task is a subagent: at most four at
 once, and never two that write the same files.
 
 **Two limits hold for everybody.** At most five things wait for the owner at one time; after that nobody opens anything
@@ -66,11 +82,10 @@ second waits, or merges `main` after the first one is in.
 
 | Lane | Task | Waits for |
 | --- | --- | --- |
-| Geschichte | 1. Week 3, «Le feu du 14 mars»: recorded (#1396) · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner: play week 3, say yes to the brief |
+| Geschichte | 1. Week 3, «Le feu du 14 mars»: recorded (#1396) · 2. Week 4, «Le mot sur la porte»: the brief is written | the owner: play week 3, say yes to the brief, say how A1 begins |
 | Spiel & Lernen | The way at the end of the day, a speed to choose, a reason after a mistake (#1393) | the owner |
-| All three | The next iPhone build (#1394): «Napoléon sur le canal» goes on after a mistake, never more than three voices at once, a right tip in episode 4. It holds #1392 and #1387 | the owner |
-| Fundament | 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
-| Reparatur | The open findings about Le jour, then the five below | #1393 and #1394 are in: they change the same files |
+| Fundament | The iPhone build with #1394 (merged) goes to TestFlight · then: 1. Home without the old surfaces' requests · 2. Remove code nothing uses | — |
+| Reparatur | The open findings about Le jour, then the five below | #1393: it changes the same files |
 | Prüfer | Twice a week since 31 December | — |
 
 Held: another speech recogniser (#1355), until several have been compared; the old one ends on 26 February 2027.
@@ -85,5 +100,8 @@ Taken over from the old pull requests. The code of each still stands on `main` a
 
 Ideas kept from there, not decided: a look back at the week (#983), more right answers accepted for written exercises (#985).
 
+Built and not merged, on the owner's Mac only: five evenings about the cassoulet and Gus' wall of dates (`claude/geschichte-zeitleiste`; the owner tries them in
+«Atelier Test»), and «Das Haus redet über dich» (`claude/spiel-geruecht`; before it is switched on it needs a trial with real scenes and a sentence in the privacy text).
+
 Next, in this order: week 4; the old serial off for two weeks by its switch and then removed; the privacy and cost work that must
-be done before the app opens to everybody; weeks 5 and 6; an own beginning for A1.
+be done before the app opens to everybody; weeks 5 and 6. An own beginning for A1 comes before week 4 if the owner says so.

@@ -38,6 +38,8 @@ Change one only when the owner says so.
 
 ## How work is organised
 
+- The owner talks in one chat, the **Leitstelle** (pinned; `/leitstelle` starts a new one). It gives out the work and brings back the
+  results. Any other chat builds one thing, reports it in its last message, and is archived once that is merged.
 - One chat, one task, one branch, one pull request. Start from the newest `main`; use the branch your session gives you.
 - Be done in one to three days. Something bigger is cut into parts that are each worth merging.
 - The title of the pull request starts with the lane: `Geschichte:`, `Spiel:`, `Fundament:`, `Prüfer:`, `Reparatur:` or `Leitstelle:`.
