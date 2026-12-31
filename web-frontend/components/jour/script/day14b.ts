@@ -21,20 +21,20 @@ export const day14b: Day = {
       card: {
         de: {
           fr: 'Il sourit, *pourtant* il compte.', tr: 'Er lächelt, trotzdem rechnet er.',
-          rule: 'pourtant = trotzdem, gegen die Erwartung. alors que = während, zwei Dinge im Gegensatz. par contre = dagegen. Vorsicht: alors allein heißt also.',
-          wrong: 'Gus rit, *alors* Marin pleure.', right: 'Gus rit, *alors que* Marin pleure.',
+          rule: 'pourtant = trotzdem, gegen die Erwartung. alors que = während, zwei Dinge im Gegensatz. par contre = dagegen. Vorsicht: Gus rit, alors Marin pleure heißt: Er weint deswegen.',
+          wrong: 'Gus rit, *malgré* Marin pleure.', right: 'Gus rit, *alors que* Marin pleure.',
         },
         en: {
           fr: 'Il sourit, *pourtant* il compte.', tr: 'He’s smiling, and yet he’s counting.',
-          rule: 'pourtant = and yet, against what you expect. alors que = whereas, two things in contrast. par contre = on the other hand. Careful: alors alone means so.',
-          wrong: 'Gus rit, *alors* Marin pleure.', right: 'Gus rit, *alors que* Marin pleure.',
+          rule: 'pourtant = and yet, against what you expect. alors que = whereas, two things in contrast. par contre = on the other hand. Careful: Gus rit, alors Marin pleure means he cries because of it.',
+          wrong: 'Gus rit, *malgré* Marin pleure.', right: 'Gus rit, *alors que* Marin pleure.',
         },
       },
       items: [
-        exo('p14b:toit', 'judge', 'Marin adore le toit,', 'pourtant il', 'a le vertige.', ['alors que', 'malgré il'], 'Marin liebt das Dach, trotzdem hat er Höhenangst.', 'Marin loves the roof, and yet he’s afraid of heights.', { fill: ['mais il'] }),
+        exo('p14b:toit', 'judge', 'Marin adore le toit,', 'pourtant il', 'a le vertige.', ['malgré il', 'alors que'], 'Marin liebt das Dach, trotzdem hat er Höhenangst.', 'Marin loves the roof, and yet he’s afraid of heights.', { fill: ['mais il'], juste: true }),
         exo('p14b:lune', 'choose', 'Lila parle vite,', 'alors que Lucien', 'cherche ses mots.', ['malgré Lucien', 'pourtant que Lucien'], 'Lila redet schnell, während Lucien nach Worten sucht.', 'Lila talks fast, whereas Lucien searches for words.'),
         exo('p14b:the', 'choose', 'Lucien déteste le café.', 'Par contre, il', 'boit du thé toute la journée.', ['Alors que il', 'Malgré il'], 'Lucien hasst Kaffee. Dagegen trinkt er den ganzen Tag Tee.', 'Lucien hates coffee. On the other hand, he drinks tea all day.'),
-        exo('p14b:canape', 'tiles', 'Camille dort peu,', 'alors que Gus', 'dort partout.', ['alors Gus', 'malgré Gus'], 'Camille schläft wenig, während Gus überall schläft.', 'Camille sleeps little, whereas Gus sleeps everywhere.', { spare: ['malgré', 'par'] }),
+        exo('p14b:canape', 'tiles', 'Camille dort peu,', 'alors que Gus', 'dort partout.', ['alors Gus', 'malgré Gus'], 'Camille schläft wenig, während Gus überall schläft.', 'Camille sleeps little, whereas Gus sleeps everywhere.', { spare: ['malgré', 'par'], accept: ['Alors que Gus dort partout, Camille dort peu.', 'Gus dort partout, alors que Camille dort peu.', 'Alors que Camille dort peu, Gus dort partout.'] }),
         exo('p14b:tasse', 'write', 'La tasse est cassée,', 'pourtant elle', 'est toujours là.', ['malgré elle', 'alors que elle'], 'Die Tasse ist kaputt, trotzdem ist sie noch da.', 'The cup is broken, and yet it’s still there.', { fill: ['mais elle'], accept: ['La tasse est cassée, mais elle est toujours là.', 'La tasse est cassée, et pourtant elle est toujours là.'] }),
       ],
     },
@@ -64,7 +64,7 @@ export const day14b: Day = {
       do: 'build',
       lines: [R('Et puis, une bonne nouvelle : la dernière page est vendue, un an d’avance !', 'Und dann eine gute Nachricht: Die letzte Seite ist verkauft, ein Jahr im Voraus!', 'And then some good news: the back page is sold, a year in advance!', 'joie', 'montre')],
       goal: n('Freu dich mit ihr: Deine Zeitung ist also dank einer Anzeige gerettet?', 'Be glad with her: so your paper is saved thanks to an ad?'),
-      fr: 'Ton journal est sauvé grâce à une publicité ?', extra: ['cause', 'parce'], alt: ['Alors, ton journal est sauvé grâce à une publicité ?'],
+      fr: 'Ton journal est sauvé grâce à une publicité ?', extra: ['cause', 'parce'], alt: ['Alors, ton journal est sauvé grâce à une publicité ?', 'Grâce à une publicité, ton journal est sauvé ?'],
       tip: tip('*grâce à* une publicité', 'Etwas Gutes: grâce à. Mit à cause de klänge es wie ein Vorwurf. Das kennst du von Margaux.', 'Something good: grâce à. With à cause de it would sound like a reproach. You know it from Margaux.'),
       after: [
         R('Grâce à Solvel. Des gens très polis.', 'Dank Solvel. Sehr höfliche Leute.', 'Thanks to Solvel. Very polite people.', 'joie'),
@@ -153,7 +153,7 @@ export const day14b: Day = {
     {
       do: 'build',
       goal: n('Die Schachtel steht offen da. Sag, was dir auffällt: Alle bedanken sich, und trotzdem isst niemand.', 'The box is standing open. Say what you notice: everybody says thank you, and yet nobody eats.'),
-      fr: 'Tout le monde dit merci, pourtant personne ne mange.', extra: ['donc', 'puisque'], alt: ['Tout le monde dit merci, et pourtant personne ne mange.'],
+      fr: 'Tout le monde dit merci, pourtant personne ne mange.', extra: ['donc', 'puisque'], alt: ['Tout le monde dit merci, et pourtant personne ne mange.', 'Personne ne mange, pourtant tout le monde dit merci.'],
       tip: tip('*pourtant* personne ne mange', 'pourtant: trotzdem. Es steht vor dem, was man nicht erwartet hätte.', 'pourtant: and yet. It goes before the thing you would not have expected.'),
       after: [
         B('…Vous aussi, vous l’avez remarqué.', '… Das ist Ihnen also auch aufgefallen.', '…So you’ve noticed it too.', 'emu'),
@@ -204,7 +204,7 @@ export const day14b: Day = {
       ],
     },
     {
-      do: 'lines',
+      do: 'lines', shot: { set: 'gerance', cast: [{ who: 'marchand', x: 350 }] },
       lines: [
         M('Il a laissé sa boîte. Personne n’y a touché, pourtant elle est vide.', 'Er hat seine Schachtel dagelassen. Niemand hat sie angerührt, trotzdem ist sie leer.', 'He’s left his box. Nobody touched it, and yet it’s empty.', 'surprise', 'montre'),
         M('Je le note, sous « mystères ». C’est une nouvelle page.', 'Das schreibe ich auf, unter „Rätsel“. Das ist eine neue Seite.', 'I’ll write that down, under “mysteries”. It’s a new page.', 'neutre'),

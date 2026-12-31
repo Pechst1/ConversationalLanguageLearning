@@ -89,7 +89,7 @@ const tableau = ({ now, people, events, next_recording: next }) => {
     table(['When', 'What'], Object.values(events).map((e) => [e.month ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][e.month - 1]} ${e.year}` : e.year, e.what])),
     '### Lines for the next recording',
     'Nothing here is in the app. Each needs a new recording and the owner\'s yes.',
-    table(['Episode', 'Who', 'Now', 'Then', 'Why'], next.map((x) => [x.where, name(x.who), x.now ?? '(new)', x.then, x.why])),
+    table(['Episode', 'Who', 'Now', 'Then', 'Why'], next.map((x) => [x.where, x.who === 'toi' ? 'the learner' : name(x.who), x.now ?? '(new)', x.then, x.why])),
   ].join('\n\n');
 };
 const DEBUT = '<!-- written by web-frontend/scripts/jour-figures.mjs from app/data/jour/figures.json: change the book, not this -->';

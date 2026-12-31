@@ -1,5 +1,5 @@
 import type { Day } from '../types';
-import { G, L, N, V, X, n, t, tip } from './dire';
+import { G, L, N, V, X, n, t, tip, tiret } from './dire';
 
 /** Saturday. A house for sale, a cut page, a receipt from an hour when the café is closed. */
 export const day1: Day = {
@@ -19,7 +19,7 @@ export const day1: Day = {
       { fr: 'le carnet', de: 'das Heft, das Notizbuch', en: 'the notebook', line: 'Hier, j’ai trouvé son carnet !' },
       { fr: 'couper', de: 'schneiden', en: 'to cut', line: 'Qui a coupé la page ?', form: 'coupé' },
       { fr: 'fermé', de: 'geschlossen', en: 'closed', line: 'Donc, à six heures, il est fermé !' },
-      { fr: 'promettre', de: 'versprechen', en: 'to promise', line: 'J’ai promis à Odile. Il ne doit jamais savoir.', form: 'promis' },
+      { fr: 'promettre', de: 'versprechen', en: 'to promise', line: 'Je ne dis pas son nom. J’ai promis.', form: 'promis' },
     ],
   },
   steps: [
@@ -142,7 +142,7 @@ export const day1: Day = {
       do: 'build',
       goal: n('Frag sie: Waren Sie um sechs Uhr hier?', 'Ask her: were you here at six?'),
       fr: 'Vous étiez ici à six heures ?', extra: ['êtes', 'heure'],
-      alt: ['À six heures vous étiez ici ?', 'Vous étiez à six heures ici ?'],
+      alt: ['À six heures vous étiez ici ?', 'Vous étiez à six heures ici ?', ...tiret('Étiez-vous ici à six heures ?')],
       tip: tip('Vous *étiez* ici.', 'étiez = waren. êtes = sind.', 'étiez = were. êtes = are.'),
       after: [X('À six heures, je dors.', 'Um sechs Uhr schlafe ich.', 'At six I’m asleep.', 'neutre')],
     },
@@ -167,6 +167,8 @@ export const day1: Day = {
       goal: n('Sag ihr, was dich darauf gebracht hat.', 'Tell her what gave it away.'),
       help: t('Le ticket dit six heures douze.', 'Auf dem Bon steht sechs Uhr zwölf.', 'The receipt says twelve past six.'), extra: ['sept'],
       hears: [
+        // the tile that lies: the whole case hangs on this hour
+        { id: 'sept', kw: /^(?!.*(\bsix\b|\b6)).*((\bsept|\b7) ?(heures|h) ?(douze|12)|(ticket|recu) .*(\bsept\b|\b7))/, lines: [X('Hm. Et le ticket, il dit quoi ?', 'Hm. Und was steht auf dem Bon?', 'Hm. And what does the receipt say?', 'neutre')] },
         { id: 'heure', kw: /six|\b6\b|6 ?h|douze|heure|matin|ferme|ouvre|tot\b/, ok: true, lines: [X('Six heures douze. Évidemment.', 'Sechs Uhr zwölf. Natürlich.', 'Twelve past six. Of course.', 'fatigue')] },
         { id: 'ticket', kw: /ticket|caisse|papier|recu|creme|cafe/, ok: true, lines: [X('Un petit ticket. J’ai été bête.', 'Ein kleiner Bon. Wie dumm von mir.', 'One little receipt. That was silly of me.', 'fatigue')] },
         { id: 'seule', kw: /seul|personne|cle\b|cles\b|amie|odile|toujours/, ok: true, lines: [X('Tu regardes bien, toi.', 'Du siehst genau hin.', 'You notice things.', 'malice')] },

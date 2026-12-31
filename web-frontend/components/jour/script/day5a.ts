@@ -97,7 +97,7 @@ export const day5a: Day = {
       shot: { set: 'notaire', cast: [{ who: 'marchand', x: 290, behind: true }, { who: 'camille', x: 450, behind: true }] },
       lines: [M('Elle a dit non. C’est fini.', 'Sie hat Nein gesagt. Es ist vorbei.', 'She said no. It’s over.', 'fatigue')],
       goal: n('Widersprich: Sie hat nicht Nein gesagt.', 'Disagree: she didn’t say no.'),
-      fr: 'Elle n’a pas dit non.', extra: ['est', 'oui'],
+      fr: 'Elle n’a pas dit non.', extra: ['est', 'oui'], alt: ['Non, elle n’a pas dit non.'],
       tip: tip('Elle *n’a pas* dit non.', 'elle a dit = sie hat gesagt. Für „nicht“ steht n’ … pas um das a.', 'elle a dit = she said. For “not”, n’ … pas goes around the a.'),
       after: [M('Non ? Alors, pourquoi partir ?', 'Nein? Warum ist sie dann weggegangen?', 'No? Then why leave?', 'surprise')],
     },
@@ -143,7 +143,7 @@ export const day5a: Day = {
       goal: n('Sag ihm Odiles Antwort.', 'Tell him Odile’s answer.'),
       help: t('La réponse, c’est oui.', 'Die Antwort ist Ja.', 'The answer is yes.'), extra: ['Odile', 'a', 'dit', 'non'],
       hears: [
-        { id: 'oui', kw: /\boui\b/, ok: true, lines: [M('Oui ? …C’est oui ?', 'Ja? … Es ist ein Ja?', 'Yes? …It’s yes?', 'surprise')] },
+        { id: 'oui', kw: /^(?!.*pas dit oui).*\boui\b|\bpas (dit )?non\b/, ok: true, lines: [M('Oui ? …C’est oui ?', 'Ja? … Es ist ein Ja?', 'Yes? …It’s yes?', 'surprise')] },
         { id: 'non', kw: /\bnon\b/, lines: [M('Non ? Alors, c’est fini.', 'Nein? Dann ist es vorbei.', 'No? Then it’s over.', 'fatigue')] },
         { id: 'autre', kw: /reponse|odile|c'est|\bdit\b/, lines: [M('Oui, la réponse ! C’est quoi ?', 'Ja, die Antwort! Wie lautet sie?', 'Yes, the answer! What is it?', 'neutre')] },
       ],
@@ -170,6 +170,8 @@ export const day5a: Day = {
     },
     {
       do: 'when', key: 'verite', is: 'oui',
+      // whoever brought the page back stood here with Margaux; she is behind her counter again
+      shot: { set: 'notaire', cast: [{ who: 'marchand', x: 290, behind: true }, { who: 'camille', x: 450, behind: true }] },
       then: [{
         do: 'lines',
         lines: [

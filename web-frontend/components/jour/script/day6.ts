@@ -1,6 +1,8 @@
 import type { Day, Shot } from '../types';
 import { G, O, U, V, n, t, tip } from './dire';
 
+/** beside his pictures, so that they can be seen while somebody describes them */
+export const TABLEAUX: Shot = { set: 'peintre', cast: [{ who: 'lucien', x: 70 }] };
 const CHEZ_LUI: Shot = { set: 'peintre', cast: [{ who: 'gus', x: 150 }, { who: 'lucien', x: 330 }] };
 
 /** Saturday. Two lift inspectors, a house without a lift, and one woman seen from behind. */
@@ -16,12 +18,12 @@ export const day6: Day = {
   learn: {
     rules: ['FR2_A22_RELATIVE_QUI_QUE', 'FR2_A12_PLACE_PREPOSITIONS', 'FR2_A21_EN_TRAIN_DE'],
     words: [
-      { fr: 'l’ascenseur', de: 'der Aufzug', en: 'the lift', line: 'Il y a un petit problème : cette maison n’a pas d’ascenseur.' },
+      { fr: 'l’ascenseur', de: 'der Aufzug', en: 'the lift', line: 'Des inspecteurs, et pas d’ascenseur. …On garde les casquettes.' },
       { fr: 'le métier', de: 'der Beruf', en: 'the job, the trade', line: 'J’ai fait un badge pour toi. C’est quoi, notre métier ?' },
       { fr: 'chercher', de: 'suchen', en: 'to look for', line: 'Vous cherchez l’ascenseur ?', form: 'cherchez' },
       { fr: 'le mur', de: 'die Wand', en: 'the wall', line: 'Il n’y a personne. Mais regarde les murs !', form: 'murs' },
       { fr: 'arrêter', de: 'aufhören', en: 'to stop', line: 'Dis-lui qu’il peut arrêter d’attendre.' },
-      { fr: 'seulement', de: 'nur', en: 'only', line: 'Je ne bois jamais de café. Seulement du thé.', form: 'Seulement' },
+      { fr: 'seulement', de: 'nur', en: 'only', line: 'C’est toujours ici. Je peins seulement ma rue.' },
     ],
   },
   end: { set: 'peintre', cast: [{ who: 'lucien', x: 330 }] },
@@ -104,7 +106,7 @@ export const day6: Day = {
     {
       do: 'build',
       goal: n('Schlag vor: Dann nehmen wir die Treppe.', 'Suggest: then we’ll take the stairs.'),
-      fr: 'Alors, on prend l’escalier.', extra: ['prenons', 'la'],
+      fr: 'Alors, on prend l’escalier.', extra: ['prenons', 'la'], alt: ['Alors, prenons l’escalier.', 'Prenons l’escalier, alors.', 'On prend l’escalier, alors.'],
       tip: tip('*on prend*', 'on = wir. Das Verb steht wie bei il und elle.', 'on = we. The verb is the same as with il and elle.'),
       after: [
         G('Trois étages ! Dis à Marin que je l’aimais.', 'Drei Stockwerke! Sag Marin, dass ich ihn geliebt habe.', 'Three floors! Tell Marin I loved him.', 'fatigue'),
@@ -170,7 +172,7 @@ export const day6: Day = {
       other: [U('Plus fort, s’il vous plaît. J’ai quatre-vingts ans.', 'Lauter, bitte. Ich bin achtzig.', 'Louder, please. I’m eighty.', 'surprise', 'oups')],
     },
     {
-      do: 'free', talk: ['lucien-6', 1],
+      do: 'free', talk: ['lucien-6', 1], shot: TABLEAUX,
       lines: [U('Regardez bien mes tableaux. Qu’est-ce que vous voyez ?', 'Sehen Sie sich meine Bilder gut an. Was sehen Sie?', 'Take a good look at my pictures. What do you see?', 'fier', 'montre')],
       goal: n('Beschreib ihm, was auf den Bildern ist.', 'Describe to him what is in the pictures.'),
       help: t('Je vois une femme avec un manteau vert.', 'Ich sehe eine Frau mit einem grünen Mantel.', 'I see a woman with a green coat.'), extra: ['voyez'],
@@ -182,7 +184,7 @@ export const day6: Day = {
       other: [U('Prenez votre temps. Moi, j’ai mis cinquante ans.', 'Lassen Sie sich Zeit. Ich habe fünfzig Jahre gebraucht.', 'Take your time. It took me fifty years.', 'malice')],
     },
     {
-      do: 'free', talk: ['lucien-6', 2],
+      do: 'free', talk: ['lucien-6', 2], shot: CHEZ_LUI,
       lines: [U('Et elle ? Racontez-moi. Elle va bien ?', 'Und sie? Erzählen Sie. Geht es ihr gut?', 'And she? Tell me. Is she well?', 'emu')],
       goal: n('Erzähl ihm etwas über Odile, das du weißt.', 'Tell him something you know about Odile.'),
       help: t('Elle a une petite-fille qui dessine.', 'Sie hat eine Enkelin, die zeichnet.', 'She has a granddaughter who draws.'), extra: ['que'],

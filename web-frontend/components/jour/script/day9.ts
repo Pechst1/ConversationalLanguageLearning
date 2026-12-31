@@ -61,8 +61,8 @@ export const day9: Day = {
     {
       do: 'build',
       goal: n('Sprich es aus: Lucien ist dein Großvater.', 'Say it out loud: Lucien is your grandfather.'),
-      fr: 'Lucien est ton grand-père.', extra: ['ta', 'votre'],
-      tip: tip('*ton* grand-père', 'ton, weil grand-père männlich ist. Es kommt nicht darauf an, wem er gehört.', 'ton because grand-père is masculine. It doesn’t matter who he belongs to.'),
+      fr: 'Lucien est ton grand-père.', extra: ['ta', 'votre'], alt: ['Ton grand-père est Lucien.', 'Ton grand-père, c’est Lucien.'],
+      tip: tip('*ton* grand-père', 'ton, weil grand-père männlich ist. Es ist egal, ob du ein Mann oder eine Frau bist.', 'ton because grand-père is masculine. It makes no difference whether you are a man or a woman.'),
       after: [
         L('Chut ! Il est huit heures.', 'Psst! Es ist acht Uhr.', 'Shh! It’s eight o’clock.', 'panique', 'oups'),
         L('Je ne veux pas de grand-père avant le petit déjeuner !', 'Ich will keinen Großvater vor dem Frühstück!', 'I don’t want a grandfather before breakfast!', 'panique'),
@@ -106,6 +106,7 @@ export const day9: Day = {
       goal: n('Erzähl ihr, wem du ähnlich bist und worin.', 'Tell her who you take after and how.'),
       help: t('J’ai les yeux de mon père.', 'Ich habe die Augen meines Vaters.', 'I’ve got my father’s eyes.'), extra: ['ma'],
       hears: [
+        { id: 'perdu', kw: /\bmort|decede|n'est plus la/, ok: true, lines: [L('J’essaie de le dessiner dans ma tête.', 'Ich versuche, es im Kopf zu zeichnen.', 'I’m trying to draw it in my head.', 'emu')] },
         { id: 'corps', kw: /yeux|nez|cheveux|main|bouche|oreille|visage|pied|sourire|voix|grand|petit/, ok: true, lines: [L('J’essaie de le dessiner dans ma tête.', 'Ich versuche, es im Kopf zu zeichnen.', 'I’m trying to draw it in my head.', 'joie')] },
         { id: 'gens', kw: /mere|pere|soeur|frere|oncle|tante|cousin|grand-|mamie|papi|parents|chien|chat/, ok: true, lines: [L('Et tu le vois sur les photos ?', 'Und sieht man das auf Fotos?', 'And can you see it in photos?', 'joie')] },
         { id: 'personne', kw: /personne|sais pas|rien|\bje\b|moi/, ok: true, lines: [L('Alors, tu es un original. J’aime bien.', 'Dann bist du ein Original. Das mag ich.', 'Then you’re an original. I like that.', 'malice')] },
@@ -163,7 +164,7 @@ export const day9: Day = {
           shot: { set: 'peintre', night: true, cast: [{ who: 'lucien', x: 330 }] },
           lines: [U('Il est tard. Vous avez l’air sérieux.', 'Es ist spät. Sie sehen ernst aus.', 'It’s late. You look serious.', 'surprise')],
           goal: n('Sag es ihm: Lila ist Ihre Enkelin.', 'Tell him: Lila is your granddaughter.'),
-          fr: 'Lila est votre petite-fille.', extra: ['ta', 'fils'],
+          fr: 'Lila est votre petite-fille.', extra: ['ta', 'fils'], alt: ['Votre petite-fille est Lila.', 'Votre petite-fille, c’est Lila.'],
           tip: tip('*votre* petite-fille', 'Zu jemandem, den du siezt: votre, für männlich und weiblich gleich.', 'To someone you call vous: votre, the same for masculine and feminine.'),
           after: [U('…Répétez, s’il vous plaît. Moins fort.', '… Sagen Sie das noch einmal, bitte. Leiser.', '…Say that again, please. More quietly.', 'emu')],
         },

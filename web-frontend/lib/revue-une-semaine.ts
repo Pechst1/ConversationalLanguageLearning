@@ -39,10 +39,10 @@ export function withUneChip<T extends { id: string }>(chips: T[], chip: T | null
 }
 
 /** Sunday only: `GET /revue/une`, once per page load; null until it answers, when it fails or is off. */
-export function useUneSemaine(now: () => Date = () => new Date()): RvUneSemaine | null {
+export function useUneSemaine(now: () => Date = () => new Date(), enabled = true): RvUneSemaine | null {
   const [une, setUne] = useState<RvUneSemaine | null>(null);
   useEffect(() => {
-    if (now().getDay() !== 0) return undefined;
+    if (!enabled || now().getDay() !== 0) return undefined;
     let alive = true;
     oncePerLoad('revue/une', () => rdvClient().une())
       .then((result) => {
@@ -56,6 +56,6 @@ export function useUneSemaine(now: () => Date = () => new Date()): RvUneSemaine 
     };
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
   return une;
 }

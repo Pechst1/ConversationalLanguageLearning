@@ -57,6 +57,8 @@ export const day4a: Day = {
     },
     {
       do: 'when', key: 'secret', is: 'dire',
+      // Lila talks about Margaux, so Margaux is not standing next to her
+      shot: { set: 'odile', night: true, cast: [{ who: 'lila', x: 340, behind: true }] },
       then: [{ do: 'lines', lines: [L('Margaux et moi, ça va. Un peu.', 'Margaux und ich, das geht. Ein bisschen.', 'Margaux and I are all right. A little.', 'malice')] }],
       else: [{
         do: 'lines',

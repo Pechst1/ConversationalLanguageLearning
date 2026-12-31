@@ -55,7 +55,7 @@ test('the retell chip says its minutes the way the letter chip does, in en/de/fr
 
 test('no Home chip writes its minutes as a hand-typed «min» literal', () => {
   const page = fs.readFileSync(path.join(WEB_ROOT, 'pages/atelier.tsx'), 'utf8');
-  const chips = page.slice(page.indexOf('const dayChips: HomeChip[]'), page.indexOf('const radioWeek = useRadioWeek()'));
+  const chips = page.slice(page.indexOf('const dayChips: HomeChip[]'), page.indexOf('const radioWeek = useRadioWeek('));
   assert.ok(chips.length > 0, 'the day chips are found');
   assert.doesNotMatch(chips, /\} min`/, 'the forge chip names its minutes through formatPlannedDuration');
   const journal = fs.readFileSync(path.join(WEB_ROOT, 'lib/journal-home.ts'), 'utf8');

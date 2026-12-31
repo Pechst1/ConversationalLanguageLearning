@@ -64,9 +64,10 @@ export function withCorrecteurChip<T extends { id: string }>(chips: T[], chip: T
 }
 
 /** `GET /revue/correcteur/week`, once per page load; null until it answers or when it fails. */
-export function useCorrecteurWeek(): CrWeekResult | null {
+export function useCorrecteurWeek(enabled = true): CrWeekResult | null {
   const [week, setWeek] = useState<CrWeekResult | null>(null);
   useEffect(() => {
+    if (!enabled) return undefined;
     let alive = true;
     oncePerLoad('revue/correcteur/week', () => correcteurClient().week())
       .then((result) => {
@@ -78,6 +79,6 @@ export function useCorrecteurWeek(): CrWeekResult | null {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabled]);
   return week;
 }

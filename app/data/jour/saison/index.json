@@ -126,12 +126,12 @@
     "en": "She is more than fifty years late. Sit down."
    },
    "A2": {
-    "texte": "6c72c1bd4fda",
+    "texte": "1075ce632146",
     "voix": 206,
     "son": "de04ffc48fa0"
    },
    "B1": {
-    "texte": "acfcfa62cc1b",
+    "texte": "4f544216a6ba",
     "voix": 306,
     "son": "31b4ece9a16c"
    }
@@ -156,12 +156,12 @@
     "en": "Fifty years. And I never opened the window."
    },
    "A2": {
-    "texte": "38c52bda7e25",
+    "texte": "e1a3e7cfa063",
     "voix": 207,
     "son": "c8dd9bee735d"
    },
    "B1": {
-    "texte": "18ac164f6a4f",
+    "texte": "4168208641fb",
     "voix": 307,
     "son": "e53fd4a54909"
    }
@@ -186,12 +186,12 @@
     "en": "The 3rd of March 1971… That’s my mother’s birthday."
    },
    "A2": {
-    "texte": "dd3fc7ece1d4",
+    "texte": "9fe75046af8e",
     "voix": 208,
     "son": "7f981b8cb8ca"
    },
    "B1": {
-    "texte": "28060e91b913",
+    "texte": "e82b28a7cd3a",
     "voix": 308,
     "son": "924cc2bb4131"
    }
@@ -216,12 +216,12 @@
     "en": "Tomorrow we draw. He and I. And I’m not going to cry!"
    },
    "A2": {
-    "texte": "fc162dca22c6",
+    "texte": "358800ef7dfe",
     "voix": 209,
     "son": "90fe164a2f99"
    },
    "B1": {
-    "texte": "0eb532eeb519",
+    "texte": "93a03ba034f9",
     "voix": 309,
     "son": "e85ddc24a868"
    }
@@ -246,12 +246,12 @@
     "en": "The 2023 fire never started in the bar. I measured."
    },
    "A2": {
-    "texte": "47e118ebb936",
+    "texte": "d5c64e0bc64a",
     "voix": 210,
     "son": "10bf5036e7fa"
    },
    "B1": {
-    "texte": "4571bf2177a6",
+    "texte": "b37472ee71ea",
     "voix": 310,
     "son": "4fbbf221702a"
    }
@@ -276,12 +276,12 @@
     "en": "That was me. Case closed. Two coffees?"
    },
    "A2": {
-    "texte": "4b2cc8745199",
+    "texte": "2605960b3a2b",
     "voix": 211,
     "son": "67134f908b0d"
    },
    "B1": {
-    "texte": "d88dce3b8bb8",
+    "texte": "7721b4ed591d",
     "voix": 311,
     "son": "60bad40117c7"
    }
@@ -295,9 +295,9 @@
     "en": "The alibi"
    },
    "bref": {
-    "fr": "Margaux dit : « Le feu, c’est moi. » Mais à onze heures, elle chantait. Il y a une photo.",
-    "de": "Margaux sagt: „Das Feuer, das war ich.“ Aber um elf Uhr hat sie gesungen. Es gibt ein Foto.",
-    "en": "Margaux says: “The fire was me.” But at eleven she was singing. There’s a photo."
+    "fr": "Margaux dit : « Le feu, c’est moi. » Mais à onze heures, elle chantait. Romy, la journaliste, a une photo.",
+    "de": "Margaux sagt: „Das Feuer, das war ich.“ Aber um elf Uhr hat sie gesungen. Romy von der Zeitung hat ein Foto.",
+    "en": "Margaux says: “The fire was me.” But at eleven she was singing. Romy from the newspaper has a photo."
    },
    "who": "romy",
    "hook": {
@@ -306,12 +306,12 @@
     "en": "There, on the third floor. The window is orange."
    },
    "A2": {
-    "texte": "3736e9b305b6",
+    "texte": "f0c060809128",
     "voix": 212,
     "son": "fa9e03b87211"
    },
    "B1": {
-    "texte": "309f0f9a699c",
+    "texte": "a10a2db6d33c",
     "voix": 312,
     "son": "68efaede4abf"
    }
@@ -336,12 +336,12 @@
     "en": "The insurance company wants its money back. Forty thousand euros. And that’s only the good news."
    },
    "A2": {
-    "texte": "3802c24446cf",
+    "texte": "2c61078438e6",
     "voix": 213,
     "son": "9338e27038e9"
    },
    "B1": {
-    "texte": "5944c7a2de62",
+    "texte": "5b3b27c0ef51",
     "voix": 313,
     "son": "b6c4c39576a2"
    }
@@ -366,12 +366,12 @@
     "en": "And say hello to Odile! She looked so well on the sixth of December."
    },
    "A2": {
-    "texte": "66ca9fd68e41",
+    "texte": "808adac39e39",
     "voix": 214,
     "son": "d1bb46935bd7"
    },
    "B1": {
-    "texte": "a8764398a462",
+    "texte": "2b0c5f402114",
     "voix": 314,
     "son": "59293aca1dc5"
    }
@@ -396,12 +396,12 @@
     "en": "That’s my grandmother’s window."
    },
    "A2": {
-    "texte": "9881ee398112",
+    "texte": "1b532b82928b",
     "voix": 215,
     "son": "bf4251af04be"
    },
    "B1": {
-    "texte": "58e5beb5615a",
+    "texte": "335395c42f9c",
     "voix": 315,
     "son": "4c55bf58d968"
    }

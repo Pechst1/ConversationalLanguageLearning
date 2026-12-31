@@ -24,7 +24,7 @@ const apres = {
   lines: [M('Et maintenant ? Si vous avez un conseil, c’est le moment.', 'Und jetzt? Wenn Sie einen Rat haben, wäre jetzt der Moment.', 'And now? If you have any advice, this is the time.', 'surprise', 'reflechit')],
   ask: n('Er fragt dich. Was rätst du ihm?', 'He’s asking you. What’s your advice?'),
 };
-const chercher = { id: 'chercher', ...t('Si j’étais vous, j’irais la chercher.', 'An Ihrer Stelle würde ich sie suchen gehen.', 'If I were you, I’d go and look for her.'), re: [M('Courir après quelqu’un, à mon âge ? …Camille, mes chaussures !', 'Jemandem nachlaufen, in meinem Alter? … Camille, meine Schuhe!', 'Run after someone, at my age? …Camille, my shoes!', 'joie', 'bravo')] };
+const chercher = { id: 'chercher', ...t('Si j’étais vous, j’irais la chercher.', 'An Ihrer Stelle würde ich sie holen.', 'If I were you, I’d go and get her.'), re: [M('Courir après quelqu’un, à mon âge ? …Camille, mes chaussures !', 'Jemandem nachlaufen, in meinem Alter? … Camille, meine Schuhe!', 'Run after someone, at my age? …Camille, my shoes!', 'joie', 'bravo')] };
 const ecrire = { id: 'ecrire', ...t('Si j’étais vous, je lui écrirais.', 'An Ihrer Stelle würde ich ihr schreiben.', 'If I were you, I’d write to her.'), re: [M('Avec ce stylo ? Il a failli vendre une maison. …D’accord. Mais vous m’aidez.', 'Mit diesem Stift? Der hätte fast ein Haus verkauft. … Einverstanden. Aber Sie helfen mir.', 'With this pen? It nearly sold a house. …All right. But you’re helping me.', 'neutre', 'signature')] };
 const attendre = { id: 'attendre', ...t('Si j’étais vous, je l’attendrais ici.', 'An Ihrer Stelle würde ich hier auf sie warten.', 'If I were you, I’d wait for her here.'), re: [M('Attendre, je sais faire. Mais cette fois, je saurai pourquoi.', 'Warten kann ich. Aber diesmal weiß ich, warum.', 'Waiting, I can do. But this time I’ll know why.', 'emu')] };
 
@@ -40,7 +40,7 @@ export const day5b: Day = {
     words: [
       { fr: 'le courage', de: 'der Mut', en: 'the courage', line: 'Ça y est, tu as tout. Et si tu n’as pas de courage, fais semblant.', form: 'courage' },
       { fr: 'le silence', de: 'das Schweigen, die Stille', en: 'the silence', line: 'Elle est partie sans un mot. J’ai pris son silence pour une réponse.' },
-      { fr: 'oser', de: 'sich trauen, wagen', en: 'to dare', line: 'Non. Elle n’a pas osé vous le dire.', form: 'osé' },
+      { fr: 'oser', de: 'sich trauen, wagen', en: 'to dare', line: 'Pas osé ? Moi, pour lui demander, j’avais mis une cravate.', form: 'osé' },
       { fr: 's’ennuyer', de: 'sich langweilen', en: 'to be bored', line: 'J’étais sûr qu’elle s’ennuyait avec moi.', form: 's’ennuyait' },
       { fr: 'se tromper', de: 'sich irren', en: 'to be mistaken', line: 'Donc, pendant trois ans, je me suis trompé.', form: 'trompé' },
       { fr: 'le conseil', de: 'der Rat', en: 'the advice', line: 'Et maintenant ? Si vous avez un conseil, c’est le moment.' },
@@ -78,7 +78,7 @@ export const day5b: Day = {
       do: 'build',
       lines: [M('Elle est partie sans un mot. J’ai pris son silence pour une réponse.', 'Sie ist ohne ein Wort gegangen. Ich habe ihr Schweigen für eine Antwort gehalten.', 'She left without a word. I took her silence for an answer.', 'fatigue')],
       goal: n('Widersprich: Sie hatte schon geantwortet.', 'Disagree: she had already answered.'),
-      fr: 'Mais elle avait déjà répondu.', extra: ['est', 'répondre'],
+      fr: 'Mais elle avait déjà répondu.', extra: ['est', 'répondre'], alt: ['Elle avait déjà répondu.', 'Non, elle avait déjà répondu.', 'Mais non, elle avait déjà répondu.'],
       tip: tip('elle *avait* déjà *répondu*', 'Vor dem Weggehen: Plusquamperfekt, avait + Partizip.', 'Before she left: pluperfect, avait + participle.'),
       after: [M('Comment ça, répondu ? Quand ? À qui ?', 'Wie, geantwortet? Wann? Wem?', 'What do you mean, answered? When? To whom?', 'surprise')],
     },
@@ -142,6 +142,8 @@ export const day5b: Day = {
     },
     {
       do: 'when', key: 'verite', is: 'oui',
+      // whoever brought the page back stood here with Margaux; she is behind her counter again
+      shot: { set: 'notaire', cast: [{ who: 'marchand', x: 290, behind: true }, { who: 'camille', x: 450, behind: true }] },
       then: [{
         do: 'lines',
         lines: [
@@ -211,8 +213,8 @@ export const day5b: Day = {
           shot: { set: 'bus', cast: [{ who: 'marchand', x: 274, behind: true, face: 'fier' }] },
           lines: [M('Vous avez vu où je suis assis ?', 'Haben Sie gesehen, wo ich sitze?', 'Have you seen where I’m sitting?', 'fier', 'montre')],
           goal: n('Sie haben endlich den Fensterplatz!', 'You’ve finally got the window seat!'),
-          fr: 'Vous avez enfin la fenêtre !', extra: ['êtes', 'jamais'],
-          tip: tip('Vous avez *enfin*…', 'enfin steht direkt nach dem Verb.', 'enfin goes right after the verb.'),
+          fr: 'Vous avez enfin la fenêtre !', extra: ['êtes', 'jamais'], alt: ['Enfin, vous avez la fenêtre !', 'Vous avez la fenêtre, enfin !'],
+          tip: tip('Vous avez *enfin*…', 'enfin steht oft direkt nach dem Verb.', 'enfin often goes right after the verb.'),
           after: [M('Je la garde au chaud. Pour elle.', 'Ich halte ihn warm. Für sie.', 'I’m keeping it warm. For her.', 'emu')],
         },
         {
@@ -231,7 +233,7 @@ export const day5b: Day = {
             do: 'build',
             lines: [M('« Chère Odile… » J’en suis là depuis une heure.', '„Liebe Odile …“ Weiter bin ich seit einer Stunde nicht.', '“Dear Odile…” I’ve been stuck there for an hour.', 'fatigue', 'reflechit')],
             goal: n('Diktier ihm: Je sais enfin … Ich weiß endlich, was Sie mir sagen wollten.', 'Dictate: I finally know what you wanted to tell me.'),
-            fr: 'Je sais enfin ce que vous vouliez me dire.', extra: ['qui', 'voulez'],
+            fr: 'Je sais enfin ce que vous vouliez me dire.', extra: ['qui', 'voulez'], alt: ['Enfin, je sais ce que vous vouliez me dire.'],
             tip: tip('*ce que* vous vouliez me dire', 'ce que = das, was (Objekt). ce qui wäre das Subjekt.', 'ce que = what (object). ce qui would be the subject.'),
             after: [M('C’est ça. C’est exactement ça. Comment vous faites ?', 'Genau. Genau das ist es. Wie machen Sie das?', 'That’s it. That’s exactly it. How do you do it?', 'emu')],
           },
@@ -294,7 +296,7 @@ export const day5b: Day = {
       shot: { set: 'odile', cast: [] },
       lines: [
         O('Si tu lis ça, c’est que Margaux est d’accord. Et Margaux n’est jamais d’accord. Bravo !', 'Wenn du das liest, ist Margaux einverstanden. Und Margaux ist nie einverstanden. Bravo!', 'If you’re reading this, Margaux agrees. And Margaux never agrees. Bravo!', 'joie'),
-        O('J’aurais un service à te demander.', 'Ich hätte eine Bitte an dich.', 'I’d have a favour to ask you.', 'neutre'),
+        O('J’aurais un service à te demander.', 'Ich hätte eine Bitte an dich.', 'I’d like to ask you a favour.', 'neutre'),
       ],
     },
     pareil(day5, 'hear', (s) => s.line.who === 'odile'),
