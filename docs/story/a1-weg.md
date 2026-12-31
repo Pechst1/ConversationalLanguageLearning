@@ -1,7 +1,15 @@
 # Der Weg am Anfang: A1, die ersten drei Wochen
 
-Ein Vorschlag, noch kein Beschluss. Er hängt an der Probe «Folge 1 für echte Anfänger» (`script/day1debut.ts`, Schalter
-`jourDebut`, aus). Bis zwei oder drei echte Anfänger sie gespielt haben, wird nichts umgeschrieben und nichts aufgenommen.
+Der Eigentümer fand die Probe «Folge 1 für echte Anfänger» (`script/day1debut.ts`) und diesen Weg am 31. Dezember 2026 gut.
+**Stand:** Der Schalter `jourDebut` ist aus; wer heute auf A1 lernt, merkt nichts davon. Aufgenommen ist nichts Neues.
+
+**Was als Nächstes kommt, in dieser Reihenfolge:**
+
+1. Die Folgen 2 bis 5 werden nach diesem Muster geschrieben, stumm und hinter demselben Schalter (eigener Pull Request).
+2. Zwei oder drei echte Anfänger spielen die Probe (ganz unten steht, worauf wir achten). Was sie zeigen, ändern wir.
+3. Erst danach wird aufgenommen, und erst danach entscheidet der Eigentümer über den Schalter.
+
+Der Tagesplan unten ist ein Vorschlag, bis die Folgen geschrieben sind.
 
 ## Die Methode
 
@@ -88,4 +96,4 @@ An zwei Tagen hintereinander, auf dem eigenen Telefon, wir sitzen daneben und he
 Nach Tag zwei: Was wusstest du noch von gestern? War das dieselbe Szene oder eine neue? Würdest du morgen wieder aufmachen, und warum?
 
 **Gelungen** ist die Probe, wenn alle am nächsten Tag ohne Hilfe drei Sätze sagen können und von sich aus wissen wollen, was auf der Seite steht.
-Fühlt sich Tag zwei wie eine Wiederholung an, ändern wir die Methode, bevor wir weiterschreiben.
+Fühlt sich Tag zwei wie eine Wiederholung an, ändern wir die Methode, bevor etwas aufgenommen wird.
