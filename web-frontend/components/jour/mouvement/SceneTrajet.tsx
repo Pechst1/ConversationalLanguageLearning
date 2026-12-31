@@ -10,14 +10,14 @@ import { Acteur } from '../Acteur';
 import { Bulle } from '../Bulle';
 import { sound } from '../sounds';
 import { say } from '../voice';
-import { Cases, Ecrire, Titre, attends, enPhrase, useAttente, useParole, useRecit, useTaille } from './commun';
+import { Cases, Ecrire, Titre, attends, useAttente, useParole, useRecit, useTaille } from './commun';
 import type { SceneProps } from './commun';
 import { entendRue, plat } from './entend';
 import { ESSAIS } from './essai';
 import { Image } from './passants';
 import { Bloc, CHOSES, Lointain, chosesDe } from './rue';
 import { TEXTES } from './textes';
-import { BLOC, Rue, VITESSE, ecart, ecartDit } from './trajet';
+import { BLOC, Rue, VITESSE, ecart, ecartDit, enPhrase } from './trajet';
 import type { BlocId, TourTrajet, Trajet, Vu, VuId } from './types';
 
 type Phase = 'parle' | 'cherche' | 'dit' | 'arret';

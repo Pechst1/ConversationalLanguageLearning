@@ -2,7 +2,7 @@
  * Le mouvement · the ride, as numbers: where the bus is, which pieces of street are outside, how it brakes.
  * Nothing here draws; the clock is turned from outside, so a test can drive too.
  */
-import type { BlocId, Vu } from './types';
+import type { BlocId, Mot, Vu } from './types';
 
 /** How wide a piece of street is, in the window's own units; the window shows about this much. */
 export const BLOC = 360;
@@ -122,3 +122,6 @@ export function ecartDit(dit: Vu, vrai: Vu): { quoi: 'faux' | 'manque'; de: type
   const manque = ORDRE.find((c) => vrai[c] && !dit[c]);
   return manque ? { quoi: 'manque', de: manque } : null;
 }
+
+/** The sentence the pieces make. */
+export const enPhrase = (debut: string, cases: Mot[][], ids: string[], liens: string[] = [], fin = '.'): string => `${[debut, ...cases.flatMap((row, i) => [liens[i] ?? '', row.find((m) => m.id === ids[i])?.fr ?? ''])].filter(Boolean).join(' ')}${fin}`;

@@ -372,3 +372,6 @@ export const PALIERS: Record<Palier, Scenes> = {
 const au = (s: Step, p: Palier): Step => (s.do === 'trajet' ? { ...s, trajet: PALIERS[p].trajet } : s.do === 'chemin' ? { ...s, chemin: PALIERS[p].chemin } : s.do === 'marche' ? { ...s, marche: PALIERS[p].marche } : s);
 /** The day with its moving scene at this level; a day without one is the same day. */
 export const auPalier = (day: Day, p: Palier): Day => (day.steps.some((s) => s.do === 'trajet' || s.do === 'chemin' || s.do === 'marche') ? { ...day, steps: day.steps.map((s) => au(s, p)) } : day);
+
+/** Which file its voices are in, with the episode's number on top: the episode's own at that level; the ones for A1 lie with the first week at A1. */
+export const FICHIER: Record<Palier, number> = { A1: 40, A2: 0, B1: 20, B2: 20 };

@@ -181,3 +181,23 @@ test('whoever is at A1 or above B1 gets their own scene inside the episodes they
   const sans = LIVRE.B1.find((x) => x.n === 4);
   assert.equal(auPalier(sans, 'B2'), sans);
 });
+
+test('the recording list knows everything that is heard, also what the pieces make, right or wrong', () => {
+  const { voixDe } = require('./voix.ts');
+  for (const [p, s] of TOUS) {
+    const par = Object.fromEntries(voixDe(p));
+    const la = (n, fr) => assert.ok(par[n].some((l) => l.fr === fr), `${p} ${n}: ${fr}`);
+    for (const [n, k] of [[2, 'trajet'], [3, 'chemin'], [5, 'marche']]) for (const l of dits(s[k])) la(n, l.fr);
+    la(2, s.trajet.lent.fr);
+    // the first sentence that is laid out for whoever is stuck, and the good one at each stop
+    const { chemin: c, marche: m } = s;
+    for (const o of route(c.plan, arrivee(c), c.but, c.reperes, Boolean(c.libre))) la(3, dit(o));
+    if (c.libre) la(3, ditTout(route(c.plan, arrivee(c), c.but, c.reperes, true)));
+    for (const x of m.tours) assert.ok(par[5].some((l) => l.who === 'toi' && l.fr.startsWith(nameOf(x.who))), `${p} ${x.who}`);
+    for (const l of Object.values(par).flat()) assert.ok(l.fr.trim() && !/undefined|\s\s|'/.test(l.fr), l.fr);
+  }
+  // somebody at A1 has their lines in the file of A1, and nobody else has to fetch it
+  const doux = script.enDouceur(enMouvement(LIVRE.A2[1], 'A2'));
+  assert.deepEqual(script.paquets(doux), [2, 42]);
+  assert.deepEqual(script.paquets(enMouvement(LIVRE.A2[1], 'A2')), [2]);
+});

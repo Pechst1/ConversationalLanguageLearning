@@ -43,6 +43,7 @@ The owner, 31 December 2026: the episodes were too static, all built from the sa
 - **Not the same kind two days running,** and nothing counts down. With reduced motion the moment is still there and just as solvable.
 - **Two or three bets in a week of five, not one every day.** A bet stands where the evening's French really answers it; the other days have
   something else to look forward to. The episodes that are out keep theirs.
+- **The next ones are more alive than the first three** (the owner, 31 December 2026): somebody in the background has a small life of their own, the place answers a tap and a sentence, and it has its sounds; quietly, and never in the way of the French. What that means and what it must not do: «Mehr Leben» in `docs/story/bewegte-momente.md`.
 - **The list is never finished.** A better idea replaces a block from here. Whoever writes a week brings at least one idea nobody has seen in the app yet.
 
 ## What always holds

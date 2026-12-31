@@ -64,6 +64,23 @@ Kosten: **klein** = nur Text und Daten, etwa ein halber Tag. **Mittel** = dazu n
 
 Die schönste Linie: Fahrt 2 wird Fahrt 19. In 2 siehst du für Odile hinaus, in 19 fährst du mit ihr, ohne dass sich etwas bewegt außer den Leuten auf den Stühlen.
 
+## Mehr Leben
+
+Der Besitzer, 31. Dezember 2026, nachdem er die drei Szenen gespielt hat: Sie sind gut und kommen hinein. Die nächsten sollen lebendiger sein, mit mehr, was außenherum
+passiert, mehr Details, Geräuschen und Musik. Kein Videospiel. Das ist die Richtung für neue Folgen, gebaut ist davon noch nichts.
+
+- **Im Hintergrund hat jemand oder etwas ein eigenes kleines Leben.** Eine Katze sucht sich einen Platz, jemand gießt Blumen, eine Kundin zählt ihr Kleingeld. Es geht weiter, ob man hinsieht oder nicht.
+- **Die Welt antwortet.** Auf das Antippen: Die Glocke klingelt, die Katze schaut hoch. Und auf den Satz: Wer zu weit geschickt wird, scheucht unterwegs die Tauben auf.
+- **Der Ort klingt.** Tassen im Mistral, der Bus, Regen, Schritte im Treppenhaus. Dazu eine kurze Musik für einen Ort oder eine Figur.
+- **Stille bleibt an den ernsten Stellen.** Wenn es um Odile geht, hört auch der Hintergrund zu.
+
+Was dabei immer gilt:
+
+- Alles liegt leise unter den Stimmen und geht mit «Töne» in den Einstellungen aus.
+- Ohne Ton und mit «Bewegung reduzieren» ist jede Aufgabe genauso lösbar. Was man wissen muss, steht im Satz, nie nur im Geräusch.
+- Nichts lenkt vom Satz ab: Solange man zuhört oder schreibt, wird es außenherum ruhiger. Nichts muss schnell gehen.
+- Keine Jahreszeit, kein Fest, kein Datum, wie in der ganzen Geschichte.
+
 ## Weitere Ideen
 
 - **Ohren statt Augen** (mittel): Es ist dunkel, das Licht geht im Treppenhaus alle drei Minuten aus (Folge 21). Du hörst nur, wer wo steht, und tippst ins Schwarze. Dann geht das Licht an.

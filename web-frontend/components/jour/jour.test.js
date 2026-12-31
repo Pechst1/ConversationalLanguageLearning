@@ -41,6 +41,7 @@ ajouterMots(require('./script/words-saison.json'));
 const { A1_ECRITS, VIDE, dite, encore, programme, reprise, semaine, versionOf } = require('./carnet.ts');
 const { dessine } = require('./vignettes.tsx');
 const { clipId } = require('./voice.ts');
+const { voixDe } = require('./mouvement/voix.ts');
 const juge = require('./juge.ts');
 const { Silence, choisir, compris, enLettres, nombre } = require('./oral.ts');
 const { autre } = require('./JourApp.tsx');
@@ -300,6 +301,12 @@ test('every line has a recorded voice, and every recording a line', () => {
   const said = [...[...ALLE.filter((d) => !waiting.has(d)), ...ORDINAIRES].flatMap(saidIn), ...PAROLES, ...LIGNES];
   const wanted = new Set(said.map((l) => clipId(l.who, l.fr)));
   assert.deepEqual(said.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`), []);
+  // the scenes that move are switched on only with their voices (mouvement/voix.ts)
+  const scenes = ['A1', 'A2', 'B1', 'B2'].flatMap((p) => voixDe(p).flatMap(([, lines]) => lines));
+  const muettes = [...new Set(scenes.filter((l) => !clips[clipId(l.who, l.fr)]).map((l) => `${l.who}: ${l.fr}`))];
+  if (require('../../launch-flags.json').jourMouvement) assert.deepEqual(muettes, []);
+  for (const l of scenes) wanted.add(clipId(l.who, l.fr));
+  said.push(...scenes);
   // the learner's lines may be there a second time, in a man's voice
   for (const l of said) if (l.who === 'toi') wanted.add(clipId('lui', l.fr));
   assert.deepEqual(Object.keys(clips).filter((id) => !wanted.has(id)), []);

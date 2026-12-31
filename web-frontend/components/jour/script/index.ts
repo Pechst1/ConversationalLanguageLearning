@@ -3,7 +3,7 @@ import { jourFilmOn, jourMouvementOn } from '@/lib/launch-flags';
 import { ENTRE, dite } from '../carnet';
 import { enFilm } from '../film/montage';
 import { enMouvement } from '../mouvement/montage';
-import { auPalier } from '../mouvement/paliers';
+import { FICHIER, auPalier } from '../mouvement/paliers';
 import { DEHORS, soirDe } from '../portes';
 import type { Day, PorteId, Version } from '../types';
 import { day1 } from './day1';
@@ -79,8 +79,12 @@ export const enRevue = refait((d) => ({ ...d, revue: true, steps: d.steps.filter
  * From the server: 200 and 300 more than the episode, at A2 and at B1.
  */
 export const paquet = ({ n, voix }: Pick<Day, 'n' | 'voix'>): number => voix ?? (n <= JOURS.length ? Math.max(0, n) : JOURS.length + 1 + ((n - ENTRE - 1) % ORDINAIRES.length));
-/** The same, nearest first: what both versions of an episode say is in the first one's file. */
-export const paquets = (d: Pick<Day, 'n' | 'voix'>): number[] => (!d.voix ? [paquet(d)] : d.n > DEHORS ? [d.voix] : d.voix > VENUE ? [d.voix, VENUE + d.n] : [d.voix, d.n]);
+/** The same, nearest first: what both versions of an episode say is in the first one's file. A scene that moves has its lines for A1 in the file of A1 (mouvement/voix.ts). */
+export const paquets = (d: Pick<Day, 'n' | 'voix'> & Partial<Pick<Day, 'doux' | 'texte'>>): number[] => {
+  const siens = !d.voix ? [paquet(d)] : d.n > DEHORS ? [d.voix] : d.voix > VENUE ? [d.voix, VENUE + d.n] : [d.voix, d.n];
+  const a1 = FICHIER.A1 + d.n;
+  return d.doux && d.texte?.endsWith('+mouvement') && !siens.includes(a1) ? [...siens, a1] : siens;
+};
 /** The files from here on are fetched, not brought along. */
 export const VENUE = 200;
 export { ORDINAIRES };

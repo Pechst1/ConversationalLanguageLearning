@@ -142,7 +142,6 @@ export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onCha
     </div>
   );
 }
-export const enPhrase = (debut: string, cases: Mot[][], ids: string[], liens: string[] = [], fin = '.'): string => `${[debut, ...cases.flatMap((row, i) => [liens[i] ?? '', row.find((m) => m.id === ids[i])?.fr ?? ''])].filter(Boolean).join(' ')}${fin}`;
 
 /** One's own sentence, asked for the way the whole app does it: said, typed, or put together from the words of a good one. `tour` is another for every new try. */
 export function Ecrire({ tour, but, modele, extra, aide, lang, oral, onDire }: { tour: string | number; but: Native; modele: T; extra: string[]; /** straight to the words */ aide: boolean; lang: Lang; oral?: Oral; onDire: (text: string) => void }) {
