@@ -164,7 +164,7 @@ export function Service(props: JeuProps) {
   useEffect(() => {
     if (!issue || montre) return undefined;
     if (!court) return undefined;
-    const id = setTimeout(() => { if (issue.ok) avancer(); else { setMontre(true); tenir(); } }, issue.ok ? 780 : 1500);
+    const id = setTimeout(() => { if (issue.ok) avancer(); else { setMontre(true); tenir('carte'); } }, issue.ok ? 780 : 1500);
     return () => clearTimeout(id);
   }, [issue, montre, court, avancer, tenir]);
   useEffect(() => { if (montre && audible.current) { const id = setTimeout(() => { void dire(c.fr, { good: true, who: c.who, rate: 0.8 }); }, 420); return () => clearTimeout(id); } return undefined; }, [montre, c]);
@@ -285,7 +285,7 @@ export function Service(props: JeuProps) {
         </div>
       </div>
       {montre && issue && phase === 'arret' ? (
-        <Explication lang={lang} titre={t.pasCa} faux={frere?.fr ?? null} fr={c.fr} juste={c.v.cle} tr={lang === 'de' ? c.v.de : c.v.en} regle={memo(c, issue.plateau, issue.table, lang).regle} onSuite={() => { hush(); avancer(); lacher(); }}>
+        <Explication lang={lang} titre={t.pasCa} faux={frere?.fr ?? null} fr={c.fr} juste={c.v.cle} tr={lang === 'de' ? c.v.de : c.v.en} regle={memo(c, issue.plateau, issue.table, lang).regle} onSuite={() => { hush(); avancer(); lacher('carte'); }}>
           <div className="jx-recu">
             {([[t.voulu, c.v.p, c.table], [t.apporte, issue.plateau, issue.table]] as const).map(([nom, quoi, ou]) => (
               <p key={nom}><small>{nom}</small><span>{quoi.map((p) => <Provision key={p} carte={p} size={36} />)}</span><i aria-hidden="true">→</i><span>{c.tables[ou].map((w) => <span key={w} className="jr-tete" data-who={w}><Acteur who={w} face="neutre" width={34} crop="head" avatar={avatar} /></span>)}</span></p>

@@ -14,8 +14,8 @@ import { hush } from '../voice';
 import { bruit } from './bruits';
 import type { JeuId, Matiere, Regle } from './matiere';
 import type { Demande } from './memoire';
-import { Partie, Registre } from './partie';
-import type { Essai, Manque, Reglage } from './partie';
+import { Arrets, Partie, Registre } from './partie';
+import type { Essai, Manque, Raison, Reglage } from './partie';
 import { devant, nomDe } from './tableau';
 import { TITRES, compte, textes } from './textes';
 
@@ -34,8 +34,6 @@ export type JeuProps = {
   entendre?: (take: Blob, lignes: string[]) => Promise<string>;
   onFin: (f: Fin) => void; onQuit: () => void;
 };
-/** Why the clock stands still. */
-type Raison = 'carte' | 'fiche' | 'voix' | 'micro';
 type Phase = 'mode' | 'compte' | 'joue' | 'arret' | 'pause' | 'fini';
 type Eclat = { id: number; text: string; tone: 'temps' | 'points' | 'passe' };
 /** `memo` is what this becomes if it goes wrong. */
@@ -52,8 +50,7 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
   const [phase, setPhase] = useState<Phase>(premiere ? 'mode' : 'compte');
   const now = useRef(phase);
   now.current = phase;
-  // whoever stops the clock says what for: a card, a voice that is still on its way, the microphone. It goes on once none of them is left
-  const tenus = useRef(new Set<string>());
+  const arrets = useMemo(() => new Arrets(), []);
   const [tenu, setTenu] = useState(false);
   const registre = useMemo(() => new Registre(), []);
   const [eclats, setEclats] = useState<Eclat[]>([]);
@@ -91,7 +88,7 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
       id = requestAnimationFrame(loop);
       const dt = Math.min(PAS_MAX, last ? (at - last) / 1000 : 0);
       last = at;
-      if (now.current !== 'joue' || tenus.current.size) return;
+      if (now.current !== 'joue' || arrets.tenu) return;
       const before = partie.temps;
       partie.tic(dt);
       go.current(dt, partie);
@@ -105,7 +102,7 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
     };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
-  }, [partie, jeu, lang, best, eclat, finir, voisins]);
+  }, [partie, arrets, jeu, lang, best, eclat, finir, voisins]);
 
   const pauser = useCallback(() => {
     if (now.current === 'fini' || now.current === 'mode' || now.current === 'pause') return;
@@ -131,8 +128,8 @@ export function useJeu(jeu: JeuId, reglage: Reglage, { lang, best, premiere, onF
     /** stops for good, with what is there */
     arreter: useCallback(() => { registre.regler(); if (partie.essais.length) finir(); else onQuit(); }, [partie, registre, finir, onQuit]),
     /** the clock stands still, and goes on: each for its own reason */
-    tenir: useCallback((pour: Raison = 'carte') => { tenus.current.add(pour); setTenu(true); }, []),
-    lacher: useCallback((pour: Raison = 'carte') => { tenus.current.delete(pour); setTenu(tenus.current.size > 0); }, []),
+    tenir: useCallback((pour: Raison) => { arrets.tenir(pour); setTenu(arrets.tenu); }, [arrets]),
+    lacher: useCallback((pour: Raison) => { arrets.lacher(pour); setTenu(arrets.tenu); }, [arrets]),
     /** should the round end before this has been settled, it is done then; null: it is settled */
     suspendre: useCallback((fn: (() => void) | null) => registre.suspendre(fn), [registre]),
     juste: useCallback((c: Chose): number => {
@@ -313,7 +310,7 @@ export function Explication({ lang, faux, fr, juste, tr, regle, titre, onSuite, 
       {tr ? <p className="jr-tr">{tr}</p> : null}
       {regle?.card?.rule ? <p className="jx-pourquoi__regle">{regle.card.rule}</p> : regle?.title ? <p className="jx-pourquoi__regle">{regle.title}</p> : null}
       {children}
-      <button type="button" className="jr-go" disabled={!pret} onClick={onSuite}>{t.suite}</button>
+      <button type="button" className="jr-go" disabled={!pret} onClick={() => onSuite()}>{t.suite}</button>
     </div>
   );
 }

@@ -87,6 +87,14 @@ class Settings(BaseSettings):
     ELEVENLABS_API_KEY: str | None = Field(
         None, description="ElevenLabs key for the characters' voices. Without it OpenAI's backup model speaks."
     )
+    ELEVENLABS_MAX_CONCURRENT: int = Field(
+        3,
+        ge=1,
+        description=(
+            "How many lines one server process asks ElevenLabs for at the same time. The subscription "
+            "sets the limit (3 in December 2026) and refuses whatever comes on top; raise it with the plan."
+        ),
+    )
     OPENAI_API_BASE: AnyUrl | None = Field(
         None, description="Override base URL for OpenAI-compatible endpoints"
     )

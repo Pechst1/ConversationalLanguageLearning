@@ -105,7 +105,7 @@ export function Presse(props: JeuProps) {
     setMal(why);
     setRomy((r) => ({ face: 'surprise', act: 'oups', take: r.take + 1 }));
     passer('bute');
-    j.tenir();
+    j.tenir('carte');
   }, [allure, sac, passer]);
   const reussir = useCallback((points: number) => {
     const j = jeuRef.current;
@@ -278,7 +278,7 @@ export function Presse(props: JeuProps) {
         </div>
       </div>
       {j.phase === 'arret' && e && mal ? (
-        <Explication lang={lang} titre={e.faux ? t.trouve : t.propre} faux={e.faux ? e.vu : null} fr={e.fr} juste={e.faux ? e.juste : undefined} tr={e.tr || undefined} regle={e.faux ? e.regle : null} onSuite={() => { suivante(); j.lacher(); }} />
+        <Explication lang={lang} titre={e.faux ? t.trouve : t.propre} faux={e.faux ? e.vu : null} fr={e.fr} juste={e.faux ? e.juste : undefined} tr={e.tr || undefined} regle={e.faux ? e.regle : null} onSuite={() => { suivante(); j.lacher('carte'); }} />
       ) : null}
       <span className="jx-lu" role="status">{ecrit && e ? e.fr : ''}</span>
     </Cadre>

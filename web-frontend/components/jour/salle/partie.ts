@@ -101,6 +101,16 @@ export class Partie {
   }
 }
 
+/** Why the clock stands still: a card, a voice that is still on its way, the microphone. */
+export type Raison = 'carte' | 'fiche' | 'voix' | 'micro';
+/** Whoever stops the clock says what for; it goes on once nobody holds it any more. */
+export class Arrets {
+  private readonly tenus = new Set<Raison>();
+  tenir(pour: Raison): void { this.tenus.add(pour); }
+  lacher(pour: Raison): void { this.tenus.delete(pour); }
+  get tenu(): boolean { return this.tenus.size > 0; }
+}
+
 /** What went wrong, for «Deine Fehler» at the end of the round. */
 export type Manque = { id: string; faux: string; fr: string; tr: string; regle: Regle | null; /** a word that was put together with help */ mot?: boolean };
 

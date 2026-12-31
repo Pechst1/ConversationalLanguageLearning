@@ -133,8 +133,8 @@ export const day4: Day = {
     {
       do: 'build',
       goal: n('Nein: Er verkauft, weil er die Wahrheit nicht kennt.', 'No: he’s selling because he doesn’t know the truth.'),
-      fr: 'Il vend parce qu’il ne connaît pas la vérité.', extra: ['sait'],
-      tip: tip('Il *ne* connaît *pas* la vérité.', 'ne … pas steht um das Verb. sait passt nicht vor „la vérité“.', 'ne … pas goes around the verb. sait can’t come before “la vérité”.'),
+      fr: 'Il vend parce qu’il ne connaît pas la vérité.', extra: ['connais'],
+      tip: tip('Il *ne* connaît *pas* la vérité.', 'ne … pas steht um das Verb. il connaît, aber je connais.', 'ne … pas goes around the verb. il connaît, but je connais.'),
       after: [C('Quelle vérité ?', 'Welche Wahrheit?', 'What truth?', 'surprise')],
     },
     {
