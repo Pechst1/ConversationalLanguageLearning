@@ -141,6 +141,8 @@ _RULES = {
     "services/season/day_contract.py": ("page_issue",),
     "services/living_story.py": ("title_issue", "tolerant_scene_json"),
     "services/letter_voice.py": ("voice_problems", "french_problems"),
+    "services/scene_items.py": ("validate_lexicon",),
+    "services/missions.py": ("_llm_scenario", "_logistics_problems"),
 }
 
 
@@ -149,15 +151,59 @@ def test_no_rule_forgets_its_name() -> None:
 
     app, nameless = Path(observability.__file__).parents[1], []
     for file, names in _RULES.items():
-        functions = {node.name: node for node in ast.parse((app / file).read_text()).body if isinstance(node, ast.FunctionDef)}
+        functions = {node.name: node for node in ast.walk(ast.parse((app / file).read_text())) if isinstance(node, ast.FunctionDef)}
         for name in names:
             for node in ast.walk(functions[name]):
-                given = node.value if isinstance(node, ast.Return) else None
-                if isinstance(node, ast.Call) and ast.unparse(node.func) in {"notes.append", "problems.append"}:
-                    given = node.args[0]
-                if isinstance(given, ast.JoinedStr) or (isinstance(given, ast.Constant) and isinstance(given.value, str) and given.value):
+                returned = node.value if isinstance(node, ast.Return) else None
+                words = isinstance(returned, ast.JoinedStr | ast.BinOp) or (isinstance(returned, ast.Constant) and isinstance(returned.value, str))
+                if isinstance(node, ast.Call) and ast.unparse(node.func) in {"notes.append", "problems.append", "dropped.append"}:
+                    words = not (isinstance(node.args[0], ast.Call) and ast.unparse(node.args[0].func) == "ruled")
+                if words:
                     nameless.append(f"{file}:{node.lineno} {name}")
     assert nameless == []
+
+
+#: Where a rule's name or what it is about is not written out in the call, read one by one: each comes from a closed set of ours.
+_FROM_A_SET_OF_OURS = {
+    ("services/letter_voice.py", "'tense_above_level', *tenses"): "the names of the tenses we look for",
+    ("services/living_story.py", "f'{self}: {self.hint.rule}'"): "the code of the refusal and the rule of its hint",
+    ("services/living_story.py", "value.rule"): "the rule of the note that is cut",
+    ("services/living_story.py", "'schema', *_misfits(schema, errors[:4])"): "our field names and pydantic's codes",
+    ("services/missions.py", "str(verdict.reason)"): "lexical_coverage.REJECT_…",
+    ("services/missions.py", "finding.code"): "the codes of lane_guards.scene_findings",
+    ("services/story_split.py", "'not_a_speaker_today', *known"): "ids of the cast registry",
+    ("services/story_split.py", "*repeat"): "act_repeat: its reason is written out there",
+}
+
+
+def test_what_a_rule_says_about_itself_is_ours() -> None:
+    """It is printed as it stands, so nothing the writer or a learner wrote may be in it."""
+
+    app, found = Path(observability.__file__).parents[1], set()
+    for path in sorted(app.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Call) and ast.unparse(node.func).split(".")[-1] == "ruled":
+                shown = [arg for index, arg in enumerate(node.args) if index != 1]
+                if not node.keywords and len(shown) == 1 and isinstance(shown[0], ast.Constant):
+                    continue
+                found.add((path.relative_to(app).as_posix(), ", ".join(map(ast.unparse, [*shown, *node.keywords]))))
+    assert found == set(_FROM_A_SET_OF_OURS)
+
+
+def test_a_refused_attempt_is_logged_by_its_rule_also_when_the_note_is_cut(caplog) -> None:
+    note = ruled("task_too_long", f"«{SAID}» " * 40)
+    with caplog.at_level("INFO", logger="app.services.living_story"):
+        living_story._refused("page_plan", living_story.StoryUnavailable("page_plan", hint=note), attempt=0)
+    assert "task_too_long; 1 note, 600 characters" in caplog.text
+    assert living_story._clip(note, 160).rule == "task_too_long"
+    _silent_about(caplog.text)
+
+
+def test_a_lead_the_writer_made_up_is_not_named(log) -> None:
+    for cast in (["mathilde_quernec"], ["odile"]):
+        story_split.PagePlan._lead_from_cast({"cast": cast})
+    assert "lead read as nobody we know" in log() and "lead read as odile_ferrand" in log()
+    _silent_about(log())
 
 
 def test_the_words_of_the_turn_critic_stay_out_of_the_reason(monkeypatch, log) -> None:
@@ -335,7 +381,7 @@ def test_masking_leaves_an_ordinary_line_alone() -> None:
 
 @pytest.mark.parametrize(
     "line",
-    ["GET /" + "a" * 100_000, "a@" * 50_000, "a." * 50_000 + "@", "x@" + "a." * 50_000, "input_value=" * 10_000 + ", input_type", "%40" * 30_000],
+    ["GET /" + "a" * 100_000, "a@" * 50_000, "a." * 50_000 + "@", "x@" + "a." * 50_000, "input_value=" * 10_000 + ", input_type", ", input_type=" + "input_value=" * 50_000, "%40" * 30_000],
 )
 def test_a_very_long_line_costs_no_time(line) -> None:
     """Strangers write into the access log too: the time may only grow with the length."""

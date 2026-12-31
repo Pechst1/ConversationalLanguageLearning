@@ -113,18 +113,25 @@ class RequestIdMiddleware:
 # ---------------------------------------------------------------------------
 
 #: Pydantic repeats the value it refused; it is the last thing in its line, before the type.
-_INPUT_VALUE = re.compile(r"input_value=.*, input_type=")
+_INPUT, _INPUT_END = "input_value=", ", input_type="
 #: The lengths are bounded: every line passes here, also one a stranger made very long.
 _ADDRESS = re.compile(r"[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}")
 _CODE = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+")
 _MEASURE = re.compile(r"\b\d{1,5} (?:words|characters|panels|sentences)\b")
 
 
+def _without_input(line: str) -> str:
+    """From the first value to the last type, found by one search from each end: a regular expression would begin anew at every value."""
+
+    start, end = line.find(_INPUT), line.rfind(_INPUT_END)
+    return f"{line[:start]}{_INPUT}…{line[end:]}" if 0 <= start < end else line
+
+
 def scrub_text(text: str) -> str:
     """``text`` without e-mail addresses and without the values a validation error repeats."""
 
-    if "input_value=" in text and ", input_type=" in text:
-        text = _INPUT_VALUE.sub("input_value=…, input_type=", text)
+    if _INPUT in text and _INPUT_END in text:
+        text = "\n".join(map(_without_input, text.split("\n")))
     return _ADDRESS.sub("…@…", text) if "@" in text or "%40" in text else text
 
 

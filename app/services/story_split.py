@@ -1000,7 +1000,7 @@ def plan_issue(plan: PagePlan, context: dict, *, task_grace: int = 0) -> str | N
     strangers = sorted({plan.lead_id, *plan.cast} - speakers)
     if strangers:
         # Somebody of our cast by name; a name the writer made up could be anybody's.
-        known = sorted({cast_id for stranger in strangers if (cast_id := cast_registry.resolve_id(stranger))})
+        known = sorted({cast_id for stranger in strangers if (cast_id := cast_registry.resolve_id(stranger)) and cast_id not in speakers})
         return ruled(
             "not_a_speaker_today",
             f"{strangers} cannot be on a generated page: cast it from speakers {sorted(speakers)}.",
