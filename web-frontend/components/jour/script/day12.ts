@@ -1,6 +1,6 @@
 import { exo } from '../lecon';
 import type { Day, Shot } from '../types';
-import { C, G, R, X, n, t, tip } from './dire';
+import { C, G, R, X, n, t, tip, tiret } from './dire';
 
 const A_TROIS: Shot = { set: 'mistral', cast: [{ who: 'gus', x: 150 }, { who: 'camille', x: 310 }, { who: 'margaux', x: 500, behind: true }] };
 const A_QUATRE: Shot = { set: 'mistral', cast: [{ who: 'gus', x: 120 }, { who: 'romy', x: 255 }, { who: 'camille', x: 390 }, { who: 'margaux', x: 545, behind: true }] };
@@ -10,7 +10,7 @@ export const day12: Day = {
   n: 12, voix: 212,
   day: t('dimanche', 'Sonntag', 'Sunday'),
   title: t('L’alibi', 'Das Alibi', 'The alibi'),
-  bref: t('Margaux dit : « Le feu, c’est moi. » Mais à onze heures, elle chantait. Il y a une photo.', 'Margaux sagt: „Das Feuer, das war ich.“ Aber um elf Uhr hat sie gesungen. Es gibt ein Foto.', 'Margaux says: “The fire was me.” But at eleven she was singing. There’s a photo.'),
+  bref: t('Margaux dit : « Le feu, c’est moi. » Mais à onze heures, elle chantait. Romy, la journaliste, a une photo.', 'Margaux sagt: „Das Feuer, das war ich.“ Aber um elf Uhr hat sie gesungen. Romy von der Zeitung hat ein Foto.', 'Margaux says: “The fire was me.” But at eleven she was singing. Romy from the newspaper has a photo.'),
   cover: {
     shot: { set: 'mistral', cast: [{ who: 'margaux', x: 470, behind: true }] },
     line: X('Fermé pour les questions. Ouvert pour le café.', 'Für Fragen geschlossen. Für Kaffee geöffnet.', 'Closed for questions. Open for coffee.', 'neutre'),
@@ -22,20 +22,20 @@ export const day12: Day = {
       card: {
         de: {
           fr: 'Elle a chanté *pendant* une heure, *il y a* trois ans.', tr: 'Sie hat eine Stunde lang gesungen, vor drei Jahren.',
-          rule: 'pendant = so lange, und dann war es vorbei. il y a = vor. depuis = seit, und es ist immer noch so.',
+          rule: 'pendant = so lange, mit Anfang und Ende. il y a = vor. depuis = seit, und es ist immer noch so.',
           wrong: 'J’habite ici *pendant* trois ans.', right: 'J’habite ici *depuis* trois ans.',
         },
         en: {
           fr: 'Elle a chanté *pendant* une heure, *il y a* trois ans.', tr: 'She sang for an hour, three years ago.',
-          rule: 'pendant = for that long, and then it was over. il y a = ago. depuis = since, for, and it is still going on.',
+          rule: 'pendant = for that long, with a beginning and an end. il y a = ago. depuis = since, for, and it is still going on.',
           wrong: 'J’habite ici *pendant* trois ans.', right: 'J’habite ici *depuis* trois ans.',
         },
       },
       items: [
-        exo('p12:bar', 'judge', 'Margaux a ce bar', 'depuis vingt-deux ans', '.', ['pendant vingt-deux ans', 'il y a vingt-deux ans'], 'Margaux hat diese Bar seit zweiundzwanzig Jahren.', 'Margaux has had this bar for twenty-two years.'),
+        exo('p12:bar', 'judge', 'Margaux a ce bar', 'depuis vingt-deux ans', '.', ['pendant vingt-deux ans', 'il y a vingt-deux ans'], 'Margaux hat diese Bar seit zweiundzwanzig Jahren.', 'Margaux has had this bar for twenty-two years.', { juste: true }),
         exo('p12:dormi', 'choose', 'Hier, Gus a dormi', 'pendant deux heures', 'dans le placard.', ['depuis deux heures', 'il y a deux heures'], 'Gestern hat Gus zwei Stunden lang im Schrank geschlafen.', 'Yesterday Gus slept in the cupboard for two hours.'),
         exo('p12:partie', 'choose', 'Odile a quitté la maison', 'il y a trois ans', '.', ['depuis trois ans', 'pendant trois ans'], 'Odile hat das Haus vor drei Jahren verlassen.', 'Odile left the house three years ago.'),
-        exo('p12:cherche', 'tiles', 'Lila cherche sa grand-mère', 'depuis trois ans', '.', ['pendant trois ans', 'il y a trois ans'], 'Lila sucht ihre Großmutter seit drei Jahren.', 'Lila has been looking for her grandmother for three years.', { spare: ['pendant', 'il'] }),
+        exo('p12:cherche', 'tiles', 'Lila cherche sa grand-mère', 'depuis trois ans', '.', ['pendant trois ans', 'il y a trois ans'], 'Lila sucht ihre Großmutter seit drei Jahren.', 'Lila has been looking for her grandmother for three years.', { spare: ['pendant', 'il'], accept: ['Depuis trois ans, Lila cherche sa grand-mère.'] }),
         exo('p12:chante', 'write', 'Margaux a chanté', 'pendant une heure', '.', ['depuis une heure', 'il y a une heure'], 'Margaux hat eine Stunde lang gesungen.', 'Margaux sang for an hour.', { accept: ['Margaux a chanté une heure.'] }),
       ],
     },
@@ -220,7 +220,7 @@ export const day12: Day = {
         X('Elle travaille.', 'Die arbeitet gerade.', 'It’s working.', 'neutre'),
       ],
       goal: n('Da ist eine Narbe. Frag Margaux, seit wann sie die hat.', 'There’s a scar. Ask Margaux how long she has had it.'),
-      fr: 'Tu as ça depuis quand ?', extra: ['pendant', 'es'], alt: ['Depuis quand tu as ça ?', 'Depuis quand est-ce que tu as ça ?', 'Depuis quand as-tu ça ?'],
+      fr: 'Tu as ça depuis quand ?', extra: ['pendant', 'es'], alt: ['Depuis quand tu as ça ?', 'Depuis quand est-ce que tu as ça ?', ...tiret('Depuis quand as-tu ça ?')],
       tip: tip('*depuis* quand ?', 'seit wann? Die Narbe ist ja immer noch da, also depuis.', 'since when? The scar is still there, so depuis.'),
       after: [
         X('Depuis la vaisselle.', 'Seit dem Abwasch.', 'Since the washing-up.', 'neutre'),

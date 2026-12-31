@@ -34,7 +34,7 @@ export const day15: Day = {
         },
       },
       items: [
-        exo('p15:genie', 'judge', 'Gus dit', 'qu’il est', 'un génie.', ['que je suis', 's’il est'], 'Gus sagt, dass er ein Genie ist.', 'Gus says that he is a genius.', { verb: 'être' }),
+        exo('p15:genie', 'judge', 'Gus dit', 'qu’il est', 'un génie.', ['que je suis', 's’il est'], 'Gus sagt, dass er ein Genie ist.', 'Gus says that he is a genius.', { verb: 'être', juste: true }),
         exo('p15:pluie', 'choose', 'Lucien demande', 's’il pleut', 'sur le canal.', ['qu’il pleut', 'que pleut'], 'Lucien fragt, ob es am Kanal regnet.', 'Lucien asks whether it’s raining on the canal.', { verb: 'pleuvoir' }),
         exo('p15:signe', 'choose', 'Marin répète', 'que c’est', 'un signe.', ['si c’est', 'quoi c’est'], 'Marin sagt immer wieder, dass es ein Zeichen ist.', 'Marin keeps saying that it’s a sign.', { verb: 'être' }),
         exo('p15:chaise', 'tiles', 'Il demande', 'si cette chaise', 'est libre.', ['que cette chaise', 'est-ce que cette chaise'], 'Er fragt, ob dieser Stuhl frei ist.', 'He asks whether this chair is free.', { spare: ['que', 'quoi'] }),
@@ -196,9 +196,9 @@ export const day15: Day = {
       goal: n('Erzähl Lila davon. Es darf auch etwas Kleines sein.', 'Tell Lila about it. It can be something small.'),
       help: t('Oui, une fête pour mon anniversaire.', 'Ja, eine Feier zu meinem Geburtstag.', 'Yes, a party for my birthday.'), extra: ['ma'],
       hears: [
-        { id: 'non', kw: /\bnon\b|jamais|\brien\b|sais pas/, ok: true, lines: [L('Tu as de la chance. Ou alors, ils mentent très bien.', 'Du hast Glück. Oder sie lügen sehr gut.', 'You’re lucky. Or they lie very well.', 'malice')] },
+        { id: 'non', kw: /^(?!.*(malad|\bmort|divorc|rien dit|jamais (rien )?dit)).*(\bnon\b|jamais|\brien\b|sais pas)/, ok: true, lines: [L('Tu as de la chance. Ou alors, ils mentent très bien.', 'Du hast Glück. Oder sie lügen sehr gut.', 'You’re lucky. Or they lie very well.', 'malice')] },
         { id: 'fete', kw: /fete|cadeau|surprise|anniversaire|voyage|gateau|chocolat|noel/, ok: true, lines: [L('Ça, c’est un bon secret. Il finit avec un gâteau.', 'Das ist ein gutes Geheimnis. Es endet mit Kuchen.', 'Now that’s a good secret. It ends with cake.', 'emu')] },
-        { id: 'grave', kw: /malad|mort|divorc|pere|mere|parent|famille|ami|travail|argent|verite|frere|soeur/, ok: true, lines: [L('Alors, tu sais ce que ça fait. Dans le ventre.', 'Dann weißt du, wie sich das anfühlt. Im Bauch.', 'Then you know what it feels like. In your stomach.', 'emu')] },
+        { id: 'grave', kw: /malad|mort|divorc|rien dit|jamais (rien )?dit|pere|mere|parent|famille|ami|travail|argent|verite|frere|soeur/, ok: true, lines: [L('Alors, tu sais ce que ça fait. Dans le ventre.', 'Dann weißt du, wie sich das anfühlt. Im Bauch.', 'Then you know what it feels like. In your stomach.', 'emu')] },
         { id: 'autre', kw: /\boui\b|\bon\b|\bje\b|\bj'|\bun\b|\bune\b/, ok: true, lines: [L('Merci. Je me sens un peu moins bête.', 'Danke. Ich komme mir etwas weniger dumm vor.', 'Thank you. I feel a little less stupid.', 'emu')] },
       ],
       other: [L('Pardon ? J’ai du bruit dans la tête.', 'Wie bitte? In meinem Kopf ist es laut.', 'Sorry? It’s noisy in my head.', 'fatigue')],

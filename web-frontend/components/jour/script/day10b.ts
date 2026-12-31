@@ -4,6 +4,11 @@ import { C, G, L, U, V, entend, n, pareil, t, tip } from './dire';
 
 const ENSEMBLE = { set: 'peintre' as const, cast: [{ who: 'lila' as const, x: 170 }, { who: 'lucien' as const, x: 340 }] };
 
+/** A whole sentence about an open door is not «short»: he answers it with the line about her understanding. */
+const porte = ({ hears, other }: ReturnType<typeof entend>) => ({
+  hears: [...hears, { id: 'porte', kw: /porte|ouvert/, ok: true, lines: hears.find((h) => h.id === 'lila')!.lines }], other,
+});
+
 /** Wednesday at B1: what one inherits without being asked, and a wall that ought to be black. */
 export const day10b: Day = {
   n: 10, voix: 310, day: day10.day, title: day10.title, bref: day10.bref,
@@ -90,7 +95,7 @@ export const day10b: Day = {
     {
       do: 'build',
       goal: n('Bitte ihn: Ich möchte, dass Sie es mir auch zeigen.', 'Ask him: I’d like you to show me too.'),
-      fr: 'J’aimerais que vous me montriez aussi.', extra: ['montrez', 'moi'],
+      fr: 'J’aimerais que vous me montriez aussi.', extra: ['montrez', 'moi'], alt: ['J’aimerais aussi que vous me montriez.', 'Moi aussi, j’aimerais que vous me montriez.'],
       tip: tip('J’aimerais que vous me montr*iez*', 'aimer que + Subjonctif: Bei vous kommt -iez.', 'aimer que + subjunctive: with vous it ends in -iez.'),
       after: [U('Fermez les yeux. Dessinez votre main. Maintenant, regardez : c’est quelqu’un d’autre.', 'Augen zu. Zeichnen Sie Ihre Hand. Und jetzt schauen Sie: Es ist jemand anderes.', 'Close your eyes. Draw your hand. Now look: it’s somebody else.', 'joie', 'montre')],
     },
@@ -114,7 +119,7 @@ export const day10b: Day = {
       lines: [U('Imaginez qu’Odile pousse cette porte. J’ai eu cinquante ans pour y réfléchir, et je n’ai rien.', 'Stellen Sie sich vor, Odile stößt diese Tür auf. Ich hatte fünfzig Jahre Zeit zum Nachdenken, und ich habe nichts.', 'Imagine Odile pushing that door open. I’ve had fifty years to think about it, and I’ve got nothing.', 'emu', 'reflechit')],
       goal: n('Hilf ihm: Was würdest du als Erstes sagen?', 'Help him: what would you say first?'),
       help: t('Je lui dirais simplement que la porte est restée ouverte.', 'Ich würde ihr einfach sagen, dass die Tür offen geblieben ist.', 'I’d simply tell her that the door has stayed open.'), extra: ['ouvert'],
-      ...entend(day10, 'lucien-10', 2),
+      ...porte(entend(day10, 'lucien-10', 2)),
     },
     {
       do: 'hear', shot: ENSEMBLE,
@@ -129,7 +134,7 @@ export const day10b: Day = {
     {
       do: 'write',
       line: U('Je ne me laverai plus jamais les oreilles.', 'Ich wasche mir nie wieder die Ohren.', 'I shall never wash my ears again.', 'amour'),
-      extra: ['laverais', 'pas'],
+      extra: ['laver', 'pas'],
       tip: tip('je ne me laver*ai* plus jamais', 'plus und jamais dürfen zusammenstehen: nie wieder. Ohne pas.', 'plus and jamais can stand together: never again. No pas.'),
     },
     {

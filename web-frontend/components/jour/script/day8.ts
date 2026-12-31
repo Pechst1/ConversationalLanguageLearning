@@ -19,8 +19,8 @@ export const day8: Day = {
   learn: {
     rules: ['FR2_A21_COMPARATIVE', 'FR2_A22_MEILLEUR_MIEUX', 'FR2_A22_DEMONSTRATIVE_PRONOUNS'],
     words: [
-      { fr: 'poli', de: 'höflich', en: 'polite', line: 'C’est le duel le plus poli de Paris.' },
-      { fr: 'jeune', de: 'jung', en: 'young', line: 'Je suis plus jeune que vous. Donc, après vous.' },
+      { fr: 'poli', de: 'höflich', en: 'polite', line: 'C’est le duel le plus poli de Paris.', dit: n('Das ist das höflichste Duell von Paris.', 'This is the politest duel in Paris.') },
+      { fr: 'jeune', de: 'jung', en: 'young', line: 'Plus jeune, oui. Mais pas plus beau.' },
       { fr: 'la moitié', de: 'die Hälfte', en: 'the half', line: 'Prenez la plus grande moitié, monsieur.', form: 'moitié' },
       { fr: 'derrière', de: 'hinter, dahinter', en: 'behind', line: 'Elle m’a dit : ne regarde jamais derrière.' },
       { fr: 'donner', de: 'geben, schenken', en: 'to give', line: 'Ce tableau ? Odile me l’a donné.', form: 'donné' },
@@ -157,7 +157,7 @@ export const day8: Day = {
     },
     {
       do: 'find', shot: { set: 'mistral', cast: [{ who: 'marchand', x: 90 }, { who: 'lucien', x: 300 }] },
-      ask: U('Mais… là ! Derrière le bar ! C’est à moi, ça !', 'Aber … da! Hinter der Theke! Das ist von mir!', 'But… there! Behind the bar! That’s mine!', 'panique', 'montre'),
+      ask: U('Mais… là ! Derrière le bar ! C’est à moi, ça !', 'Aber … da! Hinter der Theke! Das gehört mir!', 'But… there! Behind the bar! That’s mine!', 'panique', 'montre'),
       ok: 'tableau',
       miss: {
         bouteilles: U('Non. Je ne bois que du thé.', 'Nein. Ich trinke nur Tee.', 'No. I only drink tea.', 'malice'),
@@ -172,7 +172,7 @@ export const day8: Day = {
         X('Ce tableau ? Odile me l’a donné.', 'Das Bild? Odile hat es mir geschenkt.', 'That picture? Odile gave it to me.', 'surprise'),
         X('Elle m’a dit : ne regarde jamais derrière.', 'Sie hat zu mir gesagt: Schau nie auf die Rückseite.', 'She told me: never look at the back.', 'neutre'),
       ],
-      a: 'C’est', w: 'celui', b: 'que je cherche depuis cinquante ans.', not: ['cette', 'lui'],
+      a: 'C’est', w: 'celui', b: 'que je cherche depuis cinquante ans.', not: ['cette', 'celle'],
       tr: n('Das ist das, das ich seit fünfzig Jahren suche.', 'It’s the one I’ve been looking for for fifty years.'),
       tip: tip('*celui* que je cherche', 'celui = der, das hier, statt „ce tableau“ noch einmal. Weiblich: celle.', 'celui = the one, instead of saying “ce tableau” again. Feminine: celle.'),
       after: [X('Bon. On regarde derrière.', 'Gut. Wir schauen hinten nach.', 'Right. We’re looking at the back.', 'neutre')],

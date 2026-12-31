@@ -1,5 +1,5 @@
 import type { Day, Ingredient, Shot } from '../types';
-import { R, U, V, n, t, tip } from './dire';
+import { R, U, V, n, t, tip, tiret } from './dire';
 
 const SEUL: Shot = { set: 'peintre', cast: [{ who: 'lucien', x: 330 }] };
 
@@ -22,7 +22,7 @@ export const day7: Day = {
   learn: {
     rules: ['FR2_A22_RELATIVE_OU', 'FR2_A22_IMP_VS_PC', 'FR2_A11_ADJ_AGREEMENT'],
     words: [
-      { fr: 'l’autoroute', de: 'die Autobahn', en: 'the motorway', line: 'La ville voulait faire une autoroute. Ici, sur le canal !', form: 'autoroute' },
+      { fr: 'l’autoroute', de: 'die Autobahn', en: 'the motorway', line: 'Une autoroute, c’est pratique, non ?', form: 'autoroute' },
       { fr: 'le manteau', de: 'der Mantel', en: 'the coat', line: 'Elle portait toujours un manteau vert.', form: 'manteau' },
       { fr: 'le foulard', de: 'das Halstuch', en: 'the scarf', line: 'Autour du cou, un foulard jaune.', form: 'foulard' },
       { fr: 'le visage', de: 'das Gesicht', en: 'the face', line: 'Oui. Il manque le visage.' },
@@ -79,7 +79,7 @@ export const day7: Day = {
     {
       do: 'build',
       goal: n('Frag, ob sie beide in diesem Zimmer gewohnt haben.', 'Ask whether this is the room where the two of them lived.'),
-      fr: 'C’est la pièce où vous habitiez ?', extra: ['que', 'habitez'],
+      fr: 'C’est la pièce où vous habitiez ?', extra: ['que', 'habitez'], alt: ['C’est la pièce que vous habitiez ?'],
       tip: tip('la pièce *où* vous habitiez', 'où = in dem, wo: für Orte. Und auch für Zeiten: le jour où …', 'où = where, for places. For times as well: le jour où…'),
       after: [
         U('Oui. Et c’est la pièce où on dansait.', 'Ja. Und das Zimmer, in dem wir getanzt haben.', 'Yes. And it’s the room where we used to dance.', 'amour'),
@@ -187,8 +187,8 @@ export const day7: Day = {
     {
       do: 'build',
       goal: n('Frag ihn, warum er sie nie gerufen hat.', 'Ask him why he never called out to her.'),
-      fr: 'Pourquoi vous ne l’avez pas appelée ?', extra: ['appeler', 'lui'],
-      tip: tip('vous ne *l’*avez *pas* appelée', 'l’ steht vor avez, pas danach. Und -e, weil es um sie geht.', 'l’ goes before avez, pas after it. And -e, because it’s about her.'),
+      fr: 'Pourquoi vous ne l’avez pas appelée ?', extra: ['appeler', 'lui'], alt: ['Vous ne l’avez pas appelée, pourquoi ?', ...tiret('Pourquoi ne l’avez-vous pas appelée ?')],
+      tip: tip('vous ne *l’*avez *pas* appelée', 'l’ steht vor avez, pas danach. Und -e, weil das l’ für sie davor steht.', 'l’ goes before avez, pas after it. And -e, because the l’ for her stands before it.'),
       after: [U('J’avais de la peinture sur les mains. Tous les matins.', 'Ich hatte Farbe an den Händen. Jeden Morgen.', 'I had paint on my hands. Every morning.', 'emu')],
     },
     { do: 'clue', name: t('Le portrait sans visage', 'Lucien hat auf Odile gewartet, um ihr Gesicht zu malen. Sie kam nie zurück.', 'Lucien was waiting for Odile so he could paint her face. She never came back.') },

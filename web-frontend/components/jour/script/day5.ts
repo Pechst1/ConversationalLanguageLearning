@@ -19,7 +19,7 @@ const apres = {
   lines: [M('Et maintenant, je fais quoi, moi ?', 'Und was mache ich jetzt?', 'And now, what do I do?', 'surprise', 'reflechit')],
   ask: n('Er fragt dich. Was rätst du ihm?', 'He’s asking you. What’s your advice?'),
 };
-const chercher = { id: 'chercher', ...t('Prenez le 46. Allez la chercher.', 'Nehmen Sie den 46er. Gehen Sie sie suchen.', 'Take the 46. Go and look for her.'), re: [M('À mon âge ? …Camille, mes chaussures !', 'In meinem Alter? … Camille, meine Schuhe!', 'At my age? …Camille, my shoes!', 'joie', 'bravo')] };
+const chercher = { id: 'chercher', ...t('Prenez le 46. Allez la chercher.', 'Nehmen Sie den 46er. Holen Sie sie.', 'Take the 46. Go and get her.'), re: [M('À mon âge ? …Camille, mes chaussures !', 'In meinem Alter? … Camille, meine Schuhe!', 'At my age? …Camille, my shoes!', 'joie', 'bravo')] };
 const ecrire = { id: 'ecrire', ...t('Écrivez-lui une lettre.', 'Schreiben Sie ihr einen Brief.', 'Write her a letter.'), re: [M('Avec ce stylo ? …D’accord. Mais vous m’aidez.', 'Mit diesem Stift? … Einverstanden. Aber Sie helfen mir.', 'With this pen? …All right. But you’re helping me.', 'neutre', 'signature')] };
 const attendre = { id: 'attendre', ...t('Attendez-la. Elle va revenir.', 'Warten Sie auf sie. Sie kommt zurück.', 'Wait for her. She’ll come back.'), re: [M('Attendre, je sais faire. Mais cette fois, je sais pourquoi.', 'Warten kann ich. Aber diesmal weiß ich, warum.', 'Waiting, I can do. But this time I know why.', 'emu')] };
 
@@ -90,7 +90,7 @@ export const day5: Day = {
       do: 'build',
       lines: [M('Elle a dit non. Et elle est partie. C’est fini.', 'Sie hat Nein gesagt. Und sie ist gegangen. Es ist vorbei.', 'She said no. And she left. It’s over.', 'fatigue')],
       goal: n('Widersprich: Sie hat nicht Nein gesagt.', 'Disagree: she didn’t say no.'),
-      fr: 'Elle n’a pas dit non.', extra: ['est', 'dire'],
+      fr: 'Elle n’a pas dit non.', extra: ['est', 'dire'], alt: ['Non, elle n’a pas dit non.'],
       tip: tip('Elle *n’a pas* dit non.', 'ne … pas steht um a, dann kommt dit.', 'ne … pas goes around a, then comes dit.'),
       after: [M('Alors, pourquoi partir ?', 'Warum ist sie dann gegangen?', 'Then why leave?', 'surprise')],
     },
@@ -171,6 +171,8 @@ export const day5: Day = {
     },
     {
       do: 'when', key: 'verite', is: 'oui',
+      // whoever brought the page back stood here with Margaux; she is behind her counter again
+      shot: { set: 'notaire', cast: [{ who: 'marchand', x: 290, behind: true }, { who: 'camille', x: 450, behind: true }] },
       then: [{
         do: 'lines',
         lines: [
@@ -322,6 +324,7 @@ export const day5: Day = {
       lines: [X('Ce matin, tu lui as parlé. Avec tes mots.', 'Heute Morgen hast du mit ihm geredet. Mit deinen Worten.', 'This morning you talked to him. In your own words.', 'emu')],
       a: 'C’était pas parfait. C’était', w: 'français', b: '.', not: ['facile', 'fini'],
       tr: n('Es war nicht perfekt. Es war Französisch.', 'It wasn’t perfect. It was French.'),
+      tip: tip('C’était *pas* parfait', 'Beim Sprechen fällt ne oft weg. Geschrieben: Ce n’était pas parfait.', 'In speech ne often disappears. Written: Ce n’était pas parfait.'),
       after: [X('Tiens. C’est l’heure.', 'Hier. Es ist so weit.', 'Here. It’s time.', 'joie', 'signature')],
     },
     {
