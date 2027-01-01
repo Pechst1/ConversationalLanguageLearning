@@ -52,6 +52,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services import item_semantics as semantics
+from app.services.answer_acceptance import VOWEL_Y
 from app.services.chrome_language import mother_tongue
 from app.services.item_bank_de import GermanFilters, RenderError, g_person, german_violations
 from app.services.item_bank_de import merge_overlay as merge_german
@@ -72,7 +73,7 @@ _H_ASPIRE = frozenset(
         "honte", "hamburger", "hockey", "handball", "hasard", "housse", "hangar", "homard",
     }
 )
-_VOWEL = re.compile(r"^[aeiouyàâäéèêëîïôöùûüœæh]", re.IGNORECASE)
+_VOWEL = re.compile(rf"^(?:[aeiouàâäéèêëîïôöùûüœæh]|{VOWEL_Y})", re.IGNORECASE)
 
 
 def starts_with_vowel(text: str) -> bool:

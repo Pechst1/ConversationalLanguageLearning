@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.services import cast_registry
+from app.services.answer_acceptance import VOWEL_Y
 
 # --------------------------------------------------------------------------- #
 # Time expressions
@@ -310,7 +311,7 @@ def link_clash(head: dict[str, Any], dependent: dict[str, Any]) -> Clash | None:
 # --------------------------------------------------------------------------- #
 
 _FORM_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("elision", re.compile(r"\b(?:je|me|te|se|ne|de|que)\s+(?=[aeiouyéèêàâîôû])", re.IGNORECASE)),
+    ("elision", re.compile(rf"\b(?:je|me|te|se|ne|de|que)\s+(?=[aeiouéèêàâîôû]|{VOWEL_Y})", re.IGNORECASE)),
     ("elision", re.compile(r"\bde (?:elle|elles|eux|il|ils)\b", re.IGNORECASE)),
     ("contraction", re.compile(r"(?<![\w'])(?:à le|à les|de le|de les)\s", re.IGNORECASE)),
     ("adverb_position", re.compile(
