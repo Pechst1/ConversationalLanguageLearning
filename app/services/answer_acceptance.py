@@ -161,7 +161,10 @@ _ARTICLE_PREFIX = re.compile(r"^(l'|les|le|la|une|un|des)(?:\s+|(?<='))(?=\S)")
 
 #: Particles that elide before a vowel or mute h.
 _ELIDING = ("je", "me", "te", "se", "le", "la", "ne", "de", "que", "ce", "si")
-_VOWEL_START = re.compile(r"^[aeiouyhàâäéèêëîïôöùûü]")
+#: A y before a vowel is a consonant and elides nothing («le yoga», «du yaourt»); the others do
+#: («j'y vais», «l'Yonne», «d'yeux»). Read by the exercises too (:mod:`app.services.item_bank`).
+VOWEL_Y = r"y(?:eux|euse|onne)?\b|y(?![aeiouàâäéèêëîïôöùûü])"
+_VOWEL_START = re.compile(rf"^(?:[aeiouhàâäéèêëîïôöùûü]|{VOWEL_Y})")
 
 
 @lru_cache(maxsize=1)

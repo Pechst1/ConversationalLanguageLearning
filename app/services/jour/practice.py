@@ -522,6 +522,7 @@ def _check_cards(
     now: datetime,
 ) -> list[dict[str, Any]]:
     from app.services.glosses import resolve_gloss
+    from app.services.kept_words import news_gloss
     from app.services.lexicon_grammar import word_grammar, word_number
     from app.services.progress import vocabulary_progress_is_due
 
@@ -538,7 +539,7 @@ def _check_cards(
         .all()
     )
     known = [
-        (word, gloss)
+        (progress, word, gloss)
         for progress, word in rows
         if int(word.id) not in taken
         and not vocabulary_progress_is_due(progress, day_end(today, zone))
@@ -555,12 +556,12 @@ def _check_cards(
             "kind": "check",
             "is_new": False,
             **noun_fields(str(word.word), word_grammar(word)[1], word_number(word)),
-            "tr": meaning(gloss),
+            "tr": meaning(("" if example else news_gloss(progress, native)) or gloss),
             "accept": [str(word.word)],
             "line": _line_of(example, str(word.word)),
             "example": {"fr": example.fr, "tr": example.tr} if example else None,
         }, word)
-        for word, gloss in picked
+        for progress, word, gloss in picked
         for example in [example_of(word, native)]
     ]
 
@@ -1097,7 +1098,7 @@ def _file_word(
     db: Session, *, user: User, card: dict[str, Any], fmt: str, given: Any, ms: Any, now: datetime
 ) -> str:
     from app.services.answer_acceptance import judge
-    from app.services.kept_words import met_context
+    from app.services.kept_words import open_to_a_story, story_context
     from app.services.word_review import card_progress, review_card
 
     text = str(given or "").strip()
@@ -1111,9 +1112,9 @@ def _file_word(
         return RIGHT if judge(text, keys, article_optional=True).correct else "wrong"
     if card.get("context"):
         progress = card_progress(db, user=user, word=word)
-        if not progress.context:
+        if open_to_a_story(progress):
             # The word comes back later in the line it was met in.
-            progress.context = met_context(sentence=card["context"]["sentence"], journey_id=None, met=None, now=now)
+            progress.context = story_context(progress, sentence=card["context"]["sentence"], now=now)
             if card["context"].get("form"):
                 progress.context = {**progress.context, "surface_fr": card["context"]["form"]}
     review = review_card(
