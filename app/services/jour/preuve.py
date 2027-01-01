@@ -15,8 +15,13 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
+from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.cours import FRENCH, words_of
 
 DAYS = 3
 #: Answers the learner produced. Chosen among options, heard or rated by oneself proves less.
@@ -41,6 +46,25 @@ def day_end(day: date, zone: ZoneInfo) -> datetime:
     return datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone).astimezone(UTC) - timedelta(microseconds=1)
 
 
+def seen_at(db: Session, *, user: User, now: datetime) -> datetime:
+    """The moment «Where you stand» counts at: the last answer of this local day, or the day's beginning.
+
+    Memory fades by the minute, so counted at the running clock a word could leave its group between two looks.
+    The numbers stay until something is answered in the French house, or until it is another day.
+    """
+
+    from app.services.streak import local_today
+
+    begun = day_end(local_today(user, now) - timedelta(days=1), zone_of(user))
+    last = _aware(
+        db.query(func.max(UserVocabularyProgress.last_review_date))
+        .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
+        .filter(UserVocabularyProgress.user_id == user.id, words_of(FRENCH))
+        .scalar()
+    )
+    return begun if last is None else max(begun, min(last, now))
+
+
 @dataclass(frozen=True, slots=True)
 class Recall:
     #: Separate local days with a right answer.
@@ -55,6 +79,13 @@ class Recall:
     @property
     def missing(self) -> int:
         return 0 if self.proven else max(1, DAYS - self.days)
+
+
+def missed_on(progress: UserVocabularyProgress, day: date, *, zone: ZoneInfo) -> bool:
+    """Whether the word was not known at the first try of this local day."""
+
+    that_day = [(at, review) for review in progress.reviews if (at := _aware(review.review_date)) is not None and at.astimezone(zone).date() == day]
+    return bool(that_day) and int(min(that_day, key=lambda one: one[0])[1].rating or 0) <= 0
 
 
 def recall_of(progress: UserVocabularyProgress, *, zone: ZoneInfo, before: date | None = None) -> Recall:
@@ -107,4 +138,4 @@ def _aware(at: datetime | None) -> datetime | None:
     return at.replace(tzinfo=UTC) if at is not None and at.tzinfo is None else at
 
 
-__all__ = ["APART", "DAYS", "RECALLED", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "recall_of", "zone_of"]
+__all__ = ["APART", "DAYS", "RECALLED", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "missed_on", "recall_of", "seen_at", "zone_of"]

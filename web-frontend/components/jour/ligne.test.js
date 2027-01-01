@@ -65,6 +65,17 @@ test('at most three things are told of a day, the best first', () => {
   assert.doesNotMatch(end(known(LINE, { met: 0 })), /<li/, 'and nothing is made up');
 });
 
+test('«where you stand» says in one line what today was, with the count the end of the day gave', () => {
+  const stand = (today, lang = 'de') => text(renderToStaticMarkup(React.createElement(Stand, { bilan: known(LINE, today), lang, onLeave: () => {} })));
+  const day = { cards: 14, right: 5, asked: 6, met: 3 };
+  assert.match(stand(day), /Heute: 14 Karten, 5 von 6 Fragen auf Anhieb richtig, 3 neue Wörter\./);
+  assert.match(stand(day, 'en'), /Today: 14 cards, 5 of 6 questions right first time, 3 new words\./);
+  assert.match(stand({ cards: 1, right: 1, asked: 1, met: 0 }), /Heute: eine Karte, 1 von 1 Frage auf Anhieb richtig\./);
+  assert.doesNotMatch(stand(null), /Heute:/, 'nothing was answered');
+  assert.doesNotMatch(stand({ cards: 0, right: 0, asked: 0, met: 0 }), /Heute:/);
+  assert.match(text(end(known(LINE, day), { first: { right: 1, asked: 2 } })), /5 von 6 auf Anhieb/);
+});
+
 test('there is one thing to do: go home, or to the exam once it is there', () => {
   assert.equal((end(known()).match(/class="jr-go"/g) ?? []).length, 1);
   const ready = known({ ...LINE, at: 9, from: 8.8, next_days: null, weeks: null }, {}, { exam: { state: 'ready', retry_on: null, tasks: 12, pass: 9 } });
