@@ -55,7 +55,13 @@ from app.services.revue import feuilleton_bridge
 from app.services.revue.dossier import EditorialDossier
 from app.services.serial_costs import serial_generation_cost_event
 from app.services.serial_notifications import enqueue_serial_edition_notification
-from app.services.spend_ledger import ask_before_paying, books, note_paid_call, own_books
+from app.services.spend_ledger import (
+    ask_before_paying,
+    books,
+    note_paid_call,
+    note_refusal,
+    own_books,
+)
 from app.services.vocabulary import shown_to
 from app.services.vocabulary_credit import VocabularyCreditService
 
@@ -6089,6 +6095,7 @@ class GraphicNovelImageService:
                     error_body = error_data.get("error", {}).get("message", response.text)
                 except Exception:
                     error_body = response.text
+                note_refusal("openai", response.status_code, response.text)
                 raise RuntimeError(f"OpenAI image error {response.status_code}: {error_body[:500]}")
             data = response.json()
         with own_books():  # the scene's ``estimated_cost`` has its pictures from the start

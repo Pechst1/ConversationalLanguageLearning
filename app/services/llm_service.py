@@ -349,9 +349,14 @@ def _note_unseen(cost_usd: float) -> None:
         spend_ledger.note_paid_call(cost_usd)
 
 
-def _status_error(provider_label: str, status_code: int, message: str) -> LLMProviderError:
+def _status_error(provider: str, label: str, status_code: int, message: str, body: str = "") -> LLMProviderError:
+    """The error for a refused call. ``body``: the whole answer, where ``message`` is only a part."""
+
+    from app.services.spend_ledger import note_refusal
+
+    note_refusal(provider, status_code, body or message)
     return LLMProviderError(
-        f"{provider_label} error {status_code}: {message}",
+        f"{label} error {status_code}: {message}",
         status_code=status_code,
         retryable=status_code == 429 or status_code >= 500,
     )
@@ -623,7 +628,7 @@ class OpenAIProvider:
             safe_error_msg = str(error_msg).replace("{", "{{").replace("}", "}}")
 
             logger.error("OpenAI returned error", status=response.status_code, body=safe_error_msg)
-            raise _status_error("OpenAI", response.status_code, safe_error_msg)
+            raise _status_error(self.name, "OpenAI", response.status_code, safe_error_msg, response.text)
 
         data = response.json()
         choice = data.get("choices", [{}])[0]
@@ -692,7 +697,7 @@ class OpenAIProvider:
 
             if response.status_code >= 400:
                 logger.error(f"OpenAI Whisper error: status={response.status_code} body={response.text}")
-                raise _status_error("OpenAI Whisper", response.status_code, response.text)
+                raise _status_error(self.name, "OpenAI Whisper", response.status_code, response.text)
 
             return response.json().get("text", "")
 
@@ -741,7 +746,7 @@ class OpenAIProvider:
                 raise _transport_error("OpenAI speech", exc) from exc
             if response.status_code >= 400:
                 logger.error("OpenAI speech error", status=response.status_code, body=response.text)
-                raise _status_error("OpenAI speech", response.status_code, response.text)
+                raise _status_error(self.name, "OpenAI speech", response.status_code, response.text)
             try:
                 spoken = response.json()["choices"][0]["message"]["audio"]
                 audio = base64.b64decode(spoken["data"])
@@ -895,7 +900,7 @@ class ElevenLabsProvider:
                 raise _transport_error("ElevenLabs speech", exc) from exc
             if response.status_code >= 400:
                 logger.error("ElevenLabs speech error", status=response.status_code, body=response.text)
-                raise _status_error("ElevenLabs speech", response.status_code, response.text)
+                raise _status_error(self.name, "ElevenLabs speech", response.status_code, response.text)
             logger.info("Speech generated", provider=self.name, chars=len(text), voice=voice, model=model)
             return louder(response.content, ELEVEN_LOUDER.get(voice, 0))
 
@@ -1043,7 +1048,7 @@ class AnthropicProvider:
 
         if response.status_code >= 400:
             logger.error("Anthropic returned error", status=response.status_code, body=response.text)
-            raise _status_error("Anthropic", response.status_code, response.text)
+            raise _status_error(self.name, "Anthropic", response.status_code, response.text)
 
         data = response.json()
         usage = data.get("usage") or {}

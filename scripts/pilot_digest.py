@@ -10,14 +10,31 @@ explicit insufficient-data line instead of a precise-looking number.
 from __future__ import annotations
 
 import argparse
+import traceback
+from collections.abc import Callable
 from datetime import UTC, date, timedelta
 from uuid import UUID
 
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 from app.db.models.pilot_event import PilotEvent
 from app.db.session import SessionLocal
 from app.services.pilot_events import PilotEventService, format_daily_digest
+
+
+def print_part(name: str, lines: Callable[[Session], str | list[str]]) -> None:
+    """Print one part of the report. One that fails says so, and the others are still printed."""
+
+    try:
+        with SessionLocal() as db:
+            made = lines(db)
+    except Exception as exc:  # noqa: BLE001 - one odd row never costs the owner the whole report
+        traceback.print_exc()
+        print(f"{name}: could not be computed ({type(exc).__name__})")
+        return
+    print(made if isinstance(made, str) else "\n".join(made))
+
 
 #: WP-16 §5. The Séance correction is the most-used paid endpoint in the app and
 #: had no cost telemetry until this package, so the weekly guardrail did not
@@ -405,8 +422,8 @@ def format_self_repair_line(db, day: date, user_id: str | None = None) -> str:
 
 #: WP-119 §6.5 / §10c. One row per Papier, kept up to date while it runs (``open`` in its
 #: payload) and filed at close by `RevueEncounterService._record_cost`
-#: (`app/services/revue/encounter.py`, ``REVUE_COST_EVENT_TYPE``); the payload carries ``turns``, ``guests``,
-#: ``provider`` and ``grader``, ``cost_usd`` the sum of the session's model calls.
+#: (`app/services/revue/encounter.py`, ``REVUE_COST_EVENT_TYPE``); the payload carries ``turns``, ``guests``
+#: (the ids of who came in, a list), ``provider`` and ``grader``, ``cost_usd`` the sum of the session's model calls.
 #: Kept as a literal so the digest does not import the encounter module.
 REVUE_EVENT_TYPE = "revue_session"
 
@@ -438,7 +455,7 @@ def format_revue_line(db, day: date, user_id: str | None = None) -> str:
             continue
         sessions += 1
         turns += int(payload.get("turns") or 0)
-        guests += int(payload.get("guests") or 0)
+        guests += len(payload.get("guests") or [])
         cost += float(row_cost or 0.0)
         if payload.get("provider"):
             providers.add(str(payload["provider"]))
@@ -641,55 +658,52 @@ def main() -> None:
         print("\n".join(format_journey_digest(report["journey"])))
         return
     print(format_daily_digest(report))
-    # WP-16 §5: the Séance correction line item.
-    with SessionLocal() as db:
-        print(format_correction_line(db, args.day, args.user_id))
-    # WP-27: the transcription line item, declared as an estimate.
-    with SessionLocal() as db:
-        print(format_transcription_line(db, args.day, args.user_id))
-    # WP-26: p50/p95 per waited-on phase, the prefetch hit rate, and the gate.
-    with SessionLocal() as db:
-        print("\n".join(format_latency_lines(latency_rollup(db, args.day, user_id=args.user_id))))
-        # WP-25: the placement line item.
-        print(format_placement_line(db, args.day, args.user_id))
-        # WP-29: known-word coverage of the day's generated scenes, as the
-        # generator measured them. Says so explicitly when it did not, because an
-        # unmeasured scene is not a scene at 100 %.
-        from app.services.lexical_coverage import format_coverage_line
 
-        # The hook is applied (WP-29 §5, in living_story `_validate_scene`), so
-        # an unmeasured scene now means a scene generated before it landed or one
-        # too short to measure — not a missing hook. Rewritten here rather than in
-        # `format_coverage_line`, which another package owns.
-        print(
-            format_coverage_line(db, args.day, args.user_id).replace(
-                "(WP-29 hook not applied in living_story.py)",
-                "(generated before the coverage hook, or too short to measure)",
-            )
-        )
-        # WP-37: the five hooks the 2026-09-10 packages left owed here. Each one
-        # says "none" / "nothing to report" on an empty day rather than a zero
-        # that reads like a measurement.
-        print(format_rehearsal_line(db, args.day, args.user_id))  # WP-31 §7.3
-        print(format_intake_line(db, args.day, args.user_id))  # WP-34
-        print(format_episode_audio_line(db, args.day, args.user_id))  # WP-32 §9.3
-        print(format_episode_prediction_line(db, args.day, args.user_id))  # WP-32 §9.3
-        for line in format_journal_lines(db, args.day, args.user_id):  # WP-30 §7
-            print(line)
-        # WP-38 (WP-36 §8.4): the self-repair loop's own uptake, now that the
-        # decision is recorded instead of discarded.
-        print(format_self_repair_line(db, args.day, args.user_id))
-        # WP-119 §10c: Le Papier's sessions, turns, guests and cost.
-        print(format_revue_line(db, args.day, args.user_id))
-        print(format_revue_pictures_line(db, args.day))  # WP-119 §8.4
-        # WP-149 §C: critic overrides served by class, and the grading corrections.
-        print(format_story_correctness_line(db, args.day, args.user_id))
+    from app.services.lexical_coverage import format_coverage_line
+
+    day, user_id = args.day, args.user_id
+    # WP-16 §5: the Séance correction line item.
+    print_part("Séance corrections", lambda db: format_correction_line(db, day, user_id))
+    # WP-27: the transcription line item, declared as an estimate.
+    print_part("Transcriptions", lambda db: format_transcription_line(db, day, user_id))
+    # WP-26: p50/p95 per waited-on phase, the prefetch hit rate, and the gate.
+    print_part("Latency", lambda db: format_latency_lines(latency_rollup(db, day, user_id=user_id)))
+    # WP-25: the placement line item.
+    print_part("Placements", lambda db: format_placement_line(db, day, user_id))
+    # WP-29: known-word coverage of the day's generated scenes, as the generator measured
+    # them. Says so explicitly when it did not, because an unmeasured scene is not a scene at
+    # 100 %. The hook is applied (WP-29 §5, in living_story `_validate_scene`), so an
+    # unmeasured scene now means a scene generated before it landed or one too short to
+    # measure — not a missing hook. Rewritten here rather than in `format_coverage_line`,
+    # which another package owns.
+    print_part(
+        "Lexical coverage",
+        lambda db: format_coverage_line(db, day, user_id).replace(
+            "(WP-29 hook not applied in living_story.py)",
+            "(generated before the coverage hook, or too short to measure)",
+        ),
+    )
+    # WP-37: the five hooks the 2026-09-10 packages left owed here. Each one says "none" /
+    # "nothing to report" on an empty day rather than a zero that reads like a measurement.
+    print_part("Rehearsals", lambda db: format_rehearsal_line(db, day, user_id))  # WP-31 §7.3
+    print_part("Bring your own French", lambda db: format_intake_line(db, day, user_id))  # WP-34
+    print_part("Radio episodes (synthesis)", lambda db: format_episode_audio_line(db, day, user_id))  # WP-32 §9.3
+    print_part("Radio episodes (prediction)", lambda db: format_episode_prediction_line(db, day, user_id))  # WP-32 §9.3
+    print_part("Journal", lambda db: format_journal_lines(db, day, user_id))  # WP-30 §7
+    # WP-38 (WP-36 §8.4): the self-repair loop's own uptake, now that the decision is
+    # recorded instead of discarded.
+    print_part("Self-repair (WP-36)", lambda db: format_self_repair_line(db, day, user_id))
+    # WP-119 §10c: Le Papier's sessions, turns, guests and cost.
+    print_part("Le Papier (revue)", lambda db: format_revue_line(db, day, user_id))
+    print_part("Le Papier pictures (revue)", lambda db: format_revue_pictures_line(db, day))  # WP-119 §8.4
+    # WP-149 §C: critic overrides served by class, and the grading corrections.
+    print_part("Story correctness (WP-149)", lambda db: format_story_correctness_line(db, day, user_id))
     # WP-33: read off the rollup above — no extra query, and it cannot disagree
     # with the capability line the journey section prints.
-    print(format_register_line(report, args.user_id))
+    print(format_register_line(report, user_id))
     # S6: who came back, per sign-up week. All learners, so not under --user-id.
-    if not args.user_id:
-        print("\n".join(format_cohort_lines(args.cohort_weeks)))
+    if not user_id:
+        print_part("Return by sign-up week", lambda _db: format_cohort_lines(args.cohort_weeks))
 
 
 if __name__ == "__main__":
