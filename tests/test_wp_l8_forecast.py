@@ -145,6 +145,25 @@ def test_prior_ranges_shrink_as_the_rhythm_grows(db_session):
     assert regulier["target"] == "A1" and regulier["kind"] == "estimate"
 
 
+def test_a_prior_is_simulated_once_and_says_what_the_simulation_says(monkeypatch):
+    simulated: list[forecast.ForecastInputs] = []
+    real = forecast.forecast_days
+
+    def counted(inputs):
+        simulated.append(inputs)
+        return real(inputs)
+
+    forecast._prior_days.cache_clear()
+    monkeypatch.setattr(forecast, "forecast_days", counted)
+    now = datetime(2026, 12, 1, tzinfo=UTC)
+    first, again = forecast.rhythm_priors(now=now), forecast.rhythm_priors(now=now)
+    assert first == again and len(simulated) == len(first), "each rhythm once"
+    assert all(forecast._prior_days(inputs) == real(inputs) for inputs in simulated)
+    later = forecast.rhythm_priors(now=now + timedelta(days=30))
+    assert len(simulated) == len(first), "the clock is no part of the simulation"
+    assert all(later[rhythm]["range_days"] == first[rhythm]["range_days"] for rhythm in first)
+
+
 def test_after_seven_active_days_the_forecast_is_measured(db_session, monkeypatch):
     # Words only: other suites leave grammar concepts behind, and a band with
     # units and no unit intake would (rightly) be the two-year cap.

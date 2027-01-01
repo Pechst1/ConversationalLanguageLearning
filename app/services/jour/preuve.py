@@ -11,11 +11,16 @@ Nothing new is stored: every review already says how it was answered (``ReviewLo
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
-from app.db.models.progress import UserVocabularyProgress
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
 
 DAYS = 3
@@ -57,12 +62,41 @@ class Recall:
         return 0 if self.proven else max(1, DAYS - self.days)
 
 
-def recall_of(progress: UserVocabularyProgress, *, zone: ZoneInfo, before: date | None = None) -> Recall:
+#: The answers that say something here, by card (:func:`proofs_of`).
+Proofs = dict[Any, list[Any]]
+
+
+def proofs_of(db: Session, *, user: User) -> Proofs:
+    """Every answer that proves or disproves something, for all of the learner's words in one query.
+
+    A card that was turned and known says nothing here, and that is most of them: those stay in the database.
+    """
+
+    found: Proofs = {}
+    rows = (
+        db.query(ReviewLog.progress_id, ReviewLog.review_date, ReviewLog.rating, ReviewLog.format)
+        .join(UserVocabularyProgress, UserVocabularyProgress.id == ReviewLog.progress_id)
+        .filter(UserVocabularyProgress.user_id == user.id, or_(ReviewLog.rating <= 0, ReviewLog.format.in_(RECALLED)))
+    )
+    for row in rows:
+        found.setdefault(row.progress_id, []).append(row)
+    return found
+
+
+def _answers(progress: UserVocabularyProgress, proofs: Proofs | None) -> Iterable[Any]:
+    """One card's answers: out of ``proofs`` where many cards are looked at, else the card's own."""
+
+    return progress.reviews if proofs is None else proofs.get(progress.id, ())
+
+
+def recall_of(
+    progress: UserVocabularyProgress, *, zone: ZoneInfo, before: date | None = None, proofs: Proofs | None = None
+) -> Recall:
     """What the answers prove; with ``before``, what they had proven when that local day began."""
 
     right: list[datetime] = []
     missed: datetime | None = None
-    for review in progress.reviews:
+    for review in _answers(progress, proofs):
         at = _aware(review.review_date)
         if at is None or (before is not None and at.astimezone(zone).date() >= before):
             continue
@@ -74,19 +108,26 @@ def recall_of(progress: UserVocabularyProgress, *, zone: ZoneInfo, before: date 
     return Recall(days=len(days), holds=bool(right) and (missed is None or max(right) > missed))
 
 
-def asked_since(progress: UserVocabularyProgress, at: datetime) -> bool:
+def asked_since(progress: UserVocabularyProgress, at: datetime, *, proofs: Proofs | None = None) -> bool:
     """Whether the word was written or said after this moment, right or wrong."""
 
-    return any(review.format in RECALLED and (when := _aware(review.review_date)) is not None and when > at for review in progress.reviews)
+    return any(
+        review.format in RECALLED and (when := _aware(review.review_date)) is not None and when > at
+        for review in _answers(progress, proofs)
+    )
 
 
-def is_word_nailed(progress: UserVocabularyProgress, *, now: datetime, zone: ZoneInfo) -> bool:
+def is_word_nailed(
+    progress: UserVocabularyProgress, *, now: datetime, zone: ZoneInfo, proofs: Proofs | None = None
+) -> bool:
     from app.services.level_coverage import is_word_known
 
-    return is_word_known(progress, now=now) and recall_of(progress, zone=zone).proven
+    return is_word_known(progress, now=now) and recall_of(progress, zone=zone, proofs=proofs).proven
 
 
-def may_ask(progress: UserVocabularyProgress, *, now: datetime, today: date, zone: ZoneInfo) -> bool:
+def may_ask(
+    progress: UserVocabularyProgress, *, now: datetime, today: date, zone: ZoneInfo, proofs: Proofs | None = None
+) -> bool:
     """Whether today is a day on which an answer to this word would prove something."""
 
     from app.services.level_coverage import WORD_KNOWN_MIN_REPS, settled, word_retrievability
@@ -100,11 +141,14 @@ def may_ask(progress: UserVocabularyProgress, *, now: datetime, today: date, zon
     since = today - last.astimezone(zone).date()
     if since < timedelta(days=1) or (since < timedelta(days=APART) and not vocabulary_progress_is_due(progress, day_end(today, zone))):
         return False
-    return not recall_of(progress, zone=zone).proven
+    return not recall_of(progress, zone=zone, proofs=proofs).proven
 
 
 def _aware(at: datetime | None) -> datetime | None:
     return at.replace(tzinfo=UTC) if at is not None and at.tzinfo is None else at
 
 
-__all__ = ["APART", "DAYS", "RECALLED", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "recall_of", "zone_of"]
+__all__ = [
+    "APART", "DAYS", "RECALLED", "Proofs", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "proofs_of", "recall_of",
+    "zone_of",
+]

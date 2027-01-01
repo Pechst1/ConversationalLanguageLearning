@@ -416,6 +416,17 @@ def _band_unit_count(version: str, band: str, mtime_ns: int) -> int:  # noqa: AR
     return half if band.endswith(".1") else in_level - half
 
 
+@lru_cache(maxsize=32)
+def _prior_days(inputs: ForecastInputs) -> tuple[float, bool]:
+    """:func:`forecast_days` for a plan nobody has lived yet, worked out once per plan.
+
+    Every read of a level shows the priors, and 800 simulated trials gave the same four answers each time: the trials
+    are seeded by the inputs, and the inputs hold no learner and no clock. Other inputs are another entry.
+    """
+
+    return forecast_days(inputs)
+
+
 def rhythm_prior(rhythm: Rhythm, *, bands: tuple[str, ...] = ("A1.1", "A1.2"), now: datetime | None = None) -> dict[str, Any]:
     """From zero to the end of ``bands`` (default: A1) at a rhythm's planned intake."""
 
@@ -434,7 +445,7 @@ def rhythm_prior(rhythm: Rhythm, *, bands: tuple[str, ...] = ("A1.1", "A1.2"), n
         units_per_week=units_per_week,
         unit_retention=PRIOR_RETENTION,
     )
-    base, capped = forecast_days(inputs)
+    base, capped = _prior_days(inputs)
     # One épreuve per band; the last one is already in forecast_days.
     base += CHECKPOINT_DAYS * (len(bands) - 1)
     low, high = forecast_range(base, capped=capped)

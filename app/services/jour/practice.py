@@ -51,6 +51,7 @@ from app.services.jour.preuve import (
     day_end,
     is_word_nailed,
     may_ask,
+    proofs_of,
     recall_of,
     zone_of,
 )
@@ -371,13 +372,14 @@ def _asked_cards(
         )
         .all()
     )
+    proofs = proofs_of(db, user=user) if rows else {}
     waiting = [
         (
-            int(word.id) not in pearls or asked_since(progress, pearls[int(word.id)]),
-            recall_of(progress, zone=zone).missing, str(progress.due_date or ""), int(word.id), word,
+            int(word.id) not in pearls or asked_since(progress, pearls[int(word.id)], proofs=proofs),
+            recall_of(progress, zone=zone, proofs=proofs).missing, str(progress.due_date or ""), int(word.id), word,
         )
         for progress, word in rows
-        if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone)
+        if int(word.id) not in without and may_ask(progress, now=now, today=today, zone=zone, proofs=proofs)
     ]
     out: list[dict[str, Any]] = []
     for _pearl, missing, _due, _id, word in sorted(waiting, key=lambda row: row[:4]):
@@ -538,12 +540,13 @@ def _check_cards(
         .order_by(UserVocabularyProgress.word_id)
         .all()
     )
+    proofs = proofs_of(db, user=user) if rows else {}
     known = [
         (progress, word, gloss)
         for progress, word in rows
         if int(word.id) not in taken
         and not vocabulary_progress_is_due(progress, day_end(today, zone))
-        and is_word_nailed(progress, now=now, zone=zone)
+        and is_word_nailed(progress, now=now, zone=zone, proofs=proofs)
         and (gloss := resolve_gloss(word, native)[0])
     ]
     if len(known) < CHECK_NEEDS:
