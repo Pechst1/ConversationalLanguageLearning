@@ -35,7 +35,7 @@ Template syntax, in full:
 
 Slots are declared per unit (``"slots"``) and per frame, as
 ``pool[:tag,!tag][@SLOT]``: ``noun:food``, ``adj@N`` (an adjective that suits
-N), ``comp@V`` (a complement of the bound verb V), ``pron:!1s``.
+N), ``comp@V`` (a complement of the bound verb V; ``comp:!single@V``: not «une lettre», «deux thés»), ``pron:!1s``.
 """
 from __future__ import annotations
 
@@ -2119,6 +2119,10 @@ class ItemBank:
             if not dependency or dependency not in bindings:
                 raise RenderError("comp needs a bound verb")
             entries = [dict(entry, id=entry.get("id") or entry["fr"]) for entry in bindings[dependency].get("comps") or []]
+            if "!single" in tags:
+                # «une lettre», «deux thés»: so many of them are no habit («À vingt ans, j'écrivais une lettre.»)
+                tags.remove("!single")
+                entries = [entry for entry in entries if not entry["fr"].startswith(("un ", "une ", "deux "))]
         elif name == "obj":
             verb = bindings.get(dependency or "")
             kinds = set((verb or {}).get("obj") or [])

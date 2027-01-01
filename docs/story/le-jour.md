@@ -52,7 +52,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | Romy's true story of the day | `web-frontend/components/jour/nouvelle.ts`, her own lines in `script/presse.ts`, the paper in `Papier.tsx` |
 | Word meanings (tap a word) | `web-frontend/components/jour/script/words.json`; for the fetched episodes `words-saison.json` |
 | The director: steps, answers, retries | `web-frontend/components/jour/regie.ts` |
-| What counts as right | `web-frontend/components/jour/engine.ts` |
+| What counts as right | `web-frontend/components/jour/engine.ts`; `justes` adds «est-ce que» and the missing hyphen to every built sentence, everything else («Non, …» where one disagrees, a second word for a hole) is an `alt` of the step |
 | What a day teaches | `learn` in `script/dayN.ts`: six words with the line they come from, one or two rules |
 | The exercises: order, difficulty, what comes back | `web-frontend/components/jour/pratique.ts`, screens in `Exercices.tsx` |
 | An episode's own sentences for its rule | `web-frontend/components/jour/lecon.ts` |

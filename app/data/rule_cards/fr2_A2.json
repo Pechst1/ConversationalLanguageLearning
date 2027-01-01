@@ -2865,8 +2865,8 @@
         ]
       },
       "contrast": {
-        "wrong": "Je lisais quand le téléphone sonnait.",
-        "right": "Je lisais quand le téléphone [a sonné]."
+        "wrong": "Hier soir, je lisais quand le téléphone sonnait.",
+        "right": "Hier soir, je lisais quand le téléphone [a sonné]."
       },
       "more": {
         "en": "Ask yourself: was it going on, or a habit? Imparfait. Did it happen and finish? Passé composé. Length does not decide: j'ai habité à Rome dix ans (a closed block) vs j'habitais à Rome (a description). English 'was reading' is always imparfait.",
@@ -2912,8 +2912,8 @@
           }
         },
         {
-          "wrong": "Je lisais quand le téléphone sonnait.",
-          "right": "Je lisais quand le téléphone [a sonné].",
+          "wrong": "Hier soir, je lisais quand le téléphone sonnait.",
+          "right": "Hier soir, je lisais quand le téléphone [a sonné].",
           "why": {
             "en": "The ringing interrupts: it is the event, so passé composé.",
             "de": "Das Klingeln unterbricht: Es ist das Ereignis, also Passé composé.",

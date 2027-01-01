@@ -90,7 +90,7 @@ export const day5: Day = {
       do: 'build',
       lines: [M('Elle a dit non. Et elle est partie. C’est fini.', 'Sie hat Nein gesagt. Und sie ist gegangen. Es ist vorbei.', 'She said no. And she left. It’s over.', 'fatigue')],
       goal: n('Widersprich: Sie hat nicht Nein gesagt.', 'Disagree: she didn’t say no.'),
-      fr: 'Elle n’a pas dit non.', extra: ['est', 'dire'], alt: ['Non, elle n’a pas dit non.'],
+      fr: 'Elle n’a pas dit non.', extra: ['est', 'dire'], alt: ['Non, elle n’a pas dit non.', 'Mais elle n’a pas dit non.', 'Mais non, elle n’a pas dit non.'],
       tip: tip('Elle *n’a pas* dit non.', 'ne … pas steht um a, dann kommt dit.', 'ne … pas goes around a, then comes dit.'),
       after: [M('Alors, pourquoi partir ?', 'Warum ist sie dann gegangen?', 'Then why leave?', 'surprise')],
     },

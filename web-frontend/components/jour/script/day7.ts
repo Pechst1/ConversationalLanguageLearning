@@ -79,7 +79,7 @@ export const day7: Day = {
     {
       do: 'build',
       goal: n('Frag, ob sie beide in diesem Zimmer gewohnt haben.', 'Ask whether this is the room where the two of them lived.'),
-      fr: 'C’est la pièce où vous habitiez ?', extra: ['que', 'habitez'], alt: ['C’est la pièce que vous habitiez ?'],
+      fr: 'C’est la pièce où vous habitiez ?', extra: ['que', 'habitez'], alt: ['C’est la pièce que vous habitiez ?', 'Est-ce que c’est la pièce où vous habitiez ?'],
       tip: tip('la pièce *où* vous habitiez', 'où = in dem, wo: für Orte. Und auch für Zeiten: le jour où …', 'où = where, for places. For times as well: le jour où…'),
       after: [
         U('Oui. Et c’est la pièce où on dansait.', 'Ja. Und das Zimmer, in dem wir getanzt haben.', 'Yes. And it’s the room where we used to dance.', 'amour'),
@@ -187,7 +187,7 @@ export const day7: Day = {
     {
       do: 'build',
       goal: n('Frag ihn, warum er sie nie gerufen hat.', 'Ask him why he never called out to her.'),
-      fr: 'Pourquoi vous ne l’avez pas appelée ?', extra: ['appeler', 'lui'], alt: ['Vous ne l’avez pas appelée, pourquoi ?', ...tiret('Pourquoi ne l’avez-vous pas appelée ?')],
+      fr: 'Pourquoi vous ne l’avez pas appelée ?', extra: ['appeler', 'lui'], alt: ['Vous ne l’avez pas appelée, pourquoi ?', 'Pourquoi est-ce que vous ne l’avez pas appelée ?', ...tiret('Pourquoi ne l’avez-vous pas appelée ?')],
       tip: tip('vous ne *l’*avez *pas* appelée', 'l’ steht vor avez, pas danach. Und -e, weil das l’ für sie davor steht.', 'l’ goes before avez, pas after it. And -e, because the l’ for her stands before it.'),
       after: [U('J’avais de la peinture sur les mains. Tous les matins.', 'Ich hatte Farbe an den Händen. Jeden Morgen.', 'I had paint on my hands. Every morning.', 'emu')],
     },
