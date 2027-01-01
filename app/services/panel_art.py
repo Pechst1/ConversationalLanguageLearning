@@ -267,15 +267,15 @@ def _executor() -> ThreadPoolExecutor:
         return _EXECUTOR
 
 
-def _a_piece_of_work(render: Callable[[Any], str]) -> Callable[[Any], str]:
+def _a_piece_of_work(render: Callable[..., str]) -> Callable[..., str]:
     """A drawing job on a thread of this process pays as work of its own (a task already is one)."""
 
     @functools.wraps(render)
-    def run(job: Any) -> str:
+    def run(job: Any, **how: Any) -> str:
         if paid_calls() is not None:
-            return render(job)
+            return render(job, **how)
         with paying(bind=job.bind, kind="panel art"):
-            return render(job)
+            return render(job, **how)
 
     return run
 
