@@ -53,11 +53,11 @@ import type { Lieu3 } from '../socle/tas';
 import type { Stade } from '../socle/ville';
 import { K, bande, dalle, rebord, tranche, vague } from './boden';
 import type { Bande } from './boden';
-import { boutique, maisonnette, meubles, moulin, pontPierre, serre, fauteuil, gueridonBas } from './bauten';
+import { boutique, maisonnette, meubles, moulin, pontPierre, serre } from './bauten';
 import { VERT, buisson, cypres, feuillu, haie, vigne, wiese } from './nature';
 import type { Relief } from '../vie/blick';
 import { bewohner } from '../vie/bewohner';
-import { P3, arrondi, biegen, ligne, pli, rue } from './plan';
+import { arrondi, biegen, ligne, pli, rue } from './plan';
 import type { Pt } from './plan';
 
 export const HY = 4.6;
@@ -103,14 +103,7 @@ const CZ = 2.05;
 const SOL: [number, number, number] = [-0.24, 0.76, 0.66];
 const jour: Ambiance = {
   sol: SOL,
-  cSol: '#ffffff',
-  fSol: 1,
-  ciel: '#ffffff',
-  fCiel: 1,
-  terre: '#ffffff',
-  fTerre: 1,
   soir: 0,
-  brume: '#e6ecee',
   haut: '#a9cbe4',
   bas: '#eef0e6',
   ombre: '#c9bbcf',
@@ -126,16 +119,15 @@ export class MondeM extends Monde {
   ambiances: Record<Moment, Ambiance> = {
     matin: { ...jour, haut: '#a6cbe6', bas: '#f6ecd9' },
     midi: { ...jour, sol: [0.24, 1.0, 0.5], haut: '#98c3e4', bas: '#e6eeec' },
-    soir: { ...jour, soir: 1, brume: '#22336b', haut: '#14215a', bas: '#3c4f9c', ombre: '#a3a9d2' },
+    soir: { ...jour, soir: 1, haut: '#14215a', bas: '#3c4f9c', ombre: '#a3a9d2' },
   };
   limites = { e: [0.3, 1.16] as [number, number], l: [3.4, 96] as [number, number], centre: [0, 3, -3] as [number, number, number] };
   top = 17;
   protected leau = 0.62;
   protected metroT = 6;
   protected rouleaux = 0;
-  protected miroir: THREE.WebGLRenderTarget | null = null;
   constructor(o: Partial<MondeO> & Pick<MondeO, 'gens'>) {
-    super({ style: 'aplat', mode: 'plat', h: 2.42, mar: { tete: 1.12, corps: 0.95, large: 1 }, plan: true, nuages: 1, etoiles: 1, ...o });
+    super({ h: 2.42, mar: { tete: 1.12, corps: 0.95, large: 1 }, nuages: 1, etoiles: 1, ...o });
     this.mobiles = new Set([
       'napoleon',
       'metro',
@@ -157,8 +149,6 @@ export class MondeM extends Monde {
       'balade',
       'cygne',
     ]);
-    this.V.fin = { n: 1, taille: 64 };
-    this.phares.f = 0;
     (this.fond.u.uHaloP.value as THREE.Vector4).w = 0.25;
     (this.L.u.uEcl.value as number[])[25] = 0;
   }
@@ -470,11 +460,9 @@ export class MondeM extends Monde {
     const { k, k10, k40, k100, k365 } = this.lots();
     const t = k.t;
     const alle = [k, k10, k40, k100, k365, V.a(1, 10)];
-    let hm = 4;
     V.dans(alle, { x: 1.1, z: -3 }, () => {
       const m = maison(V, { chambre: 9.6 });
       this.top = m.top;
-      hm = m.h0;
       balconFleuri(V, k, 9.2, m.h0 + 0.05, 0.86);
     });
     V.dans([k], { x: 10.6, z: -3 }, () =>
@@ -1436,92 +1424,13 @@ export class MondeM extends Monde {
     });
   }
   /** Ist ein Spielort dran, wartet dort jemand. */ jeuVise: JeuId | null = null;
-  foyers(): Record<JeuId, { c: THREE.Vector3; r: number }> {
-    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-    const S = (x: number, y: number, z: number) => v(...P3(x, y, z));
-    return {
-      canal: { c: S(-20.4, -0.2, 7), r: 3.9 },
-      coquilles: { c: S(-10.2, 2.6, -3.2), r: 4.7 },
-      valises: { c: v(-0.4, 1.7, 16.9), r: 3.5 },
-      toits: { c: v(1.1, this.top + 0.6, -6.6), r: 5.2 },
-      service: { c: v(2.2, 1.5, -1.4), r: 4.3 },
-      trou: { c: v(-12.6, HY + 3, -16.8), r: 5.6 },
-    };
-  }
   /* ---- Blicke ------------------------------------------------------------------------------------------------------- */
-  /** Kamera in Straßenkoordinaten (für Versuche). */ S(x: number, y: number, z: number, da: number, e: number, l: number, f: number): Cam {
-    const q = pli(x, z);
-    return { c: [q.x, y, q.z], a: q.cap + da, e, l, f };
-  }
+  /** Die zwei festen Blicke: vor dem eigenen Haus, und das ganze Viertel. */
   vue(id: string): Cam {
-    if (id.startsWith('s:')) {
-      const [s, v, b, l] = id.slice(2).split(',').map(Number);
-      return this.pose({ s, v, b }, l);
-    }
-    const T = this.top;
-    const S = (x: number, y: number, z: number, da: number, e: number, l: number, f: number, h?: number): Cam => {
-      const q = pli(x, z);
-      return { c: [q.x, y, q.z], a: q.cap + da, e, l, f, h };
-    };
-    const V: Record<string, () => Cam> = {
-      matin: () => {
-        if (this.bas > 170) return this.pose({ s: HOME.s, v: HOME.v, b: HOME.b }, HOME.l - 1.1);
-        const q = this.pose({ s: HOME.s, v: HOME.v, b: HOME.b }, HOME.l);
-        return { ...q, c: [q.c[0], q.c[1] + 1.5, q.c[2]] };
-      },
-      arrivee: () => ({ c: [-2, 6, -4], a: 1.05, e: 0.62, l: 30, f: 32 }),
-      tout: () => this.totale(0.42, 0.82, 0.96),
-      cote: () => this.totale(-0.95, 0.62),
-      cafe: () => S(2.3, 1.62, -1.1, 0.16, 0.17, 4.9, 46),
-      chezmoi: () => ({ c: [1.5, 5.45, -4.8], a: 0.26, e: 0.1, l: 4.7, f: 46 }),
-      choix: () => ({ c: [1.3, 5.0, -2.2], a: 0.44, e: 0.2, l: 3.8, f: 48 }),
-      sessel: () => ({ c: [0.9, 5.15, -3.9], a: 0.2, e: 0.14, l: 3.3, f: 48 }),
-      voyages: () => ({ c: [8.4, 2.5, 17.4], a: -0.14, e: 0.035, l: 5.9, f: 44 }),
-      gare: () => ({ c: [6.6, 2.6, 16.6], a: 0.5, e: 0.26, l: 9.6, f: 46 }),
-      metro: () => ({ c: [6.8, -1.2, 20.8], a: -0.1, e: 0.08, l: 8.4, f: 40 }),
-      'jeu-canal': () => S(-21.0, 0.1, 6.5, 0.12, 0.32, 4.9, 50),
-      'jeu-coquilles': () => S(-10.1, 2.2, -3.0, 0.2, 0.14, 6.6, 50),
-      'jeu-valises': () => ({ c: [0.1, 1.85, 17], a: 0.2, e: 0.12, l: 5.2, f: 40 }),
-      'jeu-toits': () => ({ c: [-0.7, T + 0.95, -6.3], a: 0.3, e: 0.16, l: 4.3, f: 50 }),
-      'jeu-service': () => S(2.4, 1.6, -1.2, 0.14, 0.19, 5.3, 46),
-      'jeu-trou': () => ({ c: [-12.4, HY + 2.7, -17.4], a: 0.3, e: 0.2, l: 7.6, f: 54 }),
-      boulangerie: () => S(8.5, 1.85, -2.6, 0.32, 0.12, 5.2, 56),
-      fleuriste: () => S(12.9, 1.6, -2.2, 0.5, 0.2, 4.6, 50),
-      kiosque: () => ({ c: [-6.2, 1.9, 18.6], a: 0.35, e: 0.24, l: 5.6, f: 40 }),
-      cour: () => ({ c: [4.6, 1.5, -14.2], a: 1.32, e: 0.3, l: 6.2, f: 50 }),
-      arbre: () => S(AX + 0.3, 1.6, AZ, 0.35, 0.18, 5.6, 46),
-      colonne: () => S(CX, 2.0, CZ, 0.45, 0.14, 4.0, 44),
-      pont: () => S(-5.4, 1.6, 6.6, 0.72, 0.2, 7.6, 52),
-      livres: () => S(11.5, 1.0, 2.95, 0.1, 0.5, 5.2, 50),
-      marche: () => S(-12.9, 1.2, 0.6, 0.15, 0.2, 7.0, 50),
-      napoleon: () => S(0.3, 0.1, 5.4, 0.4, 0.3, 4.2, 46),
-      meubles: () => S(22.9, 1.9, -2.6, 0.16, 0.12, 6.4, 50),
-      'meubles-fenster': () => S(22.1, 1.5, -2.6, 0.12, 0.1, 5.2, 50),
-      rue40: () => S(22.0, 2.6, 0.2, -0.55, 0.26, 9.4, 50),
-      place: () => ({ c: [19.8, 1.4, 16.8], a: 0.1, e: 0.4, l: 8.0, f: 46 }),
-      pierre: () => ({ c: [19.4, 1.7, 6.0], a: -1.42, e: 0.25, l: 9.6, f: 50 }),
-      peniche: () => S(-29.0, 1.5, 6.4, -1.42, 0.3, 10.5, 50),
-      jardin: () => ({ c: [-7.0, 1.2, 27.2], a: 0.25, e: 0.6, l: 12.5, f: 44 }),
-      serre: () => ({ c: [-11.2, 1.5, 29.8], a: 0.5, e: 0.2, l: 5.4, f: 46 }),
-      boutique: () => S(-17.2, 1.75, -3, 0.12, 0.12, 4.7, 50),
-      rose: () => S(-17.2, 6.4, -3, 0.12, 0.12, 7.4, 50),
-      moulin: () => ({ c: [-10.6, HY2 + 2.0, -34.6], a: -0.78, e: 0.4, l: 13.0, f: 42 }),
-      porte: () => ({ c: [-3.05, 1.5, -2.8], a: 0.34, e: 0.16, l: 4.2, f: 46 }),
-      fenetres: () => {
-        const q = this.prochaine;
-        return q && q.n <= 30 ? this.vueFenetre(q.n) : S(-17.2, 7.0, -3, 0.12, 0.1, 7.4, 50);
-      },
-    };
-    const al: Record<string, string> = {
-      ecluse: 'jeu-canal',
-      toits: 'jeu-toits',
-      imprimerie: 'jeu-coquilles',
-      consigne: 'jeu-valises',
-      theatre: 'jeu-trou',
-      mistral: 'cafe',
-      maison: 'fenetres',
-    };
-    return (V[id] ?? V[al[id]] ?? V.matin)();
+    if (id === 'tout') return this.totale(0.42, 0.82, 0.96);
+    if (this.bas > 170) return this.pose({ s: HOME.s, v: HOME.v, b: HOME.b }, HOME.l - 1.1);
+    const q = this.pose({ s: HOME.s, v: HOME.v, b: HOME.b }, HOME.l);
+    return { ...q, c: [q.c[0], q.c[1] + 1.5, q.c[2]] };
   }
   /* ---- Die Kamera ------------------------------------------------------------------------------------------------------
    * Ein einziger stufenloser Zoom. Nah läuft der Blick wie auf einer Schiene am Kai entlang (s) und zwischen den Ufern (v):
@@ -2048,11 +1957,9 @@ export class MondeM extends Monde {
   }
   /* ---- Spiegelbild: das Nordufer, abgerollt ---------------------------------------------------------------------------- */
   protected miroirs = new Map<Stade, THREE.WebGLRenderTarget>();
-  spiegelzeit = 0;
   protected spiegeln() {
     const u = this.L.u;
     const d = this.stade;
-    const t0 = performance.now();
     const x0 = d >= 100 ? XW2 : XW;
     const x1 = d >= 40 ? XE2 : X1;
     const hoch = 23;
@@ -2154,7 +2061,6 @@ export class MondeM extends Monde {
     }
     u.uMiroir.value = z.texture;
     (u.uMiroirD.value as THREE.Vector4).w = 1;
-    this.spiegelzeit = performance.now() - t0;
   }
   /* ---- Bewegung ---------------------------------------------------------------------------------------------------------- */
   protected bootT = 41;

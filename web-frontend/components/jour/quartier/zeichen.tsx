@@ -25,5 +25,4 @@ export const Ton = ({ an }: { an: boolean }) => <S><path d="M4 9.6v4.8h3.4L12 18
 export const Liste = () => <S><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" strokeWidth={3} /></S>;
 export const Frage = () => <S><circle cx={12} cy={12} r={9} /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.8" /><path d="M12 16.8h.01" strokeWidth={2.8} /></S>;
 export const Hak = () => <S g={18} w={3}><path d="m4.6 12.6 4.8 4.8L19.4 7" /></S>;
-export const Zurueck = () => <S g={18}><path d="M15 5.5 8.5 12l6.5 6.5" /></S>;
 export const Weiter = () => <S g={18}><path d="M9 5.5 15.5 12 9 18.5" /></S>;

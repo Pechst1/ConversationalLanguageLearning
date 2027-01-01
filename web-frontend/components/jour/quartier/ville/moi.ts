@@ -2138,7 +2138,4 @@ export class Moi {
     this.tex.needsUpdate = true;
   }
   private tief = 0;
-  get dreiecke() {
-    return (this.mesh.geometry.index?.count ?? 0) / 3;
-  }
 }

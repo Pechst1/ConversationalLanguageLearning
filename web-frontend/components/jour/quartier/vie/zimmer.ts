@@ -362,7 +362,7 @@ export class Zimmer {
     }
     if (!this.rampe) {
       /* Der Boden läuft bis unter die Kamera weiter; am Fenster steht man davor und sieht ihn nicht */ const r = new Tas(7);
-      r.avec({ clarte: 0.86 }, () => r.dans({ y: 0.03 }, () => parkett(r, RW, 0.3, 2.6, HOLZ)));
+      r.avec({ clarte: 0.86 }, () => r.dans({ y: 0.03 }, () => parkett(r, RW, 0.3, 5.5, HOLZ)));
       this.rampe = netz(r, this.w.V.matiere, L, matrix);
       this.g.add(this.rampe);
     }

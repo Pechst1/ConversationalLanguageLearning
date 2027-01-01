@@ -3,11 +3,11 @@
  * Eine Welt baut ihr Viertel in `batir`, sagt, wo wer steht (`postes`), und kennt ihre Blicke (`vue`).
  */
 import * as THREE from 'three';
-import { Faisceaux, Fond } from './fond';
+import { Fond } from './fond';
 import { Lumiere, lueurA, melerA } from './peinture';
-import type { Ambiance, Style } from './peinture';
+import type { Ambiance } from './peinture';
 import { Marionnette, charger } from './marionnette';
-import type { Geste, MarO, Mode, Visage } from './marionnette';
+import type { Geste, MarO, Visage } from './marionnette';
 import { fontes } from './images';
 import { Tas, de } from './tas';
 import { fleurs } from './choses';
@@ -64,7 +64,7 @@ export type Choix = { balcon: 'geranien' | 'lavendel' | 'zitrone'; velo: 'rouge'
 /** Ein Blick: Ziel, Richtung, Neigung, sichtbare Breite in Metern, Öffnungswinkel in Grad. */
 /** c Blickpunkt, a/e Drehung und Höhe, l sichtbare Breite in Metern, f Öffnung, h so viel Höhe muss über dem Blatt mindestens zu sehen sein (für kurze Handys) */
 export type Cam = { c: [number, number, number]; a: number; e: number; l: number; f?: number; h?: number };
-export type Etat = { stade: Stade; moment: Moment; jour: number; semaine: number; fete: boolean; hasard: (n: number) => number };
+export type Etat = { stade: Stade; moment: Moment; jour: number; semaine: number; hasard: (n: number) => number };
 export type Poste = {
   who: Qui;
   p: [number, number, number];
@@ -81,15 +81,6 @@ export type Poste = {
   /** wächst im Vorhang-Moment, damit man es von weitem erkennt */ star?: boolean;
 };
 export type Cible = { id: LieuId | Qui; b: THREE.Box3; de?: Stade; a?: number };
-const CHEZ: Record<JeuId, LieuId> = {
-  canal: 'ecluse',
-  coquilles: 'imprimerie',
-  valises: 'consigne',
-  toits: 'toits',
-  service: 'mistral',
-  trou: 'theatre',
-};
-export const QUI: Qui[] = ['margaux', 'gus', 'marin', 'lila', 'marchand', 'camille', 'romy', 'lucien'];
 /** Figuren und Plakate der Stadt liegen neben der App, nicht in ihr: erst die Stadt selbst holt sie. */
 const DONNEES = '/quartier-jour/';
 
@@ -247,19 +238,14 @@ export class Habitant {
 
 export type MondeO = {
   /** wer in der Stadt vorkommen darf: nur, wen man aus den Folgen kennt */ gens: Qui[];
-  style: Style;
-  mode: Mode;
   h: number;
   mar?: MarO;
-  courbe?: boolean;
   atlas?: number;
   donnees?: string;
-  taps?: number;
   carte?: number;
   nuages?: number;
   etoiles?: number;
   toile?: HTMLCanvasElement;
-  /** gebogener Kai mit Spiegelbild */ plan?: boolean;
   /** so viele Folgen sind gespielt, so viele Fenster stehen offen */ ouvertes?: number;
 };
 export abstract class Monde {
@@ -286,11 +272,6 @@ export abstract class Monde {
   ou = 'matin';
   t = 0;
   des = de(5);
-  /** Vorhang auf: 0 bis 1 */ fete = 0;
-  private feteV = 0;
-  feteT = 0;
-  foyerJeu: JeuId | null = null;
-  private force = [1, 1, 1, 1, 1, 1];
   private amb!: Ambiance;
   private ambDe: Ambiance | null = null;
   private ambT = 1;
@@ -300,8 +281,6 @@ export abstract class Monde {
   mobiles = new Set<string>();
   cibles: Cible[] = [];
   vite = false;
-  duree = 0;
-  cuisson = 0;
   on: {
     touche?: (id: LieuId | Qui | null, x: number, y: number) => void;
     bouge?: () => void;
@@ -317,14 +296,13 @@ export abstract class Monde {
   protected abstract postes(e: Etat): Poste[];
   /** kleine Dinge des Tages an ihren Platz */ protected dresser(_e: Etat): void {}
   protected animer(_dt: number): void {}
-  /** wo die sechs Orte leuchten: Mitte und Radius */ abstract foyers(): Record<JeuId, { c: THREE.Vector3; r: number }>;
   abstract limites: { a?: [number, number]; e: [number, number]; l: [number, number]; centre: [number, number, number] };
   constructor(readonly o: MondeO) {
     const c = o.toile ?? document.createElement('canvas');
     this.r = new THREE.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' });
     this.r.toneMapping = THREE.NoToneMapping;
     this.r.info.autoReset = false;
-    this.L = new Lumiere(this.r, o.style, { courbe: o.courbe, taps: o.taps, carte: o.carte, plan: o.plan });
+    this.L = new Lumiere(this.r, { carte: o.carte });
     this.V = new Ville(this.L, o.atlas ?? 2048);
     this.V.ouvertes = o.ouvertes ?? 0;
     this.fond = new Fond({ nuages: o.nuages, etoiles: o.etoiles });
@@ -350,7 +328,6 @@ export abstract class Monde {
     this.batir(aff);
     this.V.finir();
     this.scene.add(this.V.racine);
-    this.scene.add(this.faisceaux.racine);
     for (const m of ms) {
       const w = m.k.who as Qui;
       const p = new Marionnette(m, this.L, this.o.h, { ...this.o.mar });
@@ -373,25 +350,17 @@ export abstract class Monde {
       moment: this.moment,
       jour: j,
       semaine: (5 + j - 1) % 7,
-      fete: this.feteV > 0.5,
       hasard: (n) => Math.floor(de(j * 131 + n * 17 + 3)() * n),
     };
-  }
-  /** Teile, die Licht bekommen, aber keins wegnehmen. */ protected get exclus(): string[] {
-    return ['mur1', ...[...Array.from(this.V.parts.keys())].filter((n) => /^(balcon|velo|porte)-/.test(n) || this.mobiles.has(n))];
   }
   auStade(s: Stade, vite = false) {
     this.stade = s;
     for (const q of this.neues) this.V.racine.remove(q.g);
     this.neues = [];
-    this.cuisson = this.V.auStade(s, { exclus: this.exclus });
+    this.V.auStade(s);
     this.habiller();
     this.placer(vite || this.vite);
     this.chaque();
-  }
-  jourSuivant(n = 1) {
-    this.jour += n;
-    this.placer(this.vite);
   }
   /** Persönliches zeigen, dann das Feste neu fassen. */
   protected habiller() {
@@ -413,13 +382,6 @@ export abstract class Monde {
   }
   /** Von wo man Fahrrad und Haustür frei sieht: [Winkel, Höhe, Breite]. */ protected wahlBlick: Record<'velo' | 'porte', [number, number, number]> =
     { velo: [0.25, 0.16, 3.9], porte: [-0.12, 0.16, 4.4] };
-  /** Der Blick zu einer Frage: Balkon, Fahrrad oder Haustür. */
-  vueChoix(cle: string): Cam {
-    const p = cle === 'velo' ? this.V.parts.get(`velo-${this.choix.velo}`)?.o.position : cle === 'porte' ? this.V.pts('porte')?.p : undefined;
-    if (!p) return this.vue('choix');
-    const [a, e, l] = this.wahlBlick[cle as 'velo' | 'porte'];
-    return { c: [p.x, p.y + (cle === 'velo' ? 0.75 : 1.35), p.z], a, e, l, f: 42 };
-  }
   choisir(c: Partial<Choix>) {
     this.choix = { ...this.choix, ...c };
     this.habiller();
@@ -428,18 +390,6 @@ export abstract class Monde {
   }
   private saut = 1;
   private sautDe = '';
-  /** Ab dem zweiten Tag tauschen jeden Tag zwei Leute den Platz, damit vor dem Café nicht immer dieselbe Runde sitzt. */
-  protected tauschen(L: Poste[], paare: [Qui, Qui][]): Poste[] {
-    const q = this.jour ? paare[(this.jour - 1) % paare.length] : null;
-    if (!q) return L;
-    const a = L.find((p) => p.who === q[0]);
-    const b = L.find((p) => p.who === q[1]);
-    if (a && b) {
-      a.who = q[1];
-      b.who = q[0];
-    }
-    return L;
-  }
   placer(vite = false) {
     const e = this.etat;
     this.dresser(e);
@@ -474,24 +424,6 @@ export abstract class Monde {
   protected get maintenant(): Ambiance {
     return this.ambDe && this.ambT < 1 ? melerA(this.ambDe, this.amb, this.ambT) : this.amb;
   }
-  /** «Vorhang auf»: Es wird blaue Stunde, die sechs Orte behalten ihr Licht. Die Sonne bleibt stehen, damit kein Schatten neu gerechnet werden muss. */
-  feter(on: boolean, vite = false) {
-    if (this.feteV > 0.5 === on) return;
-    this.feteV = on ? 1 : 0;
-    if (on) this.feteT = 0;
-    const a = this.ambiances[this.moment];
-    const s = this.ambiances.soir;
-    this.versAmbiance(on ? { ...s, sol: a.sol, soir: 1 } : a, vite ? 0 : on ? 1.15 : 0.8);
-    if (vite || this.vite) {
-      this.fete = this.feteV;
-      this.feteT = on ? 4 : 0;
-    }
-    this.foyerJeu = null;
-    this.placer(vite || this.vite);
-  }
-  viserJeu(j: JeuId | null) {
-    this.foyerJeu = j;
-  }
   entrer(on: boolean, vite = false) {
     this.chezmoiV = on ? 1 : 0;
     if (vite || this.vite) this.chezmoi = this.chezmoiV;
@@ -504,9 +436,6 @@ export abstract class Monde {
     this.cur = this.plein(c);
     this.vol = null;
     this.ela = [0, 0];
-  }
-  aller(id: string, vite = false): Promise<void> {
-    return this.voler(id, this.vue(id), vite);
   }
   voler(id: string, cible: Cam, vite = false): Promise<void> {
     this.vol?.fini?.();
@@ -585,10 +514,6 @@ export abstract class Monde {
     this.ou = 'libre';
     this.on.bouge?.();
   }
-  /** Wo im Vorhang-Moment das Namensschild eines Spiels sitzt (Mitte unten). */ ancre(j: JeuId): THREE.Vector3 {
-    const f = this.foyers()[j];
-    return f.c.clone().add(new THREE.Vector3(0, f.r * 0.72, 0));
-  }
   /** Trifft eine senkrechte Ebene durch das Ziel oder den Boden. */
   protected sousDoigt(x: number, y: number): THREE.Vector3 | null {
     const r = this.rayon(x, y);
@@ -612,26 +537,8 @@ export abstract class Monde {
     const q = this.plier(p.clone()).project(this.cam);
     return { x: ((q.x + 1) / 2) * this.W, y: ((1 - q.y) / 2) * this.H, z: q.z };
   }
-  /** «Vorhang auf»: Der nächste Spielort zählt, auch wenn man ein Stück danebentippt. */
-  protected jeuPres(x: number, y: number): LieuId | null {
-    if (this.fete <= 0.5) return null;
-    const F = this.foyers();
-    let r: LieuId | null = null;
-    let d0 = 66;
-    for (const j of JEUX) {
-      const q = this.ecran(F[j].c.clone());
-      const d = Math.hypot(x - q.x, y - q.y);
-      if (q.z < 1 && d < d0) {
-        d0 = d;
-        r = CHEZ[j];
-      }
-    }
-    return r;
-  }
   /** Was liegt unter dem Finger? Das kleinste passende Rechteck gewinnt. */
   viser(x: number, y: number): LieuId | Qui | null {
-    const pres = this.jeuPres(x, y);
-    if (pres) return pres;
     let best: LieuId | Qui | null = null;
     let ba = Infinity;
     const essai = (id: LieuId | Qui, b: THREE.Box3, marge: number, f = 1) => {
@@ -654,8 +561,7 @@ export abstract class Monde {
         best = id;
       }
     };
-    if (this.fete < 0.5)
-      for (const [w, h] of Array.from(this.gens)) {
+    for (const [w, h] of Array.from(this.gens)) {
         if (!h.poste || !h.m.racine.visible) continue;
         const p = h.m.racine.position;
         const s = this.o.h * (h.poste.h ?? 1);
@@ -671,7 +577,7 @@ export abstract class Monde {
   }
   /** Welches offene Fenster unter dem Finger liegt. Jedes gehört zu einer gespielten Folge. */
   fenetreSous(x: number, y: number): number | null {
-    if (this.cur.l > 24 || this.fete > 0.5) return null;
+    if (this.cur.l > 24) return null;
     let best: number | null = null;
     let bd = Infinity;
     for (const f of this.V.fenetres) {
@@ -690,7 +596,7 @@ export abstract class Monde {
   /** Der Blick auf ein bestimmtes Fenster. */
   vueFenetre(n: number): Cam {
     const f = this.V.fenetres.find((q) => q.n === n);
-    if (!f) return this.vue('fenetres');
+    if (!f) return this.vue('matin');
     return { c: [f.p.x, f.p.y - 0.1, f.p.z], a: f.cap - 0.28, e: 0.02, l: 4.4, f: 46 };
   }
   toucher(x: number, y: number) {
@@ -754,13 +660,6 @@ export abstract class Monde {
     this.cam.updateMatrixWorld(true);
     this.dist = dist;
   }
-  /** Scheinwerfer im Vorhang-Moment: Stärke, Höhe über dem Ort, Neigung der Achse */ protected phares: {
-    f: number;
-    h: number;
-    dx: number;
-    dz: number;
-  } = { f: 0.44, h: 15, dx: 1.2, dz: 3 };
-  readonly faisceaux = new Faisceaux();
   dist = 20;
   /** 0 bis 1: wie groß die sechs in der Totale werden */ get star() {
     return 0;
@@ -801,30 +700,6 @@ export abstract class Monde {
       this.L.poser(a);
       this.fond.poser(a);
     }
-    this.fete = zu(this.fete, this.feteV, this.feteV ? 1.0 : 0.7);
-    if (this.feteV) this.feteT += dt;
-    u.uFete.value = lisse(0, 1, this.fete);
-    this.fond.u.uFete.value = u.uFete.value;
-    if (this.fete > 0) {
-      const F = this.foyers();
-      JEUX.forEach((j, i) => {
-        const f = F[j];
-        (u.uPlaces.value as THREE.Vector4[])[i].set(f.c.x, f.c.y, f.c.z, f.r);
-        const w = !this.foyerJeu || this.foyerJeu === j ? 1 : 0.42;
-        this.force[i] = mix(this.force[i], w, Math.min(1, dt * 5));
-        const k = this.force[i] * lisse(i * 0.09, i * 0.09 + 0.5, this.fete);
-        (u.uForce.value as number[])[i] = k;
-        const q = this.phares;
-        const bas = new THREE.Vector3(f.c.x, f.c.y - f.r * 0.45, f.c.z);
-        this.faisceaux.poser(
-          i,
-          this.plier(bas.clone()),
-          this.plier(bas.clone().add(new THREE.Vector3(q.dx, q.h, q.dz))),
-          f.r * 0.92,
-          q.f * k * mix(0.42, 1, lisse(8, 22, this.cur.l)),
-        );
-      });
-    } else JEUX.forEach((_, i) => this.faisceaux.poser(i, new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, 0));
     this.chezmoi = zu(this.chezmoi, this.chezmoiV, 0.55);
     if (this.saut < 1) {
       this.saut = Math.min(1, this.saut + dt / 0.45);
@@ -899,10 +774,8 @@ export abstract class Monde {
   /** Einmal pro Bild, auch im Stillstand. */ protected chaque() {}
   rendre() {
     this.r.info.reset();
-    const t0 = performance.now();
     this.L.avant();
     this.r.render(this.scene, this.cam);
-    this.duree = performance.now() - t0;
     this.on.image?.();
   }
   /** Bewegt sich gerade etwas, das volle Bildrate braucht? */ protected get wach() {
@@ -913,7 +786,6 @@ export abstract class Monde {
       !this.wach &&
       !this.doigt &&
       !this.vol &&
-      this.fete === this.feteV &&
       this.ambT >= 1 &&
       Math.abs(this.bas - this.basV) < 0.5 &&
       Math.abs(this.ela[0]) < 1e-4 &&

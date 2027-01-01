@@ -13,7 +13,6 @@ export class Feld {
   readonly fest: Uint8Array;
   readonly d: Float32Array;
   private teil: Int16Array;
-  ms = 0;
   /** Menschen, die gerade herumstehen: x, z, Radius */ leute: [number, number, number][] = [];
   private frei(x: number, z: number) {
     let m = 9;
@@ -93,14 +92,6 @@ export class Feld {
           this.zu[e] = 1;
         }
     }
-  }
-  sperren(x: number, z: number, r: number) {
-    for (let j = Math.floor((z - r - this.z0) / this.q); j <= (z + r - this.z0) / this.q; j++)
-      for (let i = Math.floor((x - r - this.x0) / this.q); i <= (x + r - this.x0) / this.q; i++) {
-        if (i < 0 || j < 0 || i >= this.n || j >= this.m) continue;
-        const e = j * this.n + i;
-        if (Math.hypot(this.X(e) - x, this.Z(e) - z) < r) this.zu[e] = 1;
-      }
   }
   rechteck(x0: number, z0: number, x1: number, z1: number) {
     for (let e = 0; e < this.zu.length; e++) {
@@ -233,7 +224,6 @@ export class Feld {
   }
   /** Der Weg von a nach b: gesucht im Raster, dann gestrafft und an den Ecken rund. */
   weg(a: P2, b: P2): P2[] | null {
-    const t0 = performance.now();
     const { n, d, q } = this;
     const s = this.start(a);
     const ziel = this.start(b);
@@ -358,7 +348,6 @@ export class Feld {
       }
     }
     if (P.length > 1) R.push(P[P.length - 1]);
-    this.ms = performance.now() - t0;
     void q;
     return R;
   }

@@ -662,28 +662,6 @@ export class Tas {
     }
     return this;
   }
-  /** Fremde Geometrie (mit Farben in linear oder als eine Farbe) einwerfen. */
-  geo(g: THREE.BufferGeometry, c?: Coul) {
-    const P = g.attributes.position;
-    const NN = g.attributes.normal;
-    const CC = g.attributes.color;
-    const k = c ? this.teinte(c) : null;
-    const base = this.sommets;
-    const col = new THREE.Color();
-    for (let i = 0; i < P.count; i++) {
-      let q: RVB;
-      if (k) q = k;
-      else {
-        col.setRGB(CC.getX(i), CC.getY(i), CC.getZ(i)).convertLinearToSRGB();
-        q = [col.r, col.g, col.b];
-      }
-      this.v(P.getX(i), P.getY(i), P.getZ(i), NN.getX(i), NN.getY(i), NN.getZ(i), q);
-    }
-    const ix = g.index;
-    if (ix) for (let i = 0; i < ix.count; i += 3) this.t(base + ix.getX(i), base + ix.getX(i + 1), base + ix.getX(i + 2));
-    else for (let i = 0; i < P.count; i += 3) this.t(base + i, base + i + 1, base + i + 2);
-    return this;
-  }
   /** Fertig: ein Netz. */
   finir(): THREE.BufferGeometry {
     const n = this.sommets;

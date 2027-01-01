@@ -6,12 +6,11 @@ import * as THREE from 'three';
 import { chantier } from './batir';
 import type { Chantier } from './batir';
 import { Images } from './images';
-import { cuire } from './peinture';
+import { eclairer } from './peinture';
 import type { Lampe, Lumiere } from './peinture';
 import type { Lieu3, Schirm } from './tas';
 
 export type Stade = 1 | 10 | 40 | 100 | 365;
-export const STADES: Stade[] = [1, 10, 40, 100, 365];
 /** `pres`: nur von Nahem zu sehen (Räume hinter Scheiben, Tassen, Blüten) */ export type Art = 'ohne' | 'nur' | 'pres';
 type Lot = {
   de: number;
@@ -47,7 +46,6 @@ export class Ville {
     this.im = new Images(atlas, Math.min(8, L.r.capabilities.getMaxAnisotropy()));
   }
   /** Häuserblock, in den gerade gebaut wird: Jeder Block bekommt eigene Netze (Welt C). */ bloc = 0;
-  /** Feinheit des eingebackenen Lichts */ fin = { n: 72, taille: 2048 };
   /** Bauplatz für alles, was von Tag `de` an da ist (und ab Tag `a` nicht mehr). `comme` übernimmt den Raum eines anderen. */
   a(de: number = 1, a = 9999, art?: Art): Chantier {
     const c = (this.bloc ? `${this.bloc}|${de}-${a}` : `${de}-${a}`) + (art ?? '');
@@ -152,9 +150,6 @@ export class Ville {
     this.racine.updateMatrixWorld(true);
     this.zone.setFromObject(this.racine);
   }
-  get atlas() {
-    return this.atl;
-  }
   private visible = (x: { de: number; a: number }) => this.stade >= x.de && this.stade < x.a;
   /** Von weit weg bleiben die kleinen Dinge weg: das spart Dreiecke, die niemand sieht. */ private presV = true;
   pres(on: boolean) {
@@ -210,9 +205,9 @@ export class Ville {
     for (const p of Array.from(this.parts.values())) if (p.o.visible && this.visible(p)) r.push(p.m);
     return r;
   }
-  private cuits = new Map<Stade, Map<THREE.Mesh, Uint8Array>>();
-  /** Auf einen Stand stellen. Beim ersten Mal wird das Licht eingebacken, danach nur noch zurückgeholt. `exclus`: Teile, die Licht bekommen, aber keins wegnehmen (Wahlstücke, die Wand vor meinem Zimmer). */
-  auStade(s: Stade, o: { n?: number; taille?: number; exclus?: string[] } = {}): number {
+  private hell: Stade | null = null;
+  /** Auf einen Stand stellen; das Lampenlicht wird dabei einmal gerechnet. */
+  auStade(s: Stade) {
     this.stade = s;
     for (const l of Array.from(this.lots.values())) {
       const v = this.visible(l) && (l.art !== 'pres' || this.presV);
@@ -222,38 +217,13 @@ export class Ville {
     }
     for (const p of Array.from(this.parts.values())) p.o.visible = this.visible(p);
     this.racine.updateMatrixWorld(true);
-    const t0 = performance.now();
-    const deja = this.cuits.get(s);
-    if (deja) {
-      for (const [m, a] of Array.from(deja)) {
-        const cu = m.geometry.attributes.aCuit as THREE.BufferAttribute;
-        (cu.array as Uint8Array).set(a);
-        cu.needsUpdate = true;
-      }
-      this.L.etendue(this.zone);
-      return performance.now() - t0;
+    if (this.hell !== s) {
+      const alle = [...this.netze];
+      for (const l of Array.from(this.lots.values())) if (l.i?.visible) alle.push(l.i);
+      for (const p of Array.from(this.parts.values())) if (p.o.visible && p.i) alle.push(p.i);
+      eclairer(alle, this.lampes);
+      this.hell = s;
     }
-    const ex = o.exclus ?? ['mur1'];
-    const ohne = new Set([...Array.from(this.lots.values())].filter((l) => l.art === 'ohne').map((l) => l.m));
-    const n = this.netze.filter((m) => !ohne.has(m) && !ex.some((e) => this.parts.get(e)?.m === m));
-    const alle = [...this.netze];
-    for (const l of Array.from(this.lots.values())) if (l.i?.visible) alle.push(l.i);
-    for (const p of Array.from(this.parts.values())) if (p.o.visible && p.i) alle.push(p.i);
-    cuire(this.L.r, alle, this.zone, this.lampes, { n: o.n ?? this.fin.n, taille: o.taille ?? this.fin.taille, cacheurs: n });
     this.L.etendue(this.zone);
-    this.cuits.set(s, new Map(alle.map((m) => [m, new Uint8Array((m.geometry.attributes.aCuit as THREE.BufferAttribute).array as Uint8Array)])));
-    return performance.now() - t0;
-  }
-  get sommets() {
-    let n = 0;
-    let t = 0;
-    this.racine.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) {
-        n += m.geometry.attributes.position.count;
-        t += (m.geometry.index?.count ?? 0) / 3;
-      }
-    });
-    return { n, t };
   }
 }

@@ -8,7 +8,7 @@ import { lueurA } from '../socle/peinture';
 import { borne as lim, lisse, mix, tour } from '../socle/monde';
 import type { Cam, JeuId, MondeO, Qui } from '../socle/monde';
 import type { Stade } from '../socle/ville';
-import { HY, MondeM } from '../ville/monde';
+import { MondeM } from '../ville/monde';
 import { P3, rue } from '../ville/plan';
 import type { Haltung, Tenue } from '../ville/moi';
 import { DEFAULT_AVATAR } from '@/lib/avatar';
@@ -68,7 +68,6 @@ export class Welt extends MondeM {
   private gt = 0;
   private schauS = { a: 0, e: 0 };
   private vA = 0;
-  private hinT = 0;
   protected get wach() {
     const g = this.gang;
     return !!g && (g.geht || g.v > 0.04 || this.raum !== 'stadt' || (this.kam !== 'frei' && (this.seit < 1.5 || this.an < 1 || this.ziehtBlick)));
@@ -187,7 +186,6 @@ export class Welt extends MondeM {
     const n = `stadt${this.stade}`;
     let F = this.felder.get(n);
     if (F) return F;
-    const t0 = performance.now();
     F = new Feld(-42, -43, 37, 35, 0.25);
     F.boden(bodenStadt(this.stade, this.hang as P2[]));
     this.V.racine.updateMatrixWorld(true);
@@ -195,7 +193,6 @@ export class Welt extends MondeM {
     F.rechteck(2.8, 12.3, 14, 17);
     F.rechteck(-2.85, 13.2, 2.15, 16.8);
     F.fertig();
-    F.ms = performance.now() - t0;
     this.felder.set(n, F);
     return F;
   }
@@ -248,9 +245,6 @@ export class Welt extends MondeM {
   }
   private wartetNah = false;
   static HUT: [number, number, number] = [0.437, 1.088, 0];
-  vueBalkon(): Cam {
-    return { c: [1.2, 5.3, -2.6], a: -0.28, e: 0.05, l: 4.1, f: 46 };
-  }
   /** Kamera ohne Fahrt an die Stelle setzen. */ zurStelle(z: Ziel) {
     this.rahmen(z);
     this.hart();
@@ -637,7 +631,7 @@ export class Welt extends MondeM {
       this.seit = 0;
       return;
     }
-    const [mx, my, mz] = z.m;
+    const [mx, , mz] = z.m;
     if (z.art === 'person' || z.art === 'ente' || z.art === 'katze') {
       const R = this.regie(g.x, g.z, g.y);
       const e = z.art === 'person' ? 0.2 : 0.42;
@@ -1233,10 +1227,5 @@ export class Welt extends MondeM {
       m.visible = k > 0.02 && this.stade < bis;
       m.position.y = -3.2 * (1 - k);
     }
-  }
-  /** Die Umrisse für den Zoom kennen die Figur nicht. */
-  get ichKopf() {
-    const g = this.gang;
-    return new THREE.Vector3(g.x, g.y + 2.6, g.z);
   }
 }

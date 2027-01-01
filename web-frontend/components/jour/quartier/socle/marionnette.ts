@@ -286,21 +286,6 @@ export class Marionnette {
       this.geste = { id, t0: this.t, boucle, fini: ok };
     });
   }
-  stop() {
-    this.geste?.fini?.();
-    this.geste = null;
-    Object.keys(this.m.k.gestes).forEach((g) => Object.keys(this.m.k.gestes[g].p).forEach((i) => this.met(Number(i), 0, 1, 0, 0)));
-    this.repos();
-  }
-  /** Höhepunkt einer Geste als Standbild. */
-  figer(id: Geste | null) {
-    if (!id) {
-      this.stop();
-      return;
-    }
-    const g = this.m.k.gestes[id];
-    this.geste = { id, t0: this.t - g.pic * g.s, boucle: false };
-  }
   marcher(on: boolean) {
     if (this.m.k.jambes) this.marche = on;
   }

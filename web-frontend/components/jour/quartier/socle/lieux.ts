@@ -2,7 +2,6 @@
  * Die Orte des Viertels (PLAN.md, Abschnitt 3). Jeder steht in seinem eigenen Raum: Straßenseite bei z = 0, schaut nach +z, Mitte x = 0.
  * Maße sind Vorgaben, damit jede Welt sie nach ihrer Art bauen kann (A genau, C gedrungen und schief).
  */
-import * as THREE from 'three';
 import {
   C,
   balcon,
@@ -1297,80 +1296,6 @@ export function consigne(V: Ville, k: Chantier, w: number, d: number) {
   valise(t, w / 2 - 0.58, 0.5, 0.95, 0.7, 0.4, 0.32, C.yellow, -0.05);
   valise(t, w / 2 - 0.52, 0.9, 0.95, 0.52, 0.32, 0.28, C.green, -0.35);
 }
-/** Unser Baum: Baumscheibe, Setzling, junger Baum, großer Baum, sehr großer Baum mit Lichtern. */
-export function monArbre(V: Ville, x: number, z: number, f = 1) {
-  const g = V.a(1);
-  g.t.dans({ x, z }, () => {
-    const t = g.t;
-    t.boite(0, 0, 0, 1.7, 0.1, 1.7, C.stone, { b: 0.03 });
-    t.boite(0, 0.02, 0, 1.36, 0.1, 1.36, C.woodDark, { b: 0.02 });
-  });
-  point(g, 'arbre', x, 0.1, z);
-  V.a(10, 40).t.dans({ x, z, y: 0.1 }, () => {
-    const t = V.a(10, 40).t;
-    t.tube(
-      [
-        [0, 0, 0],
-        [0.02, 0.8, 0.01],
-      ],
-      0.022,
-      C.woodDark,
-      6,
-      0.012,
-    );
-    t.cyl(0.14, 0, 0.02, 0.018, 1.05, C.woodLight, 6);
-    t.tube(
-      [
-        [0.14, 0.62, 0.02],
-        [0.02, 0.64, 0],
-      ],
-      0.012,
-      C.red,
-      4,
-    );
-    t.avec({ vent: 0.5 }, () => {
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.4;
-        t.boule(Math.cos(a) * 0.17, 0.62 + (i / 16) * 0.42, Math.sin(a) * 0.17, 0.085, 0.045, 0.07, i % 3 ? C.arbre2 : '#a9c49a', { n: 7 });
-      }
-    });
-  });
-  arbre(V.a(40, 100).t, x, z, { h: 1.35 * f, r: 0.72 * f, touffes: 30, c: '#8bb08c', fleurs: C.cream }, 0.1);
-  arbre(
-    V.a(100, 365).t,
-    x,
-    z,
-    { h: 2.2 * f, r: 1.35 * f, touffes: 70, c: '#86ab86', fleurs: C.cream, krone: V.a(100, 365, 'ohne').t, flecken: V.a(100, 365, 'nur').t },
-    0.1,
-  );
-  arbre(
-    V.a(365).t,
-    x,
-    z,
-    {
-      h: 2.7 * f,
-      r: 1.85 * f,
-      touffes: 110,
-      c: '#80a680',
-      fleurs: C.cream,
-      lumieres: true,
-      krone: V.a(365, 9999, 'ohne').t,
-      flecken: V.a(365, 9999, 'nur').t,
-    },
-    0.1,
-  );
-  const q = V.a(100);
-  q.t.dans({ x, z }, () => {
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      q.t.dans({ ry: a }, () => {
-        q.t.boite(0, 0.42, 0.92, 0.98, 0.06, 0.34, C.woodLight, { b: 0.02 });
-        q.t.boite(0, 0, 0.92, 0.08, 0.42, 0.26, C.greenDark, { b: 0.015 });
-      });
-    }
-  });
-  lampe(V.a(365), x, 2.6 * f, z, 5, '#ffd27a', 0.9);
-}
 /** Kiosk mit grüner Kuppel. */
 export function kiosque(k: Chantier, x: number, z: number, ry: number) {
   const t = k.t;
@@ -1532,4 +1457,3 @@ export function fontaine(t: Tas0, x: number, z: number) {
 }
 type Tas0 = Chantier['t'];
 export { arbre, balcon, cagette, colonne, ferronnerie, mele, volet, plante };
-export const V3 = THREE.Vector3;

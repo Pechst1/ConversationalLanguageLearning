@@ -1,7 +1,7 @@
 /** Dinge, die mehrere Welten brauchen: Boot, Staffelei, Kreidetafel, Bücherkisten, Marktstand, Métro, Treppe, Beete, Wandbild. */
 import { C, cercle, lampe, point, store } from './batir';
 import type { Chantier } from './batir';
-import { cagette, fleurs, lanterne, plante, pot } from './choses';
+import { cagette, fleurs, lanterne, pot } from './choses';
 import type { Images } from './images';
 import { clair, mele, sombre } from './tas';
 import type { Coul, Tas } from './tas';
@@ -383,10 +383,6 @@ export const reclame = (im: Images) =>
     }
     c.globalAlpha = 1;
   });
-/** Kugelbäumchen im Kübel, paarweise vor Türen. */
-export const paire = (t: Tas, x: number, z: number, e: number, c: Coul = C.red) => {
-  for (const s of [-1, 1]) plante(t, x + s * e, 0, z, 'boule', 1.15, c);
-};
 /** Das Wandbild: Sonne, Kanal und eine Ente mit Hut, in der Art der Plakate. */
 export const fresque = (im: Images, w = 300, h = 520) =>
   im.peindre('fresque', w, h, (c, a, b) => {

@@ -16,13 +16,6 @@ export const fontes = () =>
     document.fonts.load(`700 40px ${SANS}`, 'Gare'),
     document.fonts.load("40px 'JourHand'", 'abc').catch(() => []),
   ]);
-export const image = (src: string) =>
-  new Promise<HTMLImageElement>((ok, non) => {
-    const i = new Image();
-    i.onload = () => ok(i);
-    i.onerror = non;
-    i.src = src;
-  });
 
 export class Images {
   readonly toile: HTMLCanvasElement;
@@ -84,9 +77,6 @@ export class Images {
     this.deja.set(cle, r);
     this.tex.needsUpdate = true;
     return r;
-  }
-  /** Wie voll das Blatt ist, 0 bis 1. */ get voll() {
-    return this.y / this.haut;
   }
   /** Hängt eine Fläche auf, im jetzigen Raum von `t`; (x, y) ist die Mitte, Vorderseite +z. */
   poser(

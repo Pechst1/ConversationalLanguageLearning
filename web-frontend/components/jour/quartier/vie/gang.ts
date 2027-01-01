@@ -64,9 +64,6 @@ export class Gang {
     k.scale.setScalar(1.22 * s);
     this.rad.add(k);
   }
-  get radMesh() {
-    return this.rad.visible ? (this.rad.children[0] as THREE.Mesh) : null;
-  }
   get p(): P2 {
     return [this.x, this.z];
   }
