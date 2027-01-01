@@ -191,7 +191,7 @@ function Mehr({ onSalle, lang, matiere, voyage, funde, muet, onMuet, extra, onZu
         <div className="qt-spiele">
           {JEUX.map((j) => (
             <button key={j} type="button" data-jeu={j} disabled={m ? !jouable(m, j) : undefined} aria-label={`${TITRES[j].fr}, ${s.matiere[j]}`} onClick={() => onSpiel(j)}>
-              <Affiche jeu={j} /><strong lang="fr">{s.court[j]}</strong><small>{s.matiere[j]}</small>{dus?.[j] ? <em aria-label={s.attendent[j](dus[j] as number)}>{dus[j]}</em> : null}
+              <span className="qt-affiche"><Affiche jeu={j} /></span><strong lang="fr">{s.court[j]}</strong><small>{s.matiere[j]}</small>{dus?.[j] ? <em aria-label={s.attendent[j](dus[j] as number)}>{dus[j]}</em> : null}
             </button>
           ))}
         </div>
