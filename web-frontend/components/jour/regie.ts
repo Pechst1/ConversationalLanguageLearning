@@ -6,7 +6,7 @@
 import type { Playing } from './Scene';
 import { RETRY, answerOf, flat, isAsk, justes, meaning, sentence, spoken, words } from './engine';
 import type { Ask, StepOf } from './engine';
-import { juger } from './jugement';
+import { fold, juger } from './jugement';
 import { Cran, JOURS } from './pratique';
 import type { Nouvelle } from './nouvelle';
 import type { Pratique, Question, Retour } from './pratique';
@@ -627,9 +627,9 @@ export class Regie {
   private read(step: StepOf<'build'> | StepOf<'write'> | StepOf<'gap'> | StepOf<'hear'> | StepOf<'pick'>, said: string): ReturnType<typeof juger> {
     if (step.do === 'hear' || step.do === 'pick') return { ok: said === 'ok' };
     if (step.do === 'gap') {
-      const j = step.not.includes(said) ? { ok: false } : juger(said, [step.w]);
-      // another word that is right here too, letter for letter: «pensé» is not «pense»
-      return j.ok || !step.alt ? j : juger(said, step.alt, { strict: true });
+      // another word that is right here too, letter for letter: «pensé» and «panse» are not «pense»
+      if (step.alt?.some((w) => fold(w) === fold(said))) return { ok: true };
+      return step.not.includes(said) ? { ok: false } : juger(said, [step.w]);
     }
     // what was heard has one wording; what one says oneself has several
     const right = step.do === 'write' ? [step.line.fr] : justes(step);

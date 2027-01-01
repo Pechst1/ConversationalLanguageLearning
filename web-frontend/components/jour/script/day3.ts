@@ -90,7 +90,7 @@ export const day3: Day = {
       do: 'build',
       goal: n('Halt sie am Reden: Seit wann arbeiten Sie hier?', 'Keep her talking: how long have you worked here?'),
       fr: 'Vous travaillez ici depuis quand ?', extra: ['travailliez', 'pendant'],
-      alt: ['Depuis quand vous travaillez ici ?', ...tiret('Depuis quand travaillez-vous ici ?')],
+      alt: ['Depuis quand vous travaillez ici ?', 'Depuis quand est-ce que vous travaillez ici ?', ...tiret('Depuis quand travaillez-vous ici ?')],
       tip: tip('Vous *travaillez* ici depuis…', 'Mit depuis steht die Gegenwart, wie im Deutschen: Sie arbeiten hier seit …', 'With depuis French uses the present: “you work here since…”.'),
       after: [X('Depuis vingt-deux ans. Avant, j’étais coiffeuse.', 'Seit zweiundzwanzig Jahren. Vorher war ich Friseurin.', 'For twenty-two years. Before that I was a hairdresser.', 'neutre')],
     },

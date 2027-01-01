@@ -66,7 +66,7 @@ export const day14: Day = {
       do: 'build',
       lines: [R('Mais regarde : la dernière page est vendue ! Pour un an !', 'Aber schau: Die letzte Seite ist verkauft! Für ein Jahr!', 'But look: the back page is sold! For a year!', 'joie', 'montre')],
       goal: n('Zieh den Schluss: Dann ist deine Zeitung also gerettet?', 'Draw the conclusion: so your paper is saved?'),
-      fr: 'Donc, ton journal est sauvé ?', extra: ['car', 'sauver'], alt: ['Alors, ton journal est sauvé ?', 'Ton journal est donc sauvé ?', 'Ton journal est sauvé, alors ?', 'Ton journal est sauvé, donc ?'],
+      fr: 'Donc, ton journal est sauvé ?', extra: ['car', 'sauver'], alt: ['Alors, ton journal est sauvé ?', 'Donc, est-ce que ton journal est sauvé ?', 'Alors, est-ce que ton journal est sauvé ?', 'Ton journal est donc sauvé ?', 'Ton journal est sauvé, alors ?', 'Ton journal est sauvé, donc ?'],
       tip: tip('*Donc*, ton journal est sauvé ?', 'donc: also. Danach kommt die Folge. Das kennst du von Margaux.', 'donc: so. The result comes after it. You know it from Margaux.'),
       after: [
         R('Oui ! Solvel paie tout. En avance.', 'Ja! Solvel zahlt alles. Im Voraus.', 'Yes! Solvel’s paying for everything. In advance.', 'joie'),

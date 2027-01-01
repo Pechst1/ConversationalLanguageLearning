@@ -187,7 +187,7 @@ export const day7: Day = {
     {
       do: 'build',
       goal: n('Frag ihn, warum er sie nie gerufen hat.', 'Ask him why he never called out to her.'),
-      fr: 'Pourquoi vous ne l’avez pas appelée ?', extra: ['appeler', 'lui'], alt: ['Vous ne l’avez pas appelée, pourquoi ?', ...tiret('Pourquoi ne l’avez-vous pas appelée ?')],
+      fr: 'Pourquoi vous ne l’avez pas appelée ?', extra: ['appeler', 'lui'], alt: ['Vous ne l’avez pas appelée, pourquoi ?', 'Pourquoi est-ce que vous ne l’avez pas appelée ?', ...tiret('Pourquoi ne l’avez-vous pas appelée ?')],
       tip: tip('vous ne *l’*avez *pas* appelée', 'l’ steht vor avez, pas danach. Und -e, weil das l’ für sie davor steht.', 'l’ goes before avez, pas after it. And -e, because the l’ for her stands before it.'),
       after: [U('J’avais de la peinture sur les mains. Tous les matins.', 'Ich hatte Farbe an den Händen. Jeden Morgen.', 'I had paint on my hands. Every morning.', 'emu')],
     },

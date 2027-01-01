@@ -111,7 +111,7 @@ export const day4b: Day = {
     {
       do: 'build',
       goal: n('Widersprich: Er verkauft, weil niemand ihm die Wahrheit gesagt hat.', 'Disagree: he’s selling because nobody told him the truth.'),
-      fr: 'Il vend parce que personne ne lui a dit la vérité.', extra: ['quelqu’un', 'pas'], alt: ['Non, il vend parce que personne ne lui a dit la vérité.'],
+      fr: 'Il vend parce que personne ne lui a dit la vérité.', extra: ['quelqu’un', 'pas'], alt: ['Non, il vend parce que personne ne lui a dit la vérité.', 'Mais il vend parce que personne ne lui a dit la vérité.', 'Mais non, il vend parce que personne ne lui a dit la vérité.'],
       tip: tip('*personne ne* lui a dit', 'personne ist hier das Subjekt. Danach kommt ne, aber kein pas.', 'personne is the subject here. ne follows, but no pas.'),
       after: [
         C('Quelle vérité ? Attention, je vérifie tout.', 'Welche Wahrheit? Vorsicht, ich prüfe alles nach.', 'What truth? Careful, I check everything.', 'surprise'),

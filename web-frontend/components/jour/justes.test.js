@@ -91,21 +91,30 @@ test('a right sentence counts, laid or typed, and the wrong one next to it does 
   }
 });
 
-test('«est-ce que», «Non» and «Mais» count with every sentence, and not only where the script thought of them', () => {
+test('«est-ce que» counts with every question that only the voice makes one, «Non» and «Mais» where one answers back', () => {
   const COMMUN = [
-    ['A2 2', 'Elle vous manque ?', ['Est-ce qu’elle vous manque ?', 'Mais elle vous manque ?'], ['Est-ce que elle vous manquez ?', 'Est-ce qu’elle te manque ?', 'Est-ce vous manque ?', 'Non, elle vous manque ?']],
+    ['A2 2', 'Elle vous manque ?', ['Est-ce qu’elle vous manque ?'], ['Mais non, elle vous manque ?', 'Est-ce que elle vous manquez ?', 'Est-ce qu’elle te manque ?', 'Est-ce vous manque ?', 'Non, elle vous manque ?']],
     ['A2 1', 'Vous étiez ici à six heures ?', ['Est-ce que vous étiez ici à six heures ?'], ['Est-ce que vous êtes ici à six heures ?', 'Est-ce que étiez-vous ici à six heures ?', 'Est-ce qui vous étiez ici à six heures ?']],
     ['A2 7', 'C’est la pièce où vous habitiez ?', ['Est-ce que c’est la pièce où vous habitiez ?'], ['Est-ce que c’est la pièce où vous habitez ?']],
     ['A2 14', 'Vous leur avez dit la vérité ?', ['Est-ce que vous leur avez dit la vérité ?'], ['Est-ce que leur avez-vous dit la vérité ?', 'Est-ce que leur avez vous dit la vérité ?', 'Est-ce que vous les avez dit la vérité ?']],
     // one question is enough: nobody says «est-ce que» before «depuis quand» at the end, or before «où»
-    ['A2 12', 'Tu as ça depuis quand ?', ['Mais tu as ça depuis quand ?'], ['Est-ce que tu as ça depuis quand ?']],
+    ['A2 12', 'Tu as ça depuis quand ?', [], ['Est-ce que tu as ça depuis quand ?']],
     ['A2 13', 'Tu attends depuis combien de temps ?', [], ['Est-ce que tu attends depuis combien de temps ?']],
     ['A1 1', 'Où est la page ?', [], ['Est-ce que la page est où ?', 'Est-ce que où est la page ?']],
     ['A2 1', 'Qui a coupé la page ?', [], ['Est-ce que qui a coupé la page ?']],
     ['B1 11', 'Vous voulez que je tienne le mètre ?', ['Est-ce que vous voulez que je tienne le mètre ?'], ['Est-ce que voulez-vous que je tienne le mètre ?', 'Est-ce que vous voulez que je tiens le mètre ?']],
     ['B1 10', 'C’est l’erreur dont tu avais honte ?', ['Est-ce que c’est l’erreur dont tu avais honte ?'], ['Est-ce que c’est l’erreur que tu avais honte ?']],
     ['A2 5', 'Elle n’a pas dit non.', ['Mais elle n’a pas dit non !', 'Mais non, elle n’a pas dit non.'], ['Mais elle n’a pas dit oui !', 'Elle a dit non.', 'Oui, elle n’a pas dit non.', 'Mais elle a pas dire non.', 'Est-ce qu’elle n’a pas dit non.']],
-    ['A2 5', 'Elle oubliait ses mots.', ['Non, elle oubliait ses mots.'], ['Non, elle oublié ses mots.', 'Non, elle oubliait son mots.']],
+    ['A2 3', 'Vous travaillez ici depuis quand ?', ['Depuis quand est-ce que vous travaillez ici ?'], ['Est-ce que vous travaillez ici depuis quand ?', 'Depuis quand est-ce que vous travaillé ici ?']],
+    ['A2 7', 'Pourquoi vous ne l’avez pas appelée ?', ['Pourquoi est-ce que vous ne l’avez pas appelée ?'], ['Est-ce que pourquoi vous ne l’avez pas appelée ?', 'Pourquoi est-ce que vous ne lui avez pas appelée ?']],
+    ['A2 14', 'Donc, ton journal est sauvé ?', ['Donc, est-ce que ton journal est sauvé ?'], ['Car, est-ce que ton journal est sauvé ?', 'Est-ce que donc, ton journal est sauvé ?']],
+    ['B1 3', 'Et Odile, elle venait souvent le matin ?', [], ['Est-ce que et Odile, elle venait souvent le matin ?', 'Est-ce qu’et Odile, elle venait souvent le matin ?']],
+    ['A2 4', 'Il vend parce qu’il ne connaît pas la vérité.', ['Non, il vend parce qu’il ne connaît pas la vérité.', 'Mais il vend parce qu’il ne connaît pas la vérité.'], ['Non, il vend parce qu’il connaît pas la vérité.', 'Oui, il vend parce qu’il ne connaît pas la vérité.']],
+    ['B1 4', 'Il vend parce que personne ne lui a dit la vérité.', ['Mais non, il vend parce que personne ne lui a dit la vérité.'], ['Non, il vend parce que personne ne l’a dit la vérité.']],
+    // a letter does not begin with «Non», and neither does an order or a secret told
+    ['A2 13', 'Je vous écris parce qu’il y a eu un feu.', [], ['Non, je vous écris parce qu’il y a eu un feu.', 'Mais je vous écris parce qu’il y a eu un feu.']],
+    ['B1 13', 'La cuisine a été abîmée à cause d’un feu.', [], ['Non, la cuisine a été abîmée à cause d’un feu.']],
+    ['A2 5', 'J’ai trouvé votre réponse.', [], ['Non, j’ai trouvé votre réponse.', 'Mais non, j’ai trouvé votre réponse.']],
     ['B1 5', 'Mais elle avait déjà répondu.', [], ['Mais mais elle avait déjà répondu.', 'Mais elle est déjà répondu.']],
   ];
   for (const [nom, fr, right, wrong] of COMMUN) {
@@ -147,7 +156,7 @@ test('a hole takes another word that is right there, and none that is not', asyn
   const TROUS = [
     ['A2 13', 'alors', ['alors', 'donc', 'Donc'], ['car', 'comme', 'parce que', 'mais', 'puisque']],
     ['A2 8', 'celui', ['celui', 'lui', 'ce', 'ça'], ['cette', 'celle', 'elle', 'le', 'ceux', 'cela que']],
-    ['A2 4', 'croit', ['croit', 'pense'], ['croire', 'croient', 'croix', 'crois', 'penses', 'pensent', 'penser', 'pensé']],
+    ['A2 4', 'croit', ['croit', 'pense'], ['croire', 'croient', 'croix', 'crois', 'penses', 'pensent', 'penser', 'pensé', 'panse', 'pesé', 'sense']],
   ];
   for (const [nom, w, right, wrong] of TROUS) {
     const s = steps(nom).find((x) => x.do === 'gap' && x.w === w);

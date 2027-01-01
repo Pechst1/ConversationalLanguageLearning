@@ -15,7 +15,7 @@ CARDS = ROOT / "app/data/rule_cards/fr2_A2.json"
 DRILLS = ROOT / "web-frontend/components/jour/script/drills.json"
 
 #: «À vingt ans, j'écrivais une lettre.»: one letter is no habit; «souvent» makes it one.
-ONE_OF_THEM = re.compile(r"(?:ais|ait|ions|iez|aient) (?!souvent\b)une? ")
+ONE_OF_THEM = re.compile(r"(?:ais|ait|ions|iez|aient) (?!souvent\b)(?:une?|deux) ")
 
 
 @pytest.fixture(scope="module")

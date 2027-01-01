@@ -97,7 +97,7 @@ export const day5a: Day = {
       shot: { set: 'notaire', cast: [{ who: 'marchand', x: 290, behind: true }, { who: 'camille', x: 450, behind: true }] },
       lines: [M('Elle a dit non. C’est fini.', 'Sie hat Nein gesagt. Es ist vorbei.', 'She said no. It’s over.', 'fatigue')],
       goal: n('Widersprich: Sie hat nicht Nein gesagt.', 'Disagree: she didn’t say no.'),
-      fr: 'Elle n’a pas dit non.', extra: ['est', 'oui'], alt: ['Non, elle n’a pas dit non.'],
+      fr: 'Elle n’a pas dit non.', extra: ['est', 'oui'], alt: ['Non, elle n’a pas dit non.', 'Mais elle n’a pas dit non.', 'Mais non, elle n’a pas dit non.'],
       tip: tip('Elle *n’a pas* dit non.', 'elle a dit = sie hat gesagt. Für „nicht“ steht n’ … pas um das a.', 'elle a dit = she said. For “not”, n’ … pas goes around the a.'),
       after: [M('Non ? Alors, pourquoi partir ?', 'Nein? Warum ist sie dann weggegangen?', 'No? Then why leave?', 'surprise')],
     },
