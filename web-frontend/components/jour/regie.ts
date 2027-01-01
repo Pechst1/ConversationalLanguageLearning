@@ -85,7 +85,7 @@ export type View = {
   over: boolean;
 };
 
-export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the rule's questions, first tries only */ first: { right: number; asked: number }; /** the cards, the first time they were turned */ cartes: { su: number; vu: number }; /** what was understood by ear alone, first tries only */ ouie: { right: number; asked: number }; /** the learner's own sentences, as they were understood */ phrases: string[] };
+export type Tally = { /** sentences of their own hand: put together or written */ said: number; /** … of which typed: no tiles, and no sentence that stood there already */ ecrit: number; /** said aloud, and understood */ oral: number; right: number; asked: number; /** the rule's questions, first tries only */ first: { right: number; asked: number }; /** the cards, the first time they were turned */ cartes: { su: number; vu: number }; /** what was understood by ear alone, first tries only */ ouie: { right: number; asked: number }; /** the learner's own sentences, as they were understood */ phrases: string[] };
 export type Heard = {
   id: string | null;
   better?: Verdict['better'];
@@ -138,7 +138,7 @@ const weight = (step: Step): number => (step.do === 'prep' ? (step.part ? 4 : 8)
 
 export class Regie {
   view: View;
-  tally: Tally = { said: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 }, cartes: { su: 0, vu: 0 }, ouie: { right: 0, asked: 0 }, phrases: [] };
+  tally: Tally = { said: 0, ecrit: 0, oral: 0, right: 0, asked: 0, first: { right: 0, asked: 0 }, cartes: { su: 0, vu: 0 }, ouie: { right: 0, asked: 0 }, phrases: [] };
   private readonly watchers = new Set<() => void>();
   private reply: ((value: string) => void) | null = null;
   private skip: (() => void) | null = null;
@@ -182,11 +182,11 @@ export class Regie {
 
   // ---- what the learner does --------------------------------------------------------------
 
-  /** An answer, a spot, a choice: always a string. `aloud`: it was spoken, not tapped or typed. */
-  answer = (value: string, aloud = false) => {
+  /** An answer, a spot, a choice: always a string. `aloud`: it was spoken, not tapped or typed; `posee`: laid from words that were there. */
+  answer = (value: string, aloud = false, posee = false) => {
     const reply = this.reply;
     this.reply = null;
-    if (reply) this.aloud = aloud;
+    if (reply) { this.aloud = aloud; this.posee = posee; }
     reply?.(value);
   };
 
@@ -342,12 +342,15 @@ export class Regie {
   get reponse(): string { return this.given; }
   /** … and whether it was spoken */
   private aloud = false;
+  /** … or laid from tiles */
+  private posee = false;
   private repeated = { scene: 0, prep: 0 };
 
   /** A sentence of the learner's own, by mouth or by hand. */
   private count() {
-    if (this.aloud) this.tally.oral += 1;
-    else this.tally.said += 1;
+    if (this.aloud) { this.tally.oral += 1; return; }
+    this.tally.said += 1;
+    if (!this.posee) this.tally.ecrit += 1;
   }
 
   /** «Now you»: the sentence is heard and said after. False where nobody can speak; then the scene says it. */
@@ -430,6 +433,7 @@ export class Regie {
       else await this.tapped();
       if (ex.kind !== 'regle' || !ok) continue;
       if (ex.format === 'tiles' || ex.format === 'fix' || ex.format === 'write') this.tally.said += 1;
+      if (ex.format === 'write' && !this.aloud) this.tally.ecrit += 1;
       // a whole sentence that has just come out right: now by mouth
       if (ex.format !== 'judge' && !open) await this.repeat({ fr, de: tr, en: tr }, 'prep');
     }
@@ -552,7 +556,7 @@ export class Regie {
       const [, how, fr] = /^([et]):(.+)$/.exec(await this.wanted()) ?? [];
       if (this.closed || !fr) break;
       this.tally.said += 1;
-      if (how === 'e') this.tally.phrases.push(fr);
+      if (how === 'e') { this.tally.ecrit += 1; this.tally.phrases.push(fr); }
       this.within(Math.min(n, 4) / 5);
     }
     this.tally.asked += 1;
@@ -562,7 +566,7 @@ export class Regie {
 
   /**
    * A scene that moves (mouvement/): it tells and asks by itself. `oui:` and `non:` are first tries, which count like
-   * everywhere else, with the sentence if it was one (`non:muet`: it counts, and nobody makes a sound); `part:` is how far it is; anything else, and it is over.
+   * everywhere else, with the sentence if it was one (`oui:e:` typed; `non:muet`: it counts, and nobody makes a sound); `part:` is how far it is; anything else, and it is over.
    */
   private mouvement(step: StepOf<'trajet'> | StepOf<'chemin'> | StepOf<'marche'>): Promise<boolean> {
     this.crew.hush();
@@ -577,6 +581,7 @@ export class Regie {
         this.tally.asked += 1;
         if (ok) this.tally.right += 1;
         if (ok && rest) this.tally.said += 1;
+        if (ok && rest.startsWith('e:')) this.tally.ecrit += 1;
         const streak = ok ? this.view.streak + 1 : 0;
         if (ok) this.crew.sound.right(streak - 1); else if (rest !== 'muet') this.crew.sound.wrong();
         this.set({ streak });
@@ -617,6 +622,7 @@ export class Regie {
     if (!ok) await this.tapped();
     if (ok && step.do === 'build') {
       this.tally.said += 1;
+      if (own) this.tally.ecrit += 1;
       if (await this.repeat(answerOf(step) as T, 'scene')) return ok;
     }
     // your sentence, out loud
@@ -832,9 +838,12 @@ export class Regie {
 
   /** A sentence for the paper: Romy shows where to look again, and it is printed when she is content. */
   private async redaction(step: StepOf<'free'>, lire: (text: string) => Promise<Heard>): Promise<boolean> {
+    let laid = false;
     for (let now = step; ; ) {
       const text = await this.wanted();
       if (this.closed) return true;
+      // laid from tiles and then mended, or shown by Romy («»): not written by the learner
+      laid = laid || this.posee || !text;
       const reading = lire(text);
       const whole = now.marks || !step.debut ? text : suite(step.debut, text);
       if (text) await this.line({ who: 'toi', fr: whole, de: '', en: '' }, false, this.aloud);
@@ -849,6 +858,7 @@ export class Regie {
         await this.tapped();
       }
       if (live?.on) {
+        this.posee = laid;
         this.count();
         this.tally.asked += 1;
         this.tally.right += 1;

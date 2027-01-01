@@ -972,3 +972,62 @@ test('the minutes on the button follow the speed the learner chose', () => {
   assert.ok(Math.abs(none - quiet) <= 1, 'until the server has said it, about the quiet round');
   assert.ok(quiet < normal && normal < fast && fast - quiet <= 8, `${quiet}, ${normal}, ${fast}`);
 });
+
+test('«written» at the end of a day is what was typed: nothing laid from tiles, nothing said aloud (#1323)', async () => {
+  const { Fin } = require('./Jour.tsx');
+  const { mots } = require('./mots.ts');
+  const free = { do: 'free', talk: ['margaux-3', 0], goal: { de: '', en: '' }, help: { fr: 'J’ai lu.', de: '', en: '' }, hears: [{ id: 'x', kw: /lu/, ok: true, lines: [] }], other: [] };
+  const build = { do: 'build', goal: { de: '', en: '' }, fr: 'Je lis un livre.', de: '', en: '' };
+  const play = async (level, how) => {
+    const regie = new Regie({ ...JOURS[1], steps: [build, free, free] }, {
+      say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {}, cran: new Cran(level),
+    });
+    const look = () => {
+      const { ask, over, verdict, live, thinking } = regie.view;
+      if (over) return;
+      if (ask && !verdict && !live && !thinking && regie.reply) regie.answer(ask.do === 'build' ? ask.fr : 'J’ai lu.', ...(ask.do === 'free' ? how : []));
+      setImmediate(look);
+    };
+    setImmediate(look);
+    await inTime(regie.play(0));
+    return regie.tally;
+  };
+  const end = (tally, lang) => renderToStaticMarkup(React.createElement(Fin, { tally, objects: [], leaves: 0, cadeaux: [], lang, doux: false, more: false, onDone() {} }));
+  const laid = await play(1, [false, true]);
+  assert.deepEqual([laid.said, laid.ecrit, laid.oral], [3, 0, 0]);
+  const typedToo = await play(3, []);
+  assert.deepEqual([typedToo.said, typedToo.ecrit], [3, 3]);
+  const spoken = await play(1, [true]);
+  assert.deepEqual([spoken.oral, spoken.ecrit], [2, 0]);
+  for (const lang of ['de', 'en']) {
+    assert.doesNotMatch(end(laid, lang), /jr-fin__n/, 'a day of tiles says nothing of writing');
+    assert.ok(end(typedToo, lang).includes(mots(lang).sentences(3)));
+    const both = end({ ...spoken, ecrit: 1 }, lang);
+    assert.ok(both.includes(mots(lang).spoken(2)) && both.includes(mots(lang).sentences(1)), 'said and written, each by itself');
+    const first = renderToStaticMarkup(React.createElement(Fin, { tally: { ...laid, said: 4, ecrit: 1 }, objects: [], leaves: 0, cadeaux: [], lang, doux: true, more: false, onDone() {} }));
+    assert.ok(first.includes(mots(lang).sentences(1)) && first.includes(mots(lang).built(3)) && /jr-fin__n[^]*jr-fin__n/.test(first), 'at A1 no sentence counts twice');
+  }
+});
+
+test('Romy’s story: what was laid from tiles and mended, or shown by her, is not «written»', async () => {
+  const told = async (tries) => {
+    let n = 0;
+    const lire = async () => { n += 1; return n < tries.length ? { live: null, draft: 'J’ai lu.', marks: [], lache: true } : { live: { on: true, say: null } }; };
+    const step = { do: 'free', lire, goal: { de: '', en: '' }, help: { fr: 'J’ai lu.', de: '', en: '' }, hears: [], other: [] };
+    const regie = new Regie({ ...JOURS[1], steps: [step] }, {
+      say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {}, cran: new Cran(1),
+    });
+    const look = () => {
+      if (regie.view.over) return;
+      if (regie.view.ask && !regie.view.thinking && regie.reply) regie.answer(...tries[n]);
+      setImmediate(look);
+    };
+    setImmediate(look);
+    await inTime(regie.play(0));
+    return regie.tally.ecrit;
+  };
+  assert.equal(await told([['J’ai lu.']]), 1);
+  assert.equal(await told([['J’ai lui.'], ['J’ai lu.']]), 1, 'mended by hand');
+  assert.equal(await told([['J’ai lu.', false, true], ['J’ai lu un livre.']]), 0);
+  assert.equal(await told([['J’ai lui.'], ['']]), 0, 'she wrote it');
+});
