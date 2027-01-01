@@ -123,7 +123,7 @@ export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onCha
   return (
     <div className="mv-cases">
       <p className="mv-phrase" lang="fr" aria-live="polite">
-        {debut ? `${serre(debut)} ` : ''}{mots.map((m, i) => <React.Fragment key={i}>{liens?.[i] ? `${liens[i]} ` : ''}{m ? <b>{serre(m.fr)}</b> : <i data-n={i} />}{i < mots.length - 1 ? ' ' : ''}</React.Fragment>)}{fin}
+        {debut ? `${serre(debut)} ` : ''}{mots.map((m, i) => <React.Fragment key={i}>{liens?.[i] ? `${liens[i]} ` : ''}{m ? <b>{serre(m.fr)}</b> : <i data-n={i} />}{i < mots.length - 1 && liens?.[i + 1] !== ',' ? ' ' : ''}</React.Fragment>)}{fin}
       </p>
       {cases.map((row, i) => (
         <div key={i} className="mv-rang" role="group">

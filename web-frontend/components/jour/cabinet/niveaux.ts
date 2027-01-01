@@ -1,0 +1,42 @@
+/** Le cabinet · the levels of a chapter, and what is remembered of them on this device. A journey is opened once and has all its levels. */
+import type { Chapitre, Fassung, Niveau } from './types';
+import { NIVEAUX } from './types';
+
+/** The numbers its days are known by: one for every level, none of them a day of the story (carnet.ts). */
+export const BASE = 960;
+export const jourDe = (niveau: Niveau): number => BASE + NIVEAUX.indexOf(niveau);
+
+export const ecrits = (c: Chapitre): Niveau[] => NIVEAUX.filter((n) => c.niveaux[n]);
+/** The level that is written and nearest to the learner's own; of two the easier one. */
+export function conseil(c: Chapitre, niveau?: string | null): Niveau {
+  const la = ecrits(c);
+  const ici = Math.max(0, NIVEAUX.indexOf((niveau ?? 'B1') as Niveau));
+  return la.slice().sort((a, b) => Math.abs(NIVEAUX.indexOf(a) - ici) - Math.abs(NIVEAUX.indexOf(b) - ici) || NIVEAUX.indexOf(a) - NIVEAUX.indexOf(b))[0];
+}
+export const suivant = (c: Chapitre, n: Niveau): Niveau | null => ecrits(c).find((x) => NIVEAUX.indexOf(x) > NIVEAUX.indexOf(n)) ?? null;
+
+/** `fait` and `at` by chapter and level; `dit` are the learner's own sentences; `chosen` what was bet and decided. */
+export type Memoire = { v: 1; fait: Record<string, string>; at: Record<string, number>; dit: Record<string, string>; chosen: Record<string, string> };
+export const VIDE: Memoire = { v: 1, fait: {}, at: {}, dit: {}, chosen: {} };
+export const cle = (c: Chapitre, n: Niveau): string => `${c.id}.${n}`;
+const KEY = 'atelier.jour.cabinet.v1';
+export type Tiroir = { lire: () => Memoire; ecrire: (m: Memoire) => void };
+const livre = <V,>(x: unknown): Record<string, V> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, V> : {});
+/** What is kept, whatever became of it. */
+export function relire(text: string | null): Memoire {
+  try {
+    const m = JSON.parse(text ?? 'null') as Partial<Memoire> | null;
+    return m?.v === 1 ? { v: 1, fait: livre(m.fait), at: livre(m.at), dit: livre(m.dit), chosen: livre(m.chosen) } : VIDE;
+  } catch { return VIDE; }
+}
+/** Where a level goes on. Its text may have become shorter since: then it starts again. */
+export function reprise(c: Chapitre, n: Niveau, m: Memoire): number {
+  const at = m.at[cle(c, n)];
+  return Number.isInteger(at) && at > 0 && at < (c.niveaux[n]?.day.steps.length ?? 0) ? at : 0;
+}
+export const telephone: Tiroir = {
+  lire: () => { try { return relire(window.localStorage.getItem(KEY)); } catch { return VIDE; } },
+  ecrire: (m) => { try { window.localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* it is simply not remembered */ } },
+};
+/** What one level finds is kept for good; the other levels' finds are empty frames until they are played. */
+export const trouvees = (c: Chapitre, m: Memoire): Array<{ niveau: Niveau; fassung: Fassung; fait: boolean }> => ecrits(c).map((niveau) => ({ niveau, fassung: c.niveaux[niveau] as Fassung, fait: Boolean(m.fait[cle(c, niveau)]) }));

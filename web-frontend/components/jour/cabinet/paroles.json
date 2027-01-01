@@ -1,0 +1,169 @@
+{
+  "bands": {
+    "B2": {
+      "length": "One to three sentences; at most 32 words together. The learner is at level B2: natural, nuanced spoken French with its connectors, concessions and the conditionnel passé. Take a position and give a reason. Do not simplify: talk the way one adult argues with another.",
+      "help": "8 to 16 words, a complete argument the way people really put it",
+      "words": 44,
+      "chars": 250
+    }
+  },
+  "characters": {
+    "romy": {
+      "name": "Romy",
+      "address": "tu",
+      "how": "Journalist from Montréal, 32, runs a small paper almost alone. She says «tu» to everybody here. Dry, warm and quick. She only says what she can prove and always asks the second question: who said it, and who saw it. She never says what she herself thinks.",
+      "sounds_like": [
+        [
+          "J’ai lu ça sur internet.",
+          "Et internet, il y était ?"
+        ],
+        [
+          "Tout le monde le dit.",
+          "Tout le monde, c’est qui ?"
+        ],
+        [
+          "J’ai peur de la foule.",
+          "Alors tu aurais vu l’histoire par la fenêtre. C’est souvent là qu’on voit le mieux."
+        ],
+        [
+          "Mon grand-père était soldat.",
+          "Il t’en a parlé, ou il s’est tu ?"
+        ],
+        [
+          "Je ne sais pas.",
+          "Ça, c’est une phrase qu’on imprime trop rarement."
+        ]
+      ]
+    }
+  },
+  "talks": {
+    "clous-b1": {
+      "who": "romy",
+      "day": 962,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Romy and the learner have just followed Humbert, a watchmaker, through Paris on 14 July 1789. He was shot in the neck, and a Swiss soldier of the Bastille stopped the blood with a piece of his own shirt. Romy asks a question that will not go in her paper.",
+      "facts": [
+        "Two nights before, the gunpowder had been taken from the Arsenal to the Bastille.",
+        "The crowd had guns but hardly any powder and bullets.",
+        "About a hundred of the attackers died.",
+        "Humbert had bought nails to shoot with and then got six small bullets.",
+        "Humbert does not say what became of the Swiss soldier.",
+        "On 12 July people had heard that the king had dismissed Necker, a minister they liked.",
+        "Bread was very expensive that July."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "mille prisonniers|brioche|premier à entrer",
+      "turns": [
+        {
+          "asked": "imagine it is the evening of 14 July 1789 in Paris and they were there: what they did, and why",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "say what sets everybody off at home or at work, and why",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true sentence for the label: why the crowd went to the Bastille, and what had happened before",
+          "must": "the sentence says that the gunpowder (or ammunition) was there or had been taken there",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "clous-a2": {
+      "who": "romy",
+      "day": 961,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Romy and the learner have just followed Humbert, a man who mends watches, through Paris on 14 July 1789. The learner now knows that people went to the Bastille for gunpowder, and that about a hundred of them died.",
+      "facts": [
+        "People had guns but hardly any gunpowder and bullets.",
+        "The gunpowder was in the Bastille.",
+        "There were seven prisoners, not a thousand.",
+        "Bread was very expensive that July.",
+        "Gus is always hungry."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "mille prisonniers sont|brioche de la reine",
+      "turns": [
+        {
+          "asked": "say where they would go in Paris on 14 July 1789, and why",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true, simple sentence for the label: why people went to the Bastille",
+          "must": "the sentence says that there was gunpowder (or ammunition) there",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "clous-b2": {
+      "who": "gus",
+      "day": 963,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study, in front of his box of three rusty nails. Gus and the learner have just compared the sources about 14 July 1789 with Romy, a journalist. Gus defends a grand view of history: people do not risk their lives for barrels, the Bastille was a symbol. He argues with pleasure, is never angry, and is secretly impressed by a good argument.",
+      "facts": [
+        "Two accounts from two sides say the gunpowder had been moved from the Arsenal to the Bastille two nights before.",
+        "The Bastille's cannons were aimed at the neighbourhood.",
+        "There were seven prisoners.",
+        "Humbert says he bought nails at a grocer's; Romy has found nobody else who says so.",
+        "The law of 1880 made 14 July the national holiday and does not name a year; members of parliament spoke of 1789 and of the peaceful celebration of 1790.",
+        "About a hundred of the attackers died."
+      ],
+      "secret": "You may hold a grand opinion, but you never invent a historical fact, and if the learner names one that does not stand here you say that you would want to see it written first (a statement, not a question). If the learner concedes and objects at once («certes … mais»), say that you like the move.",
+      "never": "mille prisonniers étaient|Gustave a vu",
+      "turns": [
+        {
+          "asked": "take a position with an argument: was the Bastille taken for gunpowder or because it was a symbol",
+          "must": null,
+          "next": "react",
+          "lead": "Dernière question, et je me tais."
+        },
+        {
+          "asked": "say honestly whether they would rather not have known that the family story was made up, and give a reason",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "say what people are really celebrating every 14 July",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "clous-b2-note": {
+      "who": "romy",
+      "day": 963,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Romy, a journalist, has compared the sources about 14 July 1789 with Gus and the learner. She has one small box left in her paper and wants both: what is established, and what nobody knows.",
+      "facts": [
+        "Two accounts from two sides say the gunpowder had been moved from the Arsenal to the Bastille two nights before.",
+        "Humbert says he bought nails at a grocer's; Romy has found nobody else who says so.",
+        "The title of his booklet says he was the first on the towers, a print says the second, and he himself writes that he was about the eighth or the tenth into the courtyard.",
+        "Humbert does not say what became of the nails, nor the name of the Swiss soldier who bandaged him."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "mille prisonniers|brioche|premier à entrer",
+      "turns": [
+        {
+          "asked": "write one or two sentences for the newspaper: one thing that is established and one thing that is not known",
+          "must": "the text names something that is certain and something that is uncertain or unknown",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    }
+  }
+}

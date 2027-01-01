@@ -19,10 +19,19 @@ type Dit = { turn: number; said: string; fr: string };
 type Paroles = Record<string, Dit[]>;
 
 type Turn = { asked: string; must: string | null; next: string; lead: string };
-type Talk = { who: string; day: number; band: 'A2' | 'B1'; like?: string; choices: string[]; scene: string; facts: string[]; secret: string; never: string; turns: Turn[] };
+type Character = { name: string; address: string; how: string; sounds_like: string[][] };
+type Talk = { who: string; day: number; band: 'A2' | 'B1' | 'B2'; like?: string; choices: string[]; scene: string; facts: string[]; secret: string; never: string; turns: Turn[] };
 const written = book.talks as unknown as Record<string, Partial<Talk>>;
 /** The same scene for another level names only what is its own. */
 export const TALKS = Object.fromEntries(Object.entries(written).map(([key, talk]) => [key, { band: 'A2', ...(talk.like ? written[talk.like] : {}), ...talk } as Talk]));
+const CHARACTERS: Record<string, Character> = { ...(book.characters as unknown as Record<string, Character>) };
+const BANDS: Record<string, { length: string; help: string; words: number; chars: number }> = { ...book.bands };
+/** Talks from outside the season (cabinet/paroles.json), with whoever and whatever they need. */
+export function ajouterParoles(more: { talks: Record<string, unknown>; characters?: Record<string, unknown>; bands?: Record<string, unknown> }): void {
+  Object.assign(TALKS, more.talks);
+  Object.assign(CHARACTERS, more.characters);
+  Object.assign(BANDS, more.bands);
+}
 const sceneOf = (key: string) => TALKS[key].like ?? key;
 const FACES = ['neutre', 'joie', 'malice', 'fier', 'surprise', 'emu', 'fatigue'];
 const TU = /(^|[^a-zà-ÿœ])((tu|te|toi|ton|ta|tes)(?![a-zà-ÿœ])|t['’])/i;
@@ -34,8 +43,8 @@ const curly = (s: string) => s.replace(/'/g, '’');
 
 export function prompt(key: string, turn: number, text: string, { chosen, again }: How, soFar: Dit[], memory: string[], lang: Lang): string {
   const talk = TALKS[key];
-  const band = book.bands[talk.band];
-  const who = book.characters[talk.who as keyof typeof book.characters];
+  const band = BANDS[talk.band];
+  const who = CHARACTERS[talk.who];
   const step = talk.turns[turn];
   const decided = talk.choices.map((c) => (book.choices as Record<string, Record<string, string>>)[c]?.[chosen[c] ?? '']).filter(Boolean);
   return [...book.rules.map((r) => r.replace('{length}', band.length).replace('{help}', band.help)), '', JSON.stringify({
@@ -51,7 +60,7 @@ export function prompt(key: string, turn: number, text: string, { chosen, again 
 /** The answer as the learner may see it, or null when it breaks a rule of the scene. */
 export function read(key: string, turn: number, text: string, r: unknown, again: boolean, lang: Lang, who: 'margaux' | 'marchand' | 'camille' | 'lucien'): Heard | null {
   const talk = TALKS[key];
-  const band = book.bands[talk.band];
+  const band = BANDS[talk.band];
   const { next } = talk.turns[turn];
   const o = (r ?? {}) as Record<string, unknown>;
   if (typeof o !== 'object' || !('on' in o)) return null;
@@ -63,7 +72,7 @@ export function read(key: string, turn: number, text: string, r: unknown, again:
   const tr = clean(o.tr, 260);
   if (!fr || !tr || fr.split(' ').length > band.words) return null;
   if (new RegExp(curly(talk.never), 'i').test(curly(fr))) return null;
-  if ((book.characters[talk.who as keyof typeof book.characters].address === 'tu' ? VOUS : TU).test(fr)) return null;
+  if ((CHARACTERS[talk.who].address === 'tu' ? VOUS : TU).test(fr)) return null;
   if (on && fr.endsWith('?') && (next === 'react' || again)) return null;
   const both = (said: string): Native => ({ de: '', en: '', [lang]: said });
   const offered = (o.help ?? {}) as Record<string, unknown>;

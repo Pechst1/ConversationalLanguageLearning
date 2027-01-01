@@ -1,9 +1,10 @@
 /**
  * Le jour · the way in and the day itself, and what is kept of them.
  */
-import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
+import { jourCabinetOn } from '@/lib/launch-flags';
 
 import { Accueil } from './Accueil';
 import type { Lettre, Suite } from './Aide';
@@ -55,6 +56,9 @@ export const autre = (e: Etat): number | null => {
   if (seen.size >= 3) return null;
   return [e.chosen.verite === 'tout' ? 'bus' : 'cafes', 'lettre'].some((id) => !seen.has(id)) ? 5 : 4;
 };
+
+/** The sample of the new themes (cabinet/): on the phone only for whoever has the switch on. */
+const Probe = lazy(() => import('./cabinet/Probe'));
 
 /** «B2.1» is B2. */
 const niveauDuBand = (band: string | null | undefined): Niveau | undefined => NIVEAUX.find((x) => x === band?.slice(0, 2));
@@ -231,6 +235,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const [ragot, setRagot] = useState<Ragot | null>(null);
   const [soir, setSoir] = useState<'ragot' | 'invite' | null>(null);
   const [chez, setChez] = useState(false);
+  const [probe, setProbe] = useState(false);
   const resteLa = useRef(false);
   /** the evening while it is on its way: who lives here, and what somebody has to tell. The server tells it once, so nobody walks past it */
   const raconte = useRef<Promise<{ gens?: Voisins | null; dit?: Ragot | null }> | null>(null);
@@ -503,8 +508,11 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         />
       ) : lieu === 'jeux' ? (
         <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} niveau={version} entendre={source.dicter} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} voisins={voisins} onChez={source.voisins ? () => setChez(true) : undefined} now={now} />
+      ) : probe ? (
+        <Suspense fallback={null}><Probe lang={lang} avatar={avatar} niveau={ici()} muted={muted} onMute={taire} onLeave={() => setProbe(false)} /></Suspense>
       ) : lieu === 'themes' ? (
         <Themes
+          onProbe={jourCabinetOn() ? () => setProbe(true) : undefined}
           porte={route?.porte ?? null} today={enRoute} waiting={route?.waiting ?? false} started={route !== null && enRoute !== null && reprise(etat, route.n, enRoute.texte) > 0} open={open} soirs={Object.fromEntries(PORTE_IDS.map((p) => [p, jouees(etat.done, p)])) as Record<PorteId, number>} hauts={PORTE_IDS.filter((p) => tropHaut(p, etat))}
           price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} journal={journal} onJournal={() => setJournal(false)} bilan={bilan} lang={lang} avatar={avatar}
           onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p, now()))} onLieu={aller} onStand={() => setStand(true)} onReglages={onReglages} extra={extra}

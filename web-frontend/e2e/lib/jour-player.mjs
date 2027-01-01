@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { jouerPiece } from './jour-cabinet.mjs';
 import { bouger } from './jour-scenes.mjs';
 
 const require = createRequire(import.meta.url);
@@ -18,6 +19,7 @@ export async function readScript() {
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
 }
 
+const CABINET = ['tableau', 'plan', 'boutique', 'tampons', 'cartel'];
 const every = (steps) => steps.flatMap((s) => (s.do === 'when' ? [...every(s.then), ...every(s.else)] : [s]));
 const plain = (s) => String(s).replace(/'/g, '’').replace(/\s+/g, ' ').trim();
 /** The app sets « ? ! : with a space that never breaks: any space will do. */
@@ -149,7 +151,7 @@ export async function arriver(page, { level, lang, script, onScreen = async () =
  * conversation (`'margaux-3:0'`), else the one the script offers.
  * Resolves with what was asked: `[{ kind, text, wrong }]`.
  */
-export async function playDay(page, { day, lang, ronde, words, regles, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, dire = null, budgetMs = 240000 }) {
+export async function playDay(page, { day, lang, ronde, words, regles, miss = () => false, pick = {}, own = {}, onScreen = async () => {}, dire = null, budgetMs = 240000, prepare = async () => {} }) {
   const steps = every(day.steps);
   const task = page.locator('.jr-tache');
   const verdict = page.locator('.jr-verdict');
@@ -251,6 +253,11 @@ export async function playDay(page, { day, lang, ronde, words, regles, miss = ()
       return { kind: 'rule', wrong };
     }
     if (await page.locator('.jr-tache .jr-table').count()) { await tiles(phrase.fr); await press(go); return { kind: 'tiles' }; }
+    if (phrase && await page.locator('.jr-tache .jr-blanc').count()) {
+      const wrong = miss('type', n);
+      if (wrong) await press(page.locator('.jr-tache .jr-saisie .jr-link, .jr-tache .jr-link').last()); else { await ecrire(phrase.w); await press(go); }
+      return { kind: 'type', wrong };
+    }
     const field = page.locator('.jr-tache .jr-champ');
     if (await field.count()) {
       const wrong = miss('write', n);
@@ -390,9 +397,18 @@ export async function playDay(page, { day, lang, ronde, words, regles, miss = ()
   const log = [];
   const until = Date.now() + budgetMs;
   let lost = 0;
+  await prepare();
   while (Date.now() < until) {
     if (await page.locator('.jr-fin').count()) return log;
-    if (await page.locator('.mv').count()) {
+    const scene = await page.locator('.mv').count() ? await page.locator('.mv').first().getAttribute('data-scene', { timeout: 300 }).catch(() => null) : null;
+    if (CABINET.includes(scene)) {
+      const theme = steps.find((x) => x.do === 'theme' && !seen.has(x));
+      if (!theme) throw new Error('a scene of the cabinet is on the screen, and the script has no more of them');
+      seen.add(theme);
+      log.push(...await jouerPiece(page, theme.piece, { lang, ecrire, miss, onScreen, from: log.length }));
+      continue;
+    }
+    if (scene) {
       const step = steps.find((x) => ['trajet', 'chemin', 'marche'].includes(x.do));
       if (!step) throw new Error('something moves on the screen, and nothing does in the script');
       log.push(...await bouger(page, step, { regles, ecrire, onScreen }));

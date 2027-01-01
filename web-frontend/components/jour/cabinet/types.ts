@@ -1,0 +1,124 @@
+/**
+ * Le cabinet · what a journey of the themes is made of (docs/story/kabinett.md). A chapter asks one question and is
+ * written once for every level: the story, the people, the pictures and the finding are shared; lines, words, grammar,
+ * tasks and what there is to discover are each level's own. It is played by the same director as an episode
+ * (regie.ts): a `Fassung` is a `Day`, and its big scenes are steps of the kind `theme`.
+ */
+import type { ExpressionId } from '@/components/cast/vivant/kit';
+
+import type { Mot } from '../mouvement/types';
+import type { Day, Native, Say, T, Who } from '../types';
+
+/** A1 and C1 have their place here and nothing written yet. */
+export const NIVEAUX = ['A1', 'A2', 'B1', 'B2', 'C1'] as const;
+export type Niveau = (typeof NIVEAUX)[number];
+
+// ---- what every scene can do ---------------------------------------------------------------------
+
+/** One thing a sentence of the learner's can mean, found by its words where nobody else reads it. */
+export type Sens = { id: string; kw: RegExp; ok?: boolean; re: Say[] };
+export type Choix = (T | Native) & { ok?: boolean; re?: Say };
+/** `avec` is what the picture does meanwhile; each scene has its own. */
+export type Commun<A> = { avec?: A } & (
+  | { t: 'dit'; line: Say }
+  /** nobody says anything; a tap goes on */
+  | { t: 'silence'; ms?: number; /** what stands there, small */ mot?: T }
+  | { t: 'choix'; line?: Say; ask: Native; options: Choix[] }
+  /** one's own sentence, read by its words; the long talks, where somebody really answers, are ordinary steps of the day (`free`) */
+  | { t: 'ecris'; line?: Say; goal: Native; help: T; extra: string[]; hears: Sens[]; other: Say[] }
+);
+
+// ---- a real picture, or a real page ----------------------------------------------------------------
+
+/** Where the camera looks: the middle in hundredths of the picture, and how close. 1 fills the stage, 0 shows all of it. */
+export type Vue = [x: number, y: number, zoom: number];
+/** A place in the picture, in hundredths of it. */
+export type Endroit = { at: [x: number, y: number, w: number, h: number]; nom: Native; /** what is printed there, as it is written today */ lit?: string };
+export type AvecTableau = { vue?: Vue; /** marked */ montre?: string; /** dimmed, for what is not a game */ noir?: boolean };
+export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete';
+export type Tableau = {
+  genre: 'tableau'; image: ImageId; depart: Vue;
+  endroits: Record<string, Endroit>;
+  temps: Array<Commun<AvecTableau> | {
+    /** something is said about the picture; it is found in it with a finger */
+    t: 'cherche'; avec?: AvecTableau; line: Say; /** what to do, in one's own language, where the line alone does not say */ ask?: Native; /** read, not heard */ ecrit?: boolean; ok: string; /** right as well, with its own answer in `rate` */ aussi?: string[]; parmi: string[]; re: Say; rate: Record<string, Say>;
+  }>;
+};
+
+// ---- the town from above ---------------------------------------------------------------------------
+
+export type LieuId = 'invalides' | 'champ' | 'versailles' | 'district' | 'hotel' | 'epicier' | 'arsenal' | 'bastille';
+export type Jeton = 'humbert' | 'fusils' | 'poudre' | 'balles' | 'foule' | 'soldats' | 'canons';
+/** Somebody or something goes somewhere, or is there at once (`pose`), or gone (`vers: null`). `fantome`: only imagined. */
+export type Mvt = { jeton: Jeton; vers: LieuId | null; pose?: boolean; fantome?: boolean };
+export type AvecPlan = { mvt?: Mvt[]; jour?: 12 | 13 | 14; nuit?: boolean; /** a place is marked */ montre?: LieuId };
+export type Plan = {
+  genre: 'plan'; depart: AvecPlan;
+  /** the places with their names on */
+  lieux: LieuId[];
+  temps: Array<Commun<AvecPlan>
+    /** a place is named or described, and touched; whoever is sent goes there, wherever that is */
+    | { t: 'va'; avec?: AvecPlan; line: Say; ok: LieuId; parmi: LieuId[]; jeton?: Jeton; re: Say; rate: Partial<Record<LieuId, Say>> }
+    /** a sentence out of pieces, and the town does what it says. With `tours` nothing is wrong: it is for trying out, each place once */
+    | { t: 'phrase'; avec?: AvecPlan; line?: Say; ask: Native; debut?: string; liens?: string[]; fin?: string; rangs: Mot[][]; ok: string[] | null; tours?: number; /** by the whole sentence, or by its last piece */ re: Record<string, Say[]>; mvt?: Record<string, Mvt[]> }
+    /** two nights back, by hand */
+    | { t: 'remonte'; avec?: AvecPlan; line: Say; ask: Native; vers: 12 | 13 }
+  >;
+};
+
+// ---- the shop --------------------------------------------------------------------------------------
+
+export type ArticleId = 'chandelle' | 'savon' | 'oeuf' | 'brioche' | 'fromage' | 'marteau' | 'casserole' | 'pois' | 'raisins' | 'clous';
+/** What one can say about a thing on a shelf. */
+export type Propriete = 'petit' | 'grand' | 'dur' | 'mou' | 'metal' | 'mange' | 'fusil';
+export type Argument = 'danger' | 'argent' | 'protege' | 'promesse' | 'besoin' | 'urgence' | 'humain';
+export type Boutique = {
+  genre: 'boutique'; qui: Who; /** the shutter, at the beginning: 0 open, 1 shut */ volet?: number;
+  temps: Array<Commun<AvecBoutique>
+    /** he brings a thing, the learner says what is wrong with it, and the next one is better in exactly that way. `dit`: what one can say
+     * of a thing (the pieces of `rangs` joined with `,`), what it asks for, if it is true of this one, and what he says to it */
+    | { t: 'refuse'; avec?: AvecBoutique; ask: Native; rangs: Mot[][]; articles: Array<{ id: ArticleId; a: Propriete[]; line: Say; modele: string; dit: Record<string, { veut?: Propriete; re: Say }> }> }
+    /** he brings whatever fits the description, to the letter */
+    | { t: 'decris'; avec?: AvecBoutique; line: Say; goal: Native; help: T; extra: string[]; ok: ArticleId; articles: Record<string, { a: Propriete[]; re: Say[] }>; /** the word itself was known */ nomme: { kw: RegExp; re: Say[] }; /** … and said before anything was described */ dabord: Say; rien: Say; flou: Say }
+    /** reasons, each a different one, until the shutter is up */
+    | { t: 'persuade'; avec?: AvecBoutique; tours: Array<{ line: Say; goal: Native; help: T }>; extra: string[]; raisons: Array<{ id: Argument; kw: RegExp; re: Say }>; deja: Say; faible: Say }
+  >;
+};
+export type AvecBoutique = { article?: ArticleId | null; volet?: number; };
+
+// ---- evidence ---------------------------------------------------------------------------------------
+
+export type Cachet = 'etabli' | 'temoin' | 'contredit' | 'rien';
+/** Claims, the papers they can be checked against, and four stamps. */
+export type Tampons = {
+  genre: 'tampons'; line: Say; ask: Native; cachets: Cachet[];
+  pieces: Array<{ id: string; /** none: there are only his words */ image?: ImageId; vue: Vue; nom: T; /** what it says, as it is written today */ lit: T; /** not word for word */ resume?: boolean }>;
+  cas: Array<{ dit: Say; pieces: string[]; ok: Cachet; re: Say; /** why, short */ why: Native; rate?: Partial<Record<Cachet, Say>> }>;
+};
+
+// ---- the label under the glass ----------------------------------------------------------------------
+
+export type Cartel = {
+  genre: 'cartel'; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; avant: Array<{ niveau: Niveau; cle: string }>;
+  /** what Gus had written */
+  vieux: T; titre: T; temps: Array<{ line: Say; /** the box is turned over by hand before it */ retourne?: Native }>;
+};
+
+export type Piece = Tableau | Plan | Boutique | Tampons | Cartel;
+
+// ---- a journey --------------------------------------------------------------------------------------
+
+/** Something only this level finds, and keeps. */
+export type Trouvaille = { id: string; titre: T; dit: Native; image?: ImageId; vue?: Vue };
+export type Fassung = {
+  day: Day; minutes: number;
+  /** what one will be able to do */
+  but: Native;
+  /** what there is in it that the level below does not have */
+  neuf: Native;
+  /** can now: three short sentences, and the words in which one just did it */
+  sais: Array<Native & { fr: string }>;
+  trouvailles: Trouvaille[];
+};
+export type Chapitre = { id: string; titre: T; question: T; niveaux: Partial<Record<Niveau, Fassung>>; /** for whoever wants to know more */ sources: Array<{ titre: string; dit: Native; url: string }> };
+export type Voyage = { id: string; titre: T; qui: Who; face?: ExpressionId; dit: Native; chapitres: Chapitre[] };

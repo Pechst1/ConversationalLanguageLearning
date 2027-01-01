@@ -148,6 +148,27 @@ export function jourDebutOn(): boolean {
   return Boolean((launchFlags as Record<string, unknown>).jourDebut);
 }
 
+/** This device's override of `jourCabinet` (`on`/`off`), for the owner's phone. */
+export const JOUR_CABINET_STORAGE_KEY = 'atelier.jourCabinet';
+
+/**
+ * The sample of the new themes: one chapter in three levels (`components/jour/cabinet/`, `docs/story/kabinett.md`).
+ * Without voices, without gold and without the server: off until the owner has judged it. `jourCabinet` in
+ * `launch-flags.json`, or `atelier.jourCabinet` = `on` on one device.
+ */
+export function jourCabinetOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_CABINET_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourCabinet);
+}
+
 /** Where the app opens and where «home» leads: Le jour, or La Une where it is off. */
 export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/atelier');
 
