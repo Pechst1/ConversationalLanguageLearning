@@ -101,6 +101,7 @@ export class Welt extends MondeM {
     this.gang.feld = this.feld();
     this.zimmer = new Zimmer(this);
     this.leben = new Leben(this);
+    if (this.leben.freund) this.zimmer.stand();
     this.kronenBauen();
     this.heimStellen();
     const g = new THREE.RingGeometry(0.3, 0.38, 40);

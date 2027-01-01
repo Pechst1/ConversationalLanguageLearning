@@ -9,5 +9,6 @@
   "clavier": true,
   "jourFilm": false,
   "jourMouvement": true,
-  "jourDebut": false
+  "jourDebut": false,
+  "jourQuartier": false
 }

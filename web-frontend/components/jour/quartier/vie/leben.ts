@@ -31,12 +31,28 @@ const ABENDS: Katze[] = [
   [-8.9, 0, 1.3, -0.5, 'sitzt', true],
   [-2.3, 4.88, -2.4, -0.6, 'liegt', false],
 ];
+/** Die Katze merkt es sich auf diesem Gerät; verloren geht damit nichts, sie lässt sich wieder streicheln. */
+const CHAT = 'atelier.jourQuartier.chat';
+const kennt = (): boolean => {
+  try {
+    return window.localStorage.getItem(CHAT) === '1';
+  } catch {
+    return false;
+  }
+};
+const merkt = () => {
+  try {
+    window.localStorage.setItem(CHAT, '1');
+  } catch {
+    /* dann eben nur heute */
+  }
+};
 export class Leben {
   leute: Jemand[] = [];
   private tauben: Taube[] = [];
   private katzeI = 0;
   private katzeT = 24;
-  /** einmal gestreichelt, findet sie den Weg in die Wohnung */ freund = false;
+  /** einmal gestreichelt, findet sie den Weg in die Wohnung, auch am nächsten Tag */ freund = kennt();
   katze: { x: number; y: number; z: number; nah: boolean } | null = null;
   private stadt = true;
   private tag = '';
@@ -197,6 +213,7 @@ export class Leben {
     this.katzeT = 16;
     if (this.freund) return;
     this.freund = true;
+    merkt();
     this.w.zimmer.stand();
   }
   tick(dt: number) {

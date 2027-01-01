@@ -25,6 +25,8 @@ type Lot = {
 };
 export type Part = { o: THREE.Group; m: THREE.Mesh; v?: THREE.Mesh; i?: THREE.Mesh; de: number; a: number; base: THREE.Matrix4 };
 
+/** Später als jeder Tag: Das Fenster bleibt zu, bis seine Folge gespielt ist. */
+const ZU = 9999;
 export class Ville {
   readonly racine = new THREE.Group();
   readonly im: Images;
@@ -85,10 +87,11 @@ export class Ville {
     this.partsEnAttente.push([nom, base, k2, de, a]);
     return nom;
   }
+  /** So viele Fenster stehen schon offen: eins für jede gespielte Folge. */ ouvertes = 0;
   /** Ein Fenster, das mit einer Folge aufgeht: gibt zurück, von welchem Tag an es offen ist. */
   fenetre(p: THREE.Vector3, cap: number, q: { w?: number; h?: number; c?: string } = {}): number {
     const n = ++this.nFen;
-    const de = n <= 7 ? 10 : n <= 29 ? 40 : n <= 30 ? 100 : 365;
+    const de = n <= this.ouvertes ? 1 : ZU;
     this.fenetres.push({ p, cap, n, de, w: q.w ?? 1.1, h: q.h ?? 1.7, c: q.c ?? '#8fb3a4' });
     return de;
   }

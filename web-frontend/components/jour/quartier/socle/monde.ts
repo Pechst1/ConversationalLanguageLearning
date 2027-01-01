@@ -259,7 +259,8 @@ export type MondeO = {
   nuages?: number;
   etoiles?: number;
   toile?: HTMLCanvasElement;
-  /** gebogener Kai mit Spiegelbild (m/plan.ts) */ plan?: boolean;
+  /** gebogener Kai mit Spiegelbild */ plan?: boolean;
+  /** so viele Folgen sind gespielt, so viele Fenster stehen offen */ ouvertes?: number;
 };
 export abstract class Monde {
   readonly r: THREE.WebGLRenderer;
@@ -325,6 +326,7 @@ export abstract class Monde {
     this.r.info.autoReset = false;
     this.L = new Lumiere(this.r, o.style, { courbe: o.courbe, taps: o.taps, carte: o.carte, plan: o.plan });
     this.V = new Ville(this.L, o.atlas ?? 2048);
+    this.V.ouvertes = o.ouvertes ?? 0;
     this.fond = new Fond({ nuages: o.nuages, etoiles: o.etoiles });
     this.scene.add(this.fond.mesh);
   }
@@ -903,31 +905,40 @@ export abstract class Monde {
     this.duree = performance.now() - t0;
     this.on.image?.();
   }
-  /** Läuft von selbst; in Ruhe mit halber Bildrate, das schont den Akku. */
   /** Bewegt sich gerade etwas, das volle Bildrate braucht? */ protected get wach() {
     return false;
   }
+  private get ruhig() {
+    return (
+      !this.wach &&
+      !this.doigt &&
+      !this.vol &&
+      this.fete === this.feteV &&
+      this.ambT >= 1 &&
+      Math.abs(this.bas - this.basV) < 0.5 &&
+      Math.abs(this.ela[0]) < 1e-4 &&
+      this.saut >= 1
+    );
+  }
+  /** Jetzt zählt jedes Bild. */ get eilt() {
+    return !this.ruhig;
+  }
+  /** Läuft von selbst; in Ruhe mit halber Bildrate und nach einer Weile noch sparsamer, das schont den Akku. */
   demarrer() {
     if (this.rid || this.fini) return;
     let der = performance.now();
     let reste = 0;
+    let still = 0;
     const pas = (n: number) => {
       if (this.fini) return;
       this.rid = requestAnimationFrame(pas);
       const dt = (n - der) / 1000;
       der = n;
       reste += dt;
-      const ruhig =
-        !this.wach &&
-        !this.doigt &&
-        !this.vol &&
-        this.fete === this.feteV &&
-        this.ambT >= 1 &&
-        Math.abs(this.bas - this.basV) < 0.5 &&
-        Math.abs(this.ela[0]) < 1e-4 &&
-        this.saut >= 1;
-      if (ruhig && reste < 1 / 32) return;
-      this.avancer(Math.min(0.05, reste));
+      const ruhig = this.ruhig;
+      still = ruhig ? still + dt : 0;
+      if (ruhig && reste < (still > 45 ? 1 / 20 : 1 / 32)) return;
+      this.avancer(Math.min(0.06, reste));
       reste = 0;
       this.rendre();
     };
