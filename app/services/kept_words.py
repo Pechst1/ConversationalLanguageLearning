@@ -221,6 +221,21 @@ def met_context(*, sentence: str, journey_id: UUID | None, met: dict | None, now
     }
 
 
+def open_to_a_story(progress: Any) -> bool:
+    """May the line «Le jour» says a word in become its own? The first line stays, except a newspaper's (#1358):
+    that one is never shown, and the story's line brings the meaning the card asks for."""
+
+    context = progress.context
+    return not context or (isinstance(context, dict) and context.get("source") == REVUE_SOURCE)
+
+
+def story_context(progress: Any, *, sentence: str, now: datetime) -> dict:
+    """The context of a word met in «Le jour». Where Romy's stories had it stays: the map reads it."""
+
+    places = (progress.context or {}).get("places") or place_entries(progress.context)
+    return {**met_context(sentence=sentence, journey_id=None, met=None, now=now), **({"places": list(places)} if places else {})}
+
+
 def keep_word(
     db: Session,
     *,
@@ -785,6 +800,7 @@ def record_scene_lexicon(
 
 REVUE_INTERACTION_TYPE = "kept_from_revue"
 REVUE_PROVENANCE = "kept_from_revue"
+REVUE_SOURCE = "revue"
 REVUE_TOPIC_TAG = "revue"
 #: How many due cards the palace reads at most (a learner's whole due queue is smaller).
 PALACE_SCAN_LIMIT = 1000
@@ -857,6 +873,26 @@ def latest_place(context: dict | None) -> dict | None:
         return None
     indexed = list(enumerate(places))
     return max(indexed, key=lambda pair: (str(pair[1].get("met_on") or ""), pair[0]))[1]
+
+
+def news_gloss(progress: Any, native_language: Any) -> str:
+    """What a word first met in one of Romy's stories meant there, in the learner's language, or "".
+
+    For a card without a sentence of its own (#1358): «la franchise» from a story about basketball
+    is the team, not «frankness», which the dictionary names first. A word the learner had before
+    keeps the meaning it was learnt with."""
+
+    context = getattr(progress, "context", None)
+    if not isinstance(context, dict) or context.get("source") != REVUE_SOURCE or progress.provenance != REVUE_PROVENANCE:
+        return ""
+    native = normalize_language(native_language)
+    for place in context.get("places") or []:
+        if not isinstance(place, dict) or not place.get("first_met", True):
+            continue
+        # Kept before the language was noted: the mother tongue, which hardly anybody changes.
+        if place.get("gloss") and (place.get("gloss_language") or native) == native:
+            return str(place["gloss"])
+    return ""
 
 
 def place_line_fr(context: dict | None) -> str | None:
@@ -1005,7 +1041,8 @@ def keep_revue_word(
         progress.provenance_ref = session_id[:64]
 
     entry = {key: str(met[key])[:200] for key in _PLACE_FIELDS if met.get(key)}
-    entry.update(source="revue", sentence_fr=sentence, gloss=gloss, met_on=now.date().isoformat())
+    entry.update(source="revue", sentence_fr=sentence, gloss=gloss, gloss_language=native, met_on=now.date().isoformat())
+    entry["first_met"] = created
     if met.get("place_name_fr"):
         entry["place_name_fr"] = str(met["place_name_fr"])[:200]
     context = dict(progress.context) if isinstance(progress.context, dict) else {}
@@ -1105,6 +1142,7 @@ __all__ = [
     "RevueKeep",
     "keep_revue_word",
     "latest_place",
+    "news_gloss",
     "place_entries",
     "place_line_fr",
     "words_due_by_place",

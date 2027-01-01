@@ -14,7 +14,7 @@ from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
 from app.db.models.vocabulary import VocabularyWord
 from app.services.chrome_language import user_mother_tongue
-from app.services.glosses import gloss_payload
+from app.services.glosses import gloss_payload, normalize_language
 from app.services.lexicon_grammar import word_grammar, word_number
 from app.services.srs import FSRSScheduler, ReviewOutcome, SchedulerState
 from app.services.vocabulary import outgoing_tags, shown_to
@@ -448,10 +448,14 @@ class ProgressService:
         native_language: str | None = None,
         level: str | None = None,
     ) -> dict[str, Any]:
+        from app.services.kept_words import news_gloss
         from app.services.recall_ladder import card_ladder
         from app.services.word_examples import example_of
 
         example = example_of(word, native_language)
+        glosses = gloss_payload(word, native_language)
+        if example is None and (said := news_gloss(progress, native_language)):
+            glosses.update(translation=said, translation_language=normalize_language(native_language))
         priority_score, retrievability = self._recommendation_priority(
             progress=progress,
             word=word,
@@ -487,7 +491,7 @@ class ProgressService:
             # «les gens», «les vacances»: a noun used in the plural only (owner request, 1 Nov).
             "number": word_number(word),
             "topic_tags": outgoing_tags(word),
-            **gloss_payload(word, native_language),
+            **glosses,
             "example_sentence": example.fr if example else None,
             "example_translation": (example.tr or None) if example else None,
             # The word as it stands in that sentence, so the card can mark it.

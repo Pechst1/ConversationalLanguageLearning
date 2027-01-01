@@ -247,9 +247,16 @@ def card_ladder(progress: Any, word: Any, *, level: str | None) -> dict[str, Any
 
 
 def in_line_card(progress: Any, word: Any) -> dict[str, Any] | None:
-    """The kept word's own line, blanked at the form it had there (or ``None``)."""
+    """The kept word's own line, blanked at the form it had there (or ``None``).
+
+    Not a newspaper's (#1366): it is long, has no translation and may use the word in another
+    sense than the card's. Such a word comes with the sentence written for it."""
+
+    from app.services.kept_words import REVUE_SOURCE
 
     context = progress.context if isinstance(getattr(progress, "context", None), dict) else {}
+    if context.get("source") == REVUE_SOURCE:
+        return None
     line = str(context.get("sentence_fr") or "")
     if not line:
         return None
