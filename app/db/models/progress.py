@@ -85,9 +85,10 @@ class UserVocabularyProgress(Base):
 
     user = relationship("User", backref="vocabulary_progress")
     word = relationship("VocabularyWord")
-    reviews = relationship(
-        "ReviewLog", back_populates="progress", cascade="all, delete-orphan", lazy="selectin"
-    )
+    # Read only where somebody asks for it. Loaded along with every card, the answers of months came with each look at
+    # the schedule, several times a request, and nearly always for nothing. Whoever looks at the answers of many cards
+    # asks for them in one go (``app.services.jour.preuve.proofs_of``), never card by card.
+    reviews = relationship("ReviewLog", back_populates="progress", cascade="all, delete-orphan")
 
     def mark_review(self, review_date: datetime, next_review: datetime, rating: int) -> None:
         """Update scheduling metadata after a review."""

@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import event
 
 from app.db.models.gold import GoldLedgerEntry
 from app.db.models.jour import JourState
@@ -217,3 +218,72 @@ def test_what_the_phone_says_about_pearls_is_read_with_care():
     assert list(etat.pearls({"jeux": {"perles": odd}})) == [7]
     for nothing in (None, {}, {"jeux": None}, {"jeux": {"perles": {}}}):
         assert etat.pearls(nothing) == {}
+
+
+def _reads_of_the_answers(db, work) -> int:
+    """How often ``work`` reads what the answers were (not how many), with nothing in the session, as in a request."""
+
+    db.commit()
+    db.expire_all()
+    seen: list[str] = []
+
+    def note(_conn, _cursor, statement, *_rest) -> None:
+        if statement.lstrip().upper().startswith("SELECT") and "review_logs_format" in statement:
+            seen.append(statement)
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        work()
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    return len(seen)
+
+
+def test_all_answers_in_one_go_say_the_same_as_each_cards_own(catalog):  # noqa: F811
+    db, user, other = catalog, _learner(catalog), _learner(catalog)
+    histories = [
+        [], [(9, "flashcard", 2), (2, None, 2)], [(9, "typed", 2), (6, "spoken", 2), (2, "cloze", 2)], [(9, "typed", 2), (6, "typed", 2)],
+        [(20, "typed", 2), (15, "typed", 2), (10, "typed", 2), (5, "flashcard", 0), (2, "flashcard", 2)],
+        [(20, "typed", 2), (15, "typed", 2), (10, "typed", 2), (5, None, 0), (2, "typed", 2)],
+        [(20, "typed", 1), (15, "typed", 2), (0, "typed", 2)], [(6, "choice", 1), (4, "audio", 3), (3, "typed", 0)],
+    ]
+    rows = []
+    for i, history in enumerate(histories):
+        word = _word(db, f"mot{i}", f"Wort {i}", rank=200 + i)
+        rows.append(_progress(db, user, word, days_ago=4, stability=60, due_in=30))
+        for days, fmt, rating in history:
+            _recalled(db, rows[-1], days, fmt=fmt, rating=rating)
+        # somebody else's answers to the same word are not this learner's
+        _recalled(db, _progress(db, other, word, days_ago=4, stability=60, due_in=30), 9, 6, 3)
+    db.commit()
+    now, proofs = datetime.now(UTC), preuve.proofs_of(db, user=user)
+    today = now.astimezone(PARIS).date()
+    verdicts = set()
+    for row in rows:
+        for before in (None, today, today - timedelta(days=5)):
+            one = preuve.recall_of(row, zone=PARIS, before=before)
+            assert preuve.recall_of(row, zone=PARIS, before=before, proofs=proofs) == one
+            verdicts.add(one.proven)
+        for days in (0.5, 5, 30):
+            at = now - timedelta(days=days)
+            assert preuve.asked_since(row, at, proofs=proofs) == preuve.asked_since(row, at)
+        assert preuve.is_word_nailed(row, now=now, zone=PARIS, proofs=proofs) == preuve.is_word_nailed(row, now=now, zone=PARIS)
+        assert preuve.may_ask(row, now=now, today=today, zone=PARIS, proofs=proofs) == preuve.may_ask(row, now=now, today=today, zone=PARIS)
+    assert verdicts == {True, False}
+
+
+def test_opening_le_jour_reads_the_answers_once_however_many_words_there_are(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    for i in range(30):
+        word = _word(db, f"lu{i}", f"gelesen {i}", rank=100 + i)
+        _recalled(db, _progress(db, user, word, days_ago=4, stability=60 if i % 2 else 4, due_in=30 if i % 2 else -1), 9, 4)
+    assert _reads_of_the_answers(db, lambda: standing(db, user=user)) == 1
+    # the words to write, and the words of the weekly check
+    assert _reads_of_the_answers(db, lambda: practice.open_round(db, user=user, day=1)) <= 2
+
+
+def test_looking_at_a_card_does_not_bring_its_answers_along(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    _recalled(db, _progress(db, user, _word(db, "seul", "allein", rank=200), days_ago=4, stability=60), 9, 4)
+    assert _reads_of_the_answers(db, lambda: db.query(UserVocabularyProgress).filter_by(user_id=user.id).all()) == 0
