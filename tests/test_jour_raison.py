@@ -20,6 +20,11 @@ from app.services.jour.ordre import moved
         ("Marin dîne avec moi ce soir.", "Ce soir, Marin dîne avec moi."),
         ("Elles dansent au Mistral tout le week-end.", "Tout le week-end, elles dansent au Mistral."),
         ("Est-ce que Gus réserve une table au Mistral ?", "Au Mistral, est-ce que Gus réserve une table ?"),
+        ("Au Mistral, Gus boit du jus d’orange.", "Gus boit du jus d’orange au Mistral."),  # #1389
+        ("Au marché du canal, Marin achète un kilo de tomates.", "Marin achète un kilo de tomates au marché du canal."),
+        ("Au marché du canal, Margaux achète un kilo de sucre.", "Margaux achète un kilo de sucre au marché du canal."),
+        ("Il n'y a pas de beurre au marché.", "Au marché, il n'y a pas de beurre."),
+        ("À la boulangerie, il n'y a pas de pain.", "Il n'y a pas de pain à la boulangerie."),
     ],
 )
 def test_the_time_or_the_place_may_stand_at_either_end(said, also):
@@ -40,6 +45,12 @@ def test_the_time_or_the_place_may_stand_at_either_end(said, also):
         "C'est un sujet sur lequel ils se disputent toujours.",
         "Il y a trois restaurants ; auquel on va ce soir ?",
         "Romy est malade, elle rentre ce soir.",
+        "Au Mistral, elle dîne.",  # only what is whole without the place
+        "Au Mistral, Gus dit qu'il veut un café.",  # he wants it somewhere else
+        "Au Mistral, Gus boit un café, Romy un thé.",
+        "Au secours, appelez un médecin !",  # not a place
+        "Au fait, tu as un stylo ?",
+        "Au Mistral, Gus va à la gare.",  # the gare is not at the Mistral
         "Merci.",
     ],
 )
@@ -69,6 +80,17 @@ def test_another_order_is_right_however_the_sentence_is_asked_and_the_mistake_st
                 missed += 1
                 assert grade(item, "tiles", slipped) == grade(item, "write", slipped) == WRONG
     assert len(items) > 5 and missed > 5
+
+
+def test_a_sentence_that_begins_with_the_place_also_takes_it_at_the_end():
+    items = [item for item in _items("FR2_A11_PARTITIVE", "de", 120) if item["fr"].startswith("Au ")]
+    assert len(items) > 3, "the partitive no longer begins with a place: this test proves nothing"
+    for item in items:
+        before, rest = item["fr"].rstrip(".").split(", ", 1)
+        also = f"{rest} {before[0].lower()}{before[1:]}."
+        assert grade(item, "tiles", also) == grade(item, "write", also) == RIGHT, also
+        slipped = also.replace(item["w"], item["traps"][0])
+        assert slipped != also and grade(item, "write", slipped) == WRONG, slipped
 
 
 @pytest.mark.parametrize("native", ["de", "en"])

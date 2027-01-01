@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from app.services.answer_acceptance import fold_typography
+from app.services.answer_acceptance import _gender_of, fold_typography
 
 _DAY = r"(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)"
 _PART = r"(?:matin|midi|soir|après-midi)"
@@ -26,6 +26,8 @@ _TIME = re.compile(
     r"|à (?:midi|minuit)|en ce moment|à l'époque"
 )
 _PLACE = re.compile(r"(?:au|aux|à la|à l'|dans|chez|sur|sous|devant|derrière)(?: |(?<='))[\w' -]+")
+#: Begins like a place and is none: «Au fait, tu as un stylo ?»
+_SAID = re.compile(r"au (?:secours|fait|contraire|moins|fond|revoir|total|début)|à l'(?:avance|aide|inverse)|à la (?:fin|place)\b.*|dans l'ensemble")
 #: Another clause begins, or two things are joined.
 _CLAUSE = re.compile(r"(?:^|[ '])(?:que|qu|qui|où|dont|quand|si|s|comme|mais|car|parce|lorsque|puisque|et|ou|ni|donc|alors|pendant|(?:l[ae]|les|au|aux|du|des)quel(?:le)?s?)(?=[ ']|$)")
 _ASKING = re.compile(r"\best-ce qu[e']")
@@ -47,11 +49,13 @@ def moved(sentence: str) -> str | None:
     body, stop = re.fullmatch(r"(.*?)(\s*[.!?…]*)", sentence.strip(), re.S).groups()  # type: ignore[union-attr]
     before, comma, rest = body.partition(", ")
     if comma:
-        # «La semaine dernière, on a réservé une table.»
-        if re.search(r"[,;:«»]", rest) or _TIME.fullmatch(_plain(before)) is None or not _whole(rest):
+        # «La semaine dernière, on a réservé une table.», «Au Mistral, Gus boit du jus d'orange.»
+        plain = _plain(before)
+        placed = _PLACE.fullmatch(plain) is not None and not _SAID.fullmatch(plain) and _CLAUSE.search(plain) is None and _complete(rest) and not _goes(rest)
+        if re.search(r"[,;:«»]", rest) or not (_TIME.fullmatch(plain) or placed) or not _whole(rest):
             return None
         last = _plain(rest).split()[-1]
-        return None if last in _BOUND else f"{_upper(rest)} {_lower(before)}{stop}"
+        return None if last in _BOUND else f"{_upper(rest)} {before[:1].lower()}{before[1:]}{stop}"
     if re.search(r"[;:«»]", body):
         return None
     words = body.split(" ")
@@ -78,8 +82,16 @@ def _complete(text: str) -> bool:
     words = _plain(text).replace("'", "' ").split()
     if len(words) < 3 or words[-2].rstrip("'") not in _DETERMINER | {"l"}:
         return False
-    # «elle rêve de vivre | au bord de la mer»: a verb, and the place is its own
-    return not (words[-2] in {"de", "d'"} and re.search(r"(?:er|ir|re)$", words[-1]))
+    # «elle rêve de vivre | au bord de la mer»: a verb, and the place is its own; «un kilo de sucre» is none
+    verb = re.search(r"(?:er|ir|re)$", words[-1]) and not (words[-1].endswith("re") and _gender_of(words[-1]))
+    return not (words[-2] in {"de", "d'"} and verb)
+
+
+def _goes(text: str) -> bool:
+    """It ends in a place already («Gus va à la gare»): a second one behind it would read as part of the first."""
+
+    words = _plain(text).split()
+    return any(_PLACE.fullmatch(" ".join(words[at:])) for at in range(1, len(words)))
 
 
 def _upper(text: str) -> str:
