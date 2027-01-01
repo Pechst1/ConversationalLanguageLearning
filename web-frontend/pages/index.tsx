@@ -25,7 +25,9 @@ export default function HomePage() {
   // whoever is signed in opens the app in Le jour, not at its front door
   const leads = useLeJour();
   const opening = authed && leads;
-  useEffect(() => { if (opening) void router.replace('/jour'); }, [opening, router]);
+  // … and only from here: this page stays on the screen while it fades (`Layout`), and each navigation brings a new
+  // `router`, so without the question it would lead on again and again until it is gone
+  useEffect(() => { if (opening && router.pathname === '/') void router.replace('/jour'); }, [opening, router]);
   // on the phone nobody is offered an account before it is known whether they have one
   const [native, setNative] = useState(false);
   useEffect(() => setNative(isNativePlatform()), []);
