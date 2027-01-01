@@ -44,6 +44,7 @@ WP-88 — production-safe:
 from __future__ import annotations
 
 import base64
+import functools
 import io
 import re
 import threading
@@ -62,6 +63,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
+from app.services.spend_ledger import paid_calls, paying, with_context
 
 ART_SOURCE = "panel_art"
 SETTING_SOURCE = "setting_reference"
@@ -263,6 +265,19 @@ def _executor() -> ThreadPoolExecutor:
                 thread_name_prefix="panel-art",
             )
         return _EXECUTOR
+
+
+def _a_piece_of_work(render: Callable[..., str]) -> Callable[..., str]:
+    """A drawing job on a thread of this process pays as work of its own (a task already is one)."""
+
+    @functools.wraps(render)
+    def run(job: Any, **how: Any) -> str:
+        if paid_calls() is not None:
+            return render(job, **how)
+        with paying(bind=job.bind, kind="panel art"):
+            return render(job, **how)
+
+    return run
 
 
 _ADOPT_EXECUTOR: ThreadPoolExecutor | None = None
@@ -532,6 +547,9 @@ def _base_url() -> str:
 def draw(job: PanelJob) -> bytes:
     """One panel image, as raw bytes. Raises on failure."""
 
+    from app.services.spend_ledger import ask_before_paying, note_paid_call
+
+    ask_before_paying()
     data = {
         "model": settings.OPENAI_IMAGE_MODEL,
         "prompt": job.prompt,
@@ -565,6 +583,7 @@ def draw(job: PanelJob) -> bytes:
         status = response.status_code if response is not None else "none"
         body = response.text[:200] if response is not None else ""
         raise RuntimeError(f"image API {status}: {body}")
+    note_paid_call(panel_cost_usd())
     item = response.json()["data"][0]
     if item.get("b64_json"):
         return base64.b64decode(item["b64_json"])
@@ -668,6 +687,7 @@ def _record_cost(db: Session, scene, job: PanelJob) -> None:
     )
 
 
+@_a_piece_of_work
 def render_scene_art(job: SceneArtJob) -> str:
     """Draw every panel still ``rendering``; write each back as soon as it is done."""
 
@@ -701,7 +721,7 @@ def render_scene_art(job: SceneArtJob) -> str:
 
     workers = max(1, int(settings.ATELIER_PANEL_ART_CONCURRENCY))
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="panel-draw") as pool:
-        drawn = sum(pool.map(one, jobs))
+        drawn = sum(pool.map(with_context(one), jobs))
     logger.info(
         "panel_art: scene {} drew {}/{} panels in {:.0f}s",
         job.scene_id, drawn, len(jobs), time.monotonic() - started,
@@ -931,6 +951,7 @@ def _record_prefetch_panel(factory, user_id, prefetch_id: str, job: PanelJob, st
     return ok
 
 
+@_a_piece_of_work
 def render_prefetch_art(job: PrefetchArtJob) -> str:
     """Draw the requested panels of a prefetched draft; one ledger row each."""
 
@@ -966,7 +987,7 @@ def render_prefetch_art(job: PrefetchArtJob) -> str:
 
     workers = max(1, int(settings.ATELIER_PANEL_ART_CONCURRENCY))
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="panel-prefetch") as pool:
-        drawn = sum(pool.map(one, jobs))
+        drawn = sum(pool.map(with_context(one), jobs))
     logger.info(
         "panel_art: prefetch {} drew {}/{} panels in {:.0f}s",
         job.prefetch_id, drawn, len(jobs), time.monotonic() - started,
@@ -1027,6 +1048,7 @@ def attach_prefetched_art(
     return {"attached": attached, "awaiting": len(awaiting), "requested": requested}
 
 
+@_a_piece_of_work
 def adopt_prefetched_art(job: AdoptArtJob, *, wait_seconds: float | None = None) -> str:
     """Fill a bound scene's waiting panels as its prefetch draws them.
 

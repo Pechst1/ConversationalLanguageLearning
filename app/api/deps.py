@@ -24,6 +24,7 @@ from app.services.llm_service import LLMService
 from app.services.progress import ProgressService
 from app.services.realtime import SessionConnectionManager, build_default_connection_manager
 from app.services.session_service import SessionService
+from app.services.spend_ledger import payer_is
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 optional_oauth2_scheme = OAuth2PasswordBearer(
@@ -84,6 +85,7 @@ def _resolve_authenticated_user(token: str | None, db: Session) -> User:
     from app.core.observability import set_sentry_user
 
     set_sentry_user(user.id)
+    payer_is(db, user)
     return user
 
 
@@ -139,7 +141,9 @@ def get_current_user_or_demo(
     if not settings.AUTO_CREATE_USERS_ON_LOGIN:
         raise _credentials_exception("Authentication required")
 
-    return get_or_create_local_demo_user(db)
+    user = get_or_create_local_demo_user(db)
+    payer_is(db, user)
+    return user
 
 
 def get_llm_service() -> LLMService:

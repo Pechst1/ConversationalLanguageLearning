@@ -114,6 +114,7 @@ from app.services.learner_copy import (
 from app.services.pilot_events import PilotEventService
 from app.services.progress import vocabulary_due_filter
 from app.services.serial import SerialThreadService
+from app.services.spend_ledger import payer_is
 from app.services.streak import settle_streak
 
 router = APIRouter(prefix="/atelier", tags=["atelier"])
@@ -555,6 +556,7 @@ def get_atelier_user(
             token_data = TokenPayload.model_validate(payload)
             user = db.get(User, UUID(str(token_data.sub)))
             if user and user.is_active and int(token_data.av or 0) == int(user.auth_version or 0):
+                payer_is(db, user)
                 return user
         except (InvalidTokenError, ValidationError, ValueError, KeyError):
             pass

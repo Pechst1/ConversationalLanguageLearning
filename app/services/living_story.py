@@ -85,6 +85,7 @@ from app.services.sentence_line import (
     question_line,
     whole_sentences,
 )
+from app.services.spend_ledger import on_its_own_books, own_books, with_context
 from app.services.word_match import target_occurs_in
 
 logger = logging.getLogger(__name__)
@@ -1660,7 +1661,8 @@ def _json_call(
         if remaining < 1:
             raise StoryUnavailable("story_generation_deadline")
         started = time.monotonic()
-        result = _client().generate_chat_completion(
+        # The engine's usage is its own ledger: a page is billed on the day it is played.
+        result = own_books()(_client().generate_chat_completion)(
             [{"role": "user", "content": _cache_friendly_content(payload, schema)}],
             system_prompt=json_system(system),
             temperature=0.55 if schema is SceneDraft or schema.__name__ in _SPLIT_PAGE_SCHEMAS else 0.2,
@@ -1812,7 +1814,7 @@ def _record_cost(
 
     from app.services.pilot_events import PilotEventService
 
-    return PilotEventService(db).record(
+    row = PilotEventService(db).record(
         event_type,
         user_id=user.id,
         entity_type=entity_type,
@@ -1826,6 +1828,7 @@ def _record_cost(
         },
         cost_usd=usage_cost_usd(usage),
     )
+    return on_its_own_books(row)
 
 
 def dual_draft_candidates(context: dict) -> int:
@@ -2189,7 +2192,7 @@ def _approved(
                 from concurrent.futures import ThreadPoolExecutor
 
                 with ThreadPoolExecutor(max_workers=candidates) as pool:
-                    futures = [pool.submit(draw_one, index) for index in range(candidates)]
+                    futures = [pool.submit(with_context(draw_one), index) for index in range(candidates)]
                     outcomes = [
                         (future.result(), None) if future.exception() is None else (None, future.exception())
                         for future in futures

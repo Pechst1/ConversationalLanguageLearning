@@ -199,6 +199,7 @@ def ensure_leads(db: Any, period: str, *, provider: Any = None) -> list[str]:
     from sqlalchemy import select
 
     from app.db.models.revue_session import RevueDossier
+    from app.services.spend_ledger import refused
 
     done: list[str] = []
     changed = False
@@ -216,6 +217,8 @@ def ensure_leads(db: Any, period: str, *, provider: Any = None) -> list[str]:
             logger.bind(row=row.id).debug("revue leads: stored dossier unreadable ({})", exc)
             continue
         leads, repairs = write_leads(dossier, provider)
+        if leads is None and refused():
+            break  # the desk was not asked: tomorrow it is
         if leads is None:
             row.checks = {**(row.checks or {}), "leads": ",".join(repairs) or "refused"}
             changed = True

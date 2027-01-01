@@ -8,6 +8,7 @@ from app.celery_app import celery_app
 from app.db.models.user import User
 from app.db.session import SessionLocal
 from app.services.book_library import BookLibraryService
+from app.services.spend_ledger import paying
 
 
 def process_user_book_upload_inline(
@@ -26,15 +27,17 @@ def process_user_book_upload_inline(
     try:
         user = db.get(User, UUID(str(user_id))) if user_id else None
         content = base64.b64decode(file_content_b64.encode("ascii"))
-        book = BookLibraryService(db).process_upload(
-            book_id=book_id,
-            file_content=content,
-            filename=filename,
-            title=title,
-            author=author,
-            target_level=target_level,
-            user=user,
-        )
+        # The exercises of a book are paid by whoever brought it, within their day.
+        with paying(db, getattr(user, "id", None), kind="book upload"):
+            book = BookLibraryService(db).process_upload(
+                book_id=book_id,
+                file_content=content,
+                filename=filename,
+                title=title,
+                author=author,
+                target_level=target_level,
+                user=user,
+            )
         return {"book_id": str(book.id), "status": book.status, "total_episodes": int(book.total_episodes or 0)}
     finally:
         db.close()

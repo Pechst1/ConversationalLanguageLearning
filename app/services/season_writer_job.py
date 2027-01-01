@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.config import settings
-from app.services import season_rollover
+from app.services import season_rollover, spend_ledger
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +93,8 @@ def run(
     final: bool = False,
 ) -> str:
     """Write the next season for one life. Returns ``written``, ``spent`` (the budget
-    ran out; the state is ``interlude``) or ``skipped`` (nothing to write).
+    ran out; the state is ``interlude``), ``waiting`` (the day's money is spent, no attempt
+    was made) or ``skipped`` (nothing to write).
 
     ``final`` is the retry the promised date fired: when it ends, the life is moved
     on that date (``season_rollover.advance``) — the written season, or the reprise."""
@@ -142,6 +143,17 @@ def run(
                 )
             if thread is None or not _writing(row, season):
                 db.commit()  # the life moved on meanwhile (the date, a reset): keep the log only
+                break
+            if attempt.season_file is None and not attempt.cost_usd and spend_ledger.refused():
+                # The day's money is spent and nobody was asked: that is no attempt. Without its
+                # ``dispatched_at`` the sweep sends the job again (``season_rollover``).
+                season_rollover.store(
+                    live, season_rollover.PENDING,
+                    **{k: v for k, v in row.items() if k not in ("state", "dispatched_at")},
+                )
+                _save(thread, live)
+                db.commit()
+                outcome = "waiting"
                 break
             attempts = [*(row.get("attempts") or []), record]
             fields = {k: v for k, v in row.items() if k not in ("state", "attempts")}

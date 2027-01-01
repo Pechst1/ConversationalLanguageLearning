@@ -116,6 +116,9 @@ class RequestIdMiddleware:
 _INPUT, _INPUT_END = "input_value=", ", input_type="
 #: The lengths are bounded: every line passes here, also one a stranger made very long.
 _ADDRESS = re.compile(r"[\w.+-]{1,64}(?:@|%40)[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}")
+#: What a provider repeats of a key it refuses, and the name and password inside an address.
+_KEY = re.compile(r"\bsk-(?=[\w*-]{0,200}[\d*])[\w*-]{6,200}")
+_SIGNED_IN = re.compile(r"(?<=://)[^\s/]{1,200}@")
 _CODE = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+")
 _MEASURE = re.compile(r"\b\d{1,5} (?:words|characters|panels|sentences)\b")
 
@@ -128,10 +131,14 @@ def _without_input(line: str) -> str:
 
 
 def scrub_text(text: str) -> str:
-    """``text`` without e-mail addresses and without the values a validation error repeats."""
+    """``text`` without e-mail addresses, keys and the values a validation error repeats."""
 
     if _INPUT in text and _INPUT_END in text:
         text = "\n".join(map(_without_input, text.split("\n")))
+    if "sk-" in text:
+        text = _KEY.sub("…", text)
+    if "://" in text and "@" in text:
+        text = _SIGNED_IN.sub("…@", text)
     return _ADDRESS.sub("…@…", text) if "@" in text or "%40" in text else text
 
 

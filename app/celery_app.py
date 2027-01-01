@@ -214,6 +214,33 @@ def _wp73_unbind_request_id(task_id: str | None = None, **_: object) -> None:
             observability.request_id_var.reset(token)  # type: ignore[arg-type]
         except ValueError:
             observability.request_id_var.set(None)
+
+
+_paid_work: dict[str, object] = {}
+
+
+@signals.task_prerun.connect
+def _open_paid_work(task_id: str | None = None, task: object = None, **_: object) -> None:
+    """A task is a piece of work that may pay: it asks for the day's budget and books its calls.
+
+    One that runs inline belongs to whatever started it.
+    """
+
+    from app.services import spend_ledger
+
+    if task_id and not is_eager() and spend_ledger.paid_calls() is None:
+        work = spend_ledger.paying(kind=f"task:{str(getattr(task, 'name', '') or '').rsplit('.', 1)[-1]}")
+        work.__enter__()
+        _paid_work[task_id] = work
+
+
+@signals.task_postrun.connect
+def _close_paid_work(task_id: str | None = None, **_: object) -> None:
+    work = _paid_work.pop(task_id or "", None)
+    if work is not None:
+        work.__exit__(None, None, None)  # type: ignore[attr-defined]
+
+
 # --- WP-73 observability (end) ---------------------------------------------
 
 def is_eager() -> bool:

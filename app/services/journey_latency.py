@@ -525,17 +525,21 @@ def _mark(
     reason: str,
     cost_usd: float = 0.0,
 ) -> None:
+    from app.services.spend_ledger import on_its_own_books
+
     db.add(
-        PilotEvent(
-            user_id=row.user_id,
-            event_type=event_type,
-            entity_type=PREFETCH_ENTITY_TYPE,
-            entity_id=str(row.id),
-            payload={
-                "cache_key": (row.payload or {}).get("cache_key"),
-                "reason": reason,
-            },
-            cost_usd=cost_usd,
+        on_its_own_books(
+            PilotEvent(
+                user_id=row.user_id,
+                event_type=event_type,
+                entity_type=PREFETCH_ENTITY_TYPE,
+                entity_id=str(row.id),
+                payload={
+                    "cache_key": (row.payload or {}).get("cache_key"),
+                    "reason": reason,
+                },
+                cost_usd=cost_usd,
+            )
         )
     )
 

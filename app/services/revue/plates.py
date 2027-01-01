@@ -338,13 +338,18 @@ def _call(prompt: str) -> Image.Image:
     fill them in where there is no ``.env`` (a deployed container).
     """
 
+    from app.services.spend_ledger import ask_before_paying, note_paid_call
+
+    ask_before_paying()
     art = _art()
     env = art._ENV  # noqa: SLF001 - the script's own dotenv dict
     if not env.get("OPENAI_API_KEY") and settings.OPENAI_API_KEY:
         env["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
     if not env.get("OPENAI_IMAGE_MODEL") and settings.OPENAI_IMAGE_MODEL:
         art.MODEL = settings.OPENAI_IMAGE_MODEL
-    return art._call(prompt, size=PLATE_SIZE)  # noqa: SLF001
+    image = art._call(prompt, size=PLATE_SIZE)  # noqa: SLF001
+    note_paid_call(picture_cost_usd())
+    return image
 
 
 def palette_lock(image: Image.Image) -> Image.Image:

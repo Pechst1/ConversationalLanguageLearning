@@ -403,9 +403,9 @@ def format_self_repair_line(db, day: date, user_id: str | None = None) -> str:
     )
 
 
-#: WP-119 §6.5 / §10c. One row per closed Papier, written at close by
-#: `RevueEncounterService._record_cost` (`app/services/revue/encounter.py`,
-#: ``REVUE_COST_EVENT_TYPE``); the payload carries ``turns``, ``guests``,
+#: WP-119 §6.5 / §10c. One row per Papier, kept up to date while it runs (``open`` in its
+#: payload) and filed at close by `RevueEncounterService._record_cost`
+#: (`app/services/revue/encounter.py`, ``REVUE_COST_EVENT_TYPE``); the payload carries ``turns``, ``guests``,
 #: ``provider`` and ``grader``, ``cost_usd`` the sum of the session's model calls.
 #: Kept as a literal so the digest does not import the encounter module.
 REVUE_EVENT_TYPE = "revue_session"
@@ -414,10 +414,10 @@ REVUE_EVENT_TYPE = "revue_session"
 def format_revue_line(db, day: date, user_id: str | None = None) -> str:
     """WP-119 §10c. Le Papier's line: sessions closed, turns, guests, cost.
 
-    The row is written at close, so a session is counted on the day it was
-    filed, not the day it started; an abandoned session writes no row and is
-    not here. Cost per session is printed beside the total because that is the
-    number the weekly budget is set against.
+    A session is counted on the day it was filed, not the day it started; one that
+    is still open, or was left, is not here (the day's spend knows it). Cost per
+    session is printed beside the total because that is the number the weekly
+    budget is set against.
     """
 
     normalized_user_id = UUID(str(user_id)) if user_id else None
@@ -434,6 +434,8 @@ def format_revue_line(db, day: date, user_id: str | None = None) -> str:
     providers: set[str] = set()
     for payload, row_cost in rows:
         payload = payload or {}
+        if payload.get("open"):
+            continue
         sessions += 1
         turns += int(payload.get("turns") or 0)
         guests += int(payload.get("guests") or 0)

@@ -115,6 +115,18 @@ class ProviderCircuitOpenError(LLMProviderError):
     """The provider failed repeatedly; calls are refused until it cools down."""
 
 
+class DailyBudgetReached(LLMProviderError):
+    """The day's money is spent, so nobody is asked and nothing is paid (``spend_ledger``).
+
+    A caller that can do without the provider does, as in an outage. Uncaught, it is the
+    ``429 daily_budget_reached`` of every paid route (``app.main``).
+    """
+
+    def __init__(self, retry_after_seconds: int = 1) -> None:
+        super().__init__("the daily budget is reached", status_code=429, retryable=False)
+        self.retry_after_seconds = max(1, int(retry_after_seconds))
+
+
 # ---------------------------------------------------------------------------
 # WP-70 — prices. Every priced call must carry a price; an unknown model is
 # billed at the highest known rate (and logged once), never at $0.
@@ -172,8 +184,8 @@ TTS_PRICES_PER_1K_CHARS: dict[str, float] = {
     "gpt-4o-mini-tts": 0.020,
 }
 
-#: OpenAI transcription, US$ per minute of audio (mirrors transcription_cost.py).
-TRANSCRIPTION_PRICES_PER_MINUTE: dict[str, float] = {"whisper-1": 0.006}
+#: OpenAI transcription, US$ per minute of audio (mirrors transcription_cost.py and jour/ear.py).
+TRANSCRIPTION_PRICES_PER_MINUTE: dict[str, float] = {"whisper-1": 0.006, "gpt-4o-mini-transcribe": 0.003}
 
 #: US$ per generated image at the app's default 1024px medium quality. The
 #: gpt-image rate is ``GRAPHIC_NOVEL_IMAGE_COST_USD_PER_PANEL`` (the documented
@@ -270,6 +282,24 @@ def estimate_tts_cost_usd(model: str, char_count: int) -> float:
     return round(max(0, int(char_count or 0)) / 1000.0 * rate, 6)
 
 
+def _transcription_cost_usd(model: str, upload: Any, content_type: str | None) -> float:
+    """What listening to ``upload`` costs: the same estimate the callers put on the ledger."""
+
+    if not isinstance(upload, bytes | bytearray):
+        return 0.0
+    from app.services.audio_duration import audio_seconds
+    from app.services.transcription_cost import estimate_transcription_cost_usd
+
+    rate = _lookup_price(TRANSCRIPTION_PRICES_PER_MINUTE, model)
+    if rate is None:
+        rate = max(TRANSCRIPTION_PRICES_PER_MINUTE.values())
+        _log_unknown_price_once("transcription", model, rate)
+    content = bytes(upload)
+    return estimate_transcription_cost_usd(
+        len(content), content_type, measured_seconds=audio_seconds(content), usd_per_minute=rate
+    )
+
+
 def provider_for_model(model: str | None) -> str | None:
     """The provider that serves ``model``: a Claude model is Anthropic's, any other
     name OpenAI's (or an OpenAI-compatible gateway's). ``None`` for no model."""
@@ -308,6 +338,15 @@ def openai_reasoning_effort(model: str, effort: str | None) -> str | None:
 # ---------------------------------------------------------------------------
 # WP-70 — retries under one deadline, and a circuit breaker per provider.
 # ---------------------------------------------------------------------------
+
+
+def _note_unseen(cost_usd: float) -> None:
+    """A call that was paid and gave nothing to use: the day owes it, and no caller can book it."""
+
+    from app.services import spend_ledger
+
+    with spend_ledger.own_books(False):
+        spend_ledger.note_paid_call(cost_usd)
 
 
 def _status_error(provider_label: str, status_code: int, message: str) -> LLMProviderError:
@@ -417,8 +456,13 @@ def call_with_retries(
     deadline_seconds: float,
     backoff_base_seconds: float = _BACKOFF_BASE_SECONDS,
     sleep: Callable[[float], None] | None = None,
+    price: Callable[[], float] | None = None,
 ) -> _T:
     """Run ``attempt(timeout)`` until it succeeds, under one total deadline.
+
+    Every text, voice and transcription call goes through here, so this is where the day's
+    budget is asked (``DailyBudgetReached`` before the provider hears of the call) and where the
+    call is noted as owed. ``price`` says what an answer costs that does not carry its ``cost``.
 
     Only :class:`LLMProviderError` with ``retryable`` set is retried; any other
     error is raised at once. Each attempt is handed the time still left on the
@@ -426,7 +470,10 @@ def call_with_retries(
     could not finish inside it — ``attempts × request_timeout`` is gone.
     """
 
+    from app.services.spend_ledger import ask_before_paying, note_paid_call
+
     breaker.before_call()
+    ask_before_paying()
     total_attempts = max(1, int(attempts or 1))
     deadline = max(_MIN_ATTEMPT_SECONDS, float(deadline_seconds or 0.0))
     started = time.monotonic()
@@ -460,9 +507,7 @@ def call_with_retries(
             continue
         breaker.record_success()
         # E1: the provider answered, so this request owes the call whatever happens next.
-        from app.services.spend_ledger import note_paid_call
-
-        note_paid_call(getattr(result, "cost", 0.0))
+        note_paid_call(price() if price is not None else getattr(result, "cost", 0.0))
         return result
     breaker.record_failure()
     raise last_error or LLMProviderError(
@@ -584,6 +629,7 @@ class OpenAIProvider:
         choice = data.get("choices", [{}])[0]
         content = choice.get("message", {}).get("content")
         if not content:
+            _note_unseen(self._estimate_cost(data.get("usage") or {}, payload["model"]))
             raise LLMProviderError("OpenAI response did not include content")
 
         usage = data.get("usage", {})
@@ -655,6 +701,7 @@ class OpenAIProvider:
             breaker=self.breaker,
             attempts=self.max_retries if isinstance(file, bytes | bytearray) else 1,
             deadline_seconds=deadline_seconds or self.request_timeout,
+            price=lambda: _transcription_cost_usd(model, file, content_type),
         )
 
     #: One deadline for a spoken line. A phone stops waiting for a live answer's voice
@@ -702,9 +749,7 @@ class OpenAIProvider:
                 raise LLMProviderError("OpenAI speech: the answer carries no audio") from exc
             if not _same_words(line, str(spoken.get("transcript") or "")):
                 # Refused, but paid for: the request still owes it (the daily cap counts it).
-                from app.services.spend_ledger import note_paid_call
-
-                note_paid_call(estimate_tts_cost_usd(model, len(text)))
+                _note_unseen(estimate_tts_cost_usd(model, len(text)))
                 raise LLMProviderError("OpenAI speech: other words than the line were spoken")
             logger.info("Speech generated", provider=self.name, chars=len(text), voice=voice, model=model)
             return audio
@@ -716,6 +761,7 @@ class OpenAIProvider:
             attempts=2,
             deadline_seconds=self.TTS_DEADLINE_SECONDS,
             backoff_base_seconds=0.6,
+            price=lambda: estimate_tts_cost_usd(model, len(text)),
         )
 
 
@@ -868,6 +914,7 @@ class ElevenLabsProvider:
                 attempts=2,
                 deadline_seconds=deadline - (time.monotonic() - started),
                 backoff_base_seconds=0.3,
+                price=lambda: estimate_tts_cost_usd(model, len(text)),
             )
         finally:
             _speech_slots.release()
@@ -999,19 +1046,7 @@ class AnthropicProvider:
             raise _status_error("Anthropic", response.status_code, response.text)
 
         data = response.json()
-        stop_reason = data.get("stop_reason")
-        if stop_reason == "refusal":
-            raise LLMProviderError("Anthropic declined the request (stop_reason: refusal)")
-        contents = data.get("content", [])
-        # Thinking blocks come first and carry no answer: only text blocks are read.
-        content_chunks = [chunk.get("text", "") for chunk in contents if chunk.get("type") == "text"]
-        content = "\n".join(filter(None, content_chunks)).strip()
-        if not content:
-            raise LLMProviderError(f"Anthropic response did not include content (stop_reason: {stop_reason})")
-        if wants_json:
-            content = _unfenced_json(content)
-
-        usage = data.get("usage", {})
+        usage = data.get("usage") or {}
         # ``input_tokens`` leaves out what was written to or read from the cache.
         uncached_tokens = usage.get("input_tokens", 0)
         cache_write_tokens = usage.get("cache_creation_input_tokens") or 0
@@ -1025,6 +1060,19 @@ class AnthropicProvider:
             cache_write_tokens=cache_write_tokens,
             cache_read_tokens=cache_read_tokens,
         )
+        stop_reason = data.get("stop_reason")
+        if stop_reason == "refusal":
+            _note_unseen(cost)
+            raise LLMProviderError("Anthropic declined the request (stop_reason: refusal)")
+        contents = data.get("content", [])
+        # Thinking blocks come first and carry no answer: only text blocks are read.
+        content_chunks = [chunk.get("text", "") for chunk in contents if chunk.get("type") == "text"]
+        content = "\n".join(filter(None, content_chunks)).strip()
+        if not content:
+            _note_unseen(cost)
+            raise LLMProviderError(f"Anthropic response did not include content (stop_reason: {stop_reason})")
+        if wants_json:
+            content = _unfenced_json(content)
 
         result = LLMResult(
             provider=self.name,
@@ -1205,6 +1253,8 @@ class LLMService:
                     cost=result.cost,
                 )
                 return result
+            except DailyBudgetReached:
+                raise  # the next provider costs money too
             except Exception as exc:  # pragma: no cover - defensive logging path
                 logger.warning(
                     "LLM provider failure ({}): {}", provider.name, str(exc)[:300]
@@ -1279,6 +1329,8 @@ class LLMService:
                     cost=result.cost,
                 )
                 return result
+            except DailyBudgetReached:
+                raise
             except Exception as exc:
                 logger.warning("Error detection LLM failure", provider=provider.name, error=str(exc))
                 errors.append(f"{provider.name}: {exc}")

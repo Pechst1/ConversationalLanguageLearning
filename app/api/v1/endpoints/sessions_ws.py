@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from loguru import logger
@@ -27,8 +28,11 @@ from app.schemas.realtime import (
     SessionTypingMessage,
     SessionUserMessage,
 )
+from app.services import spend_ledger
+from app.services.llm_service import DailyBudgetReached
 from app.services.realtime import SessionConnectionManager
 from app.services.session_service import SessionService
+from app.services.spend_guard import budget_refusal
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -58,6 +62,19 @@ def _resolve_user(token: str, service: SessionService) -> User | None:
     if int(token_data.av or 0) != int(user.auth_version or 0):
         return None
     return user
+
+
+def _answer(service: SessionService, session: Any, user: User, message: SessionUserMessage) -> Any:
+    """One message, as one piece of work: the day's budget is asked before anything is stored."""
+
+    with spend_ledger.paying(service.db, user.id, kind="session message", asked_again_after=None):
+        spend_ledger.ask_before_paying()
+        return service.process_user_message(
+            session=session,
+            user=user,
+            content=message.content,
+            suggested_word_ids=message.suggested_words,
+        )
 
 
 @router.websocket("/{session_id}/ws")
@@ -165,13 +182,19 @@ async def session_stream(
 
             if isinstance(message, SessionUserMessage):
                 try:
-                    result = await run_in_threadpool(
-                        service.process_user_message,
-                        session=session,
-                        user=user,
-                        content=message.content,
-                        suggested_word_ids=message.suggested_words,
+                    result = await run_in_threadpool(_answer, service, session, user, message)
+                except DailyBudgetReached:
+                    # Nothing was stored and the connection stays: the same words as on a paid route.
+                    refusal = budget_refusal(1).detail
+                    await connection_manager.send_personal_message(
+                        session_id=session.id,
+                        user_id=user.id,
+                        message={
+                            "type": "error",
+                            "data": {"detail": refusal["code"], "message": refusal["message"]},
+                        },
                     )
+                    continue
                 except ValueError as exc:
                     await connection_manager.send_personal_message(
                         session_id=session.id,

@@ -41,6 +41,7 @@ from app.config import settings
 from app.core.verdict import Outcome, locate_edits
 from app.db.models.answer_memo import AnswerMemo
 from app.services.judge import Task
+from app.services.llm_service import DailyBudgetReached
 
 __all__ = [
     "VERIFIERS",
@@ -480,6 +481,8 @@ def confirm(db: Session, memo_id: Any, *, now: datetime | None = None) -> str:
     if verifier is not None:
         try:
             second = verifier(db, memo)
+        except DailyBudgetReached:
+            return memo.state  # nobody was asked: no attempt is used up, the sweep sends it again
         except Exception as exc:  # noqa: BLE001 - an unread second check is retried by the sweep
             error = f"{type(exc).__name__}: {exc}"[:200]
     at = _now(now).isoformat()

@@ -48,6 +48,7 @@ from app.services.grammar_catalog import (
 from app.services.grammar_map import card_with_partner_titles, unit_xray
 from app.services.level_coverage import unit_bands
 from app.services.rule_cards import rule_card_for
+from app.services.spend_ledger import payer_is
 
 router = APIRouter(prefix="/grammar", tags=["grammar"])
 grammar_notebook_oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
@@ -189,6 +190,7 @@ def get_grammar_notebook_user(
             token_data = TokenPayload.model_validate(payload)
             user = db.get(User, UUID(str(token_data.sub)))
             if user and user.is_active and int(token_data.av or 0) == int(user.auth_version or 0):
+                payer_is(db, user)
                 return user
         except (InvalidTokenError, ValidationError, ValueError, KeyError):
             pass

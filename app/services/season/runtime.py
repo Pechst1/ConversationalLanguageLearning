@@ -960,14 +960,16 @@ def classify(
 def _record_classifier_cost(db, user, usage: list[dict]) -> None:
     try:
         from app.services.pilot_events import PilotEventService
+        from app.services.spend_ledger import on_its_own_books
 
-        PilotEventService(db).record(
+        row = PilotEventService(db).record(
             "journey_story_model_call",
             user_id=user.id,
             entity_type="season_script",
             payload={"stage": "ReplyChoice", **usage[-1], "call_cost_usd": usage[-1].get("cost_usd") or 0.0},
             cost_usd=float(sum(float(row.get("cost_usd") or 0.0) for row in usage)),
         )
+        on_its_own_books(row)
     except Exception:  # noqa: BLE001 - telemetry never costs a turn
         logger.warning("season: classifier cost row not recorded", exc_info=True)
 
