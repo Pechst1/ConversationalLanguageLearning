@@ -4,7 +4,7 @@
  * looks is somebody else's job (Jour.tsx), so a test can play a whole day without a screen.
  */
 import type { Playing } from './Scene';
-import { RETRY, answerOf, flat, isAsk, justes, meaning, sentence, spoken, words } from './engine';
+import { RETRY, answerOf, flat, isAsk, justes, meaning, nu, sentence, spoken, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { fold, juger } from './jugement';
 import { Cran, JOURS } from './pratique';
@@ -298,7 +298,15 @@ export class Regie {
       step = { ...step, help: this.open, extra: undefined, lines: undefined };
       if (step.shot) this.set({ shot: step.shot });
     } else if (step.shot) this.set({ shot: step.shot, playing: {}, speaker: null, line: null });
+    const asked = step !== written;
+    if (step.do === 'free' && step.deja?.kw.test(nu(this.compris))) {
+      const { goal, help, extra } = step.deja;
+      // what would be offered means what was just said: another one is offered
+      const pareil = meaning(step, this.compris) === meaning(step, step.help.fr);
+      step = { ...step, goal, lines: undefined, ...(pareil ? { help, extra } : {}) };
+    }
     this.open = null;
+    this.compris = '';
     const hold = () => {
       if (step.obj === undefined) return;
       this.set({ obj: step.obj, found: null, missed: null });
@@ -310,7 +318,7 @@ export class Regie {
     hold();
     if (this.closed) return true;
     if (step.do === 'echo') await this.line({ who: 'toi', fr: this.crew.said?.[step.key] ?? '', de: '', en: '' });
-    const fine = isAsk(step) ? await this.ask(step, step !== written) : true;
+    const fine = isAsk(step) ? await this.ask(step, asked) : true;
     for (const l of step.after ?? []) await this.line(l);
     return fine;
   }
@@ -337,6 +345,8 @@ export class Regie {
     if (!stay) this.set({ live: false });
   }
 
+  /** the learner's own sentence of the step before, where it was understood */
+  private compris = '';
   /** what was answered last: how a story told from elsewhere learns it */
   private given = '';
   get reponse(): string { return this.given; }
@@ -808,6 +818,7 @@ export class Regie {
       if (heard.better && marks) await this.reprise(step, text, heard.better, marks);
       if (fine || i > 0) {
         this.open = (fine && live?.help) || null;
+        this.compris = fine ? text : '';
         return true;
       }
       this.set({ ask: step, turn: this.view.turn, helped: true, incompris: text });
