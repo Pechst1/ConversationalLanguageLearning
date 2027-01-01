@@ -22,13 +22,13 @@ import type { T } from '../types';
 import { VestiaireContext } from '../vestiaire';
 import { SAISON, gensDe, gespielt, momentDe, stadeDe, tagDe } from './etat';
 import { garde } from './garde';
-import type { SceneHand, SceneProps } from './Scene';
+import type { PromenadeHand, PromenadeProps } from './Promenade';
 import { ANFANG_ORT } from './ort';
 import type { Ankunft } from './ort';
 import { AIDE, fensterMehr, folgeVon, gespieltDit, minuten, motsQuartier, nochMinuten } from './textes';
 import { Buegel, Daheim, Frage, Hak, HeftZ, Koffer, Liste, Regler, Sessel, Ton, Treppe, Viertel, Wegweiser, Weiter } from './zeichen';
 
-type Stadt = React.ForwardRefExoticComponent<SceneProps & React.RefAttributes<SceneHand>>;
+type Stadt = React.ForwardRefExoticComponent<PromenadeProps & React.RefAttributes<PromenadeHand>>;
 /** Should drawing the town fail in a way nobody has thought of, the page around it still stands. */
 class Netz extends React.Component<{ onPanne: (warum: string) => void; children: React.ReactNode }, { kaputt: boolean }> {
   state = { kaputt: false };
@@ -64,7 +64,7 @@ export function Quartier(props: QuartierProps) {
   panne.current = onPanne;
   useEffect(() => {
     let on = true;
-    import('./Scene').then((m) => { if (on) setStadt(() => m.Scene as Stadt); }).catch((e: unknown) => { if (on) panne.current(e instanceof Error ? e.message : String(e)); });
+    import('./Promenade').then((m) => { if (on) setStadt(() => m.Promenade as Stadt); }).catch((e: unknown) => { if (on) panne.current(e instanceof Error ? e.message : String(e)); });
     return () => { on = false; };
   }, []);
   // a phone takes the picture away when it is short of memory: it is built once more, and no second time
@@ -74,7 +74,7 @@ export function Quartier(props: QuartierProps) {
     setDa(false);
     setBau((n) => { if (n > 0) window.setTimeout(() => panne.current(warum), 0); return n + 1; });
   }, []);
-  const hand = useRef<SceneHand>(null);
+  const hand = useRef<PromenadeHand>(null);
   const leiste = useRef<HTMLElement>(null);
   const [blatt, setBlatt] = useState<Blatt | null>(null);
   const [da, setDa] = useState(false);

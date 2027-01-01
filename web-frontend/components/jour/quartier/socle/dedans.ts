@@ -7,6 +7,32 @@ import { Tas, clair, mele, sombre } from './tas';
 import type { Coul } from './tas';
 
 const g = () => style.gros;
+/** Fischgrätparkett von `hinten` bis `vorn`. */
+export function parkett(t: Tas, w: number, hinten: number, vorn: number, sol: Coul) {
+  const n = Math.round(w / 0.56);
+  const b = w / n;
+  const p = 0.15;
+  const s = b * 0.62;
+  const F = [clair(sol, 0.1), sol, sombre(sol, 0.06), clair(sol, 0.05), sombre(sol, 0.02)];
+  const q = (z: number) => Math.max(hinten, Math.min(vorn, z));
+  for (let i = 0; i < n; i++) {
+    const x0 = -w / 2 + i * b;
+    const h0 = i % 2 ? s : 0;
+    const h1 = i % 2 ? 0 : s;
+    for (let k = -Math.ceil((vorn + s + 0.1) / p); k < Math.ceil(-hinten / p) + 1; k++) {
+      const z = -k * p;
+      if (z < hinten || z + Math.min(h0, h1) - s - p > vorn) continue;
+      t.pan(
+        [x0, 0, q(z + h0 - s)],
+        [x0 + b, 0, q(z + h1 - s)],
+        [x0 + b, 0, q(z + h1 - s - p)],
+        [x0, 0, q(z + h0 - s - p)],
+        F[(((k * 2 + i * 3) % 5) + 5) % 5],
+        1,
+      );
+    }
+  }
+}
 /** Leerer Raum: Boden, Rückwand, Seiten, Decke. */
 export function piece(
   t: Tas,
@@ -32,31 +58,8 @@ export function piece(
             const z0 = -(d * j) / m;
             t.pan([x0, 0, z0], [x0 + w / n, 0, z0], [x0 + w / n, 0, z0 - d / m], [x0, 0, z0 - d / m], (i + j) % 2 ? sol : (o.carreaux as Coul));
           }
-      } else if (o.fisch) {
-        const n = Math.round(w / 0.56);
-        const b = w / n;
-        const p = 0.15;
-        const s = b * 0.62;
-        const F = [clair(sol, 0.1), sol, sombre(sol, 0.06), clair(sol, 0.05), sombre(sol, 0.02)];
-        for (let i = 0; i < n; i++) {
-          const x0 = -w / 2 + i * b;
-          const h0 = i % 2 ? s : 0;
-          const h1 = i % 2 ? 0 : s;
-          const q = (z: number) => Math.max(-d, Math.min(0.34, z));
-          for (let k = -Math.ceil((s + 0.4) / p); k < Math.ceil(d / p) + 1; k++) {
-            const z = -k * p;
-            if (z < -d) continue;
-            t.pan(
-              [x0, 0, q(z + h0 - s)],
-              [x0 + b, 0, q(z + h1 - s)],
-              [x0 + b, 0, q(z + h1 - s - p)],
-              [x0, 0, q(z + h0 - s - p)],
-              F[(((k * 2 + i * 3) % 5) + 5) % 5],
-              1,
-            );
-          }
-        }
-      } else if (o.planches) {
+      } else if (o.fisch) parkett(t, w, -d, 0.34, sol);
+      else if (o.planches) {
         const n = Math.round(w / 0.32);
         for (let i = 0; i < n; i++) {
           const x0 = -w / 2 + (w * i) / n;

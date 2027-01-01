@@ -1,7 +1,7 @@
 /** Die eigene Wohnung über dem Café. Der Raum bleibt, die Dinge darin kommen und gehen. */
 import * as THREE from 'three';
 import { C } from '../socle/batir';
-import { piece, rideau } from '../socle/dedans';
+import { parkett, piece, rideau } from '../socle/dedans';
 import { Tas } from '../socle/tas';
 import type { Lampe } from '../socle/peinture';
 import { chat } from '../socle/choses';
@@ -45,6 +45,7 @@ export class Zimmer {
   private schale: THREE.Mesh | null = null;
   private dinge: THREE.Mesh | null = null;
   private vorn: THREE.Mesh | null = null;
+  private rampe: THREE.Mesh | null = null;
   private licht: THREE.Mesh | null = null;
   lampen: Lampe[] = [];
   ziele: Ziel[] = [];
@@ -359,6 +360,12 @@ export class Zimmer {
       this.g.remove(this.vorn);
       this.vorn.geometry.dispose();
     }
+    if (!this.rampe) {
+      /* Der Boden läuft bis unter die Kamera weiter; am Fenster steht man davor und sieht ihn nicht */ const r = new Tas(7);
+      r.avec({ clarte: 0.86 }, () => r.dans({ y: 0.03 }, () => parkett(r, RW, 0.3, 2.6, HOLZ)));
+      this.rampe = netz(r, this.w.V.matiere, L, matrix);
+      this.g.add(this.rampe);
+    }
     this.vorn = netz(f, this.w.V.matiere, L, matrix);
     this.vorn.visible = this.innen;
     this.g.add(this.vorn);
@@ -506,6 +513,7 @@ export class Zimmer {
   tick() {
     const z = this.w.raum === 'wohnung';
     if (this.vorn) this.vorn.visible = z && this.innen;
+    if (this.rampe) this.rampe.visible = z && !this.innen;
     if (this.licht) this.licht.visible = (this.w.L.u.uSoir.value as number) < 0.5;
   }
   blick(g: Gang, s: { a: number; e: number }, zoom: number) {

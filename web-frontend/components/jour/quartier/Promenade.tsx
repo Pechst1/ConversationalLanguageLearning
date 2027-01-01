@@ -10,39 +10,21 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { calme } from '../salle/Cadre';
 import { TITRES } from '../salle/textes';
 import type { Lang } from '../types';
+import { FERN } from './fern';
 import { Guete } from './guete';
 import type { Ankunft } from './ort';
-import type { JeuId, Moment, Qui } from './socle/monde';
+import type { Moment, Qui } from './socle/monde';
 import type { Stade } from './socle/ville';
 import { ANFANG, Steuerung } from './steuer';
 import type { Bild, Ruf } from './steuer';
 import { TUN, motsQuartier, nameVon, ortDe } from './textes';
-import { HY, HY2 } from './ville/monde';
-import { P3 } from './ville/plan';
 import { Welt } from './vie/welt';
 import { Auge, Buegel, Tuer } from './zeichen';
 
-/** The signs of the overview: where they stand, from when on, and which ones give way first. */
-const FERN: Array<{ id: string; ab?: number; p: [number, number, number]; jeu?: JeuId; w: number }> = [
-  { id: 'haus', p: [1.1, 20.2, -6], w: 9 },
-  { id: 'gare', p: [8.4, 7.4, 15.4], w: 8 },
-  { id: 'service', p: P3(4.6, 4.4, -1.4), jeu: 'service', w: 7 },
-  { id: 'coquilles', p: P3(-10.2, 8.2, -5), jeu: 'coquilles', w: 6 },
-  { id: 'trou', p: [-13.6, HY + 10.2, -20.5], jeu: 'trou', w: 6 },
-  { id: 'canal', p: P3(-20.4, 1.6, 7), jeu: 'canal', w: 6 },
-  { id: 'valises', p: [-0.9, 5.3, 15.4], jeu: 'valises', w: 5 },
-  { id: 'toits', p: [3.4, 15.4, -5], jeu: 'toits', w: 5 },
-  { id: 'fleuriste', p: P3(13, 9.5, -5), w: 4 },
-  { id: 'boutique', ab: 10, p: P3(-17.2, 10.4, -5), w: 4 },
-  { id: 'meubles', ab: 40, p: P3(22.9, 17, -5), w: 4 },
-  { id: 'jardin', ab: 100, p: [-8.4, 4.4, 28.5], w: 4 },
-  { id: 'peniche', ab: 100, p: P3(-31, 3.6, 5), w: 4 },
-  { id: 'moulin', ab: 365, p: [-14.2, HY2 + 5.4, -35.6], w: 4 },
-];
 /** The most points drawn for one point of the screen; a picture this small looks the same with less. */
 const DICHTE = 2.5;
 
-export type SceneProps = {
+export type PromenadeProps = {
   lang: Lang; avatar: AvatarConfig | null;
   /** who may be met */ gens: Qui[];
   stade: Stade; moment: Moment; /** days played, so that not everybody stands where they stood yesterday */ jour: number; /** episodes played: so many windows are open */ fenster: number;
@@ -54,7 +36,7 @@ export type SceneProps = {
   /** it cannot be shown here */ onPanne: (warum: string) => void;
   /** what covers the foot of the picture, and its height */ leiste: React.RefObject<HTMLElement>;
 };
-export type SceneHand = { heim: () => void; weit: () => void; wohnen: () => void; hinaus: () => void };
+export type PromenadeHand = { heim: () => void; weit: () => void; wohnen: () => void; hinaus: () => void };
 
 /** What a button at a place is called: the game by its name, somebody by theirs. */
 const nahDit = (n: NonNullable<Bild['nah']>, lang: Lang): { oben: string; tat: string } => {
@@ -62,7 +44,7 @@ const nahDit = (n: NonNullable<Bild['nah']>, lang: Lang): { oben: string; tat: s
   return { oben: n.jeu ? TITRES[n.jeu].fr : n.who ? nameVon(n.who) : ortDe(n.id)[lang], tat };
 };
 
-export const Scene = forwardRef<SceneHand, SceneProps>(function Scene({ lang, avatar, gens, stade, moment, jour, fenster, ankunft, zu, ruf, onBild, onDa, onPanne, leiste }, hand) {
+export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Promenade({ lang, avatar, gens, stade, moment, jour, fenster, ankunft, zu, ruf, onBild, onDa, onPanne, leiste }, hand) {
   const t = motsQuartier(lang);
   const wurzel = useRef<HTMLDivElement>(null);
   const buehne = useRef<HTMLDivElement>(null);
@@ -174,7 +156,7 @@ export const Scene = forwardRef<SceneHand, SceneProps>(function Scene({ lang, av
       <canvas className="qt-schleier" ref={schleier} aria-hidden="true" />
       <div className="qt-schilder" ref={schilder}>
         {bild.viertel ? FERN.filter((f) => stade >= (f.ab ?? 1)).sort((a, b) => b.w - a.w).map((f) => (
-          <button key={f.id} type="button" data-zu="" data-p={f.p.join(',')} data-haus={f.id === 'haus' || undefined} data-jeu={f.jeu} onClick={() => steuer.current?.reise(f.id)}>
+          <button key={f.id} type="button" data-zu="" data-p={f.p.join(',')} data-haus={f.id === 'haus' || undefined} data-fest={f.id === 'haus' || f.id === 'gare' || undefined} data-jeu={f.jeu} onClick={() => steuer.current?.reise(f.id)}>
             <span>{ortDe(f.id)[lang]}{f.jeu ? <small lang="fr">{TITRES[f.jeu].fr}</small> : null}</span>
           </button>
         )) : null}

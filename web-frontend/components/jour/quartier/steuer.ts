@@ -1,7 +1,7 @@
 /**
  * Le quartier · the hand in the town: what a finger means, where one goes, and what happens there. It draws nothing of
  * its own; it moves the world (`vie/welt.ts`), keeps the few things that hang on points of it in their place, and tells
- * the page (`Scene.tsx`) what to show.
+ * the page (`Promenade.tsx`) what to show.
  *
  * A tap walks there. A finger that stays down leads the figure, and a discreet ring shows where to. A swipe looks around,
  * two fingers come closer or go further away. Nothing here needs a mode.
@@ -716,7 +716,10 @@ export class Steuerung {
       let ok = false;
       let { x, y } = p;
       if (p.z < 1 && p.x > -30 && p.x < w.W + 30) {
-        for (const [vx, vy] of [[0, 0], [0, h + 12], [hw + 8, h / 2], [-hw - 8, h / 2], [hw + 8, h + 14], [-hw - 8, h + 14], [0, -h - 8], [hw + 12, -h * 0.6], [-hw - 12, -h * 0.6], [0, h * 2]]) {
+        const orte = [[0, 0], [0, h + 12], [hw + 8, h / 2], [-hw - 8, h / 2], [hw + 8, h + 14], [-hw - 8, h + 14], [0, -h - 8], [hw + 12, -h * 0.6], [-hw - 12, -h * 0.6], [0, h * 2]];
+        /* every game, the station and the house can always be reached from here: theirs go as far as they must */
+        if (k.dataset.jeu || k.dataset.fest) for (let i = 2; i < 6; i++) for (const s of [0, 1, -1, 2, -2]) orte.push([s * hw * 0.7, i * h * 0.75], [s * hw * 0.7, -i * h * 0.75]);
+        for (const [vx, vy] of orte) {
           x = Math.min(w.W - hw - 6, Math.max(hw + 6, p.x + vx));
           y = p.y + vy;
           if (y < h + w.oben - 14 || y > grund - 4) continue;

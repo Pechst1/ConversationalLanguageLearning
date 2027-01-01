@@ -45,8 +45,8 @@
 .qt-fertig span { display: block; font-size: 0.86rem; color: var(--av2-muted); }
 
 /* ---- the one thing that can be done here ---------------------------------------------------- */
-.qt-ueber { position: absolute; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
-.qt[data-ruhe] .qt-ueber { bottom: calc(82px + env(safe-area-inset-bottom)); }
+.qt-ueber { position: absolute; left: 0; right: 0; bottom: calc(106px + env(safe-area-inset-bottom)); display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.qt[data-ruhe] .qt-ueber { bottom: calc(90px + env(safe-area-inset-bottom)); }
 .jr-app .qt-pille { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; max-width: 100%; padding: 8px 20px; border-radius: 16px; background: var(--av2-card); color: var(--av2-ink); box-shadow: 0 4px 0 var(--qt-schatten); pointer-events: auto; animation: qt-auf 0.2s backwards; }
 .qt-pille span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
 .qt-pille span[lang='fr'] { font-family: var(--av2-serif); font-style: italic; font-size: 1.06rem; }
@@ -92,13 +92,14 @@
 .jr-app .qt-karte__x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; color: var(--av2-muted); }
 
 /* ---- everything else -------------------------------------------------------------------------- */
-.qt-mehr { display: grid; gap: 14px; }
+.qt .jr-carnet__in:has(.qt-mehr) { max-height: 92%; }
+.qt-mehr { display: grid; gap: 12px; }
 .qt-mehr header { margin: 0; }
 .jr-app .qt-mehr header .jr-link { min-height: 40px; margin: 0; padding: 0 4px; font-size: 0.9rem; }
 .qt-spiele { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
 .jr-app .qt-spiele button { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .jr-app .qt-spiele button:disabled { opacity: 0.45; cursor: default; }
-.av2 .qt-spiele svg { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 3px 0 var(--qt-schatten); }
+.av2 .qt-spiele button > svg { display: block; overflow: hidden; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 3px 0 var(--qt-schatten); }
 .qt-spiele strong { margin-top: 7px; font-size: 0.92rem; }
 .qt-spiele small { font-size: 0.78rem; color: var(--av2-muted); text-align: center; line-height: 1.2; }
 .qt-spiele em { position: absolute; right: -4px; top: -6px; min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid var(--av2-paper); border-radius: 12px; box-sizing: border-box; background: var(--av2-ink); color: var(--av2-on-ink); font-style: normal; font-size: 0.78rem; font-weight: 700; line-height: 20px; text-align: center; }
@@ -118,7 +119,7 @@
 /* ---- the way back, and a game about to begin ---------------------------------------------------- */
 .jr-app .qt-retour button { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 9px; width: 100%; font-weight: 650; }
 .qt-depart { display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--av2-paper); }
-.av2 .qt-depart svg { width: 190px; height: auto; border-radius: 14px; animation: qt-auf 0.3s backwards; }
+.av2 .qt-depart > svg { width: 190px; height: auto; border-radius: 14px; animation: qt-auf 0.3s backwards; }
 .jr-app .qt-depart p { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 1.5rem; }
 
 @media (max-width: 379px) {
@@ -127,6 +128,6 @@
   .qt-tag small { font-size: 0.78rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .qt-blase, .qt-schild, .qt-fertig, .qt-pille, .qt-karte, .qt-depart svg { animation: none; }
+  .qt-blase, .qt-schild, .qt-fertig, .qt-pille, .qt-karte, .qt-depart > svg { animation: none; }
   .qt-welt, .qt-fuss { transition: none; }
 }

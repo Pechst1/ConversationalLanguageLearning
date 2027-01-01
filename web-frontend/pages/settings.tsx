@@ -21,6 +21,8 @@
 import { setArtSet, useArtSet } from '@/lib/art-set';
 import { setClavier, useClavier } from '@/lib/clavier';
 import { useLeJour } from '@/lib/use-le-jour';
+import { jourQuartierOn, setJourQuartier } from '@/lib/launch-flags';
+import { garde } from '@/components/jour/quartier/garde';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -456,6 +458,9 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
     const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '' });
     const [emailForm, setEmailForm] = useState({ currentPassword: '', newEmail: '' });
     const [isAdmin, setIsAdmin] = useState(false);
+    // «Le jour» begins in the quarter on this device: for the owner's own trial, never shown to a learner.
+    const [quartier, setQuartier] = useState(false);
+    useEffect(() => setQuartier(jourQuartierOn()), []);
     // S4 stage 3: whether the sign-in address is confirmed, and a change waiting for its code.
     const [emailVerified, setEmailVerified] = useState(true);
     const [pendingEmail, setPendingEmail] = useState<string | null>(null);
@@ -1229,6 +1234,20 @@ export default function SettingsPage({ userEmail, userName }: SettingsPageProps)
                                     </span>
                                     <span className="st-row__value" aria-hidden="true">→</span>
                                 </button>
+                            )}
+                            {isAdmin && (
+                                <Row label={copy.row_quartier} id="st-quartier-label" hint={copy.row_quartier_hint}>
+                                    <Switch
+                                        copy={copy}
+                                        labelledBy="st-quartier-label"
+                                        checked={quartier}
+                                        onChange={(next) => {
+                                            setJourQuartier(next);
+                                            garde.oublie();
+                                            setQuartier(next);
+                                        }}
+                                    />
+                                </Row>
                             )}
                         </div>
 
