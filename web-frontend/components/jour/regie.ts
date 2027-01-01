@@ -4,7 +4,7 @@
  * looks is somebody else's job (Jour.tsx), so a test can play a whole day without a screen.
  */
 import type { Playing } from './Scene';
-import { RETRY, answerOf, flat, isAsk, meaning, sentence, spoken, words } from './engine';
+import { RETRY, answerOf, flat, isAsk, justes, meaning, sentence, spoken, words } from './engine';
 import type { Ask, StepOf } from './engine';
 import { juger } from './jugement';
 import { Cran, JOURS } from './pratique';
@@ -626,9 +626,14 @@ export class Regie {
 
   private read(step: StepOf<'build'> | StepOf<'write'> | StepOf<'gap'> | StepOf<'hear'> | StepOf<'pick'>, said: string): ReturnType<typeof juger> {
     if (step.do === 'hear' || step.do === 'pick') return { ok: said === 'ok' };
-    if (step.do === 'gap') return step.not.includes(said) ? { ok: false } : juger(said, [step.w]);
-    const whole = step.do === 'write' ? step.line : step;
-    return sentence(whole, said) ? { ok: true } : typed(step, this.view.cran) && !this.view.helped ? juger(said, [whole.fr, ...('alt' in whole ? whole.alt ?? [] : [])]) : { ok: false };
+    if (step.do === 'gap') {
+      const j = step.not.includes(said) ? { ok: false } : juger(said, [step.w]);
+      // another word that is right here too, letter for letter: «pensé» is not «pense»
+      return j.ok || !step.alt ? j : juger(said, step.alt, { strict: true });
+    }
+    // what was heard has one wording; what one says oneself has several
+    const right = step.do === 'write' ? [step.line.fr] : justes(step);
+    return sentence({ fr: right[0], alt: right }, said) ? { ok: true } : typed(step, this.view.cran) && !this.view.helped ? juger(said, right) : { ok: false };
   }
 
   private async pickLine(step: StepOf<'say'>): Promise<boolean> {

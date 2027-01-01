@@ -95,7 +95,7 @@ export type Step = Base & (
   /** the same from the ear alone */
   | { do: 'write'; line: Say; extra?: string[]; tip?: Tip }
   /** one word is missing */
-  | { do: 'gap'; a: string; w: string; b: string; not: string[]; tr: Native; who?: Who; tip?: Tip }
+  | { do: 'gap'; a: string; w: string; b: string; not: string[]; /** other words that are right there, for whoever types */ alt?: string[]; tr: Native; who?: Who; tip?: Tip }
   /** what did they say? The line is heard, not shown */
   | { do: 'hear'; line: Say; ok: Native; not: Native[] }
   /** a question about what just happened */

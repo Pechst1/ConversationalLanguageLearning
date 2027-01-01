@@ -200,7 +200,7 @@ export const day13: Day = {
         },
         {
           do: 'gap', who: 'margaux',
-          a: 'Elle avait peur,', w: 'alors', b: 'j’ai menti pour elle.', not: ['car', 'comme'],
+          a: 'Elle avait peur,', w: 'alors', b: 'j’ai menti pour elle.', not: ['car', 'comme'], alt: ['donc'],
           tr: n('Sie hatte Angst, also habe ich für sie gelogen.', 'She was afraid, so I lied for her.'),
           tip: tip('Elle avait peur, *alors* j’ai menti', 'Erst der Grund, dann mit alors die Folge. Nach car käme der Grund.', 'The reason first, then the result with alors. After car would come the reason.'),
           after: [C('Peur de qui ? De mon grand-père ? De moi ?', 'Angst vor wem? Vor meinem Großvater? Vor mir?', 'Afraid of whom? Of my grandfather? Of me?', 'surprise')],

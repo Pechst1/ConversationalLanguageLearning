@@ -20083,19 +20083,10 @@
    {
     "id": "nc_chat",
     "trig": "Quand j'ai croisé la voisine",
-    "st": "elle avait l'air inquiète",
-    "st_pc": "elle a eu l'air inquiète",
+    "st": "elle était en larmes",
+    "st_pc": "elle a été en larmes",
     "why": "elle avait perdu son chat",
-    "en": "When I ran into the neighbour, she looked worried: she had lost her cat",
-    "tags": []
-   },
-   {
-    "id": "nc_clair",
-    "trig": "Quand j'ai lu la lettre",
-    "st": "tout était clair",
-    "st_pc": "tout a été clair",
-    "why": "le propriétaire avait vendu l'immeuble",
-    "en": "When I read the letter, everything was clear: the landlord had sold the building",
+    "en": "When I ran into the neighbour, she was in tears: she had lost her cat",
     "tags": []
    },
    {

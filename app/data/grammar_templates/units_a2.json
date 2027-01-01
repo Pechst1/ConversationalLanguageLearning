@@ -164,7 +164,7 @@
  "FR2_A22_IMPARFAIT": {
   "slots": {"S": "pron", "V": "verb:!modal,!en_only,!coi,!event,!pron", "O": "comp@V", "H": "time_habit"},
   "frames": [
-   {"id": "imp-habit", "fr": "{H}, [[{S|sv:V:imparfait} // {S|simp_x:V}]] {O}.", "en": "{H.en}, {S|en_svc:V:O:used}.", "de": "{H} {S|g_cl:V:O:t=praet:o=inv}.", "weight": 3, "slots": {"V": "verb:habit,!modal,!en_only,!coi,!event,!pron"}},
+   {"id": "imp-habit", "fr": "{H}, [[{S|sv:V:imparfait} // {S|simp_x:V}]] {O}.", "en": "{H.en}, {S|en_svc:V:O:used}.", "de": "{H} {S|g_cl:V:O:t=praet:o=inv}.", "weight": 3, "slots": {"V": "verb:habit,!modal,!en_only,!coi,!event,!pron", "O": "comp:!single@V"}},
    {"id": "imp-always", "fr": "{H}, [[{S|sv:V:imparfait} // {S|simp_x:V} // {S|sv:V:pc}]] souvent {O}.", "en": "{H.en}, {S.en} often {S|en_vc:V:O:pc}.", "de": "{H} {S|g_cl:V:O:t=praet:o=inv:adv=oft}.", "slots": {"V": "verb:habit,!modal,!en_only,!coi,!event,!pron,!aux_etre,!stative"}}
   ]
  },

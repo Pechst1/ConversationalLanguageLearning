@@ -56,6 +56,34 @@ const NAMES = new Set([...Object.values(CAST_NAMES).flatMap((name) => name.split
 export const sentence = (step: { fr: string; alt?: string[] }, said: string): boolean =>
   [step.fr, ...(step.alt ?? [])].some((ok) => norm(ok) === norm(said));
 
+/** The tiles have no hyphen («Étiez vous»), so a question turned round counts either way; «peut-être» is another matter. */
+const sansTiret = (fr: string): string => fr.replace(/-t-(?=(?:il|elle|on)(?![a-zà-ÿ]))/gi, ' t ').replace(/-(?=(?:je|tu|ils?|elles?|on|nous|vous|ce)(?![a-zà-ÿ-]))/gi, ' ');
+const tournee = (fr: string): boolean => sansTiret(fr) !== fr;
+/** Begins like a question that only the voice makes one: «Elle vous manque ?». */
+const INTONATION = /^(?:(?:je|tu|ils?|elles?|on|nous|vous|ce|ça|mon|ma|mes|ton|ta|tes|son|sa|ses|votre|vos|notre|nos|leurs?|les?|la) |[cjl]’)/i;
+/** With one of these it is no yes or no: «est-ce que» in front of «tu attends depuis quand ?» is wrong. */
+const MOT = /(?:^|[ ’])(?:qui|quoi|quand|où|combien|comment|pourquoi|quel(?:le)?s?)(?![a-zà-ÿ])/i;
+const COMMENCE = /^(?:non|mais|oui|si|et|alors|donc)(?![a-zà-ÿ])/i;
+const DEMANDE = /\?\s*$/;
+/** «Est-ce que» before such a question: as right as without. */
+const estCeQue = (fr: string): string[] =>
+  (DEMANDE.test(fr) && INTONATION.test(fr) && !MOT.test(fr) ? [`Est-ce ${/^[aeiou]/i.test(fr) ? 'qu’' : 'que '}${fr.charAt(0).toLowerCase()}${fr.slice(1)}`] : []);
+/** What one may say before answering back: «Non, …» to a statement, «Mais …» to either. */
+const avant = (fr: string): string[] => (COMMENCE.test(fr) ? [] : [`Mais ${fr}`, ...(DEMANDE.test(fr) ? [] : [`Non, ${fr}`, `Mais non, ${fr}`])]);
+
+/**
+ * Everything that is right where a sentence is built: the script's own sentences, and what is right with every one of them.
+ * Nothing is overlooked in what was said; each way is written out, so a wrong word stays wrong.
+ */
+export function justes(step: { fr: string; alt?: string[] }): string[] {
+  const ecrites = [step.fr, ...(step.alt ?? [])];
+  // «Leur avez-vous dit …» is turned round already, with its hyphen or as it is laid: no «est-ce que» before that
+  const retournees = ecrites.filter(tournee).flatMap((fr) => [fr, sansTiret(fr)]);
+  const demandes = [...ecrites, ...ecrites.filter((fr) => !retournees.includes(fr)).flatMap(estCeQue)];
+  const toutes = [...demandes, ...demandes.flatMap(avant)];
+  return Array.from(new Set([...toutes, ...toutes.map(sansTiret)]));
+}
+
 /** The questions that come back at the end of the day when they went wrong. */
 export const RETRY = new Set<Step['do']>(['build', 'write', 'gap', 'hear', 'pick', 'premier']);
 

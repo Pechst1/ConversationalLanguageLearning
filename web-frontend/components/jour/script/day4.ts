@@ -86,7 +86,7 @@ export const day4: Day = {
     },
     {
       do: 'gap',
-      a: 'Il vend parce qu’il', w: 'croit', b: 'que c’est non.', not: ['croire', 'croient'],
+      a: 'Il vend parce qu’il', w: 'croit', b: 'que c’est non.', not: ['croire', 'croient'], alt: ['pense'],
       tr: n('Er verkauft, weil er glaubt, es sei ein Nein.', 'He’s selling because he thinks it’s a no.'),
       tip: tip('il *croit*', 'il → croit. croient steht nur bei ils/elles.', 'il → croit. croient only goes with ils/elles.'),
       after: [L('Il faut lui dire ! Il signe demain, à dix heures !', 'Wir müssen es ihm sagen! Er unterschreibt morgen um zehn!', 'We have to tell him! He’s signing tomorrow at ten!', 'panique')],

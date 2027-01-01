@@ -15,7 +15,7 @@ Module._resolveFilename = function resolve(request, ...rest) {
   if (request.startsWith('@/')) return originalResolve.call(this, path.join(ROOT, request.slice(2)), ...rest);
   return originalResolve.call(this, request, ...rest);
 };
-const { meaning, norm, sentence, spreads, tiles } = require('./engine.ts');
+const { justes, meaning, norm, sentence, spreads, tiles } = require('./engine.ts');
 const { clueObject } = require('./Taches.tsx');
 const { juger } = require('./jugement.ts');
 const { ECRITS: LIVRE } = require('./script/livre.ts');
@@ -23,8 +23,8 @@ const { ECRITS: LIVRE } = require('./script/livre.ts');
 const jour = (nom) => { const [version, n] = nom.split(' '); return LIVRE[version].find((d) => d.n === Number(n)); };
 const steps = (nom) => spreads(jour(nom).steps);
 /** Laid from tiles, or typed: the two ways the app reads a built sentence. */
-const pose = (s, said) => sentence(s, said);
-const tape = (s, said) => sentence(s, said) || juger(said, [s.fr, ...(s.alt ?? [])]).ok;
+const pose = (s, said) => sentence({ fr: s.fr, alt: justes(s) }, said);
+const tape = (s, said) => pose(s, said) || juger(said, justes(s)).ok;
 const laid = (s, said) => {
   const table = tiles(s.fr, s.extra).map(norm);
   return norm(said).split(' ').every((w) => { const at = table.indexOf(w); if (at < 0) return false; table.splice(at, 1); return true; });
@@ -88,6 +88,73 @@ test('a right sentence counts, laid or typed, and the wrong one next to it does 
       if (!typed) assert.ok(laid(s, text), `${nom}: «${text}» can be laid`);
     }
     for (const said of wrong.map((w) => w.replace('~', ''))) assert.ok(!pose(s, said) && !tape(s, said), `${nom} refuses «${said}»`);
+  }
+});
+
+test('«est-ce que», «Non» and «Mais» count with every sentence, and not only where the script thought of them', () => {
+  const COMMUN = [
+    ['A2 2', 'Elle vous manque ?', ['Est-ce qu’elle vous manque ?', 'Mais elle vous manque ?'], ['Est-ce que elle vous manquez ?', 'Est-ce qu’elle te manque ?', 'Est-ce vous manque ?', 'Non, elle vous manque ?']],
+    ['A2 1', 'Vous étiez ici à six heures ?', ['Est-ce que vous étiez ici à six heures ?'], ['Est-ce que vous êtes ici à six heures ?', 'Est-ce que étiez-vous ici à six heures ?', 'Est-ce qui vous étiez ici à six heures ?']],
+    ['A2 7', 'C’est la pièce où vous habitiez ?', ['Est-ce que c’est la pièce où vous habitiez ?'], ['Est-ce que c’est la pièce où vous habitez ?']],
+    ['A2 14', 'Vous leur avez dit la vérité ?', ['Est-ce que vous leur avez dit la vérité ?'], ['Est-ce que leur avez-vous dit la vérité ?', 'Est-ce que leur avez vous dit la vérité ?', 'Est-ce que vous les avez dit la vérité ?']],
+    // one question is enough: nobody says «est-ce que» before «depuis quand» at the end, or before «où»
+    ['A2 12', 'Tu as ça depuis quand ?', ['Mais tu as ça depuis quand ?'], ['Est-ce que tu as ça depuis quand ?']],
+    ['A2 13', 'Tu attends depuis combien de temps ?', [], ['Est-ce que tu attends depuis combien de temps ?']],
+    ['A1 1', 'Où est la page ?', [], ['Est-ce que la page est où ?', 'Est-ce que où est la page ?']],
+    ['A2 1', 'Qui a coupé la page ?', [], ['Est-ce que qui a coupé la page ?']],
+    ['B1 11', 'Vous voulez que je tienne le mètre ?', ['Est-ce que vous voulez que je tienne le mètre ?'], ['Est-ce que voulez-vous que je tienne le mètre ?', 'Est-ce que vous voulez que je tiens le mètre ?']],
+    ['B1 10', 'C’est l’erreur dont tu avais honte ?', ['Est-ce que c’est l’erreur dont tu avais honte ?'], ['Est-ce que c’est l’erreur que tu avais honte ?']],
+    ['A2 5', 'Elle n’a pas dit non.', ['Mais elle n’a pas dit non !', 'Mais non, elle n’a pas dit non.'], ['Mais elle n’a pas dit oui !', 'Elle a dit non.', 'Oui, elle n’a pas dit non.', 'Mais elle a pas dire non.', 'Est-ce qu’elle n’a pas dit non.']],
+    ['A2 5', 'Elle oubliait ses mots.', ['Non, elle oubliait ses mots.'], ['Non, elle oublié ses mots.', 'Non, elle oubliait son mots.']],
+    ['B1 5', 'Mais elle avait déjà répondu.', [], ['Mais mais elle avait déjà répondu.', 'Mais elle est déjà répondu.']],
+  ];
+  for (const [nom, fr, right, wrong] of COMMUN) {
+    const s = steps(nom).find((x) => x.do === 'build' && x.fr === fr);
+    assert.ok(s, `${nom}: ${fr}`);
+    for (const said of right) assert.ok(pose(s, said) && tape(s, said), `${nom} takes «${said}»`);
+    for (const said of wrong) assert.ok(!pose(s, said) && !tape(s, said), `${nom} refuses «${said}»`);
+  }
+});
+
+test('a hyphen is forgiven where the tiles have none, and nowhere else', () => {
+  const s = { fr: 'Pourriez-vous me montrer ?', alt: ['Vous manque-t-elle ?', 'Il viendra peut-être.'] };
+  for (const said of ['Pourriez vous me montrer ?', 'Vous manque t elle ?', 'Vous manque-t-elle ?']) assert.ok(pose(s, said), said);
+  for (const said of ['Il viendra peut être.', 'Vous manque elle ?', 'Pourriez me montrer ?', 'Est-ce que pourriez-vous me montrer ?']) assert.ok(!pose(s, said), said);
+});
+
+test('what was heard has one wording', async () => {
+  const { Regie } = require('./regie.ts');
+  const { Cran } = require('./pratique.ts');
+  const line = { who: 'gus', fr: 'Elle vous manque ?', de: '', en: '' };
+  const essai = async (step, said, typed = true) => {
+    const crew = { say: async () => undefined, hush: () => undefined, wait: async () => undefined, sound: { right: () => undefined, wrong: () => undefined, found: () => undefined, end: () => undefined }, chosen: {}, choose: () => undefined, cran: new Cran(typed ? 4 : 0) };
+    const regie = new Regie({ n: 2, steps: [step], cover: { shot: { set: 'mistral', cast: [] }, line }, hook: line }, crew);
+    return regie.read(step, said);
+  };
+  assert.ok((await essai({ do: 'write', line }, 'Elle vous manque ?')).ok);
+  assert.ok(!(await essai({ do: 'write', line }, 'Mais elle vous manque ?')).ok);
+  assert.ok(!(await essai({ do: 'write', line }, 'Est-ce qu’elle vous manque ?')).ok);
+  // … and what one says oneself has several, typed or laid
+  const build = steps('A2 2').find((x) => x.do === 'build' && x.fr === 'Elle vous manque ?');
+  for (const typed of [true, false]) {
+    assert.ok((await essai(build, 'Est-ce qu’elle vous manque ?', typed)).ok);
+    assert.ok(!(await essai(build, 'Est-ce qu’elle vous manquez ?', typed)).ok);
+  }
+});
+
+test('a hole takes another word that is right there, and none that is not', async () => {
+  const { Regie } = require('./regie.ts');
+  const TROUS = [
+    ['A2 13', 'alors', ['alors', 'donc', 'Donc'], ['car', 'comme', 'parce que', 'mais', 'puisque']],
+    ['A2 8', 'celui', ['celui', 'lui', 'ce', 'ça'], ['cette', 'celle', 'elle', 'le', 'ceux', 'cela que']],
+    ['A2 4', 'croit', ['croit', 'pense'], ['croire', 'croient', 'croix', 'crois', 'penses', 'pensent', 'penser', 'pensé']],
+  ];
+  for (const [nom, w, right, wrong] of TROUS) {
+    const s = steps(nom).find((x) => x.do === 'gap' && x.w === w);
+    const line = { who: 'gus', fr: '', de: '', en: '' };
+    const regie = new Regie({ n: 1, steps: [s], cover: { shot: { set: 'mistral', cast: [] }, line }, hook: line }, { chosen: {} });
+    for (const said of right) assert.ok(regie.read(s, said).ok, `${nom} takes «${said}»`);
+    for (const said of wrong) assert.ok(!regie.read(s, said).ok, `${nom} refuses «${said}»`);
   }
 });
 

@@ -172,7 +172,7 @@ export const day8: Day = {
         X('Ce tableau ? Odile me l’a donné.', 'Das Bild? Odile hat es mir geschenkt.', 'That picture? Odile gave it to me.', 'surprise'),
         X('Elle m’a dit : ne regarde jamais derrière.', 'Sie hat zu mir gesagt: Schau nie auf die Rückseite.', 'She told me: never look at the back.', 'neutre'),
       ],
-      a: 'C’est', w: 'celui', b: 'que je cherche depuis cinquante ans.', not: ['cette', 'celle'],
+      a: 'C’est', w: 'celui', b: 'que je cherche depuis cinquante ans.', not: ['cette', 'celle'], alt: ['lui', 'ce', 'ça'],
       tr: n('Das ist das, das ich seit fünfzig Jahren suche.', 'It’s the one I’ve been looking for for fifty years.'),
       tip: tip('*celui* que je cherche', 'celui = der, das hier, statt „ce tableau“ noch einmal. Weiblich: celle.', 'celui = the one, instead of saying “ce tableau” again. Feminine: celle.'),
       after: [X('Bon. On regarde derrière.', 'Gut. Wir schauen hinten nach.', 'Right. We’re looking at the back.', 'neutre')],
