@@ -1,4 +1,4 @@
-/** Kleines Eigenleben: drei Unbekannte, die Tauben und eine Katze mit wechselnden Lieblingsplätzen. Kein System, nichts zu erledigen, nichts geht verloren. */
+/** A little life of its own: three strangers, the pigeons and a cat with changing favourite spots. No system, nothing to get done, nothing gets lost. */
 import * as THREE from 'three';
 import { P3, pli } from '../ville/plan';
 import { TOI } from '../ville/moi';
@@ -17,7 +17,7 @@ const wp = (h: Halt): [number, number] => {
   const q = P3(h.p[0], 0, h.p[1]);
   return [q[0], q[2]];
 };
-/** Lieblingsplätze der Katze im Straßenmaß; das Letzte sagt, ob man sie dort streicheln kann. */
+/** The cat's favourite spots in street units; the last value says whether you can stroke it there. */
 const MORGENS: Katze[] = [
   [-0.35, 0, 2.7, -0.9, 'sitzt', true],
   [13.5, 0.46, 1.0, 0.4, 'liegt', true],
@@ -31,7 +31,7 @@ const ABENDS: Katze[] = [
   [-8.9, 0, 1.3, -0.5, 'sitzt', true],
   [-2.3, 4.88, -2.4, -0.6, 'liegt', false],
 ];
-/** Die Katze merkt es sich auf diesem Gerät; verloren geht damit nichts, sie lässt sich wieder streicheln. */
+/** The cat remembers it on this device; nothing is lost that way, it can be stroked again. */
 const CHAT = 'atelier.jourQuartier.chat';
 const kennt = (): boolean => {
   try {
@@ -44,7 +44,7 @@ const merkt = () => {
   try {
     window.localStorage.setItem(CHAT, '1');
   } catch {
-    /* dann eben nur heute */
+    /* then just for today */
   }
 };
 export class Leben {
@@ -52,7 +52,7 @@ export class Leben {
   private tauben: Taube[] = [];
   private katzeI = 0;
   private katzeT = 24;
-  /** einmal gestreichelt, findet sie den Weg in die Wohnung, auch am nächsten Tag */ freund = kennt();
+  /** once stroked, it finds its way into the flat, the next day too */ freund = kennt();
   katze: { x: number; y: number; z: number; nah: boolean } | null = null;
   private stadt = true;
   private tag = '';
@@ -74,7 +74,8 @@ export class Leben {
       true,
     );
     this.neu(
-      T({ hair: 'chignon', hairColor: 'gris', skin: 's2', top: 'manteau', topColor: 'moutarde', hat: 'aucun', glasses: 'rondes', neck: 'aucun' }),
+      // nobody old: until episode 18 an old lady on a bench would be taken for Odile
+      T({ hair: 'queue', hairColor: 'noir', skin: 's6', top: 'manteau', topColor: 'moutarde', hat: 'aucun', neck: 'aucun' }),
       2.3,
       [
         { p: [0, 0], s: 75, sitz: 'bank-11.9' },
@@ -111,7 +112,7 @@ export class Leben {
     w.L.gens.push({ ombre: m.ombre, mesh: m.mesh, racine: m.racine });
     this.leute.push({ g, weg, i: 0, warten: 0, gruss: 0, laeuft: false });
   }
-  /** Alles auf Anfang, wenn Tag oder Uhrzeit wechseln. */
+  /** Everything back to the start when the day or the time of day changes. */
   stellen() {
     const w = this.w;
     const F = w.feld();
@@ -166,11 +167,11 @@ export class Leben {
     this.stadt = on;
     for (const j of this.leute) j.g.moi.racine.visible = on;
   }
-  /** Wer im Weg stehen könnte. */
+  /** Who could be in the way. */
   stellenListe(): [number, number, number][] {
     return this.leute.map((j) => [j.g.x, j.g.z, j.g.radelt ? 0.6 : 0.42]);
   }
-  /** Will man sich dorthin setzen, wo schon jemand sitzt, steht der andere freundlich auf. */
+  /** If you want to sit where somebody is already sitting, the other one kindly gets up. */
   platzMachen(id: string) {
     for (const j of this.leute)
       if (j.g.sitzt?.id === id) {
@@ -178,7 +179,7 @@ export class Leben {
         j.g.moi.gruessen(1.2);
       }
   }
-  /** Die Katze als Ziel, wenn man sie erreichen kann. */
+  /** The cat as a destination, when you can reach it. */
   katzeZiel(): Ziel | null {
     const k = this.katze;
     if (!k || !k.nah) return null;
@@ -238,7 +239,7 @@ export class Leben {
         const a = Math.atan2(g.x - q.x, g.z - q.z) - q.yaw;
         q.moi.schauen(Math.atan2(Math.sin(a), Math.cos(a)) * (d < 3.6 ? 1 : 0));
       } else q.moi.schauen(0);
-      /* steht jemand davor, wartet man einen Augenblick */ const vor = (x: number, z: number) => {
+      /* if somebody is standing in front, you wait a moment */ const vor = (x: number, z: number) => {
         const ex = x - q.x;
         const ez = z - q.z;
         const l = Math.hypot(ex, ez);
@@ -266,7 +267,7 @@ export class Leben {
       }
       q.tick(dt);
     }
-    /* Tauben fliegen auf, wenn jemand mitten hindurchläuft, und kommen wieder */
+    /* pigeons fly up when somebody walks right through them, and come back */
     for (const t of this.tauben) {
       if (t.t === 0) {
         for (const q of [g, this.leute[0].g]) {
@@ -317,7 +318,7 @@ export class Leben {
         }
       }
     }
-    /* die Katze zieht nur um, wenn gerade niemand hinsieht */ this.katzeT -= dt;
+    /* the cat only moves when nobody is looking */ this.katzeT -= dt;
     if (this.katzeT < 0 && this.katze) {
       const k = this.katze;
       const p = w.ecran(new THREE.Vector3(k.x, k.y + 0.3, k.z));

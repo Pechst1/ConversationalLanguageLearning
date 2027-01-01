@@ -1,13 +1,13 @@
 /**
- * Woher man schaut. Für jede Stelle, an der man stehen kann, wird einmal die Richtung gesucht, aus der nichts Festes vor
- * der Figur steht; Nachbarn einigen sich, damit der Blick beim Gehen ruhig bleibt. Was nicht fest ist (Bäume, Markisen,
- * die Litfaßsäule), verschwindet als Ganzes, sobald es doch einmal dazwischen gerät.
+ * Where one looks from. For every spot where one can stand, the direction is searched once from which nothing fixed stands in front of
+ * the figure; neighbours agree among themselves, so that the view stays calm while walking. What is not fixed (trees, awnings,
+ * the poster column) disappears as a whole as soon as it does get in the way.
  */
 import type { Schirm } from '../socle/tas';
 import type { Feld } from './wege';
 
-export type Blick = { /** Richtung */ a: number; /** Neigung */ e: number; /** Abstand */ d: number };
-/** Höhe je Kästchen von 0,4 m: alles Gebaute, und nur das Feste davon. */
+export type Blick = { /** Direction */ a: number; /** Tilt */ e: number; /** Distance */ d: number };
+/** Height per cell of 0.4 m: everything built, and only the solid part of it. */
 export type Relief = {
   s: number;
   x: number;
@@ -16,13 +16,13 @@ export type Relief = {
   m: number;
   h: Float32Array;
   fest: Float32Array;
-  /** wie hoch es im Umkreis von einem Meter ist: dort passt keine Kamera hin */ rand: Float32Array;
+  /** how high it is within one metre around: no camera fits there */ rand: Float32Array;
 };
 type V3 = [number, number, number];
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const tour = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** So weit sieht man von `c` aus in Richtung der Kamera, bevor etwas Festes kommt. */
+/** How far you can see from `c` towards the camera before something solid gets in the way. */
 export function frei(R: Relief, c: V3, a: number, e: number, D: number): number {
   const ux = Math.sin(a) * Math.cos(e);
   const uy = Math.sin(e);
@@ -36,14 +36,14 @@ export function frei(R: Relief, c: V3, a: number, e: number, D: number): number 
       break;
     }
   }
-  /* und am Ende braucht die Kamera selbst Platz */ for (let w = D; w > D - 3.5 && w > 3; w -= 0.3) {
+  /* and in the end the camera needs room itself */ for (let w = D; w > D - 3.5 && w > 3; w -= 0.3) {
     const i = Math.floor((c[0] + ux * w - R.x) / 0.4);
     const j = Math.floor((c[2] + uz * w - R.z) / 0.4);
     if (i < 0 || j < 0 || i >= R.n || j >= R.m || R.rand[j * R.n + i] < c[1] + uy * w - 0.25) return w;
   }
   return D;
 }
-/** Wie viel vom Bild ins Leere ginge (0 bis 1): hinter der Figur und davor, dort wo die Stadt aufhört. */
+/** How much of the picture would go into the void (0 to 1): behind the figure and in front of it, where the town ends. */
 function leere(R: Relief, x: number, z: number, a: number): number {
   let n = 0;
   let g = 0;
@@ -58,7 +58,7 @@ function leere(R: Relief, x: number, z: number, a: number): number {
     }
   return n / g;
 }
-/** Steht `s` zwischen Figur (`c`) und Kamera (`k`)? `rand` macht es größer. */
+/** Is `s` between the figure (`c`) and the camera (`k`)? `rand` makes it bigger. */
 export function dazwischen(s: Schirm, c: V3, k: V3, rand = 0): boolean {
   const dx = k[0] - c[0];
   const dz = k[2] - c[2];
@@ -77,7 +77,7 @@ export function dazwischen(s: Schirm, c: V3, k: V3, rand = 0): boolean {
   const y1 = mix(c[1], k[1], t1);
   if (Math.max(y0, y1) < s.y0 - rand || Math.min(y0, y1) > s.y1 + rand) return false;
   if (s.cap === undefined) return true;
-  // eine Markise hängt nur vor der Wand
+  // an awning only hangs in front of the wall
   const vor = (t: number) => (fx + dx * t) * Math.sin(s.cap as number) + (fz + dz * t) * Math.cos(s.cap as number);
   return vor((t0 + t1) / 2) > 0.05;
 }
@@ -88,7 +88,7 @@ type Stelle = {
   x: number;
   y: number;
   z: number;
-  /** Kosten je Richtung, und was dort zu sehen ist */ k: Float32Array;
+  /** Cost per direction, and what there is to see there */ k: Float32Array;
   b: Blick[];
   i: number;
   a: number;
@@ -121,7 +121,7 @@ export class Blickfeld {
         this.S[j * nx + i] = s;
         alle.push(s);
       }
-    // Nachbarn einigen sich: lieber alle ein wenig gedreht als jeder anders
+    // neighbours come to an agreement: better all turned a little than each one differently
     const nahe = (s: Stelle, k: number): (Stelle | null)[] => {
       const o: (Stelle | null)[] = [];
       for (const d of [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1]) {
@@ -195,7 +195,7 @@ export class Blickfeld {
     for (let q = 1; q < k.length; q++) if (k[q] < k[i]) i = q;
     return { x, y, z, k, b, i, ...b[i] };
   }
-  /** Der Blick an einer Stelle, weich zwischen den Kästchen; null, wo niemand stehen kann. */
+  /** The view at one spot, blended softly between the cells; null where nobody can stand. */
   bei(x: number, z: number, y: number): Blick | null {
     const u = (x - this.F.x0) / this.q - 0.5;
     const v = (z - this.F.z0) / this.q - 0.5;
@@ -213,7 +213,7 @@ export class Blickfeld {
       if (!s || i + a < 0 || i + a >= this.n || Math.abs(s.y - y) > 1.3) continue;
       L.push([s, (a ? u - i : 1 - u + i) * (b ? v - j : 1 - v + j) + 1e-3]);
     }
-    /* Wo zwei Richtungen aufeinandertreffen, gilt die nähere; die Mitte dazwischen wäre keine von beiden. */ const H = L.reduce<Stelle | null>(
+    /* Where two directions meet, the nearer one wins; the middle between them would be neither. */ const H = L.reduce<Stelle | null>(
       (m, [s, w]) => (m && (L.find((q) => q[0] === m) as [Stelle, number])[1] >= w ? m : s),
       null,
     );

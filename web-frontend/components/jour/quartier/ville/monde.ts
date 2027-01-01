@@ -1,6 +1,6 @@
 /**
- * Mon quartier: die eine gemeinsame Stadt. Geografie aus A, Zeichnung und Figuren aus B, Nähe und Straße aus C, Blick um die Ecke aus D.
- * Der Kanal biegt sich an beiden Enden zum Betrachter: Wohin man auch schaut, schließt eine Häuserfront den Blick.
+ * Mon quartier: the one shared town, bringing together geography, drawing and figures, closeness and street, and the look round the corner.
+ * The canal bends towards the viewer at both ends: wherever you look, a row of house fronts closes the view.
  */
 import * as THREE from 'three';
 import { C, ferronnerie, lampe, point } from '../socle/batir';
@@ -81,9 +81,9 @@ export const TABLES: [number, number, number][] = [
   [5.55, -0.2, 1],
 ];
 export const T4: [number, number] = [2.5, 1.0];
-/** Laternen, Pfosten und Geländer halten die Kamera nicht auf: Was schmaler ist als drei Kästchen, zählt nicht. */
+/** Street lamps, posts and railings do not stop the camera: anything narrower than three cells does not count. */
 const ohneDuennes = (h: Float32Array, n: number, m: number) => weiter(weiter(h, n, m, Math.min), n, m, Math.max);
-/** Jedes Kästchen nimmt den kleinsten oder größten Wert seiner Nachbarn an. */
+/** Each cell takes on the smallest or largest value of its neighbours. */
 function weiter(q: Float32Array, n: number, m: number, wahl: (a: number, b: number) => number): Float32Array {
   const r = new Float32Array(q.length);
   for (let j = 0; j < m; j++)
@@ -156,7 +156,7 @@ export class MondeM extends Monde {
     const V = this.V;
     return { k: V.a(1), k10: V.a(10), k40: V.a(40), k100: V.a(100), k365: V.a(365) };
   }
-  /** Alles in `f` folgt dem Bogen des Kais. */
+  /** Everything in `f` follows the curve of the quay. */
   protected plier2(ks: Chantier[], f: () => void) {
     for (const k of ks) {
       k.t.tordre = biegen;
@@ -195,7 +195,7 @@ export class MondeM extends Monde {
     this.buts();
   }
 
-  /* ---- Boden ------------------------------------------------------------------------------------------------ */
+  /* ---- Ground ------------------------------------------------------------------------------------------------ */
   protected hang: Pt[] = [];
   protected sols() {
     const V = this.V;
@@ -278,7 +278,7 @@ export class MondeM extends Monde {
       0.7,
       6,
     );
-    // Kaimauern und Steine
+    // quay walls and stones
     const mauer = (q: Chantier, x0: number, x1: number) => {
       tranche(
         q.t,
@@ -334,7 +334,7 @@ export class MondeM extends Monde {
         0.9,
       );
     rebord(t, ligne(XW, X1, 0.35), -0.02, 0.16, 0.05, '#cdbf9f', 1.3);
-    // Schnitt: Pflaster, Sand, Ton
+    // cross-section: paving, sand, clay
     const unter: Bande[] = [
       { y0: K(-0.24), y1: K(0), c: '#bdb29a' },
       { y0: vague(-1.35, 0.16, 0.4), y1: K(-0.24), c: '#e0cb9d' },
@@ -401,7 +401,7 @@ export class MondeM extends Monde {
       const y = -0.6 - t.r() * 2.5;
       o100.boule(x, y, Z1 - 0.02, 0.12 + t.r() * 0.16, 0.08 + t.r() * 0.08, 0.05, y > -1.3 ? '#cdb684' : y > -2.4 ? '#dba37a' : '#9a5a3a', { n: 7 });
     }
-    /* Tag 40: nach Osten */
+    /* day 40: to the east */
     {
       const a = k40.t;
       bande(a, X1, XE2, -3.7, 0.35, 0, PC, 0.5, 1);
@@ -418,7 +418,7 @@ export class MondeM extends Monde {
       dalle(a, [...ligne(X1, XE2, KS), ...S4.slice(1), ...SK.slice(1, 10).reverse()], 0, PC, 0.8, 1);
       tranche(a, S4, unter);
     }
-    /* Tag 100: Hafenbecken und Garten */
+    /* day 100: harbour basin and garden */
     {
       const a = k100.t;
       bande(a, XW2, XW, -3.7, KN, 0, P, 0.6, 2);
@@ -436,7 +436,7 @@ export class MondeM extends Monde {
       tranche(a, G.slice().reverse().slice(0), unter);
       this.garten = G;
     }
-    /* Nach einem Jahr: der Hügel dahinter */
+    /* After a year: the hill behind */
     {
       const a = k365.t;
       const R = arrondi([
@@ -454,7 +454,7 @@ export class MondeM extends Monde {
   }
   protected garten: Pt[] = [];
 
-  /* ---- Unser Ufer ------------------------------------------------------------------------------------------- */
+  /* ---- Our bank --------------------------------------------------------------------------------------------- */
   protected nord(Q: Record<JeuId, Parameters<typeof affichette>[1]>) {
     const V = this.V;
     const { k, k10, k40, k100, k365 } = this.lots();
@@ -493,7 +493,7 @@ export class MondeM extends Monde {
       }),
     );
     escalier(k, -5.4, -4.0, -12.4, 0, HY, 2.9, { lampes: true });
-    /* der Keil neben der Treppe ist ein kleiner Terrassengarten */
+    /* the wedge next to the stairs is a small terrace garden */
     {
       const beet = (x: number, z: number, w: number, d: number, h: number) => {
         t.boite(x, 0, z, w, h, d, '#d9c89f', { b: 0.03 });
@@ -593,7 +593,7 @@ export class MondeM extends Monde {
         k40.lampes.push({ p: a.monde(T4[0] + 0.2, 1.05, T4[1] + 0.3), c: '#ffb45e', r: 2.6, f: 0.62 });
       }
     });
-    /* Brücken sind gerade: nicht mit dem Kai verbiegen, sonst laufen sie drüben spitz zu */ passerelle(t, -5.4, 0.02, 7.2, 8.4, {
+    /* bridges are straight: do not bend them with the quay, or they taper to a point on the other side */ passerelle(t, -5.4, 0.02, 7.2, 8.4, {
       h: 1.75,
       w: 1.8,
       ry: Math.PI / 2,
@@ -605,7 +605,7 @@ export class MondeM extends Monde {
     V.part(k, 'balade', { x: 5.2, y: EAU, z: 7.6 }, (q) =>
       peniche(q, 0, 0, 0, 0, C.green, { l: 6.6, plantes: false, nom: 'L’Hirondelle', toit: C.cream }),
     );
-    /* Hof hinter dem Haus: ab Tag 10 geht das Tor auf */
+    /* courtyard behind the house: from day 10 the gate opens */
     {
       const HK = [t, k10.t, k40.t, k100.t, k365.t, V.a(1, 10).t];
       HK.forEach((q) => {
@@ -662,7 +662,7 @@ export class MondeM extends Monde {
       });
     }
   }
-  /* ---- Der Bogen im Westen: Druckerei, rosa Haus, Schleuse ---------------------------------------------------- */
+  /* ---- The bend in the west: print shop, pink house, lock ----------------------------------------------------- */
   protected ouest(Q: Record<JeuId, Parameters<typeof affichette>[1]>) {
     const V = this.V;
     const { k, k10, k40, k100, k365 } = this.lots();
@@ -722,7 +722,7 @@ export class MondeM extends Monde {
       V.dans([k10], { z: 0.02 }, () => boutique(V, k10, 6.4, 3.75));
     });
     this.plier2(alle, () => {
-      /* mein Baum */ {
+      /* my tree */ {
         const s = V.a(10, 40);
         const m = V.a(40, 100);
         const g = V.a(100, 365);
@@ -789,7 +789,7 @@ export class MondeM extends Monde {
       });
       massif(k10.t, -19.3, -0.9, 2.2, 0.7, ['geranium', 'marguerite'], 0);
       guirlande(k100, [-10.9, 3.5, 2.95], [-17, 3.5, 2.95], 11, 0.6);
-      /* Hafenbecken ab Tag 100 */
+      /* harbour basin from day 100 */
       peniche(k100, -28.4, EAU2, 5.1, 0.02, C.blue, { l: 8.6, plantes: true, nom: 'La Patience' });
       peniche(k100, -34.2, EAU2, 8.9, 0.02, C.redDark, { l: 7.0, plantes: true, nom: 'Bon Vent' });
       lanterne(k100, -27.0, 2.9, { r: 5.8 });
@@ -808,7 +808,7 @@ export class MondeM extends Monde {
       }
     });
   }
-  /* ---- Das andere Ufer ---------------------------------------------------------------------------------------- */
+  /* ---- The other bank ----------------------------------------------------------------------------------------- */
   protected sud(Q: Record<JeuId, Parameters<typeof affichette>[1]>) {
     const V = this.V;
     const { k, k10, k40, k100 } = this.lots();
@@ -850,7 +850,7 @@ export class MondeM extends Monde {
     void k40;
     void k100;
   }
-  /* ---- Hügel ---------------------------------------------------------------------------------------------------- */
+  /* ---- Hill ----------------------------------------------------------------------------------------------------- */
   protected colline(Q: Record<JeuId, Parameters<typeof affichette>[1]>) {
     const V = this.V;
     const { k, k10, k40, k100 } = this.lots();
@@ -925,7 +925,7 @@ export class MondeM extends Monde {
     void k40;
     void k100;
   }
-  /* ---- Tag 40: die neue Straße im Osten --------------------------------------------------------------------------- */
+  /* ---- Day 40: the new street in the east ------------------------------------------------------------------------- */
   protected est() {
     const V = this.V;
     const { k40, k100, k365 } = this.lots();
@@ -969,7 +969,7 @@ export class MondeM extends Monde {
       fleurs(t, 25.3, 0.34, 2.9, 0.36, 0.36, 'rose', 12);
       guirlande(k100, [17.2, 3.5, 2.95], [26.7, 3.5, 2.95], 15, 0.7);
     });
-    /* die Gasse zum Hof */
+    /* the alley to the courtyard */
     feuillu(t, 17.2, -8.4, { h: 2.9, r: 1.35, pied: 'terre', c: VERT.frene, fleurs: C.cream });
     banc(t, 17.5, -5.6, 0.1, { c: C.green });
     guirlande(k40, [15.2, 4.6, -3.4], [19.0, 4.8, -2.7], 7, 0.35);
@@ -984,7 +984,7 @@ export class MondeM extends Monde {
       pot(t, x, 0, z, r, r * 1.6, C.terre);
       fleurs(t, x, r * 1.5, z, r * 1.5, r * 1.5, 'lavande', 12);
     }
-    /* kleiner Platz am anderen Ufer */
+    /* small square on the other bank */
     feuillu(t, 18.4, 15.2, { h: 3.0, r: 1.5, pied: 'grille', c: VERT.platane });
     feuillu(t, 21.9, 17.6, { h: 2.8, r: 1.35, pied: 'grille', c: VERT.tilleul });
     banc(t, 20.2, 18.6, -0.4, {});
@@ -1013,7 +1013,7 @@ export class MondeM extends Monde {
       40,
     );
   }
-  /* ---- Tag 100: der Garten im Süden ---------------------------------------------------------------------------------- */
+  /* ---- Day 100: the garden in the south ------------------------------------------------------------------------------- */
   protected jardin() {
     const V = this.V;
     const { k100, k365 } = this.lots();
@@ -1064,7 +1064,7 @@ export class MondeM extends Monde {
       ],
       1.3,
     );
-    /* Teich */ {
+    /* pond */ {
       const n = 26;
       const P = (r: number): Pt[] =>
         Array.from({ length: n }, (_, i) => {
@@ -1151,7 +1151,7 @@ export class MondeM extends Monde {
     buisson(t, -1.0, 27.4, 0.55, VERT.olive, 0, C.rose);
     V.dans([k365], { x: 0, z: 0 }, () => manege(V, k365, -13.1, 21.6, { nom: 'manege', de: 365, s: 0.01 }));
   }
-  /* ---- Nach einem Jahr: das kleine Viertel auf dem Hügel ---------------------------------------------------------------- */
+  /* ---- After a year: the little quarter on the hill --------------------------------------------------------------------- */
   protected butte() {
     const V = this.V;
     const { k365 } = this.lots();
@@ -1217,7 +1217,7 @@ export class MondeM extends Monde {
     );
     V.a = V2;
   }
-  /* ---- Bewegliches, Tiere ------------------------------------------------------------------------------------------- */
+  /* ---- Moving things, animals --------------------------------------------------------------------------------------- */
   protected vie() {
     const V = this.V;
     const k = V.a(1);
@@ -1245,7 +1245,7 @@ export class MondeM extends Monde {
   }
   protected ombre: THREE.Mesh | null = null;
   protected lune: THREE.Mesh | null = null;
-  /** Unter dem Bahnhof: ein Bahnsteig der Métro, im Schnitt zu sehen. */
+  /** Under the station: a Métro platform, seen in cross-section. */
   protected metro(k: Chantier) {
     const t = k.t;
     const w = 11.5;
@@ -1314,7 +1314,7 @@ export class MondeM extends Monde {
       });
     });
   }
-  /** Was man antippen kann. */
+  /** What can be tapped. */
   protected buts() {
     const b = this.cibles;
     const k = (id: string, x: number, y: number, z: number, w: number, h: number, d: number, de?: number, a?: number, strasse = true) => {
@@ -1350,7 +1350,7 @@ export class MondeM extends Monde {
     k('moulin', -14.2, HY2, -35.6, 5, 8, 5, 365, undefined, false);
     k('livres', 11.5, 0, 2.95, 4.4, 1.8, 1, 40);
   }
-  /* ---- Alltag: Was heute wo steht -------------------------------------------------------------------------------- */
+  /* ---- Everyday life: what stands where today -------------------------------------------------------------------- */
   protected reise = false;
   protected dresser(e: Etat) {
     const V = this.V;
@@ -1423,20 +1423,20 @@ export class MondeM extends Monde {
       da: Array.from(this.gens.keys()),
     });
   }
-  /** Ist ein Spielort dran, wartet dort jemand. */ jeuVise: JeuId | null = null;
-  /* ---- Blicke ------------------------------------------------------------------------------------------------------- */
-  /** Die zwei festen Blicke: vor dem eigenen Haus, und das ganze Viertel. */
+  /** If it is a game spot's turn, somebody is waiting there. */ jeuVise: JeuId | null = null;
+  /* ---- Views -------------------------------------------------------------------------------------------------------- */
+  /** The two fixed views: in front of your own house, and the whole quarter. */
   vue(id: string): Cam {
     if (id === 'tout') return this.totale(0.42, 0.82, 0.96);
     if (this.bas > 170) return this.pose({ s: HOME.s, v: HOME.v, b: HOME.b }, HOME.l - 1.1);
     const q = this.pose({ s: HOME.s, v: HOME.v, b: HOME.b }, HOME.l);
     return { ...q, c: [q.c[0], q.c[1] + 1.5, q.c[2]] };
   }
-  /* ---- Die Kamera ------------------------------------------------------------------------------------------------------
-   * Ein einziger stufenloser Zoom. Nah läuft der Blick wie auf einer Schiene am Kai entlang (s) und zwischen den Ufern (v):
-   *   v = −2 Garten · −1 anderes Ufer · 0 unser Kai · 1 Dächer · 2 Hügel · 3 Mühlenhügel
-   * Fern dreht man die ganze Stadt. Dazwischen geht das eine in das andere über. */
-  /** Napoléon wartet, solange seine Blase offen ist. */ wartet = false;
+  /* ---- The camera ------------------------------------------------------------------------------------------------------
+   * One single stepless zoom. Close up, the view runs along the quay as if on a rail (s) and between the banks (v):
+   *   v = −2 garden · −1 other bank · 0 our quay · 1 roofs · 2 hill · 3 mill hill
+   * Far away you turn the whole town. In between, one blends into the other. */
+  /** Napoléon waits as long as his speech bubble is open. */ wartet = false;
   protected leauV = 1;
   protected etat2: Etat2 = { s: HOME.s, v: HOME.v, b: HOME.b };
   protected loin = { a: 0.42, e: 0.82, z: 1 };
@@ -1477,7 +1477,7 @@ export class MondeM extends Monde {
     if (i === 2) return { c: [lim(pli(q, -3).x, -19, -4), HY + 3.2, -18.4], cap: 0, e: 0.62 };
     return { c: [lim(q, -16, 1), HY2 + 2, -34], cap: 0, e: 0.36 };
   }
-  /** Höhe der Dächer entlang der Straße, weich. */ private dach(s: number) {
+  /** Height of the roofs along the street, blended softly. */ private dach(s: number) {
     const P: [number, number][] = [
       [-34, 7],
       [-21, 12],
@@ -1495,7 +1495,7 @@ export class MondeM extends Monde {
     for (let i = 0; i < P.length - 1; i++) if (s <= P[i + 1][0]) return mix(P[i][1], P[i + 1][1], lisse(P[i][0], P[i + 1][0], s));
     return 11;
   }
-  /** Der Blick von der Schiene aus. */
+  /** The view from the rail. */
   protected pose(q: Etat2, l: number): Required<Cam> {
     const v = lim(q.v, this.vMin, this.vMax);
     const i = Math.min(this.vMax - 1, Math.floor(v));
@@ -1508,12 +1508,12 @@ export class MondeM extends Monde {
     let e = mix(A.e, B.e, u) + 0.1 * Math.sin(Math.PI * u) * (v < 0 ? 1.3 : 0);
     e = mix(e, 0.14, nah);
     c[1] += v > -0.5 && v < 0.5 ? (l - 8) * 0.16 : 0;
-    /* Gegenüber steht der Bahnhof: dort rückt die Kamera mit weiterem Blick vor sein Dach. */ const f =
+    /* The station stands opposite: there the camera moves in front of its roof with a wider view. */ const f =
       50 + 16 * lisse(-0.5, 3, q.s) * (1 - lisse(15, 19, q.s)) * (1 - lisse(0.15, 0.6, Math.abs(v)));
     e = this.frei(c, a, e, l, f);
     return { c, a, e, l, f, h: l * 1.02 };
   }
-  /** Hebt die Kamera so weit, dass sie in keinem Haus steckt. */
+  /** Lifts the camera high enough that it is not stuck inside any house. */
   protected frei(c: [number, number, number], a: number, e: number, l: number, f: number) {
     const R = this.relief;
     if (!R || R.s !== this.stade) return e;
@@ -1538,7 +1538,7 @@ export class MondeM extends Monde {
     }
     return q;
   }
-  /** Die äußersten Punkte der Stadt in viele Richtungen: daran wird die Gesamtansicht eingepasst. */
+  /** The outermost points of the town in many directions: the full view is fitted to them. */
   protected rand: { s: number; P: [number, number, number][] } | null = null;
   protected umriss() {
     if (this.rand?.s === this.stade) return this.rand.P;
@@ -1576,7 +1576,7 @@ export class MondeM extends Monde {
     this.rand = { s: this.stade, P: [...Array.from(P)] };
     return this.rand.P;
   }
-  /** Die ganze Stadt, so groß wie es auf das Bild passt. */
+  /** The whole town, as large as it fits on the screen. */
   protected totale(a: number, e: number, z = 1): Required<Cam> {
     const P = this.umriss();
     const f = 26;
@@ -1615,14 +1615,14 @@ export class MondeM extends Monde {
     }
     return { c, a, e, l: l * z, f, h: 0 };
   }
-  /** Platz, den oben Knöpfe verdecken. */ oben = 60;
+  /** Space covered by buttons at the top. */ oben = 60;
   protected get lTout() {
     return this.totale(this.loin.a, this.loin.e).l;
   }
-  /** 0 nah an der Straße, 1 ganze Stadt. */ get fern() {
+  /** 0 close to the street, 1 the whole town. */ get fern() {
     return lisse(12.5, 27, this.cur.l);
   }
-  /** Wohin die Kamera gerade will, wenn man frei umherschaut. */
+  /** Where the camera currently wants to go when you look around freely. */
   protected ziel(): Required<Cam> {
     const l = this.zl;
     const n = lisse(12.5, 27, l);
@@ -1648,7 +1648,7 @@ export class MondeM extends Monde {
       h: P.h * (1 - n),
     };
   }
-  /** Vom jetzigen Bild aus frei weitergehen: Schiene und Drehung übernehmen. */
+  /** Carry on freely from the current picture: take over rail and rotation. */
   protected befreien() {
     if (this.libre) return;
     this.libre = true;
@@ -1681,7 +1681,7 @@ export class MondeM extends Monde {
     this.ruck = this.pince ? 0 : c.l < 6.5 ? 1 : 0;
     this.ou = 'libre';
   }
-  /** In einem Zimmer oder vor einem Schaufenster dreht man nur den Kopf. */ private kopf: {
+  /** In a room or in front of a shop window you only turn your head. */ private kopf: {
     ou: string;
     a: number;
     e: number;
@@ -1720,7 +1720,7 @@ export class MondeM extends Monde {
     const s0 = E.s;
     E.s = lim(lim(E.s, g.x0, g.x1) - dx * k * 1.25 * Math.sign(Math.cos(E.b)), g.x0 - 0.6, g.x1 + 0.6);
     E.b = lim(E.b + dx * 0.0021 * m - (E.s - s0) * 0.016, -0.72, 0.72);
-    /* hoch und runter: an der Fassade zählt jeder Meter, über das Wasser geht es schneller */ const weg = E.v > 0 && E.v < 1 ? 12 : 14;
+    /* up and down: on the façade every metre counts, over the water it goes faster */ const weg = E.v > 0 && E.v < 1 ? 12 : 14;
     if (Math.abs(dy) > Math.abs(dx) * 0.35) E.v = lim(E.v + (dy * k * 1.35) / weg, this.vMin - 0.08, this.vMax + 0.04);
   }
   pincer(f: number, x: number, y: number) {
@@ -1748,7 +1748,7 @@ export class MondeM extends Monde {
     this.zl = l1;
     this.on.bouge?.();
   }
-  /** Stufen für Knopf und Doppeltipp. */
+  /** Steps for button and double tap. */
   saisir() {
     super.saisir();
     this.lauf = [0, 0];
@@ -1763,7 +1763,7 @@ export class MondeM extends Monde {
     this.kopf = null;
     this.libre = false;
   }
-  /** Wo man gerade ist, in einem Wort. */ get ebene(): 'zuhause' | 'strasse' | 'viertel' | 'ort' {
+  /** Where you are right now, in one word. */ get ebene(): 'zuhause' | 'strasse' | 'viertel' | 'ort' {
     if (this.vol) return this.vol.id === 'matin' ? 'zuhause' : this.vol.id === 'tout' || this.vol.id === 'cote' ? 'viertel' : 'ort';
     if (this.ou === 'matin') return 'zuhause';
     if (this.cur.l > 19) return 'viertel';
@@ -1824,8 +1824,7 @@ export class MondeM extends Monde {
       const P = o.geometry.attributes.position;
       const I = o.geometry.index;
       const k = I ? I.count : P.count;
-      /* Bäume, Markisen und die Litfaßsäule halten die Kamera nicht auf (das Zeichen aus `Tas.finir`) */ const plus =
-        o.geometry.attributes.aPlus?.array;
+      /* trees, awnings and the poster column do not stop the camera (the mark from `Tas.finir`) */ const plus = o.geometry.attributes.aPlus?.array;
       const setze = (g: number, y: number, weich: boolean) => {
         if (h[g] < y) h[g] = y;
         if (!weich && fest[g] < y) fest[g] = y;
@@ -1846,9 +1845,7 @@ export class MondeM extends Monde {
           if (u >= 0 && v >= 0 && u < n && v < m) setze(v * n + u, Math.max(ay, by, cy), weich);
           continue;
         }
-        /* große Flächen Punkt für Punkt: eine schräge Wand ist ein Strich und kein Kasten */ const N = Math.ceil(
-          (Math.hypot(breit, tief) / q) * 1.5,
-        );
+        /* large surfaces point by point: a slanted wall is a line and not a box */ const N = Math.ceil((Math.hypot(breit, tief) / q) * 1.5);
         for (let r = 0; r <= N; r++)
           for (let t = 0; t <= N - r; t++) {
             const [e, f] = [r / N, t / N];
@@ -1914,7 +1911,7 @@ export class MondeM extends Monde {
     q.T = Math.min(2.8, q.T * (1 + (B - b0) * 0.22 + L * 0.35));
     return unfrei(B, L);
   }
-  /** Nachlauf, Einrasten, sanftes Folgen. */
+  /** Coasting, snapping into place, gentle following. */
   protected folgen(dt: number) {
     if (!this.libre || this.vol) return;
     const E = this.etat2;
@@ -1931,7 +1928,7 @@ export class MondeM extends Monde {
         const z = lim(Math.round(E.v + lim(this.lauf[1] * 0.06, -0.35, 0.35)), this.vMin, this.vMax);
         E.v += (z - E.v) * (1 - Math.exp(-dt * 5));
       } else if (E.v < 0.13) E.v *= Math.exp(-dt * 4);
-      /* der Zoom ruht nur nah oder ganz fern */ if (this.zl > 12.4 && this.zl < this.lTout * 0.985) {
+      /* the zoom only comes to rest close up or all the way out */ if (this.zl > 12.4 && this.zl < this.lTout * 0.985) {
         const raus = Math.abs(this.elan) > 0.004 ? this.elan > 0 : this.zl > 21;
         const z = raus ? this.lTout : 11;
         this.zl = Math.exp(mix(Math.log(this.zl), Math.log(z), 1 - Math.exp(-dt * 3.6)));
@@ -1955,7 +1952,7 @@ export class MondeM extends Monde {
     c.f = mix(c.f, Z.f, w);
     c.h = mix(c.h, Z.h, w);
   }
-  /* ---- Spiegelbild: das Nordufer, abgerollt ---------------------------------------------------------------------------- */
+  /* ---- Reflection: the north bank, unrolled ---------------------------------------------------------------------------- */
   protected miroirs = new Map<Stade, THREE.WebGLRenderTarget>();
   protected spiegeln() {
     const u = this.L.u;
@@ -2062,7 +2059,7 @@ export class MondeM extends Monde {
     u.uMiroir.value = z.texture;
     (u.uMiroirD.value as THREE.Vector4).w = 1;
   }
-  /* ---- Bewegung ---------------------------------------------------------------------------------------------------------- */
+  /* ---- Movement ---------------------------------------------------------------------------------------------------------- */
   protected bootT = 41;
   protected murS = 1;
   protected animer(dt: number) {
@@ -2085,7 +2082,7 @@ export class MondeM extends Monde {
       o.position.set(q.x, y, q.z);
       o.rotation.y = ry + q.cap;
     };
-    /* Napoléon: schwimmt vor dem Café; ist sein Spiel dran, wartet er an der Schleuse */ /* Wer angesprochen wird, hält still: sonst läuft der Knopf davon */ this.leauV =
+    /* Napoléon: swims in front of the café; when it is his game's turn, he waits at the lock */ /* Whoever is spoken to keeps still: otherwise the button runs away */ this.leauV =
       mix(this.leauV, this.wartet ? 0 : 1, 1 - Math.exp(-dt * 6));
     this.leau += dt * 0.16 * this.leauV;
     const u = this.leau;
@@ -2107,7 +2104,7 @@ export class MondeM extends Monde {
       cy.position.set(-3.5 + Math.cos(u * 0.8) * 1.3, 0.07, 26.6 + Math.sin(u * 0.8) * 0.8);
       cy.rotation.y = -u * 0.8 - Math.PI / 2;
     }
-    /* ein Ausflugsboot fährt gemächlich unter der Brücke durch und kommt zurück */ const bo = P('balade');
+    /* a pleasure boat cruises slowly under the bridge and comes back */ const bo = P('balade');
     if (bo) {
       this.bootT += dt;
       const T = 96;
@@ -2196,7 +2193,7 @@ export class MondeM extends Monde {
   }
 }
 export type Etat2 = { s: number; v: number; b: number };
-/** Der tägliche Blick: schräg am Kai entlang, das rosa Haus schließt die Straße. */
+/** The daily view: at an angle along the quay, with the pink house closing off the street. */
 export const HOME = { s: -1.95, v: 0, b: 0.58, l: 11.2 };
 void tour;
 void mix;

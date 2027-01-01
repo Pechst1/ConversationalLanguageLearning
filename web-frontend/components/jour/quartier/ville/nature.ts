@@ -1,11 +1,11 @@
-/** Bäume, Hecken, Teich, Reben: gezeichnet wie in den Bildern der App, mit klarer Licht- und Schattenseite. */
+/** Trees, hedges, pond, vines: drawn as in the app's pictures, with a clear light side and shaded side. */
 import * as THREE from 'three';
 import { C } from '../socle/batir';
 import { clair, mele } from '../socle/tas';
 import type { Coul, Tas } from '../socle/tas';
 
 export const VERT = { platane: '#8fae7c', tilleul: '#a3b978', frene: '#7f9f78', bleu: '#8fb3a4', cypres: '#5f8a6c', olive: '#9aa878' };
-/** Alles in `f` bekommt Normalen, die von (x, y, z) wegzeigen: eine Krone liest sich als eine Form. */
+/** Everything in `f` gets normals pointing away from (x, y, z): a crown reads as one shape. */
 export function rund(t: Tas, x: number, y: number, z: number, f: number, g: () => void) {
   const c = new THREE.Vector3(x, y, z).applyMatrix4(t.matrice);
   const der = t.nuage;
@@ -13,7 +13,7 @@ export function rund(t: Tas, x: number, y: number, z: number, f: number, g: () =
   g();
   t.nuage = der;
 }
-/** Blätter als kurze Pinselstriche auf einer Hülle. */
+/** Leaves as short brush strokes on a hull. */
 function blaetter(t: Tas, x: number, y: number, z: number, rx: number, ry: number, rz: number, n: number, s: number, c: Coul, bas = -0.5) {
   for (let i = 0; i < n; i++) {
     const v = 1 - ((i + 0.5) / n) * (1 - bas);
@@ -43,12 +43,12 @@ export type FeuO = {
   c?: Coul;
   y?: number;
   fin?: number;
-  /** Scheibe aus Erde oder Eisen */ pied?: 'terre' | 'grille' | null;
+  /** disc of earth or iron */ pied?: 'terre' | 'grille' | null;
   fleurs?: Coul;
   lumieres?: boolean;
   haut?: number;
 };
-/** Platane oder Linde: schlanker Stamm, hohe Krone aus wenigen großen Massen. */
+/** Plane tree or lime tree: slim trunk, tall crown made of a few large masses. */
 export function feuillu(t: Tas, x: number, z: number, o: FeuO = {}) {
   const h = o.h ?? 3.1;
   const r = o.r ?? 1.6;
@@ -163,7 +163,7 @@ export function feuillu(t: Tas, x: number, z: number, o: FeuO = {}) {
     });
   });
 }
-/** Schlanker Kegelbaum. */
+/** Slim cone-shaped tree. */
 export function cypres(t: Tas, x: number, z: number, h = 4.2, r = 0.62, y = 0, c: Coul = VERT.cypres) {
   t.dans({ x, y, z }, () => {
     t.schirm(r * 1.2, -0.1, h * 1.05);
@@ -190,7 +190,7 @@ export function cypres(t: Tas, x: number, z: number, h = 4.2, r = 0.62, y = 0, c
     );
   });
 }
-/** Geschnittene Hecke, als Reihe. */
+/** Clipped hedge, as a row. */
 export function haie(t: Tas, x0: number, z0: number, x1: number, z1: number, h = 0.7, e = 0.5, c: Coul = VERT.frene, y = 0) {
   const l = Math.hypot(x1 - x0, z1 - z0);
   t.dans({ x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, ry: -Math.atan2(z1 - z0, x1 - x0) }, () =>
@@ -224,7 +224,7 @@ export function buisson(t: Tas, x: number, z: number, r = 0.5, c: Coul = VERT.fr
     ),
   );
 }
-/** Grasbüschel und kleine Blumen auf einer Wiese. */
+/** Tufts of grass and small flowers on a meadow. */
 export function wiese(t: Tas, pts: [number, number][], y = 0, c: Coul[] = [C.cream, C.yellow, C.rose]) {
   for (const [x, z] of pts) {
     t.avec({ vent: 0.3 }, () => {
@@ -234,7 +234,7 @@ export function wiese(t: Tas, pts: [number, number][], y = 0, c: Coul[] = [C.cre
     });
   }
 }
-/** Weinberg: Reihen auf einem Hang, y(z) gibt die Höhe. */
+/** Vineyard: rows on a slope, y(z) gives the height. */
 export function vigne(t: Tas, x0: number, x1: number, zs: number[], y: (z: number) => number) {
   for (const z of zs) {
     const n = Math.round((x1 - x0) / 0.85);

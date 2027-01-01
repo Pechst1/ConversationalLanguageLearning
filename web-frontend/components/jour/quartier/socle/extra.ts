@@ -1,4 +1,4 @@
-/** Dinge, die mehrere Welten brauchen: Boot, Staffelei, Kreidetafel, Bücherkisten, Marktstand, Métro, Treppe, Beete, Wandbild. */
+/** Things that are needed in several places: boat, easel, chalkboard, book boxes, market stall, Métro, stairs, flower beds, mural. */
 import { C, cercle, lampe, point, store } from './batir';
 import type { Chantier } from './batir';
 import { cagette, fleurs, lanterne, pot } from './choses';
@@ -7,7 +7,7 @@ import { clair, mele, sombre } from './tas';
 import type { Coul, Tas } from './tas';
 import type { Ville } from './ville';
 
-/** Kleines Ruderboot, Bug nach +x. */
+/** Small rowing boat, bow towards +x. */
 export function barque(t: Tas, c: Coul = C.red, l = 3.4) {
   const w = 1.15;
   const d = 0.5;
@@ -66,7 +66,7 @@ export function barque(t: Tas, c: Coul = C.red, l = 3.4) {
   });
 }
 import { rvb as rv } from './tas';
-/** Staffelei mit einem kleinen Bild vom Kanal. */
+/** Easel with a small picture of the canal. */
 export function chevalet(k: Chantier, x: number, z: number, ry: number, y = 0) {
   const t = k.t;
   const r = k.im.peindre('toile-canal', 180, 140, (c, a, b) => {
@@ -134,7 +134,7 @@ export const PLATS = [
   'Mousse au chocolat',
   'Deux croissants',
 ];
-/** Aufsteller vor dem Café: jeden Tag etwas anderes mit Kreide. Ein Teil je Gericht. */
+/** Sandwich board outside the café: something different in chalk every day. One part per dish. */
 export function ardoise(V: Ville, k: Chantier, x: number, z: number, ry: number) {
   PLATS.forEach((p, i) =>
     V.part(k, `ardoise-${i}`, { x, z, ry }, (q) => {
@@ -169,7 +169,7 @@ export function ardoise(V: Ville, k: Chantier, x: number, z: number, ry: number)
     }),
   );
 }
-/** Grüne Bücherkiste am Kai. */
+/** Green book box on the quay. */
 export function bouquiniste(k: Chantier, x: number, z: number, ry: number, n = 0) {
   const t = k.t;
   const c = '#2f6d58';
@@ -195,7 +195,7 @@ export function bouquiniste(k: Chantier, x: number, z: number, ry: number, n = 0
     }
   });
 }
-/** Marktstand: gestreiftes Dach, schräge Kisten. */
+/** Market stall: striped roof, tilted crates. */
 export function etal(
   k: Chantier,
   x: number,
@@ -216,7 +216,7 @@ export function etal(
   });
   point(k, 'etal', x, 0, z - 1);
 }
-/** Métro-Eingang mit zwei Bernsteinlampen. */
+/** Métro entrance with two amber lamps. */
 export function metroBouche(k: Chantier, x: number, z: number, ry: number) {
   const t = k.t;
   const c = '#3f7f6d';
@@ -263,7 +263,7 @@ export function metroBouche(k: Chantier, x: number, z: number, ry: number) {
     for (const s of [-1, 1]) lampe(k, s * 0.6, 2.4, 0.5, 3, '#ffae4a', 0.7);
   });
 }
-/** Treppengasse: breite Stufen, Geländer in der Mitte und an der Seite, Laternen. */
+/** Stair alley: broad steps, handrails in the middle and at the side, lanterns. */
 export function escalier(k: Chantier, x: number, z0: number, z1: number, y0: number, y1: number, w: number, o: { lampes?: boolean } = {}) {
   const t = k.t;
   const n = Math.round((y1 - y0) / 0.165);
@@ -299,14 +299,14 @@ export function escalier(k: Chantier, x: number, z0: number, z1: number, y0: num
   }
   point(k, 'palier', x, pr[palier][0], pr[palier][1] + s * 0.7);
 }
-/** Beet mit niedrigem Rand. */
+/** Flower bed with a low edge. */
 export function massif(t: Tas, x: number, z: number, w: number, d: number, e: ('geranium' | 'lavande' | 'marguerite' | 'rose')[], y = 0) {
   t.boite(x, y, z, w, 0.16, d, C.stone, { b: 0.03 });
   t.boite(x, y + 0.02, z, w - 0.16, 0.16, d - 0.16, C.woodDark);
   const n = e.length;
   e.forEach((q, i) => fleurs(t, x - w / 2 + (w * (i + 0.5)) / n, y + 0.17, z, w / n - 0.12, d - 0.2, q, Math.round((w / n) * d * 26)));
 }
-/** Das Plakat am Ort: Wo eins hängt, wird gespielt. Rahmen aus dunklem Holz, kleines Dach, abends eine Leuchte. `r` ist das gemalte Plakat. */
+/** The poster on the spot: where one hangs, there is a play on. Frame of dark wood, small roof, a light in the evening. `r` is the painted poster. */
 export function affichette(k: Chantier, r: Bild, x: number, y: number, z: number, h = 1.1, ry = 0, o: { pied?: boolean; lampe?: boolean } = {}) {
   const t = k.t;
   const w = (h * r.w) / r.h;
@@ -332,7 +332,7 @@ export function affichette(k: Chantier, r: Bild, x: number, y: number, z: number
   });
 }
 type Bild = ReturnType<Images['peindre']>;
-/** Alte gemalte Reklame an einer Brandmauer, verblichen. */
+/** Old painted advert on a blank gable wall, faded. */
 export const reclame = (im: Images) =>
   im.peindre('reclame', 300, 380, (c, a, b) => {
     c.fillStyle = '#ecccb6';
@@ -383,7 +383,7 @@ export const reclame = (im: Images) =>
     }
     c.globalAlpha = 1;
   });
-/** Das Wandbild: Sonne, Kanal und eine Ente mit Hut, in der Art der Plakate. */
+/** The mural: sun, canal and a duck with a hat, in the manner of the posters. */
 export const fresque = (im: Images, w = 300, h = 520) =>
   im.peindre('fresque', w, h, (c, a, b) => {
     c.fillStyle = '#f0a765';

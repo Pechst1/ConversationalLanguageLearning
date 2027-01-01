@@ -1,6 +1,6 @@
 /**
- * Ein Haufen bemalter Flächen. Alles Feste eines Viertels landet in wenigen Netzen: Lage, Normale, Farbe (sRGB, 8 Bit),
- * dazu `lueur` (leuchtet abends), `vent` (bewegt sich im Wind), `gloss` (glänzt). Einheit: Meter. y ist oben, +z schaut zum Betrachter.
+ * A pile of painted surfaces. All the fixed things of a quarter end up in a few meshes: position, normal, colour (sRGB, 8 bit),
+ * plus `lueur` (glows in the evening), `vent` (moves in the wind), `gloss` (shines). Unit: metre. y is up, +z faces the viewer.
  */
 import * as THREE from 'three';
 
@@ -31,7 +31,7 @@ const hex = (v: RVB): Coul =>
         .padStart(2, '0'),
     )
     .join('')}`;
-/** Zwei Farben mischen. */
+/** Mix two colours. */
 export const mele = (a: Coul, b: Coul, t: number): Coul => {
   const x = rvb(a);
   const y = rvb(b);
@@ -40,7 +40,7 @@ export const mele = (a: Coul, b: Coul, t: number): Coul => {
 export const clair = (c: Coul, t = 0.12): Coul => mele(c, '#fff6e2', t);
 export const sombre = (c: Coul, t = 0.14): Coul => mele(c, '#2a2140', t);
 export type De = () => number;
-/** Ein Würfel, der immer gleich fällt. */
+/** A die that always falls the same way. */
 export const de = (graine: number): De => {
   let a = graine | 0;
   return () => {
@@ -53,15 +53,15 @@ export const de = (graine: number): De => {
 
 export type Lieu3 = { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; s?: number; sx?: number; sy?: number; sz?: number };
 export type BoiteO = {
-  /** Fase */ b?: number;
-  /** größte Kantenlänge einer Teilfläche */ s?: number;
-  /** Drehung um die eigene Mitte */ rx?: number;
+  /** Bevel */ b?: number;
+  /** longest edge length of a sub-face */ s?: number;
+  /** Rotation around its own middle */ rx?: number;
   ry?: number;
   rz?: number;
-  /** ohne: '+y', '-y', … */ sans?: string;
+  /** without: '+y', '-y', … */ sans?: string;
   haut?: Coul;
 };
-export type Ouv = { x: number; y: number; w: number; h: number; /** Stich des Bogens oben (0 = eckig) */ arc?: number };
+export type Ouv = { x: number; y: number; w: number; h: number; /** Rise of the arch at the top (0 = square) */ arc?: number };
 
 const NU = new THREE.Vector3();
 const V = new THREE.Vector3();
@@ -77,12 +77,12 @@ const AX: [number, number, number, number][] = [
   [1, 2, 0, -1],
   [2, 0, 1, 1],
   [2, 0, 1, -1],
-]; // Achse der Normale, u, v, Vorzeichen
+]; // axis of the normal, u, v, sign
 const NOMS = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
 /**
- * Etwas, das vor die Kamera geraten kann und dann als Ganzes verschwindet: ein Baum, die Litfaßsäule, eine Markise.
- * Ein stehender Zylinder; mit `cap` gehört nur dazu, was in dieser Richtung vor der Hauswand hängt.
+ * Something that can get in front of the camera and then disappears as a whole: a tree, the poster column, an awning.
+ * An upright cylinder; with `cap`, only what hangs in that direction in front of the house wall belongs to it.
  */
 export type Schirm = { x: number; z: number; r: number; y0: number; y1: number; cap?: number };
 export class Tas {
@@ -95,11 +95,11 @@ export class Tas {
   lueur = 0;
   vent = 0;
   gloss = 0;
-  /** eigenes Licht am Tag: Räume hinter Scheiben */ clarte = 0;
-  /** Farbspiel: wie stark jedes Teil von seiner Farbe abweicht */ jeu = 0;
-  /** gezeichnetes Muster: 1 Platten, 2 Fächerpflaster, 3 Rasen, 4 Wasser, 5 Quader, 6 Kies */ motif = 0;
-  /** nachträglich verbiegen: Welt → Welt, Normale dreht mit */ tordre: ((v: THREE.Vector3, n?: THREE.Vector3) => void) | null = null;
-  /** Laub: Normalen zeigen von dieser Mitte weg, damit eine Krone eine Licht- und eine Schattenseite hat */ nuage: {
+  /** its own light by day: rooms behind panes */ clarte = 0;
+  /** Colour play: how far each part strays from its colour */ jeu = 0;
+  /** drawn pattern: 1 slabs, 2 fan cobbles, 3 lawn, 4 water, 5 ashlar, 6 gravel */ motif = 0;
+  /** bend afterwards: world → world, the normal turns along */ tordre: ((v: THREE.Vector3, n?: THREE.Vector3) => void) | null = null;
+  /** Foliage: normals point away from this middle, so that a crown has a lit side and a shaded side */ nuage: {
     c: THREE.Vector3;
     f: number;
   } | null = null;
@@ -109,11 +109,11 @@ export class Tas {
   private pile: THREE.Matrix4[] = [];
   private miroir = false;
   readonly schirme: Schirm[] = [];
-  /** gehört zu einem `Schirm` */ weich = 0;
+  /** belongs to a `Schirm` */ weich = 0;
   constructor(graine = 7) {
     this.r = de(graine);
   }
-  /** Was in diesem Raum (`dans`) noch gebaut wird, darf der Kamera als Ganzes weichen. */
+  /** Whatever is still built in this space (`dans`) may give way to the camera as a whole. */
   schirm(r: number, y0: number, y1: number, wand = false) {
     this.weich = 1;
     const a = this.monde(0, y0, 0);
@@ -122,7 +122,7 @@ export class Tas {
   get sommets() {
     return this.p.length / 3;
   }
-  /** Die Zahlenlisten freigeben, sobald ein Netz daraus geworden ist: spart auf Handys viel Speicher. */
+  /** Release the number lists as soon as they have become a mesh: saves a lot of memory on phones. */
   vider() {
     this.p = [];
     this.n = [];
@@ -131,7 +131,7 @@ export class Tas {
     this.o = [];
     this.i = [];
   }
-  /** Alles in `f` steht in einem eigenen Raum. */
+  /** Everything in `f` stands in a space of its own. */
   dans(o: Lieu3, f: () => void) {
     const w = this.weich;
     this.pile.push(this.m.clone());
@@ -149,7 +149,7 @@ export class Tas {
     this.miroir = this.m.determinant() < 0;
     return this;
   }
-  /** Der jetzige Raum, und: alles in `f` steht in einem fremden Raum. */
+  /** The current space, and: everything in `f` stands in another space. */
   get matrice() {
     return this.m.clone();
   }
@@ -165,7 +165,7 @@ export class Tas {
     set(der);
     return this;
   }
-  /** Eigenschaften für alles in `f`. */
+  /** Properties for everything in `f`. */
   avec(o: { lueur?: number; vent?: number; gloss?: number; jeu?: number; clarte?: number; motif?: number; weich?: number }, f: () => void) {
     const g = [this.lueur, this.vent, this.gloss, this.jeu, this.clarte, this.motif, this.weich];
     Object.assign(this, o);
@@ -173,7 +173,7 @@ export class Tas {
     [this.lueur, this.vent, this.gloss, this.jeu, this.clarte, this.motif, this.weich] = g;
     return this;
   }
-  /** Ein Punkt aus dem jetzigen Raum in der Welt. */
+  /** A point from the current space, in the world. */
   monde(x = 0, y = 0, z = 0): THREE.Vector3 {
     const v = new THREE.Vector3(x, y, z).applyMatrix4(this.m);
     this.tordre?.(v);
@@ -215,7 +215,7 @@ export class Tas {
     this.t(a, c, d);
   }
 
-  /** Quader; (x, y, z) ist die Mitte des Bodens. Die Fase schattiert weich: Kanten fangen Licht. */
+  /** Cuboid; (x, y, z) is the middle of the bottom. The bevel shades softly: edges catch light. */
   boite(x: number, y: number, z: number, w: number, h: number, d: number, c: Coul, o: BoiteO = {}) {
     if (o.rx || o.ry || o.rz)
       return this.dans({ x, y: y + h / 2, z, rx: o.rx, ry: o.ry, rz: o.rz }, () => {
@@ -228,7 +228,7 @@ export class Tas {
     const M = [x, y + h / 2, z];
     const seg = D.map((v) => (o.s ? Math.max(1, Math.ceil((2 * v) / o.s)) : 1));
     const sans = o.sans ?? '';
-    const bords: number[][][] = []; // je Seite: Gitter der Eckpunkte
+    const bords: number[][][] = []; // per side: grid of the corner points
     AX.forEach(([a, u, v, g], f) => {
       if (sans.includes(NOMS[f])) {
         bords.push([]);
@@ -259,7 +259,7 @@ export class Tas {
       bords.push(gr);
     });
     if (b > 0) {
-      // Streifen zwischen zwei Seiten: Seite f am Rand (Achse e, Vorzeichen s)
+      // Strip between two sides: side f at the rim (axis e, sign s)
       const rand = (f: number, e: number, s: number): number[] => {
         const gr = bords[f];
         if (!gr.length) return [];
@@ -302,7 +302,7 @@ export class Tas {
     }
     return this;
   }
-  /** Viereck aus vier Punkten gegen den Uhrzeigersinn, auf Wunsch unterteilt. */
+  /** Quad from four points counter-clockwise, subdivided if wanted. */
   pan(a: number[], b: number[], c: number[], d: number[], k: Coul, s = 0, k2?: Coul) {
     const A = V.clone().fromArray(a);
     const B = new THREE.Vector3().fromArray(b);
@@ -339,7 +339,7 @@ export class Tas {
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) this.q(g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]);
     return this;
   }
-  /** Drehkörper um y: Profil als [Radius, Höhe], von unten nach oben. */
+  /** Solid of revolution around y: profile as [radius, height], from bottom to top. */
   tour(
     x: number,
     y: number,
@@ -405,7 +405,7 @@ export class Tas {
       n,
     );
   }
-  /** Rohr entlang einer Linie. */
+  /** Tube along a line. */
   tube(pts: number[][], r: number, c: Coul, n = 6, r2 = r) {
     const P = pts.map((q) => new THREE.Vector3().fromArray(q));
     const k = this.teinte(c);
@@ -436,7 +436,7 @@ export class Tas {
     });
     return this;
   }
-  /** Ellipsoid; `bruit` macht daraus einen Busch. */
+  /** Ellipsoid; `bruit` turns it into a bush. */
   boule(
     x: number,
     y: number,
@@ -503,7 +503,7 @@ export class Tas {
       }
     return this;
   }
-  /** Fläche aus einem Umriss in x/y (gegen den Uhrzeigersinn), nach vorn z0, `ep` dick, mit Fase. */
+  /** Surface from an outline in x/y (counter-clockwise), at z0 towards the front, `ep` thick, with a bevel. */
   plaque(pts: [number, number][], z0: number, ep: number, c: Coul, o: { b?: number; dos?: boolean; cote?: Coul; trous?: [number, number][][] } = {}) {
     let P = pts;
     if (THREE.ShapeUtils.isClockWise(P.map(([a, b]) => new THREE.Vector2(a, b)))) P = P.slice().reverse();
@@ -569,7 +569,7 @@ export class Tas {
       }
     return this;
   }
-  /** Wand in x/y mit Öffnungen, unten bei y = 0, mittig um x = 0, Vorderseite bei z = 0; Laibungen gehen `ep` tief nach hinten. */
+  /** Wall in x/y with openings, bottom at y = 0, centred on x = 0, front at z = 0; the reveals go `ep` deep to the back. */
   mur(w: number, h: number, ouv: Ouv[], c: Coul, o: { ep?: number; s?: number; ebr?: Coul; bas?: Coul; hBas?: number } = {}) {
     const ep = o.ep ?? 0.25;
     const s = o.s ?? 0.7;
@@ -662,7 +662,7 @@ export class Tas {
     }
     return this;
   }
-  /** Fertig: ein Netz. */
+  /** Done: one mesh. */
   finir(): THREE.BufferGeometry {
     const n = this.sommets;
     const g = new THREE.BufferGeometry();
@@ -680,7 +680,7 @@ export class Tas {
       pl[4 * i] = Math.round(this.x[4 * i + 1] * 255);
       pl[4 * i + 1] = Math.round(this.x[4 * i + 2] * 255);
       pl[4 * i + 2] = Math.round(this.x[4 * i + 3] * 255);
-      /* Muster in ganzen Schritten von 25, dazwischen das Zeichen «darf weichen» */ pl[4 * i + 3] = Math.round(this.o[i] * 25);
+      /* Pattern in whole steps of 25, with the «may give way» mark in between */ pl[4 * i + 3] = Math.round(this.o[i] * 25);
       cu[4 * i + 3] = 255;
     }
     g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true));

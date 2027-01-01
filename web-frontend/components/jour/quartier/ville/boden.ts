@@ -1,4 +1,4 @@
-/** Boden, Ufer, Schnittkanten: alles aus Umrissen in der Welt oder Streifen im Straßenmaß. */
+/** Ground, banks, cut edges: all made of outlines in the world or strips in street units. */
 import * as THREE from 'three';
 import { pli } from './plan';
 import type { Pt } from './plan';
@@ -31,7 +31,7 @@ const aire = (P: Pt[]) => {
   }
   return s / 2;
 };
-/** Waagerechte Fläche mit beliebigem Umriss, in Felder der Größe s geteilt (damit das Licht darauf fein genug ist). */
+/** Horizontal surface with any outline, split into tiles of size s (so that the light on it is fine enough). */
 export function dalle(t: Tas, poly: Pt[], y: number, c: Coul, s: number, motif = 0) {
   const col = rvb(c);
   let P = poly;
@@ -82,7 +82,7 @@ export function dalle(t: Tas, poly: Pt[], y: number, c: Coul, s: number, motif =
     }
   });
 }
-/** Streifen im Straßenmaß, folgt dem Bogen. */
+/** Strip in street units, follows the curve. */
 export function bande(t: Tas, x0: number, x1: number, z0: number, z1: number, y: number, c: Coul, s: number, motif = 0) {
   const col = rvb(c);
   t.avec({ motif }, () => {
@@ -102,7 +102,7 @@ export function bande(t: Tas, x0: number, x1: number, z0: number, z1: number, y:
 export type Bande = { y0: (s: number) => number; y1: (s: number) => number; c: Coul; motif?: number };
 export const K = (v: number) => () => v;
 export const vague = (y: number, a: number, q: number) => (s: number) => y + Math.sin(s * 0.62 + q) * a + Math.sin(s * 1.7 + q * 2.1) * a * 0.42;
-/** Senkrechte Flächen entlang eines Wegs; im Uhrzeigersinn (von oben) zeigt die Vorderseite nach außen. */
+/** Vertical surfaces along a path; clockwise (from above) the front faces outwards. */
 export function tranche(t: Tas, weg: Pt[], b: Bande[], pas = 0.8) {
   const P: { x: number; z: number; s: number }[] = [];
   let s = 0;
@@ -127,7 +127,7 @@ export function tranche(t: Tas, weg: Pt[], b: Bande[], pas = 0.8) {
       for (let i = 0; i < L.length - 1; i++) t.q(L[i][0], L[i][1], L[i + 1][1], L[i + 1][0]);
     });
 }
-/** Kette aus Steinen entlang eines Wegs: Bordstein, Mauerkrone. */
+/** Chain of stones along a path: kerb, top of a wall. */
 export function rebord(t: Tas, weg: Pt[], y: number, w: number, h: number, c: Coul, l = 0.95) {
   let rest = 0;
   for (let i = 0; i < weg.length - 1; i++) {

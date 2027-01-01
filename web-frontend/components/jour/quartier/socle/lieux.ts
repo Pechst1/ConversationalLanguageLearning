@@ -1,6 +1,6 @@
 /**
- * Die Orte des Viertels (PLAN.md, Abschnitt 3). Jeder steht in seinem eigenen Raum: Straßenseite bei z = 0, schaut nach +z, Mitte x = 0.
- * Maße sind Vorgaben, damit jede Welt sie nach ihrer Art bauen kann (A genau, C gedrungen und schief).
+ * The places of the quarter. Each stands in its own space: street side at z = 0, facing +z, middle x = 0.
+ * The measures are given values, so that each place can be built in the style of its world.
  */
 import {
   C,
@@ -28,7 +28,7 @@ import { clair, mele, sombre } from './tas';
 import type { Coul } from './tas';
 import type { Ville } from './ville';
 
-/** Niche hinter einem offenen Fenster: dort kann jemand stehen. */
+/** Niche behind an open window: someone can stand there. */
 export function niche(k: Chantier, x: number, y: number, w: number, h: number, mur: Coul, nom: string, cadre: Coul = C.cream) {
   const t = k.t;
   const y0 = y;
@@ -57,7 +57,7 @@ export function niche(k: Chantier, x: number, y: number, w: number, h: number, m
   point(k, nom, x, y0, -0.62);
 }
 
-/* ---- unser Haus ------------------------------------------------------------------------------------------------ */
+/* ---- our house ------------------------------------------------------------------------------------------------ */
 export type MaisonO = {
   w?: number;
   d?: number;
@@ -65,11 +65,11 @@ export type MaisonO = {
   he?: number;
   etages?: number;
   toit?: number;
-  /** Breite des Balkonzimmers */ chambre?: number;
+  /** Width of the balcony room */ chambre?: number;
   cotes?: boolean;
-  /** Rückseite mit Fenstern; false, wo man sie nie sieht */ dos?: boolean;
+  /** Back side with windows; false where it is never seen */ dos?: boolean;
 };
-/** Unser Haus mit Le Mistral. Gibt die Höhe des Dachs zurück. */
+/** Our house with Le Mistral. Returns the height of the roof. */
 export function maison(V: Ville, o: MaisonO = {}) {
   const k = V.a(1);
   const k10 = V.a(10);
@@ -88,7 +88,7 @@ export function maison(V: Ville, o: MaisonO = {}) {
   const en = '#f6ecd2';
   const vo = C.steel;
   const lc = o.chambre ?? 5.2;
-  // Erdgeschoss: die Front, ein Raum dahinter, links die Haustür
+  // Ground floor: the front, a room behind it, the front door on the left
   const wp = 1.75;
   const wd = w - wp;
   const xd = wp / 2;
@@ -120,7 +120,7 @@ export function maison(V: Ville, o: MaisonO = {}) {
     k.t.dans({ z: -0.12 }, () => k.t.avec({ clarte: 0.78 }, () => mistral(k, wd - 0.2, d * 0.42, h0 - 0.4)));
   });
   t.boite(xd, 0, -d * 0.42 - 0.35, wd, h0 - 0.02, 0.2, m);
-  // Obergeschosse
+  // Upper floors
   const ouv: Fen[] = [];
   const nx = 4;
   const cx = (i: number) => -w / 2 + (w * (i + 0.5)) / nx;
@@ -138,7 +138,7 @@ export function maison(V: Ville, o: MaisonO = {}) {
   t.dans({}, () => {
     t.mur(w, H, [{ x: 0, y: 0, w, h: h0 }, trou, ...fassade], m, { ep: 0.24, ebr: en });
   });
-  // Die Wand vor meinem Zimmer ist ein eigenes Teil: Zu Hause wird sie durchsichtig.
+  // The wall in front of my room is a part of its own: at home it turns see-through.
   V.part(k, 'mur1', { y: h0 }, (q) => {
     const fs = L.filter((l) => l.et === 0 && chamb(l.f)).map((l) => ({ ...l.f, y: 0.02 }));
     q.t.mur(lc, he, fs, m, { ep: 0.24, ebr: en });
@@ -183,14 +183,14 @@ export function maison(V: Ville, o: MaisonO = {}) {
       appui: et > 0,
     });
   }
-  // Fenster offen: das Glas der Nischen soll nicht davorstehen
+  // Window open: the glass of the niches should not stand in front of it
   bandeau(t, w, d, h0 - 0.15, en, 0.16, 0.16);
   for (let e = 1; e < ne; e++) bandeau(t, w, d, h0 + e * he - 0.04, en, 0.12, 0.09);
   chaine(t, w, h0 + 0.2, H - 0.3, en);
   corniche(t, w, d, H - 0.05, en, { dents: true });
   balcon(k, 0, h0 + 0.02, w - 0.7, 0.95, { fer: { motif: 'croix' } });
   point(k, 'balcon', 0, h0 + 0.05, 0.6);
-  // Seiten und Rücken
+  // Sides and back
   for (const s of [-1, 1])
     t.dans({ x: (s * w) / 2, z: -d / 2, ry: (s * Math.PI) / 2 }, () => {
       const f2 = o.cotes === false ? [] : [1, 2, 3].filter((e) => e < ne).map((e) => ({ x: s * d * 0.22, y: h0 + e * he + 0.7, w: 0.8, h: 1.5 }));
@@ -214,7 +214,7 @@ export function maison(V: Ville, o: MaisonO = {}) {
       porte(k, 0, 1.1, 2.35, C.greenDark, { ep: 0.18 });
       t.boite(w / 2 - 0.35, 0.2, 0.08, 0.11, H - 0.3, 0.11, C.zinc, { b: 0.03 });
     });
-  // Dach
+  // Roof
   const ht = o.toit ?? 2.75;
   const top = mansarde(k, w + 0.1, d + 0.1, H + 0.36, ht, {
     luc: [
@@ -253,7 +253,7 @@ export function maison(V: Ville, o: MaisonO = {}) {
         4,
       );
   });
-  // Dachgarten ab Tag 100
+  // Roof garden from day 100
   V.dans([k100], { y: top + 0.1, z: -d / 2 - 0.5 }, () => {
     const q = k100.t;
     q.boite(-0.1, -0.02, 0.4, 3.4, 0.08, 2.4, C.woodLight, { b: 0.02 });
@@ -266,14 +266,14 @@ export function maison(V: Ville, o: MaisonO = {}) {
       plante(q, x, 0.06, z, f, 1.05, x < 0 ? C.red : C.steel);
     jardiniere(q, -0.1, 0.06, 1.45, 1.8, 'geranium', C.wood);
   });
-  // Efeu ab Tag 100, dichter nach einem Jahr
+  // Ivy from day 100, thicker after a year
   k100.t.dans({ x: -w / 2 + 0.55, z: 0.06 }, () => lierre(k100.t, 0, 0.1, 1.5, h0 + he * 1.7, 230, { fleurs: C.rose }));
   k365.t.dans({ x: -w / 2 + 0.9, z: 0.09 }, () => lierre(k365.t, 0, h0, 2.2, he * 2.6, 190, { fleurs: C.rose }));
-  // Markise als eigenes Teil: geht morgens auf
+  // Awning as a part of its own: opens in the morning
   V.part(k, 'store', { x: xd, y: h0 - 1.02 }, (q) => store(q.t, 0, 0, 0.2, wd - 0.1, 1.45, 0.46, C.red, C.cream));
   return { top, H, w, d, h0, he, xd, wd };
 }
-/** Persönliches am Balkon: eine von drei Bepflanzungen, je ein Teil. */
+/** Personal touch on the balcony: one of three plantings, one part each. */
 export function balconFleuri(V: Ville, k: Chantier, w: number, y: number, z: number) {
   const noms = ['geranien', 'lavendel', 'zitrone'] as const;
   for (const n of noms)
@@ -295,7 +295,7 @@ export function balconFleuri(V: Ville, k: Chantier, w: number, y: number, z: num
     });
 }
 
-/* ---- Nachbarhäuser ------------------------------------------------------------------------------------------------ */
+/* ---- Neighbouring houses ------------------------------------------------------------------------------------------------ */
 export type ImmO = {
   w: number;
   d: number;
@@ -308,7 +308,7 @@ export type ImmO = {
   volets: Coul;
   toit?: Coul;
   hToit?: number;
-  /** wie viele Fenster gehen mit Folgen auf */ folges?: number;
+  /** how many windows open with episodes */ folges?: number;
   luc?: LucO[];
   chem?: [number, number, number][];
   rdc?: (k: Chantier) => void;
@@ -384,7 +384,7 @@ export function immeuble(V: Ville, o: ImmO) {
   for (const [x, z, p] of o.chem ?? []) cheminee(t, x, top - 0.6, z, 0.35 + p * 0.3, 0.55, 1.35, p, t.r() < 0.5 ? C.brique : '#c08a62', Math.PI / 2);
   return { H, top };
 }
-/** Baut auf anderen Bauplätzen im selben Raum wie `k` gerade ist. */
+/** Builds on other build sites in the same space that `k` is in right now. */
 export function memeLieu(V: Ville, k: Chantier, ks: Chantier[], f: () => void) {
   void V;
   const M = k.t.matrice;
@@ -402,7 +402,7 @@ export function memeLieu(V: Ville, k: Chantier, ks: Chantier[], f: () => void) {
   go(0);
 }
 
-/* ---- Läden -------------------------------------------------------------------------------------------------------- */
+/* ---- Shops -------------------------------------------------------------------------------------------------------- */
 export function boulangerie(V: Ville, k: Chantier, w: number, h0: number) {
   const t = k.t;
   const b = devanture(k, {
@@ -480,7 +480,7 @@ export function boulangerie(V: Ville, k: Chantier, w: number, h0: number) {
   point(k, 'pain', b[1].x, 0, 0.8);
   return b;
 }
-/** Blumenladen: bis Tag 40 geschlossene, bemalte Läden; danach offen, mit Blumen auf dem Gehweg. */
+/** Flower shop: painted shutters closed until day 40; open after that, with flowers on the pavement. */
 export function fleuriste(V: Ville, k: Chantier, w: number, h0: number) {
   const zu = V.a(0, 1);
   const auf = V.a(1);
@@ -561,7 +561,7 @@ export function fleuriste(V: Ville, k: Chantier, w: number, h0: number) {
     point(auf, 'fleurs', b[1].x, 0, 0.9);
   });
 }
-/** Blumenkarren ab Tag 10. */
+/** Flower cart from day 10. */
 export function charrette(k: Chantier, x: number, z: number, ry: number) {
   const t = k.t;
   t.dans({ x, z, ry }, () => {
@@ -614,8 +614,8 @@ export function charrette(k: Chantier, x: number, z: number, ry: number) {
   point(k, 'charrette', x + Math.sin(ry) * 0.2 - Math.cos(ry) * 1.35, 0, z + 0.5);
 }
 
-/* ---- Spielorte ------------------------------------------------------------------------------------------------------ */
-/** Druckerei: hohes Werkstattfenster, dahinter die rote Presse. */
+/* ---- Story locations ------------------------------------------------------------------------------------------------------ */
+/** Print shop: tall workshop window, the red press behind it. */
 export function imprimerie(V: Ville, k: Chantier, w: number, d: number, h: number) {
   const t = k.t;
   const m = '#eec36a';
@@ -694,7 +694,7 @@ export function imprimerie(V: Ville, k: Chantier, w: number, d: number, h: numbe
     t.boite(0, -eh / 2 - 0.06, 0.06, ew + 0.2, eh + 0.12, 0.12, C.redDark, { b: 0.03 });
     k.im.poser(t, r, 0, 0, 0.125, ew, eh, { lueur: 0.6 });
   });
-  // Sägezahndach mit Oberlicht
+  // Sawtooth roof with a skylight
   for (const s of [-1, 1]) t.dans({ x: (s * w) / 2, z: -d / 2, ry: (s * Math.PI) / 2 }, () => t.mur(d, h, [], sombre(m, 0.06)));
   t.dans({ z: -d, ry: Math.PI }, () => t.mur(w, h, [], sombre(m, 0.05)));
   corniche(t, w, d, h - 0.04, en, { h: 0.24, s: 0.2 });
@@ -763,7 +763,7 @@ export const feuille = (k: Chantier) =>
     c.fillStyle = C.red;
     c.fillRect(80, 70, 60, 38);
   });
-/** Kleines Theater: Die Front ist die Bühne. Vorhänge und Souffleurkasten sind eigene Teile. */
+/** Small theatre: the front is the stage. Curtains and prompter's box are parts of their own. */
 export function theatre(V: Ville, k: Chantier, w: number, d: number) {
   const t = k.t;
   const m = '#e7b3a2';
@@ -781,7 +781,7 @@ export function theatre(V: Ville, k: Chantier, w: number, d: number) {
   t.dans({ y: by, z: -0.3 }, () => t.avec({ clarte: 0.75 }, () => scene(k, ob + 0.6, oh + 0.2, 2.7)));
   point(k, 'scene', 0, by + 0.02, 0.35);
   for (let i = 0; i < 7; i++) coquillage(t, -w * 0.29 + (w * 0.58 * i) / 6, by + 0.06, 1.78, 0.19);
-  // Goldrahmen
+  // Gold frame
   const R = (ob * ob) / (8 * 0.9) + 0.45;
   const cy = by + oh - R;
   const am = Math.asin(ob / 2 / R);
@@ -805,7 +805,7 @@ export function theatre(V: Ville, k: Chantier, w: number, d: number) {
     }
     t.boule(0, by + oh + 0.32, 0.18, 0.36, 0.3, 0.14, C.brass, { n: 16 });
   });
-  // Säulen, Schild, Giebel
+  // Columns, sign, gable
   for (const s of [-1, 1])
     for (const q of [0.4, 0.475]) {
       t.tour(
@@ -878,7 +878,7 @@ export function theatre(V: Ville, k: Chantier, w: number, d: number) {
   });
   lampe(k, 0, by + 2.4, 1.2, 5.5, '#ffc676', 1.25);
   for (const s of [-1, 1]) lampe(k, s * w * 0.4, 2.6, 1.3, 3.2, '#ffb95e', 0.7);
-  // Baukörper, Kuppeldach
+  // Building body, domed roof
   for (const s of [-1, 1])
     t.dans({ x: (s * w) / 2, z: -d / 2, ry: (s * Math.PI) / 2 }, () => {
       const f = [
@@ -911,7 +911,7 @@ export function theatre(V: Ville, k: Chantier, w: number, d: number) {
   });
   point(k, 'theatre', 0, 2.8, 0.5);
 }
-/** Ein kleiner Triebwagen, von vorn: blau, creme, zwei Augen. Er steht in der Bahnhofshalle auf seinem Gleis. */
+/** A small railcar, seen from the front: blue, cream, two eyes. It stands on its track in the station hall. */
 export function train(k: Chantier, x: number, z: number) {
   const t = k.t;
   t.dans({ x, z }, () => {
@@ -959,7 +959,7 @@ export function train(k: Chantier, x: number, z: number) {
     k.im.poser(t, r, 0, 0.74, 0.018, 0.3, 0.3, { lueur: 0.3 });
   });
 }
-/** Kleiner Bahnhof: hoher Mittelbau mit Uhr, darunter offen die Abfahrtstafel; Flügel mit Fächerfenstern unter Vordächern. */
+/** Small station: tall central block with a clock, the departure board open below it; wings with fan windows under canopies. */
 export function gare(V: Ville, k: Chantier, w: number, d: number, lignes: [string, string, string][]) {
   const t = k.t;
   const m = '#efe0bb';
@@ -968,13 +968,13 @@ export function gare(V: Ville, k: Chantier, w: number, d: number, lignes: [strin
   const pw = w * 0.46;
   const HP = 4.75;
   const wl = (w - pw) / 2;
-  // Flügel
+  // Wings
   for (const s of [-1, 1])
     t.dans({ x: s * (pw / 2 + wl / 2) }, () => {
       const f = { x: 0, y: 0.95, w: Math.min(1.5, wl * 0.62), h: 1.75, arc: 0.6 };
       t.mur(wl, H, [f], m, { ep: 0.26, ebr: en, bas: sombre(m, 0.12), hBas: 0.7 });
       fenetre(k, { ...f, cadre: C.green, entour: en, lueur: 0.95, rideau: null, croix: 2 });
-      // Vordach: Streifen aus Milchglas und Grün mit gezacktem Rand
+      // Canopy: stripes of frosted glass and green with a zigzag edge
       const W = wl + 0.1;
       const n = Math.max(4, Math.round(W / 0.42));
       const y0 = 3.18;
@@ -1043,7 +1043,7 @@ export function gare(V: Ville, k: Chantier, w: number, d: number, lignes: [strin
         );
       });
     });
-  // Mittelbau: Bogenöffnung, davor hängt die Tafel, darüber Schild und Uhr
+  // Central block: arched opening, the board hangs in front of it, sign and clock above
   const ow = pw - 0.9;
   const oh = 3.5;
   t.dans({ z: 0.3 }, () => {
@@ -1172,7 +1172,7 @@ export function gare(V: Ville, k: Chantier, w: number, d: number, lignes: [strin
   point(k, 'gare', 0, 2.2, 0.6);
   point(k, 'quai', -w * 0.34, 0, 2.0);
 }
-/** Falltafel: jede Zeile ein Blatt; `lignes` = [Zeit, Ziel, Gleis]. */
+/** Split-flap board: one leaf per row; `lignes` = [time, destination, platform]. */
 export function tableau(k: Chantier, w: number, lignes: [string, string, string][]) {
   const t = k.t;
   const h = 1.36;
@@ -1213,7 +1213,7 @@ export function tableau(k: Chantier, w: number, lignes: [string, string, string]
   });
   k.im.poser(t, r, 0, 0, 0.005, w, h, { lueur: 0.85 });
 }
-/** Annahme der Fundsachen: rosa Ziegel, grünes Schild, Tresen mit Laufband, Koffer. */
+/** Lost property intake: pink bricks, green sign, counter with a conveyor belt, suitcases. */
 export function consigne(V: Ville, k: Chantier, w: number, d: number) {
   const t = k.t;
   const m = C.rose;
@@ -1296,7 +1296,7 @@ export function consigne(V: Ville, k: Chantier, w: number, d: number) {
   valise(t, w / 2 - 0.58, 0.5, 0.95, 0.7, 0.4, 0.32, C.yellow, -0.05);
   valise(t, w / 2 - 0.52, 0.9, 0.95, 0.52, 0.32, 0.28, C.green, -0.35);
 }
-/** Kiosk mit grüner Kuppel. */
+/** Kiosk with a green dome. */
 export function kiosque(k: Chantier, x: number, z: number, ry: number) {
   const t = k.t;
   t.dans({ x, z, ry }, () => {
@@ -1372,7 +1372,7 @@ export function kiosque(k: Chantier, x: number, z: number, ry: number) {
   });
   point(k, 'kiosque', x + Math.sin(ry) * 1.9, 0, z + Math.cos(ry) * 1.9);
 }
-/** Trinkbrunnen, wie es sie in Paris gibt: grüner Fuß, vier Säulen, Schuppenkuppel. */
+/** Drinking fountain, the kind found in Paris: green base, four columns, scaled dome. */
 export function fontaine(t: Tas0, x: number, z: number) {
   const c = C.green;
   t.avec({ gloss: 0.35 }, () => {

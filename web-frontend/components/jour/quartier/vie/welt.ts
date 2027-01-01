@@ -1,4 +1,4 @@
-/** Die Stadt mit der eigenen Figur darin: Sie geht hin, wohin man tippt oder zeigt, die Kamera kommt mit, und die Wohnung gehört dazu. */
+/** The town with your own figure in it: it goes wherever you tap or point, the camera comes along, and the flat is part of it. */
 import * as THREE from 'three';
 import { C, devanture, fenetre, lampe, store } from '../socle/batir';
 import { Tas, clair, sombre } from '../socle/tas';
@@ -38,7 +38,7 @@ export class Welt extends MondeM {
   raum: Raum = 'stadt';
   felder = new Map<string, Feld>();
   tenue: Tenue;
-  /** Blick mit dem Finger, zusätzlich zur Begleitung */ schau = { a: 0, e: 0 };
+  /** looking around with the finger, on top of following along */ schau = { a: 0, e: 0 };
   zoom = 1;
   private an = 1;
   private kA = 0;
@@ -62,7 +62,7 @@ export class Welt extends MondeM {
   private alltagI = 0;
   marke: Ziel | null = null;
   leben!: Leben;
-  /** der Finger führt die Figur gerade selbst */ lenkt = false;
+  /** the finger is steering the figure itself right now */ lenkt = false;
   private sv = 0;
   private gv = 0;
   private gt = 0;
@@ -72,11 +72,11 @@ export class Welt extends MondeM {
     const g = this.gang;
     return !!g && (g.geht || g.v > 0.04 || this.raum !== 'stadt' || (this.kam !== 'frei' && (this.seit < 1.5 || this.an < 1 || this.ziehtBlick)));
   }
-  constructor(o: Partial<MondeO> & Pick<MondeO, 'gens'> & { /** die eigene Figur, wie sie in der App aussieht */ moi: AvatarConfig | null }) {
+  constructor(o: Partial<MondeO> & Pick<MondeO, 'gens'> & { /** your own figure, as it looks in the app */ moi: AvatarConfig | null }) {
     super(o);
     this.tenue = { cfg: o.moi ?? DEFAULT_AVATAR };
   }
-  /* ---- Aufbau ---- */
+  /* ---- Setup ---- */
   async charger() {
     await super.charger();
     this.kulisse = new Kulisse();
@@ -128,7 +128,7 @@ export class Welt extends MondeM {
     super.batir(a);
     this.suedseite();
   }
-  /** Das andere Ufer hatte zum Kanal hin nur eine glatte Wand. Von Augenhöhe aus braucht es dort Türen, Fenster und Pflanzen. */
+  /** The other bank only had a blank wall towards the canal. Seen from eye level it needs doors, windows and plants there. */
   private suedseite() {
     const W = this.V;
     W.bloc = 4;
@@ -181,7 +181,7 @@ export class Welt extends MondeM {
     plante(t, 15.1, 0, 11.6, 'boule', 1.2, C.red);
     W.bloc = 0;
   }
-  /* ---- Räume und Boden ---- */
+  /* ---- Rooms and floor ---- */
   feld(): Feld {
     const n = `stadt${this.stade}`;
     let F = this.felder.get(n);
@@ -196,14 +196,14 @@ export class Welt extends MondeM {
     this.felder.set(n, F);
     return F;
   }
-  /** Blumen am eigenen Balkon; `leer` zeigt keine. */ balkonWahl(n: string) {
+  /** Flowers on your own balcony; `leer` shows none. */ balkonWahl(n: string) {
     if ((this.choix.balcon as string) !== n) this.choisir({ balcon: n as 'geranien' });
   }
   nachbau() {
     if (this.gang) this.fixer();
     this.L.toucher();
   }
-  /** Umgezogen wird im Kleiderschrank der App; hier trägt man, was dort gewählt ist. */
+  /** You change clothes in the app's wardrobe; here you wear what is chosen there. */
   habille(cfg: AvatarConfig | null) {
     const t: Tenue = { cfg: cfg ?? DEFAULT_AVATAR };
     if (JSON.stringify(t) === JSON.stringify(this.tenue)) return;
@@ -212,7 +212,7 @@ export class Welt extends MondeM {
     this.gang.moi.habiller(t);
     this.L.toucher();
   }
-  /** Wer heute etwas vorhat. Napoléon setzt dann seinen Hut auf und dreht sich zu mir, sobald ich in der Nähe bin. */ rufer: JeuId | null = null;
+  /** Who has something planned today. Napoléon then puts on his hat and turns towards me as soon as I am nearby. */ rufer: JeuId | null = null;
   private hut: THREE.Group | null = null;
   private hutT = 0;
   private dreht = 0;
@@ -245,11 +245,11 @@ export class Welt extends MondeM {
   }
   private wartetNah = false;
   static HUT: [number, number, number] = [0.437, 1.088, 0];
-  /** Kamera ohne Fahrt an die Stelle setzen. */ zurStelle(z: Ziel) {
+  /** Put the camera in place without a camera move. */ zurStelle(z: Ziel) {
     this.rahmen(z);
     this.hart();
   }
-  /** Die Kamera steht sofort dort, wo sie nach ein paar Sekunden ohnehin wäre. */
+  /** The camera is at once where it would be after a few seconds anyway. */
   hart(naeher = 1) {
     const g = this.gang;
     const R = this.szene ?? { ...this.regie(g.x, g.z, g.y), c: [g.x, g.y + 1.5, g.z] as [number, number, number] };
@@ -283,7 +283,7 @@ export class Welt extends MondeM {
     this.gang.feld = this.raum === 'stadt' ? this.feld() : this.gang.feld;
     if (this.raum === 'stadt') this.heimStellen();
   }
-  /** Zu Hause: vor der eigenen Tür, dem Betrachter halb zugewandt. */
+  /** At home: in front of your own door, half turned towards the viewer. */
   heimStellen() {
     this.raumWechsel('stadt');
     const [x, , z] = P3(-1.45, 0, 2.25);
@@ -292,7 +292,7 @@ export class Welt extends MondeM {
     this.szene = null;
     this.alltagT = 7;
   }
-  /** In die Wohnung: Die Fassade klappt weg, die Figur steht an der Wohnungstür. */
+  /** Into the flat: the façade folds away, the figure stands at the door of the flat. */
   heim(vite = false) {
     this.raumWechsel('wohnung');
     this.entrer(true, vite);
@@ -315,7 +315,7 @@ export class Welt extends MondeM {
     }
     if (vite) for (let i = 0; i < 60; i++) this.folgen(0.1);
   }
-  /** Wieder vor die Haustür. */
+  /** Back out in front of the house door. */
   hinaus(vite = false) {
     this.zimmer.innen = false;
     this.entrer(false, vite);
@@ -343,7 +343,7 @@ export class Welt extends MondeM {
     if (this.zimmer) this.L.mobiles.push(...this.zimmer.netze);
   }
   /* ---- Finger ---- */
-  /** Wohin der Finger zeigt: Boden, auf dem man stehen kann. */
+  /** Where the finger points: ground you can stand on. */
   bodenBei(x: number, y: number): THREE.Vector3 | null {
     const r = this.rayon(x, y);
     const F = this.gang.feld;
@@ -362,7 +362,7 @@ export class Welt extends MondeM {
     }
     return null;
   }
-  /** Was angetippt wurde: erst Menschen, dann Orte, sonst der Boden. */
+  /** What was tapped: people first, then places, otherwise the ground. */
   zielBei(x: number, y: number): Ziel | null {
     const r = this.rayon(x, y);
     const o = r.origin;
@@ -443,7 +443,7 @@ export class Welt extends MondeM {
   }
   person(w: Qui): Ziel | null {
     const h = this.gens.get(w);
-    /* wer oben am Fenster steht, ist zu Hause */ if (!h?.poste || h.poste.clair) return null;
+    /* whoever is up at the window is at home */ if (!h?.poste || h.poste.clair) return null;
     const p = h.m.racine.position;
     const g = this.gang;
     let dx = g.x - p.x;
@@ -451,7 +451,7 @@ export class Welt extends MondeM {
     const l = Math.hypot(dx, dz) || 1;
     dx /= l;
     dz /= l;
-    /* Nebeneinander statt hintereinander, auf der Seite, von der aus man beide am besten sieht */ const A = this.regie(p.x, p.z, p.y + h.tief).a;
+    /* Side by side instead of one behind the other, on the side from which you see both best */ const A = this.regie(p.x, p.z, p.y + h.tief).a;
     const ab = h.poste.assis ? 1.75 : 1.85;
     const andere = [...Array.from(this.gens.entries())]
       .filter(([k, v]) => k !== w && v.poste && v.m.racine.visible)
@@ -493,8 +493,8 @@ export class Welt extends MondeM {
       r: 0.8,
     };
   }
-  /** Hingehen; die Kamera kommt mit. Ein zweiter Tipp auf dasselbe Ziel kürzt ab. */
-  /** Der Hof liegt hinter dem Haus. Man kommt durch die Haustür hinein und wieder heraus. */ private durchsHaus(z: Ziel): boolean {
+  /** Walk over; the camera comes along. A second tap on the same destination takes a shortcut. */
+  /** The courtyard is behind the house. You get in and out again through the house door. */ private durchsHaus(z: Ziel): boolean {
     if (this.raum !== 'stadt' || z.art === 'boden') return false;
     const q = this.feld().naechster(z.p[0], z.p[1], { von: this.gang.p, r: 0.3 });
     return !q || Math.hypot(q[0] - z.p[0], q[1] - z.p[1]) > 2.2;
@@ -531,7 +531,7 @@ export class Welt extends MondeM {
           const n = this.gens.get(z.who)?.m.racine.position;
           if (n) {
             z = { ...z, m: [n.x, n.y + (this.gens.get(z.who as Qui)?.tief ?? 0) + 1.5, n.z] };
-            /* halb zum anderen, halb ins Bild: man sieht beide Gesichter */ const b = Math.atan2(n.x - g.x, n.z - g.z);
+            /* half towards the other one, half into the picture: you see both faces */ const b = Math.atan2(n.x - g.x, n.z - g.z);
             g.dreh(b + lim(tour(this.regie(g.x, g.z, g.y).a - b), -0.5, 0.5));
           }
         }
@@ -567,7 +567,7 @@ export class Welt extends MondeM {
     this.kam = 'folgt';
     this.ou = 'libre';
   }
-  /** Wie gut man eine Szene aus dieser Richtung sieht (0 ist frei): Häuser, Bäume und Leute im Bild kosten. */
+  /** How well a scene can be seen from this direction (0 is clear): houses, trees and people in the picture cost points. */
   private bewerte(c: V3, a: number, e: number, D: number, ausser?: string, paar?: P2[]): number {
     const ux = Math.sin(a) * Math.cos(e);
     const uz = Math.cos(a) * Math.cos(e);
@@ -587,24 +587,24 @@ export class Welt extends MondeM {
       if (t > D + 0.6 || t < -4.5) continue;
       const q = Math.abs(px * uz - pz * ux) / Math.cos(e);
       if (t > 0.5) {
-        /* davor: verdeckt */ const breit = 0.75 + 0.9 * (1 - t / D);
+        /* in front: covered */ const breit = 0.75 + 0.9 * (1 - t / D);
         if (q < breit) s += 2.2 * (1 - q / breit) + 0.5;
       } else if (paar) {
-        /* dahinter: kein fremder Kopf direkt neben oder hinter einem der beiden */ for (const f of paar) {
+        /* behind: no stranger's head right next to or behind either of the two */ for (const f of paar) {
           const v = Math.abs((p[0] - f[0]) * uz - (p[2] - f[1]) * ux);
           if (v < 1.05) s += 1.5 * (1 - v / 1.05);
         }
       } else if (q < 1.9) s += 0.7 * (1 - q / 1.9);
     }
     if (paar?.length === 2) {
-      /* und die beiden selbst nebeneinander, nicht hintereinander */ const v = Math.abs(
+      /* and the two themselves side by side, not one behind the other */ const v = Math.abs(
         (paar[1][0] - paar[0][0]) * uz - (paar[1][1] - paar[0][1]) * ux,
       );
       if (v < 1.35) s += (1.35 - v) * 2.2;
     }
     return s;
   }
-  /** Von welcher Seite man die Szene sieht, ohne dass jemand oder etwas im Bild steht. */
+  /** From which side to see the scene without anybody or anything standing in the picture. */
   private seite(c: V3, e: number, D: number, kand: number[], ausser?: string, paar?: P2[]) {
     let best = kand[0];
     let bs = 1e9;
@@ -617,21 +617,22 @@ export class Welt extends MondeM {
     }
     return best;
   }
-  /** Die Richtungen für ein Gespräch: quer zu den beiden, möglichst nah an der gewohnten. */
+  /** The directions for a conversation: across the two of them, as close to the usual one as possible. */
   private querZu(x: number, z: number, mx: number, mz: number, gewohnt: number): number[] {
     const quer = Math.atan2(mx - x, mz - z);
     const k = [quer + Math.PI / 2, quer - Math.PI / 2].sort((a, b) => Math.abs(tour(a - gewohnt)) - Math.abs(tour(b - gewohnt)));
     const a0 = gewohnt + lim(tour(k[0] - gewohnt), -0.9, 0.9);
     return [0, 0.22, -0.22, 0.45, -0.45, 0.7, -0.7].map((q) => a0 + q);
   }
-  /** Die Einstellung nach der Ankunft: Gesprächspartner zu zweit im Bild, Läden von vorn, auf der Bank das Gesicht. */
+  /** The shot after arriving: both people in a conversation in the picture, shops from the front, on the bench the face. */
   rahmen(z: Ziel) {
     const g = this.gang;
     if (this.kam === 'ich') {
       this.seit = 0;
       return;
     }
-    const [mx, , mz] = z.m;
+    // one stands at the front door for the rooftops too
+    const [mx, , mz] = (z.id === 'toits' ? zielVon('haus') : z).m;
     if (z.art === 'person' || z.art === 'ente' || z.art === 'katze') {
       const R = this.regie(g.x, g.z, g.y);
       const e = z.art === 'person' ? 0.2 : 0.42;
@@ -650,7 +651,7 @@ export class Welt extends MondeM {
       const c: V3 = [g.x, g.y + 1.25, g.z];
       const R = this.regie(g.x, g.z, g.y);
       const v = tour(z.blick - R.a);
-      /* gern halb von vorn, sonst in der gewohnten Richtung */ const kand =
+      /* preferably half from the front, otherwise in the usual direction */ const kand =
         Math.abs(v) < 1.9 ? [0.62, 0.45, 0.8].map((q) => R.a + v * q) : [0, 0.3, -0.3].map((q) => R.a + q);
       this.szene = { a: this.seite(c, 0.26, 7.8, kand), e: 0.26, d: 7.8, c };
     } else if (z.art === 'laden' || z.art === 'spiel' || z.art === 'haus' || z.art === 'gare') {
@@ -669,7 +670,7 @@ export class Welt extends MondeM {
       };
     } else this.szene = null;
   }
-  /** Welcher Ort gerade in Reichweite liegt (für Daumen, eigene Augen und Kombination). */
+  /** Which place is within reach right now (for thumb, own eyes and combination). */
   inReichweite(): Ziel | null {
     if (this.raum !== 'stadt' || this.gang.weg.length || this.gang.sitzt) return null;
     const g = this.gang;
@@ -702,7 +703,7 @@ export class Welt extends MondeM {
     }
     return best;
   }
-  /* ---- Blick ---- */
+  /* ---- View ---- */
   glisser(dx: number, dy: number) {
     if (this.raum !== 'stadt' && this.kam !== 'ich') {
       this.schau.a = lim(this.schau.a - dx * 0.005, -0.6, 0.6);
@@ -758,7 +759,7 @@ export class Welt extends MondeM {
     }
     super.pincer(f, x, y);
   }
-  /** Für einen Moment durch die eigenen Augen sehen und wieder zurück. */
+  /** Look through your own eyes for a moment and back again. */
   augen(on: boolean) {
     const g = this.gang;
     if (on) {
@@ -779,7 +780,7 @@ export class Welt extends MondeM {
       this.hart();
     } else this.schau = { a: 0, e: 0 };
   }
-  /** Zurück zur freien Kamera: die Figur bleibt, wo sie ist. */
+  /** Back to the free camera: the figure stays where it is. */
   loslassen() {
     this.kam = 'frei';
     this.szene = null;
@@ -806,7 +807,7 @@ export class Welt extends MondeM {
     else this.begleiten(dt);
   }
   private blicke = new Map<Stade, Blickfeld>();
-  /** Ein Ort, ein Blick: Richtung, Neigung und Abstand hängen nur davon ab, wo man steht, nie davon, wohin man läuft. So bleibt links immer links. */
+  /** One place, one view: direction, tilt and distance depend only on where you stand, never on where you are walking. So left always stays left. */
   regie(x: number, z: number, y: number): Blick {
     let B = this.blicke.get(this.stade);
     if (!B) {
@@ -816,7 +817,7 @@ export class Welt extends MondeM {
     }
     return B.bei(x, z, y) ?? this.grundregie(x, z, y);
   }
-  /** Die gewünschte Richtung, Viertel für Viertel; wo sie verstellt ist, findet `Blickfeld` die nächste freie. */
+  /** The wanted direction, quarter by quarter; where it is blocked, `Blickfeld` finds the next clear one. */
   private grundregie(x: number, z: number, y: number): Blick {
     const r = rue(x, z);
     const M = (A: number[], B: number[], t: number) => A.map((v, i) => mix(v, B[i], t));
@@ -828,7 +829,7 @@ export class Welt extends MondeM {
     const cap = r.s < -4.2 ? Math.min(0.95, (-4.2 - r.s) / 12) : r.s > 16.5 ? -Math.min(0.8, (r.s - 16.5) / 12) : 0;
     const nord = [cap + 0.32 * (1 - lisse(13, 18, r.s)), 0.4, 11];
     if (r.z <= 3) return R(nord);
-    /* schon auf der Brücke schwenkt der Blick über das Wasser, damit er am Südufer nicht durch das Haus muss */ const steg =
+    /* already on the bridge the view swings over the water, so that on the south bank it does not have to go through the house */ const steg =
       lisse(6.2, 9.6, z) * (1 - lisse(12.6, 14.6, z)) * lisse(-7.6, -5.6, x);
     const streif = Math.max(0.62 * steg, lisse(-4.4, -2.2, x)) * (1 - lisse(14.6, 16.8, x)) * (1 - lisse(12.6, 15.4, z));
     const platz = M([x < 2 ? 0.45 : mix(0.45, 0.05, lisse(2, 9, x)), 0.44, 11.4], [2.2, 0.36, 10.5], streif);
@@ -836,7 +837,7 @@ export class Welt extends MondeM {
     const garten = M(platz, [0.25, 0.58, 12.5], lisse(21, 24, z));
     return R(M(nord, garten, r.z >= 10.8 ? 1 : lisse(3.4, 10.4, r.z)));
   }
-  /** Am südlichen Rand des Platzes hört die Stadt auf: Dort schaut man flacher und mehr nach vorn in die Stadt. */ static suedrand(
+  /** At the southern edge of the square the town ends: there you look flatter and more ahead into the town. */ static suedrand(
     z: number,
     y: number,
   ) {
@@ -849,7 +850,7 @@ export class Welt extends MondeM {
     const sanft = this.an * this.an * (3 - 2 * this.an);
     const laeuft = g.v > 0.3;
     const S = this.szene && !g.geht ? this.szene : null;
-    /* ein Stück vorausschauen: Der Blick ist schon da, wenn man um die Ecke kommt */ let qx = g.x + this.hx * 1.3;
+    /* look a little way ahead: the view is already there when you come round the corner */ let qx = g.x + this.hx * 1.3;
     let qz = g.z + this.hz * 1.3;
     if (g.weg.length) {
       let r = g.v * 1.15;
@@ -868,11 +869,11 @@ export class Welt extends MondeM {
     }
     const qy = this.feld().hoehe(qx, qz, g.y);
     const R = S ?? this.regie(qx, qz, Number.isNaN(qy) ? g.y : qy);
-    /* Ausblick nach vorn, damit man sieht, wohin man läuft */ const vor = laeuft ? Math.min(1.3, g.v * 0.4) : 0;
+    /* look ahead, so that you see where you are walking */ const vor = laeuft ? Math.min(1.3, g.v * 0.4) : 0;
     const kh = 1 - Math.exp(-dt * 1.8);
     this.hx = mix(this.hx, Math.sin(g.yaw) * vor, kh);
     this.hz = mix(this.hz, Math.cos(g.yaw) * vor, kh);
-    /* Richtung: eine weiche Feder, nie schneller als man mitkommt */ const w = S ? 2.3 : 1.9;
+    /* direction: a soft spring, never faster than you can follow */ const w = S ? 2.3 : 1.9;
     const d = tour(R.a - this.kA);
     this.vA += (d * w * w - 2 * w * this.vA) * dt;
     this.vA = lim(this.vA, -0.85, 0.85) * (this.an < 1 ? mix(0.5, 1, sanft) : 1);
@@ -880,7 +881,7 @@ export class Welt extends MondeM {
     const weit = S ? 0 : (g.radelt ? 2.4 : 0) + lim((g.rest - 14) * 0.1, 0, 2);
     this.kE += (R.e - this.kE) * (1 - Math.exp(-dt * 1.9 * mix(0.4, 1, sanft)));
     this.kD += ((R.d + weit) * this.zoom - this.kD) * (1 - Math.exp(-dt * 2 * mix(0.4, 1, sanft)));
-    /* Der eigene Blick schwingt aus und bleibt, solange man selbst lenkt oder steht; erst auf langen Wegen kehrt er heim */ if (!this.ziehtBlick) {
+    /* Your own view swings out and stays as long as you are steering or standing; only on long walks does it return home */ if (!this.ziehtBlick) {
       this.schau.a += this.sv * dt;
       this.sv *= Math.exp(-dt * 4.2);
       if (laeuft && !this.lenkt && this.seit > 2.4) {
@@ -890,7 +891,7 @@ export class Welt extends MondeM {
       }
     }
     this.schau.a = tour(this.schau.a);
-    /* hinter einem Haus gibt es nichts zu sehen: losgelassen, dreht der Blick dorthin weiter, wo es frei ist */ if (!this.ziehtBlick && !S) {
+    /* there is nothing to see behind a house: once let go, the view turns on to where it is clear */ if (!this.ziehtBlick && !S) {
       const a0 = this.kA + this.schau.a;
       const T0: V3 = [g.x, g.y + 1.5, g.z];
       if (this.sicht3(T0, a0, this.kE, this.kD).d < Math.min(6, this.kD * 0.7))
@@ -917,7 +918,7 @@ export class Welt extends MondeM {
     c.l += (l - c.l) * (1 - Math.exp(-dt * (l < c.l ? 3.6 : 2)));
     c.h = 0;
   }
-  /** Steht ein Haus zwischen Kamera und Figur, steigt die Kamera erst und rückt nur zur Not näher. Bäume und Markisen weichen (`weichen`). */
+  /** If a house stands between camera and figure, the camera rises first and only moves closer if it has to. Trees and awnings give way (`weichen`). */
   private sicht3(c: V3, a: number, e: number, D: number) {
     const R = this.relief;
     if (!R || R.s !== this.stade) return { e, d: D };
@@ -934,7 +935,7 @@ export class Welt extends MondeM {
     }
     return { e: be, d: Math.max(3.6, Math.min(D, bd)) };
   }
-  /** Durch die eigenen Augen: ruhig gleiten, langsam in Gehrichtung drehen, nie ruckeln. */
+  /** Through your own eyes: glide calmly, turn slowly into the walking direction, never jerk. */
   private eigeneAugen(dt: number) {
     const g = this.gang;
     this.seit += dt;
@@ -948,7 +949,7 @@ export class Welt extends MondeM {
       else if (Math.hypot(q[0] - g.x, q[1] - g.z) > 0.5) ziel = Math.atan2(q[0] - g.x, q[1] - g.z);
       nick = g.steigtJetzt * 0.12;
     } else if (g.sitzt) {
-      if (this.seit < 9) ziel = g.sitzt.blick; /* wer sitzt, schaut nach vorn, nicht auf die Bank */
+      if (this.seit < 9) ziel = g.sitzt.blick; /* whoever is sitting looks ahead, not at the bench */
     } else if (g.ziel && this.seit < 4) {
       ziel = Math.atan2(g.ziel.m[0] - g.x, g.ziel.m[2] - g.z);
       nick = lim(
@@ -984,7 +985,7 @@ export class Welt extends MondeM {
   private raumblick(dt: number) {
     const g = this.gang;
     const S = this.zimmer.blick(g, this.schau, this.zoom);
-    /* am Fenster schaut man mit eigenen Augen: hin und zurück ohne Fahrt durchs Zimmer, die Überblendung deckt den Wechsel */ const innen =
+    /* at the window you look through your own eyes: there and back without a camera move through the room, the cross-fade covers the switch */ const innen =
       this.zimmer.innen;
     const sprung = innen !== this.amFenster;
     this.amFenster = innen;
@@ -998,7 +999,7 @@ export class Welt extends MondeM {
     c.f += ((S.f ?? 46) - c.f) * k;
     c.h += ((S.h ?? 0) - c.h) * k;
   }
-  /* ---- Alltag: Die Figur lebt von selbst, wenn niemand sie lenkt ---- */
+  /* ---- Everyday life: the figure lives on its own when nobody is steering it ---- */
   private alltag(dt: number) {
     const g = this.gang;
     if (!this.alltagAn || this.raum !== 'stadt' || g.geht || this.vite) return;
@@ -1032,14 +1033,14 @@ export class Welt extends MondeM {
       if (ok) g.moi.haltung = h;
     });
   }
-  /* ---- Jedes Bild ---- */
+  /* ---- Every frame ---- */
   protected animer(dt: number) {
     if (!this.gang) {
       super.animer(dt);
       return;
     }
     this.alltag(dt);
-    /* nach einem Monat steht ein Rad vor der Tür: lange Wege fährt man */ this.gang.hatRad = this.stade >= 40 && this.raum === 'stadt';
+    /* after a month there is a bike in front of the door: long ways are ridden */ this.gang.hatRad = this.stade >= 40 && this.raum === 'stadt';
     this.gang.eilig = this.gang.eilig || this.kam !== 'frei';
     this.gang.tick(dt);
     if (this.froh > 0) {
@@ -1067,7 +1068,7 @@ export class Welt extends MondeM {
     }
     this.leben.tick(dt);
     this.kronenTick();
-    /* Wer hin und her geht, bleibt stehen, wenn man im Weg ist oder zu ihm will */ for (const [w, h] of Array.from(this.gens))
+    /* Whoever is walking to and fro stops when you are in the way or want to get to them */ for (const [w, h] of Array.from(this.gens))
       if (h.poste?.va && this.raum === 'stadt') {
         const p = h.m.racine.position;
         if ((this.marke?.who === w && (g.geht || this.szene)) || Math.hypot(p.x - g.x, p.z - g.z) < 1.25) h.halte(0.5);
@@ -1083,7 +1084,7 @@ export class Welt extends MondeM {
     this.weichen(dt);
     const nl = this.L.u.uNahL.value as THREE.Vector2;
     this.durchblick(dt);
-    /* drinnen steht man nah vor der Kamera: dort löst sich niemand auf */ if (this.kam === 'folgt' && !this.vol)
+    /* indoors you stand close to the camera: nobody fades out there */ if (this.kam === 'folgt' && !this.vol)
       nl.set(this.raum === 'stadt' ? 2.6 : 0, 1.5);
     else if (this.kam === 'ich') nl.set(0.95, 0.6);
     else nl.set(0, 0);
@@ -1097,7 +1098,7 @@ export class Welt extends MondeM {
     return this.schirmeVon.L;
   }
   private weg = new Map<Schirm, number>();
-  /** Bäume, Markisen und die Litfaßsäule gehen als Ganzes aus dem Bild, solange sie vor der Figur oder ihrem Gegenüber stehen. */
+  /** Trees, awnings and the poster column leave the picture as a whole while they stand in front of the figure or the one facing it. */
   private weichen(dt: number) {
     const g = this.gang;
     const an = this.kam === 'folgt' && this.raum === 'stadt' && !this.vol;
@@ -1110,7 +1111,7 @@ export class Welt extends MondeM {
     }
     for (const s of this.schirme) {
       const v = this.weg.get(s) ?? 1;
-      /* einmal gewichen, kommt er erst zurück, wenn deutlich Platz ist: nichts flackert */ const rand = v < 0.5 ? 0.55 : 0.12;
+      /* once out of the way, it only comes back when there is clearly room: nothing flickers */ const rand = v < 0.5 ? 0.55 : 0.12;
       const zu =
         an &&
         (Math.hypot(k[0] - s.x, k[2] - s.z) < s.r + 0.9 && k[1] > s.y0 - 0.5 && k[1] < s.y1 + 0.5 ? true : Z.some((c) => dazwischen(s, c, k, rand)));
@@ -1129,11 +1130,11 @@ export class Welt extends MondeM {
       B[i].set(s.y0, s.y1, 0, 0);
     });
   }
-  /** Wer zwischen Kamera und Figur steht, wird als Ganzes durchscheinend, weich und ohne Muster. */
+  /** Whoever stands between camera and figure turns see-through as a whole, softly and without a pattern. */
   private daV = new Map<object, number>();
   private durchblick(dt: number) {
     const g = this.gang;
-    /* auch vor einem Spiel, wo die Kamera einen festen Platz hat */ const spielt = this.kam === 'frei' && this.raum === 'stadt' && !!this.jeuVise;
+    /* also in front of a game, where the camera has a fixed place */ const spielt = this.kam === 'frei' && this.raum === 'stadt' && !!this.jeuVise;
     const an = spielt || (this.kam === 'folgt' && this.raum === 'stadt' && !this.vol);
     const P = (x: number, y: number, z: number) => {
       const a = this.ecran(new THREE.Vector3(x, y + 2.3, z));
@@ -1158,7 +1159,7 @@ export class Welt extends MondeM {
         if (q.da)
           for (const t of Z)
             if (q.d < t.d - 0.55 && Math.abs(q.x - t.x) < (szene ? 0.36 : 0.25) * (q.h + t.h) && q.o < t.u - t.h * 0.12 && q.u > t.o) soll = 0;
-        /* bei einer Begegnung oder vor einem Laden bleibt auch der Platz daneben frei */ if (
+        /* at an encounter or in front of a shop the space beside it stays clear too */ if (
           szene &&
           fremd &&
           q.da &&
@@ -1179,10 +1180,10 @@ export class Welt extends MondeM {
       }
     for (const j of this.leben.leute) {
       einer(j, j.g.moi.mat, j.g.x, j.g.y, j.g.z, !j.g.sitzt, true);
-      /* das Rad verschwindet mit */ if (this.raum === 'stadt') j.g.moi.racine.visible = (this.daV.get(j) ?? 1) > (j.g.radelt ? 0.4 : 0.03);
+      /* the bike disappears with it */ if (this.raum === 'stadt') j.g.moi.racine.visible = (this.daV.get(j) ?? 1) > (j.g.radelt ? 0.4 : 0.03);
     }
   }
-  /** Baumkronen unterhalb des südlichen Platzes: Wo die Stadt endet, sieht man ins Grüne statt ins Leere. */
+  /** Treetops below the southern square: where the town ends, you look into greenery instead of into the void. */
   private kronen: [THREE.Mesh, number][] = [];
   private kronenBauen() {
     for (const [x0, x1, bis] of [

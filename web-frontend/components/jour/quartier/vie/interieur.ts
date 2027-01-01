@@ -17,7 +17,15 @@ export const BALKON: Record<string, string> = { 'bal-geranien': 'geranien', 'bal
 const DEPART: Interieur = { wand: 'kalk', balkon: 'bal-geranien', pfl2: 'pfl-farn' };
 const SEMAINES: Interieur = { ...DEPART, bild2: 'bild-sonne', haenge: 'hae-korb' };
 const MOIS: Interieur = {
-  ...SEMAINES, wand: 'salbei', pfl1: 'pfl-ficus', haenge: 'hae-gelb', teppich: 'tep-rund', bett: 'bett-rot', klein: 'kl-vase', sitz: 'sitz-gelb', lampe: 'lam-steh',
+  ...SEMAINES,
+  wand: 'salbei',
+  pfl1: 'pfl-ficus',
+  haenge: 'hae-gelb',
+  teppich: 'tep-rund',
+  bett: 'bett-rot',
+  klein: 'kl-vase',
+  sitz: 'sitz-gelb',
+  lampe: 'lam-steh',
 };
 const AN: Interieur = { ...MOIS, bild1: 'bild-canal', regal: 'reg-holz', tisch: 'tisch-schreib' };
 

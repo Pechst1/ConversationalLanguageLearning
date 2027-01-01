@@ -1,6 +1,6 @@
 /**
- * Pariser Häuser aus Teilen: Fenster, Läden, Balkone, Ladenfronten, Markisen, Zinkdächer. Farben und Formen aus den Bildern der App
- * (decors/kit.tsx, decors/dehors.tsx, mouvement/rue.tsx). Alles in Metern; eine Wand steht in x/y, ihre Vorderseite bei z = 0, sie schaut nach +z.
+ * Paris houses from parts: windows, shutters, balconies, shopfronts, awnings, zinc roofs. Colours and shapes come from the app's pictures
+ * (decors/kit.tsx, decors/dehors.tsx, mouvement/rue.tsx). Everything is in metres; a wall stands in x/y, its front at z = 0, facing +z.
  */
 import * as THREE from 'three';
 import { Tas, clair, mele, sombre } from './tas';
@@ -55,19 +55,19 @@ export const C = {
   arbre2: '#8fb3a4',
   herbe: '#9db27c',
 };
-/** Der Baustil einer Welt: `gros` macht Leisten und Rahmen dicker, `fase` die Kanten runder. */
+/** The building style: `gros` makes trims and frames thicker, `fase` makes edges rounder. */
 export const style = { gros: 1, fase: 1 };
 const G = () => style.gros;
 const B = (b: number) => b * style.fase;
 
-/** Was ein Bau an die Welt zurückgibt: Lampen, durchsichtiges Glas, benannte Stellen. */
+/** What a build hands back to the world: lamps, see-through glass, named spots. */
 export type Chantier = {
   t: Tas;
   verre: Tas;
   im: Images;
   lampes: Lampe[];
   pts: Map<string, { p: THREE.Vector3; cap: number }>;
-  /** Fenster, die eine Folge öffnet */ volets: { p: THREE.Vector3; cap: number; w: number; h: number; c: Coul }[];
+  /** Windows that an episode opens */ volets: { p: THREE.Vector3; cap: number; w: number; h: number; c: Coul }[];
 };
 export const chantier = (im: Images, graine = 7): Chantier => ({
   t: new Tas(graine),
@@ -77,7 +77,7 @@ export const chantier = (im: Images, graine = 7): Chantier => ({
   pts: new Map(),
   volets: [],
 });
-/** Merkt sich eine Stelle im jetzigen Raum. */
+/** Remembers a spot in the current space. */
 export const point = (k: Chantier, nom: string, x: number, y: number, z: number, ry = 0) => {
   k.pts.set(nom, { p: k.t.monde(x, y, z), cap: k.t.cap + ry });
 };
@@ -85,9 +85,9 @@ export const lampe = (k: Chantier, x: number, y: number, z: number, r = 4.5, c: 
   k.lampes.push({ p: k.t.monde(x, y, z), c, r, f });
 };
 
-/* ---- Eisen ------------------------------------------------------------------------------------------------- */
+/* ---- Ironwork ------------------------------------------------------------------------------------------------- */
 export type Fer = { c?: Coul; pas?: number; motif?: 'droit' | 'rond' | 'croix' | 'panse'; d?: number };
-/** Geländer von x0 bis x1, h hoch. */
+/** Railing from x0 to x1, h high. */
 export function ferronnerie(t: Tas, x0: number, x1: number, y: number, z: number, h: number, o: Fer = {}) {
   const c = o.c ?? C.ink;
   const g = G();
@@ -158,10 +158,10 @@ export const cercle = (t: Tas, x: number, y: number, z: number, r: number, e: nu
     5,
   );
 
-/* ---- Fenster ------------------------------------------------------------------------------------------------ */
+/* ---- Windows ------------------------------------------------------------------------------------------------ */
 export type Fen = Ouv & {
-  /** Fensterläden */ volets?: Coul;
-  /** 0 zu, 1 offen */ ouvert?: number;
+  /** Window shutters */ volets?: Coul;
+  /** 0 closed, 1 open */ ouvert?: number;
   cadre?: Coul;
   entour?: Coul;
   garde?: Fer | null;
@@ -268,8 +268,8 @@ export function fenetre(k: Chantier, f: Fen) {
   if (f.garde) ferronnerie(t, x - w / 2 - 0.03, x + w / 2 + 0.03, y0, 0.07, Math.min(0.95, h * 0.5), f.garde);
 }
 
-/* ---- Leisten und Ecken --------------------------------------------------------------------------------------- */
-/** Gesims rund um ein Haus (w × d, Mitte der Vorderkante bei z = 0, nach hinten). */
+/* ---- Trims and corners --------------------------------------------------------------------------------------- */
+/** Cornice around a house (w × d, middle of the front edge at z = 0, running back). */
 export function corniche(t: Tas, w: number, d: number, y: number, c: Coul, o: { h?: number; s?: number; dents?: boolean; cotes?: string } = {}) {
   const h = (o.h ?? 0.32) * G();
   const s = (o.s ?? 0.28) * G();
@@ -286,7 +286,7 @@ export function corniche(t: Tas, w: number, d: number, y: number, c: Coul, o: { 
 }
 export const bandeau = (t: Tas, w: number, d: number, y: number, c: Coul, h = 0.14, s = 0.1) =>
   t.boite(0, y, -d / 2, w + s, h * G(), d + s, c, { b: B(0.02), s: 1.2 });
-/** Eckquader. */
+/** Cornerstones. */
 export function chaine(t: Tas, w: number, h0: number, h1: number, c: Coul) {
   let y = h0;
   let i = 0;
@@ -298,9 +298,9 @@ export function chaine(t: Tas, w: number, h0: number, h1: number, c: Coul) {
   }
 }
 
-/* ---- Dach ---------------------------------------------------------------------------------------------------- */
+/* ---- Roof ---------------------------------------------------------------------------------------------------- */
 export type LucO = { x: number; face?: 0 | 1 | 2 | 3; w?: number; lueur?: number; rond?: boolean };
-/** Zinkdach mit steiler Seite: Grundfläche w × d (Vorderkante z = 0), h hoch, `r` nach innen. Gibt die Höhe des flachen Teils zurück. */
+/** Zinc roof with a steep side: footprint w × d (front edge z = 0), h high, `r` inwards. Returns the height of the flat part. */
 export function mansarde(
   k: Chantier,
   w: number,
@@ -510,7 +510,7 @@ export function cheminee(t: Tas, x: number, y: number, z: number, w: number, d: 
   });
 }
 
-/* ---- Ladenfront ------------------------------------------------------------------------------------------------ */
+/* ---- Shopfront ------------------------------------------------------------------------------------------------ */
 export type Baie = { w: number; porte?: boolean; plein?: boolean };
 export type DevO = {
   w: number;
@@ -523,10 +523,10 @@ export type DevO = {
   sous?: string;
   lampes?: number;
   liseret?: Coul;
-  /** Läden zu (ab wann offen: Sache der Welt) */ ferme?: boolean;
+  /** Shutters closed (when they open is up to the world) */ ferme?: boolean;
   dessin?: (t: Tas, x: number, w: number, y: number, h: number) => void;
 };
-/** Hölzerne Ladenfront, gemalt. Glas geht in `verre`, dahinter darf ein Raum stehen. Gibt die Mitten der Baien zurück. */
+/** Wooden shopfront, painted. Glass goes into `verre`, a room may stand behind it. Returns the middles of the bays. */
 export function devanture(k: Chantier, o: DevO): { x: number; w: number; porte?: boolean }[] {
   const { t, verre, im } = k;
   const H = o.h ?? 3.35;
@@ -615,7 +615,7 @@ export function devanture(k: Chantier, o: DevO): { x: number; w: number; porte?:
         }
       }
     }
-    // Gebälk
+    // Entablature
     const bd = o.bande ?? cs;
     t.boite(0, yb, 0.02, o.w, hs, 0.26, bd, { b: B(0.02) });
     t.boite(0, yb - 0.02, 0.06, o.w + 0.04, 0.06, 0.26, li, { b: 0.015 });
@@ -663,7 +663,7 @@ export function devanture(k: Chantier, o: DevO): { x: number; w: number; porte?:
 }
 const bd2 = (o: DevO) => o.bande ?? sombre(o.c, 0.18);
 
-/** Markise mit Bogenrand: Oberkante bei y, z; `s` Ausfall, `f` Fall. */
+/** Awning with a scalloped edge: top edge at y, z; `s` reach, `f` drop. */
 export function store(
   t: Tas,
   x: number,
@@ -733,7 +733,7 @@ export function store(
         );
   });
 }
-/** Balkonplatte mit Konsolen und Geländer. */
+/** Balcony slab with brackets and railing. */
 export function balcon(k: Chantier, x: number, y: number, w: number, s: number, o: { c?: Coul; fer?: Fer; h?: number } = {}) {
   const t = k.t;
   const c = o.c ?? C.sand;
@@ -767,7 +767,7 @@ export function balcon(k: Chantier, x: number, y: number, w: number, s: number, 
       ferronnerie(t, -s / 2 + 0.06, s / 2 - 0.06, 0, 0, h, { ...f, motif: f.motif === 'croix' ? 'rond' : f.motif }),
     );
 }
-/** Haustür mit Oberlicht. */
+/** Front door with a fanlight. */
 export function porte(
   k: Chantier,
   x: number,

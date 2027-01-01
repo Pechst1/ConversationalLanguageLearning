@@ -1,4 +1,4 @@
-/** Die Dinge selbst, gezeichnet wie der Rest des Viertels: einfache Körper, klare Farben, eine Licht- und eine Schattenseite. */
+/** The things themselves, drawn like the rest of the quarter: simple solids, clear colours, a light side and a shaded side. */
 import * as THREE from 'three';
 import { C } from '../socle/batir';
 import { chaise, fleurs, jardiniere, plante, pot, tasse } from '../socle/choses';
@@ -7,7 +7,7 @@ import type { Coul } from '../socle/tas';
 import type { Lampe } from '../socle/peinture';
 import { fauteuil, gueridonBas } from '../ville/bauten';
 export type Bau = { t: Tas; lampen: Lampe[] };
-/** Lampenlicht für Netze, die nicht mitgebacken werden. `p` ist die Lage des Netzes in der Welt. */
+/** Lamp light for meshes that are not baked in with the rest. `p` is the mesh's position in the world. */
 export function beleuchten(g: THREE.BufferGeometry, L: Lampe[], M: THREE.Matrix4, boden = -1e9) {
   const P = g.attributes.position;
   const N = g.attributes.normal;
@@ -50,7 +50,7 @@ export const netz = (t: Tas, m: THREE.Material, L: Lampe[] = [], M = new THREE.M
   return k;
 };
 const lampe = (b: Bau, x: number, y: number, z: number, r: number, c = '#ffc878', f = 1) => b.lampen.push({ p: b.t.monde(x, y, z), c, r, f });
-/** Ein weicher Schattenfleck in der Farbe des Bodens. */
+/** A soft patch of shadow in the colour of the floor. */
 export const fleck = (t: Tas, x: number, z: number, a: number, b: number, c: Coul = '#b79c68') => {
   const n = 22;
   const P: [number, number][] = Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * 6.2832) * a, z + Math.sin((i / n) * 6.2832) * b]);
@@ -393,7 +393,7 @@ export function haengelampe(b: Bau, id: string | undefined, h: number) {
   t.avec({ lueur: 1 }, () => t.boule(0, y - 0.13, 0, 0.13, 0.1, 0.13, '#fff3cf', { n: 10 }));
   lampe(b, 0, y - 0.35, 0, 8.5, '#ffbf70', 1);
 }
-/** Regal mit Büchern; `n` bestimmt, wie voll es ist. */
+/** Shelf with books; `n` decides how full it is. */
 export function regal(t: Tas, n = 1) {
   const w = 1.35;
   const c = C.wood;
@@ -417,7 +417,7 @@ export function regal(t: Tas, n = 1) {
   }
   t.dans({ x: 0.42, y: 0.5, z: 0.03 }, () => t.boule(0, 0.1, 0, 0.1, 0.1, 0.1, C.steel, { n: 12 }));
 }
-/** Andenken aus den Folgen. Sie sind nie zu kaufen. */
+/** Keepsakes from the episodes. They can never be bought. */
 export function andenken(t: Tas, n: number) {
   const l: (() => void)[] = [
     () => {

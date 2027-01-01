@@ -1,10 +1,10 @@
-/** Das kleine Karussell. Statt Pferden fahren Enten, eine trägt den Zweispitz. Ein Teil dreht sich (`nom`), der Sockel steht. */
+/** The little carousel. Ducks ride round instead of horses, one wears the bicorne. One part turns (`nom`), the base stands still. */
 import * as THREE from 'three';
 import { C, type Chantier } from './batir';
 import type { Ville } from './ville';
 import { canard } from './choses';
 
-/** Der feste Sockel mit den bunten Feldern. */
+/** The fixed base with the coloured panels. */
 export const socleManege = (t: Chantier['t']) => {
   t.tour(
     0,
@@ -83,7 +83,7 @@ export function manege(
           t.boite(0, 0.55, 0.33, 0.17, 1.35, 0.03, i % 2 ? C.sky : '#f7d9cf', { b: 0.01 });
           t.avec({ lueur: 1 }, () => t.boule(0, 2.05, 0.35, 0.035, 0.035, 0.035, '#fff1c4', { n: 7 }));
         });
-      /* Dach: sechzehn Bahnen, rot und creme, mit Bogenkante und Glühbirnen */
+      /* Roof: sixteen strips, red and cream, with a scalloped edge and light bulbs */
       for (let i = 0; i < N; i++) {
         const a0 = (i / N) * Math.PI * 2;
         const a1 = ((i + 1) / N) * Math.PI * 2;
@@ -128,7 +128,7 @@ export function manege(
         C.red,
         { dos: true },
       );
-      /* acht Enten, abwechselnd hoch und tief */
+      /* eight ducks, alternately high and low */
       for (let i = 0; i < 8; i++) {
         const u = (i / 8) * Math.PI * 2;
         const h = i % 2 ? 0.52 : 0.3;

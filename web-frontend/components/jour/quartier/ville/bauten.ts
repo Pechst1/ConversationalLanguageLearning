@@ -1,4 +1,4 @@
-/** Was in den ersten Studien noch fehlte: steinerne Brücke, Möbelladen, Boutique, Gewächshaus, Mühle, kleine Hügelhäuser. */
+/** Further buildings: stone bridge, furniture shop, boutique, greenhouse, mill, little hill houses. */
 import { C, corniche, devanture, fenetre, lampe, mansarde, point, porte, store, cheminee, ferronnerie, cercle } from '../socle/batir';
 import type { Chantier } from '../socle/batir';
 import { fleurs, jardiniere, plante, pot } from '../socle/choses';
@@ -7,7 +7,7 @@ import { clair, mele, sombre } from '../socle/tas';
 import type { Coul, Tas } from '../socle/tas';
 import type { Ville } from '../socle/ville';
 
-/** Sessel, das Stück, um das es im Möbelladen geht. */
+/** Armchair, the piece the furniture shop is all about. */
 export function fauteuil(t: Tas, c: Coul = C.yellow, s = 1) {
   t.dans({ s }, () => {
     t.boite(0, 0.16, 0, 0.84, 0.26, 0.76, c, { b: 0.09, s: 0.4 });
@@ -29,7 +29,7 @@ export function fauteuil(t: Tas, c: Coul = C.yellow, s = 1) {
         );
   });
 }
-/** Ein niedriger Hocker mit Buch und Tasse, damit der Sessel nicht allein steht. */
+/** A low stool with a book and a cup, so that the armchair does not stand alone. */
 export const gueridonBas = (t: Tas) =>
   t.dans({ x: -0.86, z: 0.16 }, () => {
     t.tour(
@@ -120,7 +120,7 @@ export const miroir = (t: Tas, x: number, y: number, z: number, r = 0.3) => {
     );
   });
 };
-/** «Meubles»: blaue Front, im Fenster der gelbe Sessel. Gibt Stellen für Leute und Blick zurück. */
+/** «Meubles»: blue front, the yellow armchair in the window. Returns spots for people and for the view. */
 export function meubles(V: Ville, k: Chantier, w: number, h0: number) {
   const t = k.t;
   const b = devanture(k, {
@@ -212,7 +212,7 @@ export function meubles(V: Ville, k: Chantier, w: number, h0: number) {
   point(k, 'meubles-sessel', b[0].x, 0.9, -0.6);
   return b;
 }
-/** Kleiderladen im Erdgeschoss des rosa Hauses, ab Tag 100. */
+/** Clothes shop on the ground floor of the pink house, from day 100. */
 export function boutique(V: Ville, k: Chantier, w: number, h0: number) {
   const t = k.t;
   const b = devanture(k, {
@@ -281,7 +281,7 @@ export function boutique(V: Ville, k: Chantier, w: number, h0: number) {
   lampe(k, 0, 2.4, 0.2, 4.2, '#ffc98a', 1);
   point(k, 'boutique', b[1].x, 0, 0.9);
 }
-/** Steinerne Bogenbrücke quer über den Kanal: von z0 nach z1, `w` breit. Steht in Straßenmaß bei x. */
+/** Stone arch bridge across the canal: from z0 to z1, `w` wide. Stands at x in street units. */
 export function pontPierre(k: Chantier, x: number, z0: number, z1: number, w: number) {
   const t = k.t;
   const l = z1 - z0;
@@ -349,7 +349,7 @@ export function pontPierre(k: Chantier, x: number, z0: number, z1: number, w: nu
   });
   void cercle;
 }
-/** Gewächshaus mit Spitzdach: weißes Eisen, drinnen grün. */
+/** Greenhouse with a pointed roof: white iron, green inside. */
 export function serre(k: Chantier, w: number, d: number) {
   const { t, verre } = k;
   const H = 2.1;
@@ -450,7 +450,7 @@ export function serre(k: Chantier, w: number, d: number) {
   lampe(k, 0, 1.9, -d / 2, 5, '#ffe0a0', 0.9);
   point(k, 'serre', 0, 0, 1.2);
 }
-/** Mühle auf dem Hügel; die Flügel sind ein eigenes Teil. */
+/** Mill on the hill; the sails are a separate part. */
 export function moulin(V: Ville, k: Chantier) {
   const t = k.t;
   const m = '#efe1c2';
@@ -523,7 +523,7 @@ export function moulin(V: Ville, k: Chantier) {
   lampe(k, 0, 1.6, 2.8, 5, '#ffc676', 0.9);
   point(k, 'moulin', 0, 0, 3);
 }
-/** Kleines Haus für den Hügel: zwei Stockwerke, Ziegeldach. */
+/** Small house for the hill: two storeys, tiled roof. */
 export function maisonnette(
   k: Chantier,
   w: number,

@@ -1,6 +1,6 @@
 /**
- * Alles Geschriebene und Gezeichnete, das flach auf etwas liegt: Schilder, Plakate, Zeitungen, Bilder.
- * Ein einziges Blatt (Atlas) für die ganze Welt, gemalt mit den Schriften der App.
+ * Everything written and drawn that lies flat on something: signs, posters, newspapers, pictures.
+ * A single sheet (atlas) for the whole world, painted with the app's fonts.
  */
 import * as THREE from 'three';
 import { Tas } from './tas';
@@ -9,7 +9,7 @@ type Rect = { u0: number; v0: number; u1: number; v1: number; w: number; h: numb
 export type Dessin = (c: CanvasRenderingContext2D, w: number, h: number) => void;
 export const SERIF = "'AtelierSerif', 'EB Garamond', serif";
 export const SANS = "'AtelierSans', 'Instrument Sans', sans-serif";
-/** Vor dem ersten Schild: die Schriften der App sind da. */
+/** Before the first sign: the app's fonts are there. */
 export const fontes = () =>
   Promise.all([
     document.fonts.load(`italic 600 60px ${SERIF}`, 'Léàé'),
@@ -41,7 +41,7 @@ export class Images {
     this.tex.generateMipmaps = true;
     this.tex.minFilter = THREE.LinearMipmapLinearFilter;
   }
-  /** Zu jedem Haufen gehört ein eigenes Netz aus Bildern. */
+  /** Each pile has its own mesh of pictures. */
   private pour(t: Tas) {
     let s = this.sorties.get(t);
     if (!s) {
@@ -50,7 +50,7 @@ export class Images {
     }
     return s;
   }
-  /** Malt einmal, gibt den Platz auf dem Blatt zurück. */
+  /** Paints once, returns the place on the sheet. */
   peindre(cle: string, w: number, h: number, f: Dessin): Rect {
     const d = this.deja.get(cle);
     if (d) return d;
@@ -78,7 +78,7 @@ export class Images {
     this.tex.needsUpdate = true;
     return r;
   }
-  /** Hängt eine Fläche auf, im jetzigen Raum von `t`; (x, y) ist die Mitte, Vorderseite +z. */
+  /** Hangs up a surface, in the current space of `t`; (x, y) is the middle, front side +z. */
   poser(
     t: Tas,
     r: Rect,
@@ -120,7 +120,7 @@ export class Images {
     }
     g.lueur = 0;
   }
-  /** Um einen Zylinder gelegt (Litfaßsäule): Mitte (x, z), Radius r, Winkel a0 bis a1. */
+  /** Wrapped around a cylinder (poster column): middle (x, z), radius r, angle a0 to a1. */
   rouler(t: Tas, q: Rect, x: number, y: number, z: number, r: number, h: number, a0: number, a1: number, lueur = 0) {
     const n = 8;
     const { g, uv } = this.pour(t);
@@ -142,7 +142,7 @@ export class Images {
     for (let i = 0; i < n; i++) g.i.push(L[2 * i], L[2 * i + 2], L[2 * i + 3], L[2 * i], L[2 * i + 3], L[2 * i + 1]);
     g.lueur = 0;
   }
-  /** Rundes Bild (Uhr). */
+  /** Round picture (clock). */
   poserDisque(t: Tas, q: Rect, x: number, y: number, z: number, r: number, n = 26, lueur = 0) {
     const { g, uv } = this.pour(t);
     g.lueur = lueur;
@@ -165,7 +165,7 @@ export class Images {
     for (let i = 0; i < n; i++) g.i.push(m, L[i], L[i + 1]);
     g.lueur = 0;
   }
-  /** Alles, was an diesem Haufen hängt, als ein Netz. */
+  /** Everything that hangs on this pile, as one mesh. */
   finir(t: Tas): THREE.BufferGeometry | null {
     const s = this.sorties.get(t);
     if (!s || !s.g.sommets) return null;
@@ -174,7 +174,7 @@ export class Images {
     return g;
   }
 
-  /** Ladenschild: eine Zeile in der Kursiven der App. */
+  /** Shop sign: one line in the app's italic. */
   enseigne(
     texte: string,
     o: { fond: string; encre: string; w?: number; h?: number; cadre?: string; taille?: number; sans?: boolean; sous?: string },

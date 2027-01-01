@@ -1,6 +1,6 @@
 /**
- * Eine Stadt, die mitwächst: Jedes Teil gehört zu einem Zeitraum (ab Tag …, bis Tag …). Beim Wechsel des Stands werden nur Netze
- * ein- und ausgeblendet; Himmelslicht und Lampenschein werden dann neu eingebacken. Bewegliches sind eigene, benannte Teile.
+ * A town that grows along: every part belongs to a period (from day …, until day …). When the state changes, meshes are only
+ * shown and hidden; sky light and lamp glow are then baked in again. Moving things are named parts of their own.
  */
 import * as THREE from 'three';
 import { chantier } from './batir';
@@ -11,12 +11,12 @@ import type { Lampe, Lumiere } from './peinture';
 import type { Lieu3, Schirm } from './tas';
 
 export type Stade = 1 | 10 | 40 | 100 | 365;
-/** `pres`: nur von Nahem zu sehen (Räume hinter Scheiben, Tassen, Blüten) */ export type Art = 'ohne' | 'nur' | 'pres';
+/** `pres`: only visible from close by (rooms behind panes, cups, blossoms) */ export type Art = 'ohne' | 'nur' | 'pres';
 type Lot = {
   de: number;
   a: number;
-  /** Häuserblock */ b?: number;
-  /** `ohne`: wirft keinen Schatten · `nur`: ist nur Schatten, man sieht es nicht */ art?: Art;
+  /** Block of houses */ b?: number;
+  /** `ohne`: casts no shadow · `nur`: is only a shadow, it is not seen */ art?: Art;
   k: Chantier;
   m?: THREE.Mesh;
   v?: THREE.Mesh;
@@ -24,7 +24,7 @@ type Lot = {
 };
 export type Part = { o: THREE.Group; m: THREE.Mesh; v?: THREE.Mesh; i?: THREE.Mesh; de: number; a: number; base: THREE.Matrix4 };
 
-/** Später als jeder Tag: Das Fenster bleibt zu, bis seine Folge gespielt ist. */
+/** Later than any day: the window stays closed until its episode has been played. */
 const ZU = 9999;
 export class Ville {
   readonly racine = new THREE.Group();
@@ -35,7 +35,7 @@ export class Ville {
   matiere!: THREE.ShaderMaterial;
   vitre!: THREE.ShaderMaterial;
   stade: Stade = 1;
-  /** Fenster, die sich mit den Folgen öffnen, in ihrer Reihenfolge */ nFen = 0;
+  /** Windows that open along with the episodes, in their order */ nFen = 0;
   readonly fenetres: { p: THREE.Vector3; cap: number; n: number; de: number; w: number; h: number; c: string }[] = [];
   zone = new THREE.Box3();
   private partsEnAttente: [string, THREE.Matrix4, Chantier, number, number][] = [];
@@ -45,8 +45,8 @@ export class Ville {
   ) {
     this.im = new Images(atlas, Math.min(8, L.r.capabilities.getMaxAnisotropy()));
   }
-  /** Häuserblock, in den gerade gebaut wird: Jeder Block bekommt eigene Netze (Welt C). */ bloc = 0;
-  /** Bauplatz für alles, was von Tag `de` an da ist (und ab Tag `a` nicht mehr). `comme` übernimmt den Raum eines anderen. */
+  /** Block of houses being built into right now: each block gets its own meshes. */ bloc = 0;
+  /** Build site for everything that is there from day `de` (and no longer from day `a`). `comme` takes over another one's space. */
   a(de: number = 1, a = 9999, art?: Art): Chantier {
     const c = (this.bloc ? `${this.bloc}|${de}-${a}` : `${de}-${a}`) + (art ?? '');
     let l = this.lots.get(c);
@@ -56,7 +56,7 @@ export class Ville {
     }
     return l.k;
   }
-  /** Dasselbe Stück Raum auf mehreren Bauplätzen zugleich. */
+  /** The same piece of space on several build sites at once. */
   dans(ks: Chantier[], o: Lieu3, f: () => void) {
     const go = (i: number) => {
       if (i === ks.length) f();
@@ -64,7 +64,7 @@ export class Ville {
     };
     go(0);
   }
-  /** Ein bewegliches Teil am jetzigen Platz von `k`; `f` baut in seinem eigenen Raum. */
+  /** A moving part at the current place of `k`; `f` builds in its own space. */
   part(k: Chantier, nom: string, o: Lieu3, f: (k2: Chantier) => void, de = 1, a = 9999) {
     const k2: Chantier = chantier(this.im, 11);
     let base = new THREE.Matrix4();
@@ -85,15 +85,15 @@ export class Ville {
     this.partsEnAttente.push([nom, base, k2, de, a]);
     return nom;
   }
-  /** So viele Fenster stehen schon offen: eins für jede gespielte Folge. */ ouvertes = 0;
-  /** Ein Fenster, das mit einer Folge aufgeht: gibt zurück, von welchem Tag an es offen ist. */
+  /** This many windows are already open: one for each played episode. */ ouvertes = 0;
+  /** A window that opens with an episode: returns from which day on it is open. */
   fenetre(p: THREE.Vector3, cap: number, q: { w?: number; h?: number; c?: string } = {}): number {
     const n = ++this.nFen;
     const de = n <= this.ouvertes ? 1 : ZU;
     this.fenetres.push({ p, cap, n, de, w: q.w ?? 1.1, h: q.h ?? 1.7, c: q.c ?? '#8fb3a4' });
     return de;
   }
-  /** Alles zu Netzen machen. */
+  /** Turn everything into meshes. */
   finir(o: { recoit?: boolean } = {}) {
     void o;
     this.matiere = this.L.matiere();
@@ -151,7 +151,7 @@ export class Ville {
     this.zone.setFromObject(this.racine);
   }
   private visible = (x: { de: number; a: number }) => this.stade >= x.de && this.stade < x.a;
-  /** Von weit weg bleiben die kleinen Dinge weg: das spart Dreiecke, die niemand sieht. */ private presV = true;
+  /** From far away the small things are left out: that saves triangles nobody sees. */ private presV = true;
   pres(on: boolean) {
     if (on === this.presV) return;
     this.presV = on;
@@ -167,7 +167,7 @@ export class Ville {
       }
     return r;
   }
-  /** Was der Kamera weichen darf, solange es da ist. */
+  /** What may give way to the camera, as long as it is there. */
   get schirme(): Schirm[] {
     const r: Schirm[] = [];
     for (const l of Array.from(this.lots.values())) if (this.visible(l)) r.push(...l.k.t.schirme);
@@ -191,11 +191,11 @@ export class Ville {
     }
     return undefined;
   }
-  /** Netze, die jetzt da sind und Schatten werfen. */
+  /** Meshes that are there now and cast shadows. */
   get netze(): THREE.Mesh[] {
     return this.sammle((l) => l.art !== 'nur');
   }
-  /** Was jetzt Schatten wirft. */
+  /** What casts shadows now. */
   get werfer(): THREE.Mesh[] {
     return this.sammle((l) => l.art !== 'ohne');
   }
@@ -206,7 +206,7 @@ export class Ville {
     return r;
   }
   private hell: Stade | null = null;
-  /** Auf einen Stand stellen; das Lampenlicht wird dabei einmal gerechnet. */
+  /** Set to a state; the lamplight is computed once while doing so. */
   auStade(s: Stade) {
     this.stade = s;
     for (const l of Array.from(this.lots.values())) {

@@ -1,4 +1,4 @@
-/** Die eigene Figur unterwegs: sucht sich den Weg, läuft, fährt Rad, setzt sich, bleibt an Wänden nicht hängen. */
+/** Your own figure on the move: finds its way, walks, cycles, sits down, does not get stuck on walls. */
 import * as THREE from 'three';
 import { velo } from '../socle/choses';
 import { Tas } from '../socle/tas';
@@ -24,20 +24,20 @@ export class Gang {
   ziel: Ziel | null = null;
   feld!: Feld;
   sitzt: Ziel | null = null;
-  /** Strecke bis zum Ziel */ rest = 0;
-  /** schon gegangen */ strecke = 0;
+  /** distance to the destination */ rest = 0;
+  /** already walked */ strecke = 0;
   private lx = 0;
   private lz = 0;
   private steig = 0;
   private rad: THREE.Group;
   radelt = 0;
   hatRad = false;
-  /** sitzt immer auf dem Rad */ radImmer = false;
-  /** hält so viele Sekunden an */ halten = 0;
+  /** is always on the bike */ radImmer = false;
+  /** stops for this many seconds */ halten = 0;
   eilig = true;
   lang = 0;
   private ende: number | null = null;
-  /** wartet, bis Ziel erreicht ist */ private ok: ((da: boolean) => void) | null = null;
+  /** waits until the destination is reached */ private ok: ((da: boolean) => void) | null = null;
   on: { da?: (z: Ziel | null) => void } = {};
   private aufRad = false;
   private klemmt = 0;
@@ -67,7 +67,7 @@ export class Gang {
   get p(): P2 {
     return [this.x, this.z];
   }
-  /** ruft vor jedem Weg ab, wer wo steht */ leute: () => [number, number, number][] = () => [];
+  /** asks before every route who is standing where */ leute: () => [number, number, number][] = () => [];
   get steigtJetzt() {
     return this.steig;
   }
@@ -88,7 +88,7 @@ export class Gang {
     this.zeichnen(0);
     this.moi.sofort();
   }
-  /** Losgehen. Der Weg führt über Brücken und Treppen, nie durch Häuser. */
+  /** Set off. The way goes over bridges and stairs, never through houses. */
   gehe(p: P2, o: { ziel?: Ziel | null; yaw?: number | null } = {}): Promise<boolean> {
     this.ok?.(false);
     this.ok = null;
@@ -118,7 +118,7 @@ export class Gang {
   dreh(y: number) {
     this.ende = y;
   }
-  /** Mit dem Daumen: Richtung in der Welt, Länge 0 bis 1. */
+  /** With the thumb: direction in the world, length 0 to 1. */
   lenke(dx: number, dz: number) {
     if (this.weg.length && Math.hypot(dx, dz) > 0.12) {
       this.halt(false);
@@ -137,7 +137,7 @@ export class Gang {
     this.aufRad = false;
     if (ruf || k) k?.(false);
   }
-  /** Abkürzung: sofort dort. */
+  /** Shortcut: there at once. */
   springe() {
     if (!this.weg.length) return;
     const e = this.weg[this.weg.length - 1];
@@ -228,10 +228,10 @@ export class Gang {
         soll = mix(0.9, 3.3, lim((l - 0.15) / 0.85, 0, 1));
         if (this.steig) soll *= 0.75;
         const { p, frei } = F.schritt(this.x, this.z, hx * Math.max(this.v, 0.5) * dt, hz * Math.max(this.v, 0.5) * dt);
-        /* niemand versperrt den Weg: Wer zwischen Leuten hängen bleibt, darf nach einem Augenblick durch */ this.klemmt =
+        /* nobody blocks the way: whoever gets stuck among people may pass through after a moment */ this.klemmt =
           frei < 0.3 || (this.klemmt > 0.35 && this.klemmt < 1.1) ? this.klemmt + dt : 0;
         if (this.klemmt > 1.4) this.klemmt = 0;
-        /* an der Kante wird sie langsamer und bleibt stehen, mit dem Gesicht dorthin, wohin der Finger zeigt */ soll *= frei;
+        /* at the edge the figure slows down and stops, facing where the finger points */ soll *= frei;
         if (frei < 0.15) blickt = Math.atan2(hx, hz);
         else if (this.v > 0.05) {
           this.x = p[0];

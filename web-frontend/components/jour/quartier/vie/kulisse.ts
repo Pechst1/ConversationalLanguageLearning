@@ -1,4 +1,4 @@
-/** Was hinter dem Viertel liegt: Die Straßen laufen blass weiter, dort stehen Nachbarhäuser und ferne Dächer im Dunst. In der Übersicht ist alles weg. */
+/** What lies behind the quarter: the streets run on palely, with neighbouring houses and distant roofs in the haze. In the overview it is all gone. */
 import * as THREE from 'three';
 import { de } from '../socle/tas';
 import type { Monde } from '../socle/monde';
@@ -20,8 +20,8 @@ export class Kulisse {
   readonly racine = new THREE.Group();
   private m: THREE.MeshBasicMaterial[] = [];
   private nachbarn: THREE.Mesh | null = null;
-  /** Pflaster und Wasser draußen */ private feld: THREE.Mesh[] = [];
-  /** für welchen Stand der Stadt der Boden draußen gelegt ist */ feldVon = -1;
+  /** paving and water outside */ private feld: THREE.Mesh[] = [];
+  /** for which state of the town the ground outside has been laid */ feldVon = -1;
   private st = 0;
   private k = -1;
   private s = -1;
@@ -60,7 +60,7 @@ export class Kulisse {
         const e = Math.min(6.2832, a + w);
         quad(a, e, h, h);
         const t = 0.18 * w;
-        /* Mansarddach */ const A = eck(a, h);
+        /* mansard roof */ const A = eck(a, h);
         const B = eck(e, h);
         const D = eck(e - t, h + 2.2);
         const E = eck(a + t, h + 2.2);
@@ -72,7 +72,7 @@ export class Kulisse {
         a = e;
       }
       if (R > 100) {
-        /* der Turm und die Kuppel, klein und nur als Umriss */ const T = 2.5;
+        /* the tower and the dome, small and only as outlines */ const T = 2.5;
         const tw = (y: number) => 0.036 * Math.exp(-y / 11) + 0.0022;
         for (let i = 0; i < 12; i++) {
           const y0 = (i * 40) / 12;
@@ -109,7 +109,7 @@ export class Kulisse {
       this.racine.add(q);
     }
   }
-  /** Die Nachbarhäuser ringsum: blass, ohne Türen, nur von innen zu sehen. Steht die Kamera dahinter, sind sie weg. */
+  /** The neighbouring houses all around: pale, without doors, only seen from inside. If the camera is behind them, they are gone. */
   private reihe(d: number) {
     if (this.nachbarn) {
       this.nachbarn.geometry.dispose();
@@ -210,7 +210,7 @@ export class Kulisse {
     this.st = d;
     this.k = -1;
   }
-  /** Der Boden hinter dem Stadtrand: gleiche Höhe wie dort, wo er anschließt, und nach wenigen Metern im Dunst. */
+  /** The ground beyond the edge of town: the same height as where it joins on, and lost in haze after a few metres. */
   vorfeld(R: Relief, F: Feld, stade: number) {
     this.feldVon = stade;
     for (const o of this.feld) {
@@ -225,7 +225,7 @@ export class Kulisse {
     const m = Math.ceil((R.m * 0.4) / q) + 2 * M;
     const X = R.x - M * q;
     const Z = R.z - M * q;
-    /* 0: leer, 1: Pflaster, 2: Wasser, 3: bebaut */ const art = new Uint8Array(n * m);
+    /* 0: empty, 1: paving, 2: water, 3: built on */ const art = new Uint8Array(n * m);
     const hoch = new Float32Array(n * m);
     const weit = new Float32Array(n * m).fill(99);
     const rand: number[] = [];
@@ -262,7 +262,7 @@ export class Kulisse {
       }
     const was = new Uint8Array(n * m);
     for (const k of rand) was[k] = hoch[k] < -0.25 ? 2 : 1;
-    /* Draußen gilt, was am nächsten Rand der Stadt ist: So laufen Straße, Kaimauer und Wasser gerade weiter. */ const L = rand.filter((k) =>
+    /* Outside, whatever is at the nearest edge of town applies: that way street, quay wall and water run straight on. */ const L = rand.filter((k) =>
       this.amRand(art, n, m, k % n, Math.floor(k / n)),
     );
     for (let j = 0; j < m; j++)
@@ -292,7 +292,7 @@ export class Kulisse {
       P.push(x, y, z);
       K.push(f.r, f.g, f.b, 1 - a * a * (3 - 2 * a));
     };
-    /* Der Abstand an einer Ecke ist das Mittel der Kästchen ringsum, damit der Verlauf glatt ist */ const an = (i: number, j: number) => {
+    /* The distance at a corner is the average of the cells around it, so that the fade is smooth */ const an = (i: number, j: number) => {
       let s = 0;
       let g = 0;
       for (const [a, b] of [
@@ -324,7 +324,7 @@ export class Kulisse {
         ecke(x0, y, z0, f, a);
         ecke(x0, y, z0 + q, f, e);
         ecke(x0 + q, y, z0 + q, f, d);
-        /* Stufen: Kaimauer und Hang */ for (const [t, xa, za, xb, zb, da, db] of [
+        /* steps: quay wall and slope */ for (const [t, xa, za, xb, zb, da, db] of [
           [k + 1, x0 + q, z0, x0 + q, z0 + q, b, d],
           [k + n, x0, z0 + q, x0 + q, z0 + q, e, d],
         ] as const) {
@@ -350,7 +350,7 @@ export class Kulisse {
     });
     this.k = -1;
   }
-  /** Ein Kästchen der Stadt, das an die Leere grenzt: dort reicht der Boden ein Stück darunter. */
+  /** A cell of the town that borders on the void: there the ground reaches a little way underneath. */
   private amRand(art: Uint8Array, n: number, m: number, i: number, j: number) {
     for (const [dx, dz] of NACHBAR) {
       const u = i + dx;
@@ -377,7 +377,7 @@ export class Kulisse {
     const N = this.nachbarn?.material as THREE.MeshBasicMaterial;
     N.opacity = k;
     N.color.set('#ffffff').lerp(new THREE.Color('#4a5fae'), s);
-    /* am Abend so blau wie das Pflaster und so dunkel wie der Kanal */ this.feld.forEach((o, i) => {
+    /* in the evening as blue as the paving and as dark as the canal */ this.feld.forEach((o, i) => {
       const B = o.material as THREE.MeshBasicMaterial;
       B.opacity = k;
       B.color.set('#ffffff').lerp(new THREE.Color(i ? '#22306f' : '#6a80fa'), s);

@@ -1,7 +1,7 @@
 /**
- * Die eigene Figur, rundherum. Dieselben Werte wie «Ton personnage» in der App (AvatarConfig), dieselben Maße (Rahmen 200 × 420),
- * dieselben Farben und Gesichtszüge. Neu ist nur, was eine Zeichnung von vorn nicht zeigt: Seiten, Rücken, Hinterkopf, Gelenke.
- * Flache Farbe wie gezeichnet, dazu höchstens ein klarer dunklerer Ton auf der rechten Seite des Bildes. Das Gesicht bekommt nie einen Schatten.
+ * Your own figure, all the way round. The same values as «Ton personnage» in the app (AvatarConfig), the same measures (frame 200 × 420),
+ * the same colours and facial features. The only new part is what a front drawing does not show: sides, back, back of the head, joints.
+ * Flat colour as drawn, plus at most one clear darker tone on the right side of the picture. The face never gets a shadow.
  */
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
@@ -10,12 +10,12 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { mouthFor } from '@/components/cast/vivant/kit';
 import type { Lumiere } from '../socle/peinture';
 
-/** Gekauftes liegt über dem, was in der App schon gewählt ist. */
+/** Bought items go over what is already chosen in the app. */
 export type Tenue = {
   cfg: AvatarConfig;
-  /** Schal: Grundfarbe, zweite Farbe für Streifen */ schal?: [string, string?] | null;
+  /** Scarf: base colour, second colour for stripes */ schal?: [string, string?] | null;
   schuhe?: string | null;
-  /** Gummistiefel */ stiefel?: boolean;
+  /** Wellington boots */ stiefel?: boolean;
   tasche?: string | null;
   hose?: string | null;
 };
@@ -25,7 +25,7 @@ const PAPIER = '#f8f3e8';
 const GOLD = '#c49a0a';
 const NAVY = '#14285f';
 
-/* ---- Knochen ---- */
+/* ---- Bones ---- */
 enum K {
   bassin,
   torse,
@@ -55,7 +55,7 @@ enum K {
   sac,
   N,
 }
-/** Haltung: Winkel in Bogenmaß, vorwärts und nach außen positiv. */
+/** Pose: angles in radians, forwards and outwards are positive. */
 const Q = {
   y: 0,
   z: 1,
@@ -91,7 +91,7 @@ const lage = (o: Lage) => {
 
 const KY = 0.95;
 const KT = 1.07;
-/** Zeichnung → Höhe über dem Boden */ const Yd = (y: number) => (401 - y) * KY;
+/** drawing → height above the ground */ const Yd = (y: number) => (401 - y) * KY;
 const HALS = Yd(203.5);
 const HUEFTE = Yd(318);
 const KNIE = 40.5;
@@ -101,7 +101,7 @@ const OBERARM = 37;
 const UNTERARM = 34;
 const borne = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-/** Werte zwischen Stützstellen, weich. */
+/** Values between support points, blended softly. */
 const tab = (l: number[][], x: number, k = 1) => {
   if (x <= l[0][0]) return l[0][k];
   for (let i = 1; i < l.length; i++)
@@ -121,7 +121,7 @@ const tabW = (l: number[][], x: number, k = 1) => {
   return l[l.length - 1][k];
 };
 
-/* ---- Kopf: Breite aus der Gesichtslinie der App, Tiefe dazu erfunden ---- */
+/* ---- Head: width from the app's face line, depth invented to go with it ---- */
 const formen = (d: string) => new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths;
 const GESICHT: Record<string, string> = {
   ovale: 'M-38,-24 C-38,-56 -20,-64 0,-64 C20,-64 38,-56 38,-24 C38,14 22,46 0,50 C-22,46 -38,14 -38,-24 Z',
@@ -166,7 +166,7 @@ class Kopf {
     const c = y < 12 ? 0 : mix(0, 14, borne((y - 12) / 38, 0, 1) ** 1.4);
     return { w: tab(this.w, y), f, b, c: borne(c, b, f) };
   }
-  /** Punkt auf dem Kopf; th = 0 ist vorn, positiv nach rechts im Bild. Kopfmaß mit y nach unten wie in der Zeichnung. */
+  /** Point on the head; th = 0 is the front, positive towards the right of the picture. Head measure with y downwards as in the drawing. */
   auf(th: number, y: number, d = 0): P3 {
     const m = this.maß(y);
     const s = Math.sin(th);
@@ -174,14 +174,14 @@ class Kopf {
     const r = ecke(s, c);
     return [(m.w * r + d) * s, y, m.c + (c > 0 ? m.f - m.c : m.c - m.b) * c * r + d * c];
   }
-  /** Tiefe der Vorderseite an (x, y). */
+  /** Depth of the front at (x, y). */
   vorn(x: number, y: number) {
     const m = this.maß(borne(y, -63, 49));
     const u = borne(Math.abs(x) / Math.max(1, m.w), 0, 0.965);
     return m.c + (m.f - m.c) * (1 - u ** NN) ** (1 / NN);
   }
 }
-/* ---- Rumpf: [y, halbe Breite, vorn, hinten] aus BODY und COAT ---- */
+/* ---- Torso: [y, half width, front, back] from BODY and COAT ---- */
 const RUMPF = [
   [212, 15, 11, -12],
   [215, 21, 14, -15],
@@ -204,7 +204,7 @@ const MANTEL = [
   [340, 49, 32, -32],
   [356, 49.5, 32.5, -32.5],
 ];
-/* etwas schmaler und kürzer als die Zeichnung, damit die Beine zu sehen sind */ for (const q of RUMPF) {
+/* a bit narrower and shorter than the drawing, so that the legs can be seen */ for (const q of RUMPF) {
   q[0] = 212 + (q[0] - 212) * 0.92;
   q[1] *= 0.93;
   q[2] *= 0.95;
@@ -221,7 +221,7 @@ const rumpfZ = (l: number[][], x: number, y: number, hinten = false) => {
   return tabW(l, y, hinten ? 3 : 2) * (1 - u ** 2.5) ** 0.4;
 };
 
-/* ---- Netz ---- */
+/* ---- Mesh ---- */
 type Ton = 0 | 1;
 class Haut {
   P: number[] = [];
@@ -235,7 +235,7 @@ class Haut {
     this.c.set(c);
     return [this.c.r, this.c.g, this.c.b];
   }
-  /** Fläche f(u, v), geschlossen in u, wenn `rund`. */
+  /** Surface f(u, v), closed in u if `rund`. */
   netz(nu: number, nv: number, f: (u: number, v: number) => P3, c: string | ((v: number) => string), b: K, o: { rund?: boolean; ton?: Ton } = {}) {
     const b0 = this.P.length / 3;
     const E = 1e-3;
@@ -288,7 +288,7 @@ class Haut {
       { rund: true, ton: o.ton },
     );
   }
-  /** Glied mit runden Enden entlang von Punkten. */
+  /** Limb with round ends along points. */
   rohr(
     pts: P3[],
     r: number | ((t: number) => number),
@@ -330,7 +330,7 @@ class Haut {
       ton: o.ton,
     });
   }
-  /** Gezeichnetes auf eine Fläche legen: Pfad aus der App, Tiefe aus `z`, fein genug geteilt, um der Rundung zu folgen. */
+  /** Lay a drawing onto a surface: path from the app, depth from `z`, split finely enough to follow the curve. */
   auflegen(
     d: string,
     c: string,
@@ -351,7 +351,7 @@ class Haut {
           const g = new THREE.ShapeGeometry(s, 9).toNonIndexed();
           pos.push(...Array.from(g.attributes.position.array as Float32Array));
         }
-      // längere Kanten halbieren, bis alles der Rundung folgt
+      // halve longer edges until everything follows the curve
       const fein = o.fein ?? 6;
       const V: number[][] = [];
       const key = new Map<string, number>();
@@ -428,14 +428,14 @@ class Haut {
   }
 }
 
-/* ---- Haare: eine Schale um den Kopf mit dem Haaransatz der Zeichnung ---- */
+/* ---- Hair: a shell around the head with the hairline of the drawing ---- */
 type Schale = {
   oben: number;
   w: number;
   v: number;
   h: number;
   mitte: number;
-  /** Rand: Winkel (Grad, 0 vorn, + rechts im Bild) → Höhe */ rand: [number, number][];
+  /** Edge: angle (degrees, 0 front, + right of the picture) → height */ rand: [number, number][];
   unten?: number;
 };
 const KURZ: [number, number][] = [
@@ -549,7 +549,7 @@ function haareBauen(H: Haut, c: AvatarConfig, kopf: Kopf, hut: boolean) {
     );
     return { punkt, rand, oben };
   };
-  /** Ein heller Strich im Haar. */ const strich = (s: ReturnType<typeof schale>, a: [number, number][], r = 1.1) =>
+  /** A light stroke in the hair. */ const strich = (s: ReturnType<typeof schale>, a: [number, number][], r = 1.1) =>
     H.rohr(
       a.map(([g, y]) => bild(s.punkt((g * Math.PI) / 180, y, 0.3))),
       r,
@@ -1139,7 +1139,7 @@ export function bauen(t: Tenue) {
   const B = (x: number, y: number, z: number): P3 => [x * KT, (50 - y) * KT, z * KT];
   const A = (d: string, f: string, b: K, o: Parameters<Haut['auflegen']>[4] = {}) =>
     H.auflegen(d, f, b, (x, y) => kopf.vorn(x, y), { bild: B, ...o });
-  /* Kopf und Gesicht */
+  /* head and face */
   H.netz(
     40,
     26,
@@ -1227,7 +1227,7 @@ export function bauen(t: Tenue) {
     const w = ({ fins: 3.2, naturels: 4.6, epais: 6.6 } as Record<string, number>)[c.brows] ?? 4.6;
     A(s < 0 ? 'M-24,-21 Q-15,-26 -6,-22' : 'M6,-22 Q15,-26 24,-21', haar.brow, K.brauen, { strich: w, hoch: 1.4 });
   }
-  /* Die Nase der Zeichnung, von der Seite mit einem kleinen Vorsprung */
+  /* The nose of the drawing, with a small bump seen from the side */
   H.netz(
     14,
     7,
@@ -1279,7 +1279,7 @@ export function bauen(t: Tenue) {
   mund('bigO', K.oh);
   if (['moustache', 'bouc', 'courte', 'pleine'].includes(c.beard))
     A('M-19,24 C-11,16 -2,18 0,20.5 C2,18 11,16 19,24 C12,27.5 4,26.5 0,24 C-4,26.5 -12,27.5 -19,24 Z', bart, K.tete, { hoch: mundHoch + 1.6 });
-  /* Brille: Gestell vor dem Gesicht, Bügel bis zum Ohr */
+  /* glasses: frame in front of the face, arms back to the ear */
   const gest = (p: [number, number][], f: string, r: number, zu = true) =>
     H.rohr(
       (zu ? [...p, p[0]] : p).map(([x, y]) => B(x, y, kopf.vorn(Math.sign(x) * Math.min(Math.abs(x), 29), y) + 4)),
@@ -1367,7 +1367,7 @@ export function bauen(t: Tenue) {
   }
   haareBauen(H, c, kopf, hut);
   hutBauen(H, c);
-  /* Hals */ H.rohr(
+  /* neck */ H.rohr(
     [
       [0, Yd(226), -1],
       [0, Yd(196), 1],
@@ -1377,7 +1377,7 @@ export function bauen(t: Tenue) {
     K.torse,
     { n: 12, ton: 0, kappen: false },
   );
-  /* Rumpf */
+  /* torso */
   const stoff = FABRICS[c.topColor] ?? FABRICS.marine;
   const dunkel = deeper(stoff);
   const lang = c.top === 'manteau';
@@ -1506,7 +1506,7 @@ export function bauen(t: Tenue) {
     for (const y of [250, 274]) for (const x of [91, 109]) R2(`M${x - 2.4},${y} a2.4,2.4 0 1 0 4.8,0 a2.4,2.4 0 1 0 -4.8,0 Z`, dunkel, { hoch: 1 });
     kragen(dunkel, 0.16, 16);
   }
-  /* Arme */
+  /* arms */
   const kurz = c.top === 'tshirt';
   const ma = c.top === 'mariniere';
   const aermel = ma ? PAPIER : deeper(stoff, 0.11);
@@ -1593,7 +1593,7 @@ export function bauen(t: Tenue) {
       { n: 7 },
     );
   }
-  /* Hüfte, Beine, Schuhe */
+  /* hips, legs, shoes */
   const hose = t.hose ?? NAVY;
   H.netz(
     28,
@@ -1677,7 +1677,7 @@ export function bauen(t: Tenue) {
       { rund: true, ton: 0 },
     );
   }
-  /* Schal: gekauft oder aus der App */
+  /* scarf: bought or from the app */
   const app: Record<string, [string, string?]> = {
     echarpe: [['rouge', 'bordeaux'].includes(c.topColor) ? '#e9e4d8' : '#9c2411'],
     foulard: ['#d8321a'],
@@ -1797,7 +1797,7 @@ export function bauen(t: Tenue) {
       { rund: true },
     );
   }
-  /* In der Hand: Tasse, Buch */
+  /* in the hand: cup, book */
   H.netz(
     14,
     4,
@@ -1852,7 +1852,7 @@ export function bauen(t: Tenue) {
   return H.geo();
 }
 
-/* ---- Haltungen ---- */
+/* ---- Poses ---- */
 export type Haltung = 'steht' | 'sitzt' | 'bank' | 'trinkt' | 'liest' | 'winkt' | 'rad' | 'zeigt' | 'haende' | 'schaut' | 'freut' | 'traegt';
 const HALT: Record<Haltung, Float32Array> = {
   steht: lage({ aLz: 0.3, aRz: 0.3, eL: 0.2, eR: 0.2 }),
@@ -1887,7 +1887,7 @@ const HALT: Record<Haltung, Float32Array> = {
 const SITZT = new Set<Haltung>(['sitzt', 'bank', 'trinkt', 'liest']);
 const M = () => new THREE.Matrix4();
 export class Moi {
-  /** Füße im Ursprung, Blick nach +z. */ readonly racine = new THREE.Group();
+  /** Feet at the origin, facing +z. */ readonly racine = new THREE.Group();
   readonly mesh: THREE.Mesh;
   readonly ombre: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
@@ -1899,12 +1899,12 @@ export class Moi {
   private t = Math.random() * 9;
   phase = 0;
   private v = 0;
-  /** Geschwindigkeit in m/s */ tempo = 0;
-  /** -1 bis 1: geht eine Treppe hinauf oder hinunter */ steigt = 0;
+  /** speed in m/s */ tempo = 0;
+  /** -1 to 1: going up or down a staircase */ steigt = 0;
   haltung: Haltung = 'steht';
   mine: 'neutre' | 'joie' | 'oh' = 'neutre';
   parle = 0;
-  /** Sitzhöhe in Metern */ sitz = 0.46;
+  /** seat height in metres */ sitz = 0.46;
   private blickZ: [number, number] = [0, 0];
   private blick: [number, number] = [0, 0];
   private schw = [0, 0, 0];
@@ -1956,7 +1956,7 @@ export class Moi {
   gruessen(s = 1.9) {
     this.wink = s;
   }
-  /** Wie tief die Füße unter der Sitzfläche liegen, in Zeichenmaß. */
+  /** How far below the seat the feet are, in drawing units. */
   sofort() {
     this.P.set(HALT[this.haltung]);
     this.v = this.tempo;
@@ -2007,7 +2007,7 @@ export class Moi {
         Z[f] = 0.12;
       }
     } else if (W > 0) {
-      // der Gang: Beine, Arme, Hüfte und Kopf gegeneinander
+      // the gait: legs, arms, hips and head against one another
       const A = 0.62 + 0.1 * borne(this.v - 1.6, 0, 1);
       const G = this.Zg;
       G.fill(0);
@@ -2035,7 +2035,7 @@ export class Moi {
     const k = this.fix ? 1 : 1 - Math.exp(-dt * mix(9, 26, W));
     for (let i = 0; i < Q.N; i++) this.P[i] += (Z[i] - this.P[i]) * k;
     for (const i of [0, 1]) this.blick[i] += (this.blickZ[i] - this.blick[i]) * Math.min(1, dt * 5);
-    /* Schal und Haare schwingen dem Gehen und Drehen nach */ const ry = this.racine.rotation.y;
+    /* scarf and hair swing after the walking and turning */ const ry = this.racine.rotation.y;
     this.dreht = mix(this.dreht, Math.atan2(Math.sin(ry - this.ry0), Math.cos(ry - this.ry0)) / Math.max(dt, 1e-3), Math.min(1, dt * 6));
     this.ry0 = ry;
     const zieh = borne(this.v * 0.24, 0, 0.62);
@@ -2046,7 +2046,7 @@ export class Moi {
     this.setzen();
   }
   private Zg = new Float32Array(Q.N);
-  /** Von Haltung zu Knochen. */
+  /** From pose to bones. */
   private setzen() {
     const P = this.P;
     const g = this.g;

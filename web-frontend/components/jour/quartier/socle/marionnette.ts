@@ -1,7 +1,7 @@
 /**
- * Die Truppe im Raum. Jede Figur kommt aus ihrer Zeichnung in der App (gens/extraire.tsx, gens/mailler.ts): dieselben Gelenke,
- * dieselben Gesichter, dieselben Gesten. `plat` = Zeichnung als Aufsteller, `relief` = bemalte, gewölbte Figur, `leger` = dieselbe, sparsamer.
- * Eine Figur ist ein einziges Netz; die Gelenke liegen als kleine Tabelle auf der Grafikkarte (ein Zeichenaufruf statt hundertfünfzig).
+ * The troupe in space. Each figure comes from its drawing in the app (gens/extraire.tsx, gens/mailler.ts): the same joints,
+ * the same faces, the same gestures. `plat` = the drawing as a cut-out stand, `relief` = painted, curved figure, `leger` = the same, more frugal.
+ * A figure is a single mesh; the joints sit as a small table on the graphics card (one draw call instead of a hundred and fifty).
  */
 import * as THREE from 'three';
 import type { Lumiere } from './peinture';
@@ -27,7 +27,7 @@ type Kopf = {
 };
 export type Modele = { k: Kopf; geo: THREE.BufferGeometry; mode: Mode; n: number; tete: Uint8Array };
 
-/** Ebene Abbildung, y nach oben: x' = a x + b y + e, y' = c x + d y + f. */
+/** Plane mapping, y upwards: x' = a x + b y + e, y' = c x + d y + f. */
 type A6 = [number, number, number, number, number, number];
 const F = (m: number[]): A6 => [m[0], -m[2], -m[1], m[3], m[4], -m[5]];
 const fois = (p: A6, q: A6): A6 => [
@@ -79,7 +79,7 @@ export async function charger(base: string, who: string): Promise<Modele> {
     const c8 = new Uint8Array(buf, oc, nv * 3);
     const nr = mode === 'plat' ? null : new Int8Array(buf, on, nv * 3);
     let der = -1;
-    const eig = n === 0 ? N : n; // die Beine der Zeichnung hängen am ersten Knoten: eigene Zeile, damit sie beim Gehen verschwinden können
+    const eig = n === 0 ? N : n; // the legs in the drawing hang on the first node: a row of their own, so that they can disappear when walking
     for (let i = 0; i < nv; i++) {
       const h = (c8[3 * i] << 16) | (c8[3 * i + 1] << 8) | c8[3 * i + 2];
       if (h !== der) {
@@ -111,7 +111,7 @@ export async function charger(base: string, who: string): Promise<Modele> {
       else I.push(a, b, c);
     }
   }
-  // zwei Beine zum Gehen
+  // two legs for walking
   const j = k.jambes;
   if (j)
     j.x.forEach((_x, q) => {
@@ -152,13 +152,13 @@ const lire = (a: number[] | undefined, q: number, vide: number) => {
 };
 export type MarO = {
   phase?: number;
-  /** Kopf größer (1 = wie gezeichnet) */ tete?: number;
-  /** Körper kürzer */ corps?: number;
+  /** Head bigger (1 = as drawn) */ tete?: number;
+  /** Body shorter */ corps?: number;
   large?: number;
   transparent?: boolean;
 };
 export class Marionnette {
-  /** Füße im Ursprung, Blick nach +z. */
+  /** Feet at the origin, facing +z. */
   readonly racine = new THREE.Group();
   readonly who: string;
   readonly mesh: THREE.Mesh;
@@ -223,7 +223,7 @@ export class Marionnette {
       const mo = x.c.match(/tv-mouth--(\d)/);
       if (mo) this.bouches.push([i, Number(mo[1]), x.p]);
     });
-    // Hals, gesehen vom Knoten über dem Kopf
+    // Neck, seen from the node above the head
     if (this.jt >= 0) {
       const p = k.noeuds[this.jt].p;
       let r: A6 = [1, 0, 0, 1, 0, 0];
@@ -291,7 +291,7 @@ export class Marionnette {
   }
   private sitzt: '' | 'boden' | 'baumelt' = '';
   private boden = 0;
-  /** Setzt sich: am Tisch rutscht sie etwas tiefer und stellt die Schuhe vor sich auf den Boden, auf der Bank sitzt sie auf der Kante und lässt die Beine baumeln. Gibt zurück, wie tief sie rutscht (Meter). */
+  /** Sits down: at a table she slides a little lower and puts her shoes on the floor in front of her, on a bench she sits on the edge and lets her legs dangle. Returns how far she slides down (metres). */
   asseoir(wie: number | 'table' | 'banc' | undefined, h = this.h): number {
     const { k, mode } = this.m;
     const s = h / 400;
@@ -343,7 +343,7 @@ export class Marionnette {
       const qi = Math.min(g.n - 1, Math.round(q));
       let an = '';
       for (const [f, i] of Object.entries(this.faces)) if (g.v[String(i)]?.[qi] === '1') an = f;
-      if (!an || an === 'neutre' || this.faces[an] === undefined) an = this.visage; // immer genau ein Gesicht
+      if (!an || an === 'neutre' || this.faces[an] === undefined) an = this.visage; // always exactly one face
       for (const [i, v] of Object.entries(g.v)) {
         const n = Number(i);
         if (this.mort.has(n) || /tv-(j|p)\b|tv-face--/.test(k.noeuds[n].c)) continue;
@@ -355,7 +355,7 @@ export class Marionnette {
       const m = k.tetes[this.visage];
       if (m) this.loc[this.hp] = fois(this.base[this.hp], F(m));
     }
-    // Atem, Haare, Blick, Lidschlag
+    // Breathing, hair, gaze, blinking
     const ph = (Math.sin((t / (k.idle.seconds || 4)) * Math.PI * 2) + 1) / 2;
     this.idl.forEach((i) => {
       if (/sway|nod/.test(k.idle.kind)) this.met(i, k.idle.amount * ph, 1, 0, 0);
@@ -375,7 +375,7 @@ export class Marionnette {
     }
     this.ecrire();
   }
-  /** Alle Gelenke durchrechnen und in die Tabelle schreiben. */
+  /** Work out all joints and write them into the table. */
   private ecrire() {
     const { k, tete } = this.m;
     const n = k.noeuds.length;
@@ -391,7 +391,7 @@ export class Marionnette {
       this.w[i] = p < 0 ? this.loc[i] : fois(this.w[p], this.loc[i]);
       this.voit[i] = this.vis[i] && (p < 0 || this.voit[p]) ? 1 : 0;
     }
-    // Körper: Füße bei y = 0, Mitte bei x = 0
+    // Body: feet at y = 0, middle at x = 0
     const cr = Math.cos(roul);
     const sr = Math.sin(roul);
     const Ak: A6 = [kx * cr, -sr, sr, ky * cr, -100 * kx, 401 * ky + haut];

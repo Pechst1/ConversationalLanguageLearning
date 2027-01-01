@@ -1,4 +1,4 @@
-/** Was auf der Straße steht, wächst, schwimmt und sitzt. Formen und Farben nach den Zeichnungen der App. */
+/** What stands, grows, floats and sits in the street. Shapes and colours follow the app's drawings. */
 import { C, cercle, ferronnerie, lampe, style } from './batir';
 import type { Chantier } from './batir';
 import { Tas, clair, mele, sombre } from './tas';
@@ -6,7 +6,7 @@ import type { Coul } from './tas';
 
 const g = () => style.gros;
 
-/* ---- Grün -------------------------------------------------------------------------------------------------- */
+/* ---- Greenery -------------------------------------------------------------------------------------------------- */
 export type ArbreO = {
   h?: number;
   r?: number;
@@ -18,10 +18,10 @@ export type ArbreO = {
   lumieres?: boolean;
   k?: Chantier;
   fin?: number;
-  /** Krone auf eigenem Bauplatz, der keinen Schatten wirft, und Lichtflecken statt eines dunklen Kreises */ krone?: Tas;
+  /** Crown on its own build site that casts no shadow, and patches of light instead of a dark circle */ krone?: Tas;
   flecken?: Tas;
 };
-/** Stadtbaum mit buschiger Krone. `h` bis zum Kronenansatz. */
+/** City tree with a bushy crown. `h` up to where the crown starts. */
 export function arbre(t: Tas, x: number, z: number, o: ArbreO = {}, y = 0) {
   const h = o.h ?? 2.6;
   const r = o.r ?? 1.5;
@@ -124,7 +124,7 @@ export function arbre(t: Tas, x: number, z: number, o: ArbreO = {}, y = 0) {
             cHaut: clair(c, 0.26),
             cBas: mele(c, C.greenDark, 0.42),
           });
-        /* Büschel und Lichter sitzen auf der wirklichen Außenhaut der Krone, gleichmäßig verteilt */ const haut = (
+        /* Tufts and highlights sit on the real outer skin of the crown, evenly spread */ const haut = (
           n: number,
           i: number,
           bas: number,
@@ -174,7 +174,7 @@ export function arbre(t: Tas, x: number, z: number, o: ArbreO = {}, y = 0) {
   });
 }
 export type Espece = 'geranium' | 'lavande' | 'citron' | 'herbes' | 'marguerite' | 'rose' | 'lierre';
-/** Ein Büschel in einem Kasten w × d. */
+/** A tuft in a box w × d. */
 export function fleurs(t: Tas, x: number, y: number, z: number, w: number, d: number, e: Espece, n = Math.round(w * 9)) {
   t.avec({ vent: 0.22 }, () => {
     for (let i = 0; i < n; i++) {
@@ -201,7 +201,7 @@ export function fleurs(t: Tas, x: number, y: number, z: number, w: number, d: nu
             0.05,
             vert,
             { n: 6 },
-          ); /* im runden Topf hängt das Blatt über den Rand, statt daneben zu schweben */
+          ); /* in a round pot the leaf hangs over the rim instead of floating beside it */
         }
       } else if (e === 'lavande') {
         for (let j = 0; j < 3; j++) {
@@ -243,7 +243,7 @@ export const pot = (t: Tas, x: number, y: number, z: number, r: number, h: numbe
     c,
     16,
   );
-/** Pflanze im Topf: `f` Form. */
+/** Potted plant: `f` shape. */
 export function plante(t: Tas, x: number, y: number, z: number, f: 'boule' | 'citron' | 'laurier' | 'fougere' | 'cactus', s = 1, c: Coul = C.red) {
   pot(t, x, y, z, 0.19 * s, 0.34 * s, c);
   const Y = y + 0.3 * s;
@@ -310,7 +310,7 @@ export function jardiniere(t: Tas, x: number, y: number, z: number, w: number, e
   t.boite(x, y + 0.155, z, w - 0.05, 0.02, 0.15, C.woodDark);
   fleurs(t, x, y + 0.16, z, w - 0.1, 0.12, e);
 }
-/** Efeu an einer Wand (x/y): wächst von unten bis h. */
+/** Ivy on a wall (x/y): grows from the bottom up to h. */
 export function lierre(t: Tas, x: number, y: number, w: number, h: number, n: number, o: { fleurs?: Coul; z?: number } = {}) {
   t.avec({ vent: 0.12 }, () => {
     for (let i = 0; i < n; i++) {
@@ -323,7 +323,7 @@ export function lierre(t: Tas, x: number, y: number, w: number, h: number, n: nu
   });
 }
 
-/* ---- Straße ------------------------------------------------------------------------------------------------- */
+/* ---- Street ------------------------------------------------------------------------------------------------- */
 export function lanterne(k: Chantier, x: number, z: number, o: { h?: number; y?: number; r?: number; f?: number } = {}) {
   const t = k.t;
   const h = o.h ?? 3.4;
@@ -680,7 +680,7 @@ export const croissant = (t: Tas, x: number, y: number, z: number, s: number) =>
     });
   }
 };
-/** Fahrrad, nach dem Bild `Velo` der App. */
+/** Bicycle, after the app's `Velo` picture. */
 export function velo(t: Tas, x: number, y: number, z: number, ry: number, c: Coul, o: { panier?: 'pain' | 'fleurs' | null; rz?: number } = {}) {
   t.dans({ x, y, z, ry, rz: o.rz ?? 0.12 }, () => {
     const e = 0.02 * g();
@@ -815,7 +815,7 @@ export function boiteLettres(k: Chantier, x: number, z: number, ry = 0, y = 0) {
     k.im.poser(t, r, 0, 0.84, 0.186, 0.38, 0.14);
   });
 }
-/** Litfaßsäule (colonne Morris). `plakate`: drei Bilder rundum. */
+/** Poster column (colonne Morris). `plakate`: three pictures all round. */
 export function colonne(
   k: Chantier,
   x: number,
@@ -923,7 +923,7 @@ export function colonne(
   });
   lampe(k, x, y + 2.7, z + 1.1, 2.6, '#ffb65a', 0.5);
 }
-/** Wäscheleine von a nach b. */
+/** Washing line from a to b. */
 export function linge(t: Tas, a: number[], b: number[], n: number) {
   const P = (u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * 0.22, a[2] + (b[2] - a[2]) * u];
   t.tube(
@@ -989,7 +989,7 @@ export function linge(t: Tas, a: number[], b: number[], n: number) {
     );
   }
 }
-/** Lichterkette. */
+/** String of lights. */
 export function guirlande(k: Chantier, a: number[], b: number[], n: number, creux = 0.45, o: { c?: Coul[]; lum?: boolean } = {}) {
   const t = k.t;
   const P = (u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * creux, a[2] + (b[2] - a[2]) * u];
@@ -1065,8 +1065,8 @@ export function cagette(t: Tas, x: number, y: number, z: number, ry: number, f: 
   });
 }
 
-/* ---- Kanal --------------------------------------------------------------------------------------------------- */
-/** Eiserner Steg mit Stufen, wie am Canal Saint-Martin; geht in x von −l/2 bis l/2. */
+/* ---- Canal --------------------------------------------------------------------------------------------------- */
+/** Iron footbridge with steps, as on the Canal Saint-Martin; runs in x from −l/2 to l/2. */
 export function passerelle(t: Tas, x: number, y: number, z: number, l: number, o: { h?: number; w?: number; ry?: number; c?: Coul } = {}) {
   const h = o.h ?? 2.3;
   const w = o.w ?? 1.7;
@@ -1135,7 +1135,7 @@ export function passerelle(t: Tas, x: number, y: number, z: number, l: number, o
     }),
   );
 }
-/** Schleusentor: zwei blaue Flügel mit Goldrand; öffnet um `a` (0 zu, 1 offen). Quer zum Kanal (Achse z), Kanal läuft in x. */
+/** Lock gate: two blue leaves with a gold edge; opens by `a` (0 closed, 1 open). Across the canal (z axis), the canal runs in x. */
 export function porteEcluse(t: Tas, x: number, y: number, z: number, l: number, h: number, a: number, s: 1 | -1 = 1) {
   for (const q of [-1, 1])
     t.dans({ x, y, z: z + (q * l) / 2, ry: q > 0 ? Math.PI / 2 + (0.28 + a * 1.15) * s : -Math.PI / 2 - (0.28 + a * 1.15) * s }, () => {
@@ -1157,7 +1157,7 @@ export function porteEcluse(t: Tas, x: number, y: number, z: number, l: number, 
       });
     });
 }
-/** Hausboot. */
+/** Houseboat. */
 export function peniche(
   k: Chantier,
   x: number,
@@ -1255,9 +1255,9 @@ export function peniche(
   });
 }
 
-/* ---- Tiere ----------------------------------------------------------------------------------------------------- */
-/** Napoléon, die Ente; `bicorne` = im Dienst, `fin` = rund genug für den Vordergrund. Schwimmt nach +x. */
-/** Napoléons Zweispitz, in Entenmaßen. */
+/* ---- Animals ----------------------------------------------------------------------------------------------------- */
+/** Napoléon, the duck; `bicorne` = on duty, `fin` = round enough for the foreground. Swims towards +x. */
+/** Napoléon's bicorne, in duck sizes. */
 export function bicorne(t: Tas, f = 1) {
   t.dans({ x: 0.25, y: 0.622, rz: 0.06 }, () => {
     t.dans({ ry: Math.PI / 2 }, () => {
@@ -1345,7 +1345,7 @@ export function canard(t: Tas, o: { bicorne?: boolean; s?: number; fin?: boolean
   const W = '#fffaf0';
   const B = '#e6dbc1';
   t.dans({ s }, () => {
-    /* Ringe im Wasser, damit die Ente schwimmt und nicht schwebt */ if (o.onde !== false) {
+    /* Rings in the water, so that the duck swims rather than floats in the air */ if (o.onde !== false) {
       const bogen = (rx: number, rz: number, a0: number, a1: number, d: number) =>
         t.tube(
           Array.from({ length: 15 }, (_, i) => {
@@ -1421,7 +1421,7 @@ export function canard(t: Tas, o: { bicorne?: boolean; s?: number; fin?: boolean
     if (o.bicorne) bicorne(t, f);
   });
 }
-/** Die schwarze Katze vom Dach. Sitzt oder schläft, schaut nach +x. */
+/** The black cat from the roof. Sits or sleeps, looks towards +x. */
 export function chat(t: Tas, pose: 'assis' | 'dort', c: Coul = '#2b2622') {
   const o = clair(c, 0.12);
   if (pose === 'dort') {

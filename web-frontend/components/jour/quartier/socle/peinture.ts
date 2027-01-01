@@ -1,14 +1,14 @@
 /**
- * Licht und Farbe. Ein einziger, selbst geschriebener Farbauftrag für alles: Sonne mit weichem Schatten, Himmelslicht mit
- * eingebackener Verschattung, Lampenlicht der Ecken (eingebacken), Abendfenster, helle Kanten, blaue Stunde der Spiele.
- * Der Schatten des Festen wird nur neu gerechnet, wenn sich die Sonne bewegt; die Leute haben eine eigene, kleine Karte.
+ * Light and colour. A single, hand-written paint job for everything: sun with a soft shadow, sky light with
+ * baked-in occlusion, lamplight of the corners (baked in), evening windows, bright edges, the blue hour of the games.
+ * The shadow of the fixed things is recomputed only when the sun moves; the people have a small map of their own.
  */
 import * as THREE from 'three';
 import { rvb } from './tas';
 import type { Coul } from './tas';
 import { PLAN_GLSL } from '../ville/plan';
 
-/** Eine Lichtstimmung. Farben als sRGB, `sol` ist die Richtung zur Sonne. */
+/** A lighting mood. Colours as sRGB, `sol` is the direction towards the sun. */
 export type Ambiance = {
   sol: [number, number, number];
   soir: number;
@@ -23,7 +23,7 @@ const lin = (c: Coul, f = 1) => {
   return new THREE.Vector3(v.r * f, v.g * f, v.b * f);
 };
 
-/** So vieles darf der Kamera zugleich weichen. */
+/** This many things may give way to the camera at once. */
 export const WEICHEN = 8;
 const SOMMET = /* glsl */ `
 #ifdef GENS
@@ -63,7 +63,7 @@ void main(){
   #endif
   vPl=W.xyz;
   #ifndef GENS
-  /* was zwischen Kamera und Figur steht, weicht als Ganzes (Schirm in tas.ts) */
+  /* what stands between camera and figure gives way as a whole (Schirm in tas.ts) */
   vWeg=1.; if(weich) for(int i=0;i<uWegN;i++){ vec4 g=uWeg[i], b=uWegB[i]; vec2 d=W.xz-g.xy; if(dot(d,d)<g.z*g.z&&W.y>b.x&&W.y<b.y) vWeg=min(vWeg,g.w); }
   #endif
   vS=uMatS*vec4(W.xyz+n*uDecale,1.); vD=uMatD*vec4(W.xyz+n*uDecale,1.);
@@ -84,18 +84,18 @@ varying vec3 vC; varying vec3 vN; varying vec4 vCuit; varying vec3 vP; varying v
 #define TONDIR vec3(-.19,.80,.569)
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
-uniform vec4 uFuss[12]; uniform float uEcl[32]; /* je Ort: 1 hell erleuchtet, 0 Tageslicht, -1 dunkles Zimmer */ uniform mat4 uMatS;
+uniform vec4 uFuss[12]; uniform float uEcl[32]; /* per place: 1 brightly lit, 0 daylight, -1 dark room */ uniform mat4 uMatS;
 vec3 nuitDe(vec3 c){ vec3 g=pow(max(c,0.),vec3(.4545)); float l=dot(g,vec3(.3,.56,.14)); l-=1.2*max(0.,g.b-g.r-.03)*(1.-step(.75,g.b)); l=clamp(l,0.,1.); vec3 r=l<.5?mix(vec3(.045,.080,.215),vec3(.125,.195,.43),l*2.):mix(vec3(.125,.195,.43),vec3(.285,.375,.68),(l-.5)*2.); return pow(mix(r,g*vec3(.40,.44,.74),.44),vec3(2.2)); }
 ${PLAN_GLSL}
-uniform sampler2D uMiroir; uniform vec4 uMiroirD; /* x0, Breite, Höhe ab −1, an/aus */
-/* Was das Wasser vom Nordufer zeigt: erst die Kaimauer, darüber die Häuser. Das Bild wird je Stand einmal gemalt. */
+uniform sampler2D uMiroir; uniform vec4 uMiroirD; /* x0, width, height from −1, on/off */
+/* What the water shows of the north bank: first the quay wall, the houses above it. The picture is painted once per state. */
 vec4 reflet(vec3 ru, float ye, float onde){ vec3 v=normalize(vP-cameraPosition); float c=cos(ru.z), s=sin(ru.z); vec2 d=vec2(v.x*c-v.z*s,v.x*s+v.z*c); float dz=-d.y; if(dz<.05||uMiroirD.w<.5) return vec4(0.); float t=(ru.y-3.5)/dz; float y=ye-v.y*t; float x=ru.x+d.x*t; if(y>0.){ t=(ru.y+1.2)/dz; y=max(ye-v.y*t,.02); x=ru.x+d.x*t; } x+=onde; vec2 uv=vec2((x-uMiroirD.x)/uMiroirD.y,clamp((y+1.)/uMiroirD.z,.002,.998)); if(uv.x<0.||uv.x>1.) return vec4(0.); float ed=smoothstep(0.,.03,uv.x)*(1.-smoothstep(.97,1.,uv.x)); uv.y*=.5; vec3 a=texture2D(uMiroir,uv).rgb; vec3 b=texture2D(uMiroir,uv+vec2(0.,.5)).rgb; float f=pow(1.+v.y,2.2); return vec4(mix(a,b,uSoir),ed*smoothstep(.05,.22,dz)*mix(mix(.34,.5,uSoir),.84,f)); }
 float ligne(float v, float e, float px){ return 1.-smoothstep(e-px*.5,e+px*.6,v); }
-/* gezeichnete Straße: Lampenlicht liegt in zwei klaren Stufen, die Spielorte haben einen harten Rand */
+/* drawn street: lamplight lies in two clear steps, the story locations have a hard edge */
 float lampes(vec3 c, float w){ float L=dot(c,vec3(.5,.35,.15)); return .16*smoothstep(.014-w*.3,.014+w*.3,L)+.48*smoothstep(.05-w,.05+w,L)+.36*smoothstep(.20-w,.20+w,L); }
 #ifndef GENS
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-/* Rückgabe: x = Fuge (0..1), y = Zufall des Steins */
+/* Returns: x = joint (0..1), y = random value of the stone */
 vec2 dalles(vec2 p, vec2 t, float e, float px){ float r=floor(p.y/t.y); float x=p.x/t.x+h2(vec2(r,3.))*.8; vec2 f=vec2(fract(x)*t.x,fract(p.y/t.y)*t.y); float d=min(min(f.x,t.x-f.x),min(f.y,t.y-f.y)); return vec2(1.-smoothstep(e-px*.5,e+px*.9,d),h2(vec2(floor(x),r))); }
 vec2 eventail(vec2 p, float S, float px){ p/=S; px/=S; float r0=floor(p.y*2.); vec2 c=vec2(0.); float d=9.; for(int k=-1;k<=1;k++){ float r=r0+float(k); float o=.5*mod(r,2.); vec2 q=vec2(floor(p.x-o+.5)+o,r*.5); float l=length(p-q); if(l<.5){ c=q; d=l; break; } }
   if(d>1.) return vec2(1.,.5); vec2 q=p-c; float n=7.; float rg=floor(d*2.*n); float fr=fract(d*2.*n); float am=3.1415927*2.*(rg+1.)*1.02; float an=(atan(q.x,q.y)/6.2831853+.5)*floor(am); float fa=fract(an+h2(vec2(rg,c.x))*.5); float lr=.5/n; float la=6.2831853*max(d,.03)/floor(am); float e=min(min(fr,1.-fr)*lr,min(fa,1.-fa)*la); return vec2(1.-smoothstep(.006-px*.4,.006+px*.9,e),h2(vec2(floor(an)+rg*31.,c.x*7.+c.y*13.))); }
@@ -107,13 +107,13 @@ uniform float uDa; uniform vec2 uNahL;
 #ifndef GENS
 varying float vWeg;
 #endif
- /* Menschen dicht vor der Kamera lösen sich auf: ab x Metern da, bis y Meter weg */
+ /* People close in front of the camera dissolve: there from x metres, gone by y metres */
 void main(){
-  float deck=1.; /* Deckkraft: wird über die Kantenglättung gemischt, ohne Punktmuster */
+  float deck=1.; /* Opacity: blended through anti-aliasing, without a dot pattern */
   #ifndef GENS
   deck=vWeg;
   #else
-  deck=uDa; if(uNahL.x>0.) deck*=smoothstep(uNahL.y,uNahL.x,vLoin); /* Menschen werden immer als Ganzes durchscheinend */
+  deck=uDa; if(uNahL.x>0.) deck*=smoothstep(uNahL.y,uNahL.x,vLoin); /* People always turn see-through as a whole */
   #endif
   if(deck<.05) discard;
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 A=vC;
@@ -122,7 +122,7 @@ void main(){
   #endif
   #if !defined(GENS) && !defined(IMAGE)
   float eau=0.; int lieuG=int(vLG.y*51.+.5);
-  if(lieuG==43&&abs(N.y)<.3){ /* Glas: ein schräger Lichtstreifen, wie in den Zeichnungen */ float u=abs(N.x)>.6?vPl.z:vPl.x; float q=(u+vPl.y*.62)*.55; float fq=fract(q); float pq=fwidth(q); float gl=smoothstep(.56-pq,.56+pq,fq)*(1.-smoothstep(.74-pq,.74+pq,fq))+smoothstep(.80-pq,.80+pq,fq)*(1.-smoothstep(.85-pq,.85+pq,fq)); A=mix(A,A*1.16+vec3(.05,.07,.08),gl*(1.-smoothstep(.2,.6,pq))*(1.-uSoir)); }
+  if(lieuG==43&&abs(N.y)<.3){ /* Glass: a slanted streak of light, as in the drawings */ float u=abs(N.x)>.6?vPl.z:vPl.x; float q=(u+vPl.y*.62)*.55; float fq=fract(q); float pq=fwidth(q); float gl=smoothstep(.56-pq,.56+pq,fq)*(1.-smoothstep(.74-pq,.74+pq,fq))+smoothstep(.80-pq,.80+pq,fq)*(1.-smoothstep(.85-pq,.85+pq,fq)); A=mix(A,A*1.16+vec3(.05,.07,.08),gl*(1.-smoothstep(.2,.6,pq))*(1.-uSoir)); }
   if(vMo>.5){ vec2 g=vPl.xz;
     vec3 ru=rueDe(g); bool kai=ru.y<10.6&&vPl.y<1.; if(kai) g=ru.xy;
     if(vMo<2.5||vMo>5.5){ vec2 t=vMo<1.5?vec2(2.1,1.12):vec2(1.05,.56); float r=floor(g.y/t.y); float x=g.x/t.x+.5*mod(r,2.); vec2 f=vec2(fract(x)*t.x,fract(g.y/t.y)*t.y); vec2 e=min(f,t-f); vec2 px=fwidth(g); float l=max(ligne(e.x,.017,px.x),ligne(e.y,.03,px.y)); A=mix(A,A*vec3(.80,.785,.76),l*(1.-smoothstep(.10,.34,max(px.x,px.y*.4)))); }
@@ -145,7 +145,7 @@ void main(){
   hell=max(hell,lampes(vCuit.rgb,.02));
   col=mix(A0,mix(nu,A0,hell),uSoir);
   #ifdef RONDE
-  /* die eigene Figur: ein klarer dunklerer Ton rechts unten im Bild, von jeder Seite gleich gezeichnet */
+  /* one's own figure: a clear darker tone at the bottom right of the picture, drawn the same from every side */
   { vec3 nv=normalize(mat3(viewMatrix)*N); float k=dot(nv,vec3(-.62,.42,.66)); float w=max(fwidth(k),.004); col*=mix(vec3(1.),mix(vec3(.74,.72,.80),vec3(1.),smoothstep(.10-w,.10+w,k)),vTon); }
   #endif
   }
@@ -157,15 +157,15 @@ void main(){
   #ifdef IMAGE
   ton=mix(ton,vec3(1.),.6);
   #endif
-  float s=1.; if(N.y>.9){ /* Leute und Tiere stehen auf einem gezeichneten Schatten: eine flache Ellipse an den Füßen */ float wp=fwidth(vPl.x)+fwidth(vPl.z); for(int i=0;i<12;i++){ vec4 q=uFuss[i]; if(q.w<=0.||abs(vPl.y-q.y)>.14) continue; vec2 d=(vPl.xz-q.xz-vec2(q.w*.42,-q.w*.10))/vec2(q.w*1.3,q.w*.46); float l=length(d); float w2=clamp(wp/q.w,.004,.3); s=min(s,smoothstep(1.-w2,1.+w2,l)); } }
-  if(ndl>.03){ if(N.y<=.9||eau>.5) s=smoothstep(.42,.80,pcf(uOmbreD,vD,uRayon.y)); /* auch dünne Beine werfen einen klaren Schatten */ if(!dedans){ float nah=pcf(uOmbreS,vS,uRayon.x); if(nah<.99){ /* Schatten nur von Nahem: das hohe Haus legt nicht die halbe Bühne ins Dunkel */ float dm=length(vec3(uMatS[0].z,uMatS[1].z,uMatS[2].z)); nah=min(1.,nah+1.-pcf(uOmbreS,vS-vec4(0.,0.,dm*4.6,0.),uRayon.x)); } s=min(s,smoothstep(.3,.7,nah)); } }
+  float s=1.; if(N.y>.9){ /* People and animals stand on a drawn shadow: a flat ellipse at their feet */ float wp=fwidth(vPl.x)+fwidth(vPl.z); for(int i=0;i<12;i++){ vec4 q=uFuss[i]; if(q.w<=0.||abs(vPl.y-q.y)>.14) continue; vec2 d=(vPl.xz-q.xz-vec2(q.w*.42,-q.w*.10))/vec2(q.w*1.3,q.w*.46); float l=length(d); float w2=clamp(wp/q.w,.004,.3); s=min(s,smoothstep(1.-w2,1.+w2,l)); } }
+  if(ndl>.03){ if(N.y<=.9||eau>.5) s=smoothstep(.42,.80,pcf(uOmbreD,vD,uRayon.y)); /* even thin legs cast a clear shadow */ if(!dedans){ float nah=pcf(uOmbreS,vS,uRayon.x); if(nah<.99){ /* Shadows only from close by: the tall house does not put half the stage in the dark */ float dm=length(vec3(uMatS[0].z,uMatS[1].z,uMatS[2].z)); nah=min(1.,nah+1.-pcf(uOmbreS,vS-vec4(0.,0.,dm*4.6,0.),uRayon.x)); } s=min(s,smoothstep(.3,.7,nah)); } }
   col=A*(eau>.5?vec3(1.):ton)*mix(uTeinteOmbre,vec3(1.),s);
   #ifdef IMAGE
   A0=im.rgb;
   #endif
   { vec3 nu=eau>.5?col:nuitDe(col);
-  if(eau<.5) nu*=1.+.6*smoothstep(.35,.85,N.y); /* Mondlicht liegt auf allem, was nach oben zeigt */
-  if(lieu==25) nu=col*vec3(.76,.62,.44); /* Markise: von unten warm beleuchtet */ vec3 ch=mix(col,A*vec3(1.05,1.,.90),.35); col=mix(col,mix(nu,ch,max(ecl,0.)),uSoir); col=mix(col,vec3(.0123,.0262,.1070),.66*max(-ecl,0.)); }
+  if(eau<.5) nu*=1.+.6*smoothstep(.35,.85,N.y); /* Moonlight lies on everything that faces up */
+  if(lieu==25) nu=col*vec3(.76,.62,.44); /* Awning: lit warmly from below */ vec3 ch=mix(col,A*vec3(1.05,1.,.90),.35); col=mix(col,mix(nu,ch,max(ecl,0.)),uSoir); col=mix(col,vec3(.0123,.0262,.1070),.66*max(-ecl,0.)); }
   if(vLG.x>0.){
   #ifdef IMAGE
   col=mix(col,A0,vLG.x*uSoir);
@@ -173,7 +173,7 @@ void main(){
   vec3 lu=h3(floor(vPl*.73+.31))>.42?vec3(.896,.546,.0091):vec3(.871,.525,.0685); col=mix(col,lu,vLG.x*uSoir*(1.+min(ecl,0.)));
   #endif
   }
-  if(opaque<.99) opaque*=1.9*max(ecl,0.)*uSoir; /* Lichtkegel nur, wenn es dunkel ist */
+  if(opaque<.99) opaque*=1.9*max(ecl,0.)*uSoir; /* Light cones only when it is dark */
   #endif
   gl_FragColor=vec4(col,opaque*deck);
   #include <colorspace_fragment>
@@ -193,7 +193,7 @@ int k=int(aN+.5)*3; h=vec4(dot(texelFetch(uOs,ivec2(k,0),0),h),dot(texelFetch(uO
 gl_Position=uVue*M*h; }`;
 const PROFF = 'void main(){ gl_FragColor=vec4(1.); }';
 
-/** Safari auf dem iPhone vergleicht Schattenkarten nicht verlässlich: dann wird im Farbauftrag selbst verglichen. */
+/** Safari on the iPhone does not compare shadow maps reliably: then the comparison is made in the paint job itself. */
 const carte = (n: number) => {
   const t = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, stencilBuffer: false, format: THREE.RedFormat, type: THREE.UnsignedByteType });
   const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType);
@@ -205,12 +205,12 @@ const BIAIS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5,
 
 export type MatO = {
   gens?: boolean;
-  /** Figuren als Aufsteller: Rückseiten zeigen */ face?: boolean;
+  /** Figures as cut-out stands: show back faces */ face?: boolean;
   transparent?: boolean;
   alpha?: number;
   double?: boolean;
   image?: THREE.Texture;
-  /** Gelenktabelle einer Figur */ os?: THREE.Texture;
+  /** Joint table of a figure */ os?: THREE.Texture;
 };
 export class Lumiere {
   readonly u: Record<string, THREE.IUniform>;
@@ -219,9 +219,9 @@ export class Lumiere {
   private prof: THREE.ShaderMaterial;
   private vueS = new THREE.Matrix4();
   private vueD = new THREE.Matrix4();
-  /** was fest steht und Schatten wirft */ fixes: THREE.Object3D[] = [];
-  /** was sich bewegt */ mobiles: THREE.Object3D[] = [];
-  /** Leute: ihre Schattennetze und wem sie folgen */ gens: { ombre: THREE.Mesh; mesh: THREE.Mesh; racine: THREE.Object3D }[] = [];
+  /** what stands still and casts shadows */ fixes: THREE.Object3D[] = [];
+  /** what moves */ mobiles: THREE.Object3D[] = [];
+  /** People: their shadow meshes and whom they follow */ gens: { ombre: THREE.Mesh; mesh: THREE.Mesh; racine: THREE.Object3D }[] = [];
   private uVueD = { value: new THREE.Matrix4() };
   private sale = true;
   private boite = new THREE.Box3(new THREE.Vector3(-30, -2, -30), new THREE.Vector3(30, 26, 30));
@@ -266,7 +266,7 @@ export class Lumiere {
       uNahL: { value: new THREE.Vector2(0, 0) },
     };
   }
-  /** Der Farbauftrag für ein Netz. Einheitliche Werte sind geteilt; `uLocal` und `uAlpha` gehören dem Einzelnen. */
+  /** The paint job for one mesh. Uniform values are shared; `uLocal` and `uAlpha` belong to the individual one. */
   matiere(o: MatO = {}): THREE.ShaderMaterial {
     const d: Record<string, string | number> = {};
     if (o.gens) d.GENS = 1;
@@ -303,7 +303,7 @@ export class Lumiere {
     this.boite.copy(b);
     this.sale = true;
   }
-  /** Stimmung setzen (sofort). Für Übergänge zwei Stimmungen mit `melerA` mischen. */
+  /** Set the mood (at once). For transitions, mix two moods with `melerA`. */
   poser(a: Ambiance) {
     const s = new THREE.Vector3(...a.sol).normalize();
     const u = this.u;
@@ -351,7 +351,7 @@ export class Lumiere {
     r.autoClear = auto;
     r.setRenderTarget(der);
   }
-  /** Schatten der Leute, in dieselbe Karte dazu. */
+  /** Shadows of the people, added into the same map. */
   private rendreGens() {
     const l = this.gens.filter((g) => g.racine.visible);
     if (!l.length) return;
@@ -373,7 +373,7 @@ export class Lumiere {
     r.setRenderTarget(der);
     r.autoClear = auto;
   }
-  /** Vor jedem Bild. Gibt zurück, ob das Feste neu gerechnet wurde. */
+  /** Before every frame. Returns whether the fixed things were recomputed. */
   avant(): boolean {
     const b = this.boite;
     const u = this.u;
@@ -381,7 +381,7 @@ export class Lumiere {
     const c = b.getCenter(new THREE.Vector3());
     const s = u.uSol.value as THREE.Vector3;
     if (this.sale) {
-      // die Kiste aus Sicht der Sonne: eng gefasst
+      // the box as the sun sees it: fitted tightly
       const cam = new THREE.OrthographicCamera();
       cam.position.copy(c).add(s);
       cam.lookAt(c);
@@ -443,7 +443,7 @@ export const melerA = (a: Ambiance, b: Ambiance, t: number): Ambiance => {
   };
 };
 
-/** Lampenlicht an einem Punkt, wie es auch auf den Wänden liegt: für die Leute. */
+/** Lamplight at one point, as it also lies on the walls: for the people. */
 export const lueurA = (lampes: Lampe[], p: THREE.Vector3): THREE.Vector3 => {
   const v = new THREE.Vector3();
   for (const l of lampes) {
@@ -458,7 +458,7 @@ export const lueurA = (lampes: Lampe[], p: THREE.Vector3): THREE.Vector3 => {
   return v;
 };
 
-/** Schreibt in jedes Netz, wie viel Lampenlicht an jedem Punkt liegt (aCuit.rgb). `monde` muss flach (ungebogen) stehen. */
+/** Writes into every mesh how much lamplight lies on each point (aCuit.rgb). `monde` must stand flat (unbent). */
 export function eclairer(netze: THREE.Mesh[], lampes: Lampe[]) {
   const P = new THREE.Vector3();
   const N = new THREE.Vector3();

@@ -1,6 +1,6 @@
 /**
- * Die fünf Karten auf der Leine: Meer, Turm, Kuchen, Berg, Fisch. Einmal beschrieben: B schneidet sie aus, A und C malen sie auf.
- * Maße in Metern: Bildfeld x von -0,18 bis 0,18 und y von -0,268 bis -0,024.
+ * The five cards on the line: sea, tower, cake, mountain, fish. Described once, to be cut out or painted on.
+ * Measures in metres: picture field x from -0.18 to 0.18 and y from -0.268 to -0.024.
  */
 import { C } from './batir';
 import type { Coul } from './tas';
@@ -183,7 +183,7 @@ export const CARTES: { fond: Coul; motif: (t: Schere, z: number) => void }[] = [
     },
   },
 ];
-/** Dieselbe Karte als Bild, mit weißem Rand. */
+/** The same card as a picture, with a white border. */
 export const carteBild = (i: number) => (c: CanvasRenderingContext2D, w: number, h: number) => {
   const q = CARTES[i];
   const r = 0.013;

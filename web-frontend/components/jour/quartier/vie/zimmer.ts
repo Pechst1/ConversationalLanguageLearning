@@ -1,4 +1,4 @@
-/** Die eigene Wohnung über dem Café. Der Raum bleibt, die Dinge darin kommen und gehen. */
+/** Your own flat above the café. The room stays, the things in it come and go. */
 import * as THREE from 'three';
 import { C } from '../socle/batir';
 import { parkett, piece, rideau } from '../socle/dedans';
@@ -19,7 +19,7 @@ export const RW = 5.0;
 export const RD = 3.98;
 export const RH = 2.9;
 const HOLZ = '#cdb684';
-/** Wo was steht: Ort und Drehung in Zimmermaßen. */
+/** What stands where: position and rotation in room units. */
 export const PLAETZE: Record<Platz, { x: number; y: number; z: number; ry: number }> = {
   sitz: { x: -1.42, y: 0, z: -1.95, ry: 0.72 },
   teppich: { x: -0.35, y: 0, z: -1.65, ry: 0 },
@@ -55,7 +55,7 @@ export class Zimmer {
     this.feld = new Feld(O.x - RW / 2, O.z - RD, O.x + RW / 2, O.z + 1.25, 0.125);
     this.stand();
   }
-  /** Alles hinstellen, wie es die Einrichtung sagt. */
+  /** Put everything in place as the furnishing says. */
   stand() {
     const R = this.w.interieur;
     const st = this.w.stade;
@@ -70,7 +70,7 @@ export class Zimmer {
     if (R.teppich) an('teppich', () => teppich(t, R.teppich as string));
     else
       an('teppich', () => {
-        /* der alte Bastteppich war schon da */ t.tour(
+        /* the old raffia rug was already there */ t.tour(
           0,
           0.004,
           0,
@@ -140,12 +140,12 @@ export class Zimmer {
         } else pflanze(t, 'pfl-ficus', 0.9);
       });
     if (R.klein) an('klein', () => klein(b, R.klein as string));
-    /* Brett mit Andenken, von Anfang an da; es füllt sich nur durch die Geschichte */ t.dans({ x: -1.45, y: 1.5, z: -3.83 }, () => {
+    /* board with keepsakes, there from the start; only the story fills it */ t.dans({ x: -1.45, y: 1.5, z: -3.83 }, () => {
       t.boite(0, 0, 0, 1.4, 0.05, 0.28, C.woodLight, { b: 0.014 });
       for (const s of [-1, 1]) t.boite(s * 0.5, -0.14, -0.08, 0.05, 0.14, 0.12, C.wood);
       t.dans({ y: 0.05 }, () => andenken(t, st >= 365 ? 6 : st >= 100 ? 5 : st >= 40 ? 3 : st >= 10 ? 2 : 1));
     });
-    /* Kleiderstange */ t.dans({ x: -2.22, y: 0.032, z: -0.95, ry: Math.PI / 2 }, () => {
+    /* clothes rail */ t.dans({ x: -2.22, y: 0.032, z: -0.95, ry: Math.PI / 2 }, () => {
       fleck(t, 0, 0, 0.62, 0.2);
       for (const s of [-1, 1]) {
         t.tube(
@@ -169,11 +169,7 @@ export class Zimmer {
         C.brass,
         7,
       );
-      const S: string[] = [
-        '#d8321a',
-        '#e9e4d8',
-        '#1d3a8a',
-      ];
+      const S: string[] = ['#d8321a', '#e9e4d8', '#1d3a8a'];
       S.forEach((c, i) => {
         const x = -0.42 + i * 0.2;
         t.tube(
@@ -190,7 +186,7 @@ export class Zimmer {
         } else t.boite(x, 0.85, 0, 0.07, 0.76, 0.2, c, { b: 0.03 });
       });
     });
-    /* Kartons verschwinden mit der Zeit */ if (st < 10) {
+    /* moving boxes disappear over time */ if (st < 10) {
       kiste(t, -1.72, 0, -3.5, 0.12);
       kiste(t, -0.95, 0, -3.55, -0.16);
       kiste(t, -1.5, 0.46, -3.5, 0.35, 0.85);
@@ -210,16 +206,16 @@ export class Zimmer {
     const L = this.lampen;
     this.dinge = netz(t, this.w.V.matiere, L, matrix, O.y);
     this.g.add(this.dinge);
-    /* Schale: Wände, Boden, Decke, zwei Kammern daneben */ const s = new Tas(7);
+    /* shell: walls, floor, ceiling, two small rooms next to it */ const s = new Tas(7);
     s.clarte = 0.86;
     const wand = WAENDE[R.wand ?? 'kalk'];
     piece(s, RW, RD, RH, wand, HOLZ, { fisch: true, plafond: '#fffdf6', bas: '#f3ead6', hBas: 0.95 });
-    /* Täfelung auch an den Seiten */ for (const q of [-1, 1]) {
+    /* panelling on the sides too */ for (const q of [-1, 1]) {
       s.boite(q * (RW / 2 - 0.03), 0.03, -RD / 2, 0.05, 0.92, RD, '#f3ead6', { s: 1 });
       s.boite(q * (RW / 2 - 0.045), 0.95, -RD / 2, 0.08, 0.05, RD, '#fbf5e6', { b: 0.012 });
       for (let i = 0; i < 4; i++) s.boite(q * (RW / 2 - 0.062), 0.19, -RD + 0.5 + i * 0.98, 0.02, 0.62, 0.8, '#fbf5e6', { b: 0.01 });
     }
-    /* Stuck */ s.tour(
+    /* stucco */ s.tour(
       PLAETZE.haenge.x,
       RH - 0.015,
       PLAETZE.haenge.z,
@@ -244,10 +240,10 @@ export class Zimmer {
       s.boite(q * (RW / 2 - 0.025), 0.03, -RD / 2, 0.05, 0.16, RD, C.cream);
       s.boite(q * (RW / 2 + 0.075), 0, -RD / 2, 0.11, RH, RD, '#d9c8a2');
     }
-    /* Wohnungstür links hinten */ s.boite(-RW / 2 + 0.03, 0.03, -2.95, 0.06, 2.35, 1.0, C.cream, { b: 0.02 });
+    /* flat door at the back left */ s.boite(-RW / 2 + 0.03, 0.03, -2.95, 0.06, 2.35, 1.0, C.cream, { b: 0.02 });
     s.boite(-RW / 2 + 0.05, 0.03, -2.95, 0.06, 2.24, 0.86, C.green, { b: 0.02 });
     s.boule(-RW / 2 + 0.12, 1.1, -2.62, 0.04, 0.04, 0.04, C.brass, { n: 8 });
-    /* Sonnenflecken von den beiden Fenstern, tagsüber */ const so = clair(HOLZ, 0.42);
+    /* patches of sun from the two windows, during the day */ const so = clair(HOLZ, 0.42);
     const so3 = new Tas(3);
     so3.clarte = 0.86;
     for (const x of [-1.25, 1.25])
@@ -284,7 +280,7 @@ export class Zimmer {
     });
     Kl(RW / 2 + 1.15, 2.05, () => {
       if (st >= 365) {
-        /* das Atelier, das man sich nach einem Jahr dazugenommen hat */ s.boite(0, 0, -1.9, 1.5, 0.78, 0.6, C.woodLight, { b: 0.02 });
+        /* the studio you added on after a year */ s.boite(0, 0, -1.9, 1.5, 0.78, 0.6, C.woodLight, { b: 0.02 });
         for (let i = 0; i < 5; i++)
           s.tour(
             -0.5 + i * 0.22,
@@ -325,7 +321,7 @@ export class Zimmer {
     ];
     this.schale = netz(s, this.w.V.matiere, LK, matrix);
     this.g.add(this.schale);
-    /* Die Fensterwand von innen: offen, mit Blick auf den Kanal */ const f = new Tas(5);
+    /* The window wall from inside: open, with a view of the canal */ const f = new Tas(5);
     f.clarte = 0.86;
     const fs = [-1.25, 1.25].map((x) => ({ x, y: 0.03, w: 1.22, h: 2.42 }));
     f.dans({ z: 0.12, ry: Math.PI }, () =>
@@ -361,7 +357,7 @@ export class Zimmer {
       this.vorn.geometry.dispose();
     }
     if (!this.rampe) {
-      /* Der Boden läuft bis unter die Kamera weiter; am Fenster steht man davor und sieht ihn nicht */ const r = new Tas(7);
+      /* The floor runs on underneath the camera; at the window you stand in front of it and do not see it */ const r = new Tas(7);
       r.avec({ clarte: 0.86 }, () => r.dans({ y: 0.03 }, () => parkett(r, RW, 0.3, 5.5, HOLZ)));
       this.rampe = netz(r, this.w.V.matiere, L, matrix);
       this.g.add(this.rampe);
@@ -475,15 +471,8 @@ export class Zimmer {
       return q ?? [O.x + x, O.z + z];
     };
     const Z: Ziel[] = [];
-    const mk = (
-      id: string,
-      x: number,
-      z: number,
-      blick: number,
-      m: [number, number, number],
-      r: number,
-      o: Partial<Ziel> = {},
-    ) => Z.push({ id, art: 'ort', p: W(x, z), blick, m: [O.x + m[0], O.y + m[1], O.z + m[2]], r, ab: 1, ...o });
+    const mk = (id: string, x: number, z: number, blick: number, m: [number, number, number], r: number, o: Partial<Ziel> = {}) =>
+      Z.push({ id, art: 'ort', p: W(x, z), blick, m: [O.x + m[0], O.y + m[1], O.z + m[2]], r, ab: 1, ...o });
     const S = PLAETZE.sitz;
     const { x: sx, z: sz, ry: sr } = S;
     if (R.sitz)
@@ -518,7 +507,7 @@ export class Zimmer {
   }
   blick(g: Gang, s: { a: number; e: number }, zoom: number) {
     if (this.innen) {
-      /* mit eigenen Augen am offenen Fenster: Der Kopf bleibt, wo er ist, nur der Blick dreht sich */ const D = 2.5;
+      /* through your own eyes at the open window: the head stays where it is, only the gaze turns */ const D = 2.5;
       const f = 62;
       const a = Math.PI + 0.1 + Math.max(-0.38, Math.min(0.34, s.a));
       const e = Math.max(-0.25, Math.min(0.5, 0.16 + s.e * 0.6));

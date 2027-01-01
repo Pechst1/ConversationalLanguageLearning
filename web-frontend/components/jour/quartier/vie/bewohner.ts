@@ -1,7 +1,7 @@
 /**
- * Wo die Bewohner gerade sind. Jeder hat je Tageszeit ein paar eigene Plätze und wechselt von Tag zu Tag; nicht alle sind
- * immer da, und vor dem Café stehen nie mehr als drei. Wer noch nicht vorkam, fehlt (`etat.ts`), und was hier jemand
- * tut, verrät nichts aus der Geschichte.
+ * Where the residents are right now. Each has a few places of their own per time of day and changes from day to day; not all are
+ * always there, and there are never more than three outside the café. Whoever has not appeared yet is missing (`etat.ts`), and what
+ * someone does here gives away nothing of the story.
  */
 import type { Moment, Poste, Qui } from '../socle/monde';
 import { P3, pli } from '../ville/plan';
@@ -10,14 +10,14 @@ type V3 = [number, number, number];
 export type Ort = {
   moment: Moment;
   stade: number;
-  /** der wievielte Tag */ jour: number;
-  /** benannte Stellen der Stadt */ p: (n: string) => V3;
-  /** Stühle am Café */ stuhl: (i: number) => V3;
-  /** wer hier wohnt und schon vorkam */ da: Qui[];
+  /** which day it is */ jour: number;
+  /** named spots of the town */ p: (n: string) => V3;
+  /** chairs at the café */ stuhl: (i: number) => V3;
+  /** who lives here and has already appeared */ da: Qui[];
 };
 type Platz = Omit<Poste, 'who'> | null;
 const cap = (x: number) => pli(x, 0).cap;
-/** Vor dem Café, dort wo die App aufgeht. */
+/** Outside the café, where the app opens. */
 const vorn = (p: V3) => p[1] < 1 && Math.abs(p[0]) < 7 && p[2] > -3 && p[2] < 3.5;
 
 function plaetze({ moment, stade, p, stuhl }: Ort): Record<Qui, Platz[]> {
@@ -112,7 +112,7 @@ export function bewohner(o: Ort): Poste[] {
   const alle = plaetze(o);
   const L: Poste[] = [];
   const nah = (a: V3, b: V3) => Math.abs(a[1] - b[1]) < 1.5 && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1.7;
-  /* wer erst wenige kennt, trifft sie auch */ const wenige = o.da.length < 4;
+  /* whoever knows only a few so far still meets them */ const wenige = o.da.length < 4;
   for (let k = 0; k < REIHE.length; k++) {
     const who = REIHE[k];
     if (!o.da.includes(who)) continue;

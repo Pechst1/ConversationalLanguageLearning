@@ -1,6 +1,6 @@
 /**
- * Was jede der drei Welten kann (PLAN.md, 7 bis 9): sich umsehen, hingehen, heimkommen, Tageszeit, Stände, Leute, «Vorhang auf».
- * Eine Welt baut ihr Viertel in `batir`, sagt, wo wer steht (`postes`), und kennt ihre Blicke (`vue`).
+ * What the world can do: look around, walk over, come home, time of day, states, people, «curtain up».
+ * A world builds its quarter in `batir`, says who stands where (`postes`), and knows its views (`vue`).
  */
 import * as THREE from 'three';
 import { Fond } from './fond';
@@ -17,9 +17,9 @@ import type { Stade } from './ville';
 
 export type Qui = 'margaux' | 'gus' | 'marin' | 'lila' | 'marchand' | 'camille' | 'romy' | 'lucien';
 export type JeuId = 'canal' | 'coquilles' | 'valises' | 'toits' | 'service' | 'trou';
-/** Reihenfolge wie in der App. */
+/** Same order as in the app. */
 export const JEUX: JeuId[] = ['canal', 'coquilles', 'valises', 'toits', 'service', 'trou'];
-/** Ein Kameraflug: von, nach, Bogen (weiter weg) und Hub (steiler von oben). */ export type Vol = {
+/** A camera flight: from, to, arc (further away) and lift (steeper from above). */ export type Vol = {
   de: Required<Cam>;
   vers: Required<Cam>;
   t: number;
@@ -61,27 +61,27 @@ export type LieuId =
   | 'porte';
 export type Moment = 'matin' | 'midi' | 'soir';
 export type Choix = { balcon: 'geranien' | 'lavendel' | 'zitrone'; velo: 'rouge' | 'bleu' | 'jaune'; porte: 'vert' | 'bleu' | 'rouge' };
-/** Ein Blick: Ziel, Richtung, Neigung, sichtbare Breite in Metern, Öffnungswinkel in Grad. */
-/** c Blickpunkt, a/e Drehung und Höhe, l sichtbare Breite in Metern, f Öffnung, h so viel Höhe muss über dem Blatt mindestens zu sehen sein (für kurze Handys) */
+/** A view: target, direction, tilt, visible width in metres, opening angle in degrees. */
+/** c point looked at, a/e turn and height, l visible width in metres, f opening, h at least this much height must be visible above the sheet (for short phones) */
 export type Cam = { c: [number, number, number]; a: number; e: number; l: number; f?: number; h?: number };
 export type Etat = { stade: Stade; moment: Moment; jour: number; semaine: number; hasard: (n: number) => number };
 export type Poste = {
   who: Qui;
   p: [number, number, number];
   ry?: number;
-  /** sitzt: am Tisch, auf einer Bank, oder so viele Meter tiefer */ assis?: number | 'table' | 'banc';
-  /** Weg, hin und her */ va?: [number, number, number][];
+  /** sits: at a table, on a bench, or so many metres lower */ assis?: number | 'table' | 'banc';
+  /** Path, there and back */ va?: [number, number, number][];
   allure?: number;
   gestes?: Geste[];
   mine?: Visage;
   regard?: [number, number];
   h?: number;
-  /** steht hinter Glas */ clair?: number;
-  /** dreht sich nicht mit */ fixe?: boolean;
-  /** wächst im Vorhang-Moment, damit man es von weitem erkennt */ star?: boolean;
+  /** stands behind glass */ clair?: number;
+  /** does not turn along */ fixe?: boolean;
+  /** grows at the curtain moment, so that it can be made out from afar */ star?: boolean;
 };
 export type Cible = { id: LieuId | Qui; b: THREE.Box3; de?: Stade; a?: number };
-/** Figuren und Plakate der Stadt liegen neben der App, nicht in ihr: erst die Stadt selbst holt sie. */
+/** The town's figures and posters lie beside the app, not inside it: only the town itself fetches them. */
 const DONNEES = '/quartier-jour/';
 
 const doux = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -93,7 +93,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const borne = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const tour = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export { borne, doux, lisse, mix, tour };
-/** Springt an seinen Platz: 0 → 1 mit kleinem Überschwung. */
+/** Pops into place: 0 → 1 with a slight overshoot. */
 export const saute = (t: number) => {
   const x = borne(t, 0, 1);
   const c = 1.7;
@@ -111,7 +111,7 @@ export class Habitant {
   private prochain = 2;
   private lt = 0;
   salue = 0;
-  /** so tief sitzt sie gerade */ tief = 0;
+  /** how low she is sitting right now */ tief = 0;
   constructor(
     readonly who: Qui,
     readonly m: Marionnette,
@@ -158,7 +158,7 @@ export class Habitant {
     const v = lueurA(q, new THREE.Vector3(r.x, r.y + 1.3, r.z));
     this.m.lumiere = new THREE.Vector4(v.x, v.y, v.z, 0.92);
   }
-  /** bleibt kurz stehen */ halte(s: number) {
+  /** stops for a moment */ halte(s: number) {
     if (this.pause <= 0) this.m.marcher(false);
     this.pause = Math.max(this.pause, s);
   }
@@ -237,7 +237,7 @@ export class Habitant {
 }
 
 export type MondeO = {
-  /** wer in der Stadt vorkommen darf: nur, wen man aus den Folgen kennt */ gens: Qui[];
+  /** who may appear in the town: only those known from the episodes */ gens: Qui[];
   h: number;
   mar?: MarO;
   atlas?: number;
@@ -246,7 +246,7 @@ export type MondeO = {
   nuages?: number;
   etoiles?: number;
   toile?: HTMLCanvasElement;
-  /** so viele Folgen sind gespielt, so viele Fenster stehen offen */ ouvertes?: number;
+  /** this many episodes have been played, this many windows are open */ ouvertes?: number;
 };
 export abstract class Monde {
   readonly r: THREE.WebGLRenderer;
@@ -258,7 +258,7 @@ export abstract class Monde {
   W = 390;
   H = 844;
   dpr = 2;
-  /** verdeckt vom Blatt unten, in Punkten */ bas = 250;
+  /** covered by the sheet at the bottom, in points */ bas = 250;
   protected basV = 250;
   stade: Stade = 1;
   moment: Moment = 'matin';
@@ -285,16 +285,16 @@ export abstract class Monde {
     touche?: (id: LieuId | Qui | null, x: number, y: number) => void;
     bouge?: () => void;
     arrive?: (id: string) => void;
-    /** ein offenes Fenster wurde angetippt */ fenetre?: (n: number) => void;
-    /** nach jedem gezeichneten Bild */ image?: () => void;
+    /** an open window was tapped */ fenetre?: (n: number) => void;
+    /** after every drawn frame */ image?: () => void;
   } = {};
   private fini = false;
   private rid = 0;
   abstract ambiances: Record<Moment, Ambiance>;
-  /** baut alles auf `V` */ protected abstract batir(affiches: Record<JeuId, HTMLImageElement>): void;
+  /** builds everything on `V` */ protected abstract batir(affiches: Record<JeuId, HTMLImageElement>): void;
   abstract vue(id: string): Cam;
   protected abstract postes(e: Etat): Poste[];
-  /** kleine Dinge des Tages an ihren Platz */ protected dresser(_e: Etat): void {}
+  /** the day's little things into their places */ protected dresser(_e: Etat): void {}
   protected animer(_dt: number): void {}
   abstract limites: { a?: [number, number]; e: [number, number]; l: [number, number]; centre: [number, number, number] };
   constructor(readonly o: MondeO) {
@@ -320,10 +320,7 @@ export abstract class Monde {
       await i.decode();
       aff[j] = i;
     };
-    const [, ms] = await Promise.all([
-      Promise.all([fontes(), ...JEUX.map(img)]),
-      Promise.all(this.o.gens.map((w) => charger(base, w))),
-    ]);
+    const [, ms] = await Promise.all([Promise.all([fontes(), ...JEUX.map(img)]), Promise.all(this.o.gens.map((w) => charger(base, w)))]);
     if (this.fini) return;
     this.batir(aff);
     this.V.finir();
@@ -342,7 +339,7 @@ export abstract class Monde {
     this.poserVue(this.vue('matin'));
     this.auStade(this.stade, true);
   }
-  /* ---- Zeit und Wachstum ---- */
+  /* ---- Time and growth ---- */
   get etat(): Etat {
     const j = this.jour + this.stade;
     return {
@@ -362,7 +359,7 @@ export abstract class Monde {
     this.placer(vite || this.vite);
     this.chaque();
   }
-  /** Persönliches zeigen, dann das Feste neu fassen. */
+  /** Show the personal things, then gather the fixed parts again. */
   protected habiller() {
     const c = this.choix;
     for (const [nom, p] of Array.from(this.V.parts)) {
@@ -380,8 +377,10 @@ export abstract class Monde {
       .map((p) => (p as { m: THREE.Mesh }).m);
     this.L.toucher();
   }
-  /** Von wo man Fahrrad und Haustür frei sieht: [Winkel, Höhe, Breite]. */ protected wahlBlick: Record<'velo' | 'porte', [number, number, number]> =
-    { velo: [0.25, 0.16, 3.9], porte: [-0.12, 0.16, 4.4] };
+  /** From where bicycle and front door are in clear view: [angle, height, width]. */ protected wahlBlick: Record<
+    'velo' | 'porte',
+    [number, number, number]
+  > = { velo: [0.25, 0.16, 3.9], porte: [-0.12, 0.16, 4.4] };
   choisir(c: Partial<Choix>) {
     this.choix = { ...this.choix, ...c };
     this.habiller();
@@ -428,7 +427,7 @@ export abstract class Monde {
     this.chezmoiV = on ? 1 : 0;
     if (vite || this.vite) this.chezmoi = this.chezmoiV;
   }
-  /* ---- Kamera ---- */
+  /* ---- Camera ---- */
   protected plein(c: Cam): Required<Cam> {
     return { f: 26, h: 0, ...c, c: [...c.c] as [number, number, number] };
   }
@@ -451,7 +450,7 @@ export abstract class Monde {
       this.vol = { ...this.flug(id, v), fini: ok };
     });
   }
-  /** Der Weg von hier nach dort, noch nicht geflogen. */
+  /** The way from here to there, not yet flown. */
   protected flug(id: string, v: Required<Cam>): Vol {
     const d = this.cur;
     const t = { ...d, c: [...d.c] as [number, number, number], a: v.a + tour(d.a - v.a) };
@@ -460,8 +459,8 @@ export abstract class Monde {
     const T = borne(0.75 + w * 0.42 + z * 0.55 + Math.abs(v.a - t.a) * 0.32, 0.75, 2.5);
     return { de: t, vers: v, t: 0, T, bosse: borne(w * 0.16 - z * 0.12, 0, 0.55), id };
   }
-  /** Unterwegs zählt nichts, was näher ist als das (Laub, Mauerkanten). */ protected percer = 0;
-  /** Kein freier Weg zwischen hier und dort: dann wird überblendet statt geflogen. */ verdeckt(_id: string, _cam: Cam): boolean {
+  /** On the way, nothing closer than this counts (foliage, wall edges). */ protected percer = 0;
+  /** No clear way between here and there: then cross-fade instead of flying. */ verdeckt(_id: string, _cam: Cam): boolean {
     return false;
   }
   get vole() {
@@ -476,7 +475,7 @@ export abstract class Monde {
       f?.();
     }
   }
-  /** Ein Finger: umsehen. */
+  /** One finger: look around. */
   glisser(dx: number, dy: number) {
     const k = this.sensible;
     this.tourner(-dx * k[0], dy * k[1]);
@@ -494,7 +493,7 @@ export abstract class Monde {
   lacher() {
     this.doigt = false;
   }
-  /** Zwei Finger: näher und weiter; der Punkt unter den Fingern bleibt, ganz außen rückt die Mitte des Viertels in die Mitte. */
+  /** Two fingers: closer and further; the point under the fingers stays, all the way out the middle of the quarter moves to the middle. */
   pincer(f: number, x: number, y: number) {
     const L = this.limites;
     const l0 = this.cur.l;
@@ -514,7 +513,7 @@ export abstract class Monde {
     this.ou = 'libre';
     this.on.bouge?.();
   }
-  /** Trifft eine senkrechte Ebene durch das Ziel oder den Boden. */
+  /** Hits a vertical plane through the target, or the ground. */
   protected sousDoigt(x: number, y: number): THREE.Vector3 | null {
     const r = this.rayon(x, y);
     const c = this.cur;
@@ -530,14 +529,14 @@ export abstract class Monde {
     const p = new THREE.Vector3((x / this.W) * 2 - 1, 1 - (y / this.H) * 2, 0.5).unproject(this.cam);
     return new THREE.Ray(this.cam.position.clone(), p.sub(this.cam.position).normalize());
   }
-  /** Welt C biegt sich: dort wird ein Punkt zuerst gebogen. */ protected plier(p: THREE.Vector3): THREE.Vector3 {
+  /** Where the world bends, a point is bent first. */ protected plier(p: THREE.Vector3): THREE.Vector3 {
     return p;
   }
   ecran(p: THREE.Vector3): { x: number; y: number; z: number } {
     const q = this.plier(p.clone()).project(this.cam);
     return { x: ((q.x + 1) / 2) * this.W, y: ((1 - q.y) / 2) * this.H, z: q.z };
   }
-  /** Was liegt unter dem Finger? Das kleinste passende Rechteck gewinnt. */
+  /** What lies under the finger? The smallest matching rectangle wins. */
   viser(x: number, y: number): LieuId | Qui | null {
     let best: LieuId | Qui | null = null;
     let ba = Infinity;
@@ -562,20 +561,20 @@ export abstract class Monde {
       }
     };
     for (const [w, h] of Array.from(this.gens)) {
-        if (!h.poste || !h.m.racine.visible) continue;
-        const p = h.m.racine.position;
-        const s = this.o.h * (h.poste.h ?? 1);
-        essai(
-          w,
-          new THREE.Box3(new THREE.Vector3(p.x - s * 0.2, p.y + h.tief, p.z - 0.1), new THREE.Vector3(p.x + s * 0.2, p.y + s, p.z + 0.1)),
-          6,
-          0.6,
-        );
-      }
+      if (!h.poste || !h.m.racine.visible) continue;
+      const p = h.m.racine.position;
+      const s = this.o.h * (h.poste.h ?? 1);
+      essai(
+        w,
+        new THREE.Box3(new THREE.Vector3(p.x - s * 0.2, p.y + h.tief, p.z - 0.1), new THREE.Vector3(p.x + s * 0.2, p.y + s, p.z + 0.1)),
+        6,
+        0.6,
+      );
+    }
     for (const c of this.cibles) if (this.stade >= (c.de ?? 1) && this.stade < (c.a ?? 9999)) essai(c.id, c.b, 4);
     return best;
   }
-  /** Welches offene Fenster unter dem Finger liegt. Jedes gehört zu einer gespielten Folge. */
+  /** Which open window lies under the finger. Each belongs to a played episode. */
   fenetreSous(x: number, y: number): number | null {
     if (this.cur.l > 24) return null;
     let best: number | null = null;
@@ -593,7 +592,7 @@ export abstract class Monde {
     }
     return best;
   }
-  /** Der Blick auf ein bestimmtes Fenster. */
+  /** The view of one particular window. */
   vueFenetre(n: number): Cam {
     const f = this.V.fenetres.find((q) => q.n === n);
     if (!f) return this.vue('matin');
@@ -613,14 +612,14 @@ export abstract class Monde {
     this.on.touche?.(id, x, y);
     return id;
   }
-  /** Wo über jemandem die Sprechblase sitzt. */
+  /** Where the speech bubble sits above someone. */
   tete(w: Qui) {
     const h = this.gens.get(w);
     if (!h?.poste) return null;
     const p = h.m.racine.position;
     return this.ecran(new THREE.Vector3(p.x, p.y + this.o.h * (h.poste.h ?? 1) * 1.02, p.z));
   }
-  /* ---- Bild ---- */
+  /* ---- Picture ---- */
   taille(W: number, H: number, dpr = this.dpr) {
     this.W = W;
     this.H = H;
@@ -661,7 +660,7 @@ export abstract class Monde {
     this.dist = dist;
   }
   dist = 20;
-  /** 0 bis 1: wie groß die sechs in der Totale werden */ get star() {
+  /** 0 to 1: how big the six get in the long shot */ get star() {
     return 0;
   }
   avancer(dt: number) {
@@ -719,9 +718,9 @@ export abstract class Monde {
     this.L.foyer.set(...this.cur.c);
     this.L.rayonFoyer = borne(this.cur.l * 1.25, 7, 30);
   }
-  /** Nach einer Folge geht das nächste Fenster auf: Läden zur Seite, Licht an, Blumen heraus. */
+  /** After an episode the next window opens: shutters aside, light on, flowers out. */
   private neues: { g: THREE.Group; l: THREE.Object3D[]; t: number }[] = [];
-  /** Welches Fenster als nächstes dran ist; eine Welt kann es für ihren Blick brauchen. */ get prochaine() {
+  /** Which window is next; a world may need it for its view. */ get prochaine() {
     return this.V.fenetres.filter((f) => f.de > this.stade).sort((a, b) => a.n - b.n)[this.neues.length] ?? null;
   }
   ouvrirFenetre(): boolean {
@@ -771,14 +770,14 @@ export abstract class Monde {
         });
       }
   }
-  /** Einmal pro Bild, auch im Stillstand. */ protected chaque() {}
+  /** Once per frame, also when standing still. */ protected chaque() {}
   rendre() {
     this.r.info.reset();
     this.L.avant();
     this.r.render(this.scene, this.cam);
     this.on.image?.();
   }
-  /** Bewegt sich gerade etwas, das volle Bildrate braucht? */ protected get wach() {
+  /** Is something moving right now that needs the full frame rate? */ protected get wach() {
     return false;
   }
   private get ruhig() {
@@ -792,10 +791,10 @@ export abstract class Monde {
       this.saut >= 1
     );
   }
-  /** Jetzt zählt jedes Bild. */ get eilt() {
+  /** Now every frame counts. */ get eilt() {
     return !this.ruhig;
   }
-  /** Läuft von selbst; in Ruhe mit halber Bildrate und nach einer Weile noch sparsamer, das schont den Akku. */
+  /** Runs by itself; at rest at half the frame rate and after a while even more sparingly, which saves the battery. */
   demarrer() {
     if (this.rid || this.fini) return;
     let der = performance.now();
@@ -816,12 +815,12 @@ export abstract class Monde {
     };
     this.rid = requestAnimationFrame(pas);
   }
-  /** Solange niemand hinsieht, steht alles still: kein Bild, kein Strom. */
+  /** As long as nobody is looking, everything stands still: no frame, no power. */
   ruhen() {
     cancelAnimationFrame(this.rid);
     this.rid = 0;
   }
-  /** Alles zurückgeben, was die Grafikkarte hält. Danach ist diese Welt zu Ende. */
+  /** Give back everything the graphics card holds. After that this world is over. */
   detruire() {
     if (this.fini) return;
     this.ruhen();
@@ -842,6 +841,6 @@ export abstract class Monde {
     this.r.forceContextLoss();
   }
 }
-/** Kiste aus Mitte unten und Maßen. */
+/** Box from bottom middle and measures. */
 export const kiste = (x: number, y: number, z: number, w: number, h: number, d: number) =>
   new THREE.Box3(new THREE.Vector3(x - w / 2, y, z - d / 2), new THREE.Vector3(x + w / 2, y + h, z + d / 2));

@@ -1,6 +1,6 @@
 /**
- * Der Grundriss: Straßenmaß → Weltmaß. In der Mitte ist der Kanal gerade, an beiden Enden biegt er sich nach Süden, zum Betrachter hin.
- * x läuft am Kai entlang, z quer dazu (Häuserfronten bei −3, Kaikante Nord 3,5, Kaikante Süd 10,5).
+ * The ground plan: street units → world units. In the middle the canal is straight, at both ends it bends south, towards the viewer.
+ * x runs along the quay, z across it (house fronts at −3, north quay edge 3,5, south quay edge 10,5).
  */
 import type * as THREE from 'three';
 export const OUEST = { x: -4.2, r: 12, t: 0.95 };
@@ -25,7 +25,7 @@ export function pli(x: number, z: number): Lage {
   }
   return { x, z, cap: 0 };
 }
-/** Welt → Straße (für Wege der Kamera und zum Antippen). */
+/** World → street (for camera paths and for tapping). */
 export function rue(X: number, Z: number): { s: number; z: number } {
   const aus = (o: typeof OUEST, sg: 1 | -1) => {
     const dx = (X - o.x) * sg;
@@ -56,13 +56,13 @@ export const biegen = (v: THREE.Vector3, n?: THREE.Vector3) => {
     n.z = -x * s + n.z * c;
   }
 };
-/** Punkt der Straße in der Welt, mit Höhe. */
+/** Point of the street in the world, with height. */
 export const P3 = (x: number, y: number, z: number): [number, number, number] => {
   const q = pli(x, z);
   return [q.x, y, q.z];
 };
 export type Pt = [number, number];
-/** Eine Linie im Straßenmaß, als Weltpunkte. */
+/** A line in street units, as world points. */
 export const ligne = (x0: number, x1: number, z: number, pas = 0.7): Pt[] => {
   const n = Math.max(1, Math.ceil(Math.abs(x1 - x0) / pas));
   return Array.from({ length: n + 1 }, (_, i) => {
@@ -70,7 +70,7 @@ export const ligne = (x0: number, x1: number, z: number, pas = 0.7): Pt[] => {
     return [q.x, q.z] as Pt;
   });
 };
-/** Eckiger Zug mit runden Ecken: [x, z, Radius]. */
+/** Angular line with round corners: [x, z, radius]. */
 export function arrondi(l: [number, number, number?][], ferme = false): Pt[] {
   const r: Pt[] = [];
   const n = l.length;
@@ -95,7 +95,7 @@ export function arrondi(l: [number, number, number?][], ferme = false): Pt[] {
   });
   return r;
 }
-/** Dasselbe in der Grafikkarte: für Pflaster und Spiegelung. */
+/** The same on the graphics card: for paving and reflection. */
 export const PLAN_GLSL = /* glsl */ `
 vec3 rueDe(vec2 p){ float sg=p.x<${OUEST.x.toFixed(2)}?-1.:(p.x>${EST.x.toFixed(2)}?1.:0.); if(sg==0.) return vec3(p,0.); vec3 o=sg<0.?vec3(${OUEST.x.toFixed(2)},${OUEST.r.toFixed(2)},${OUEST.t.toFixed(4)}):vec3(${EST.x.toFixed(2)},${EST.r.toFixed(2)},${EST.t.toFixed(4)});
   vec2 d=vec2((p.x-o.x)*sg,p.y-o.y); float t=atan(d.x,-d.y); if(t>=0.&&t<=o.z) return vec3(o.x+sg*t*o.y,o.y-length(d),-sg*t); vec2 q=vec2(d.x-sin(o.z)*o.y,p.y-o.y+cos(o.z)*o.y); return vec3(o.x+sg*(o.z*o.y+q.x*cos(o.z)+q.y*sin(o.z)),-q.x*sin(o.z)+q.y*cos(o.z),-sg*o.z); }`;

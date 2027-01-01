@@ -1,4 +1,4 @@
-/** Der Himmel hinter der Welt: ein ruhiger Verlauf, abends Sterne, dazu weiche Wolken, wo eine Welt sie will. */
+/** The sky behind the world: a calm gradient, stars in the evening, and soft clouds where a world wants them. */
 import * as THREE from 'three';
 import type { Ambiance } from './peinture';
 const V = 'varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }';
@@ -50,7 +50,7 @@ export class Fond {
     (this.u.uHalo.value as THREE.Vector3).set(h.r, h.g, h.b);
   }
 }
-/** Weicher Schatten einer Platte auf dem Blatt darunter. */
+/** Soft shadow of a slab on the sheet below it. */
 export function ombrePapier(w: number, d: number, flou: number, y: number, o: { force?: number; c?: string } = {}) {
   const W = w + flou * 4;
   const D = d + flou * 4;

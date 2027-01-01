@@ -1,4 +1,4 @@
-/** Räume hinter den Scheiben, nach den Kulissen der App: der Tresen, mein Zimmer, die Presse, die Bühne. Boden bei y = 0, Öffnung bei z = 0, der Raum geht nach hinten. */
+/** Rooms behind the panes, after the app's sets: the counter, my room, the press, the stage. Floor at y = 0, opening at z = 0, the room runs backwards. */
 import { C, cercle, ferronnerie, lampe, style } from './batir';
 import type { Chantier } from './batir';
 import { chaise, fleurs, gueridon, plante, pot, tasse, valise } from './choses';
@@ -7,7 +7,7 @@ import { Tas, clair, mele, sombre } from './tas';
 import type { Coul } from './tas';
 
 const g = () => style.gros;
-/** Fischgrätparkett von `hinten` bis `vorn`. */
+/** Herringbone parquet from `hinten` to `vorn`. */
 export function parkett(t: Tas, w: number, hinten: number, vorn: number, sol: Coul) {
   const n = Math.round(w / 0.56);
   const b = w / n;
@@ -33,7 +33,7 @@ export function parkett(t: Tas, w: number, hinten: number, vorn: number, sol: Co
     }
   }
 }
-/** Leerer Raum: Boden, Rückwand, Seiten, Decke. */
+/** Empty room: floor, back wall, sides, ceiling. */
 export function piece(
   t: Tas,
   w: number,
@@ -41,7 +41,7 @@ export function piece(
   h: number,
   mur: Coul,
   sol: Coul,
-  o: { plafond?: Coul; bas?: Coul; hBas?: number; carreaux?: Coul; lueur?: number; planches?: boolean; /** Fischgrät */ fisch?: boolean } = {},
+  o: { plafond?: Coul; bas?: Coul; hBas?: number; carreaux?: Coul; lueur?: number; planches?: boolean; /** Herringbone */ fisch?: boolean } = {},
 ) {
   t.avec({ lueur: o.lueur ?? 0, clarte: Math.max(t.clarte, 0.5) }, () =>
     t.dans({ y: 0.03 }, () => {
@@ -105,7 +105,7 @@ export function suspension(k: Chantier, x: number, y: number, z: number, h: numb
   t.avec({ lueur: 1 }, () => t.boule(x, y - h - 0.19, z, r * 0.42, r * 0.32, r * 0.42, '#fff3cf', { n: 10 }));
   lampe(k, x, y - h - 0.35, z, portee, '#ffb95e', 1);
 }
-/** Der Tresen des Mistral. w breit, d tief. */
+/** The counter of Le Mistral. w wide, d deep. */
 export function mistral(k: Chantier, w: number, d: number, h: number) {
   const t = k.t;
   piece(t, w, d, h, '#f3e6c6', C.sand, { carreaux: C.redDark, bas: C.green, hBas: 1.05, plafond: C.cream });
@@ -128,7 +128,7 @@ export function mistral(k: Chantier, w: number, d: number, h: number) {
       6,
     );
   });
-  // Flaschenregal
+  // Bottle shelf
   const rx = cx;
   const rw = cw * 0.86;
   t.boite(rx, 1.3, -d + 0.2, rw, 1.35, 0.3, C.wood, { b: 0.03 });
@@ -158,7 +158,7 @@ export function mistral(k: Chantier, w: number, d: number, h: number) {
       );
     }
   }
-  // Kaffeemaschine, Tassen
+  // Coffee machine, cups
   t.avec({ gloss: 0.8 }, () => {
     t.boite(cx + cw * 0.3, 1.08, cz - 0.05, 0.62, 0.42, 0.36, C.red, { b: 0.05 });
     t.boite(cx + cw * 0.3, 1.46, cz - 0.05, 0.66, 0.06, 0.4, C.stone, { b: 0.02 });
@@ -176,7 +176,7 @@ export function mistral(k: Chantier, w: number, d: number, h: number) {
   for (let i = 0; i < 3; i++) tasse(t, cx + cw * 0.3 - 0.2 + i * 0.2, 1.52, cz - 0.05, 1.1);
   tasse(t, cx - cw * 0.2, 1.08, cz + 0.1, 1.2);
   for (let i = 0; i < 3; i++) suspension(k, cx - cw / 2 + (cw * (i + 0.5)) / 3, h, cz + 0.1, 0.62, C.red, 0.28, 4.4);
-  // Kreidetafel und ein kleines Bild
+  // Chalkboard and a small picture
   t.boite(-w * 0.37, 1.35, -d + 0.05, 0.92, 1.2, 0.05, C.wood, { b: 0.015 });
   const ar = k.im.peindre('ardoise', 200, 264, (c, a, b) => {
     c.fillStyle = '#26302c';
@@ -193,7 +193,7 @@ export function mistral(k: Chantier, w: number, d: number, h: number) {
   chaise(t, -w * 0.31 - 0.55, -1.2, Math.PI / 2 - 0.2, C.red);
   chaise(t, -w * 0.31 + 0.55, -1.15, -Math.PI / 2 + 0.3, C.red);
 }
-/** Mein Zimmer. Was dazukommt, steht auf eigenen Bauplätzen: `k10`, `k40`, `k100`. */
+/** My room. What gets added stands on its own build sites: `k10`, `k40`, `k100`. */
 export function chezMoi(
   k: Chantier,
   k10: Chantier,
@@ -214,7 +214,7 @@ export function chezMoi(
   void o;
   t.boite(0, 0, -d + 0.03, w, 0.14, 0.05, C.cream, { b: 0.012 });
   t.boite(0, h - 0.12, -d + 0.05, w, 0.12, 0.08, C.cream, { b: 0.02 });
-  // Bett mit roter Decke
+  // Bed with a red blanket
   const bx = w / 2 - 1.12;
   t.boite(bx, 0.12, -d + 0.95, 1.95, 0.24, 1.35, C.wood, { b: 0.03 });
   t.boite(bx + 0.96, 0, -d + 0.95, 0.09, 0.95, 1.4, C.wood, { b: 0.04 });
@@ -223,7 +223,7 @@ export function chezMoi(
   t.boite(bx - 0.28, 0.4, -d + 0.96, 1.34, 0.21, 1.38, C.red, { b: 0.08, s: 0.4 });
   t.boite(bx + 0.24, 0.6, -d + 0.96, 0.24, 0.03, 1.4, clair(C.red, 0.35), { b: 0.012 });
   t.boite(bx + 0.67, 0.52, -d + 0.96, 0.42, 0.17, 0.92, C.cream, { b: 0.075, rz: 0.1 });
-  // rotes Bild mit gelber Sonne, wie in der App
+  // red picture with a yellow sun, as in the app
   const im = k.im.peindre('soleil', 160, 128, (c, a, b) => {
     c.fillStyle = C.red;
     c.fillRect(0, 0, a, b);
@@ -240,14 +240,14 @@ export function chezMoi(
   t.boite(bx - 0.1, 1.42, -d + 0.05, 0.86, 0.7, 0.05, C.cream, { b: 0.015 });
   k.im.poser(t, im, bx - 0.1, 1.77, -d + 0.085, 0.76, 0.6);
   suspension(k, -0.1, h, -d / 2 + 0.05, 0.5, C.yellow, 0.3, 4.6);
-  // zwei Holzbretter an der linken Wandhälfte
+  // two wooden boards on the left half of the wall
   const sx = -w / 2 + 1.05;
   for (const y of [1.32, 1.82]) {
     t.boite(sx, y, -d + 0.17, 1.5, 0.05, 0.28, C.woodLight, { b: 0.014 });
     for (const s of [-1, 1]) t.boite(sx + s * 0.55, y - 0.16, -d + 0.09, 0.05, 0.16, 0.14, C.wood);
   }
   plante(t, sx + 0.52, 1.37, -d + 0.17, 'cactus', 0.55, C.yellow);
-  // Umzugskartons, die mit der Zeit verschwinden
+  // Moving boxes that disappear over time
   const kt = tot.t;
   const kar = (x: number, y: number, z: number, a: number, s = 1) => {
     kt.boite(x, y, z, 0.62 * s, 0.44 * s, 0.5 * s, C.kraft, { b: 0.02, ry: a });
@@ -259,7 +259,7 @@ export function chezMoi(
   kar(sx + 0.42, 0, -d + 0.5, -0.16);
   kar(sx - 0.05, 0.45, -d + 0.5, 0.35, 0.85);
   kar(-0.05, 0, -d + 1.6, 0.5, 0.9);
-  // ab dem 10. Tag: Tisch, Stuhl, Lampe, erste Pflanze, ein Karton bleibt
+  // from day 10: table, chair, lamp, first plant, one box stays
   const a = k10.t;
   a.boite(sx, 0.72, -d + 0.56, 1.5, 0.06, 0.66, C.woodLight, { b: 0.02 });
   for (const x of [-0.66, 0.66]) for (const z of [-0.26, 0.26]) a.boite(sx + x, 0, -d + 0.56 + z, 0.06, 0.72, 0.06, C.wood);
@@ -299,7 +299,7 @@ export function chezMoi(
   plante(a, 0.35, 0, -d + 0.42, 'fougere', 1.1, C.steel);
   for (let i = 0; i < 5; i++)
     a.boite(sx - 0.55 + i * 0.075, 1.37, -d + 0.17, 0.055, 0.22 + (i % 3) * 0.04, 0.17, [C.red, C.blue, C.yellow, C.green, C.cream][i], { b: 0.006 });
-  // ab dem 40. Tag: Teppich, Regal voll, Bilder, eine Leine mit Karten
+  // from day 40: rug, full shelf, pictures, a line with cards
   const b = k40.t;
   b.dans({ x: -0.1, y: 0.012, z: -d / 2 + 0.2, rx: 0 }, () => {
     b.tour(
@@ -382,7 +382,7 @@ export function chezMoi(
     C.ink,
     4,
   );
-  // ab dem 100. Tag: Sessel, Stehlampe, Pflanzen, Grammophon-Ecke
+  // from day 100: armchair, floor lamp, plants, gramophone corner
   const e = k100.t;
   const ax = 0.3;
   const az = -0.95;
@@ -427,7 +427,7 @@ export function chezMoi(
     q.t.clarte = 0;
   });
 }
-/** Die rote Presse. Zahnräder und Walzen sind eigene Teile, damit sie laufen können. */
+/** The red press. Gears and rollers are parts of their own, so that they can run. */
 export function presse(t: Tas, w = 2.6) {
   const c = C.red;
   for (const s of [-1, 1]) {
@@ -508,7 +508,7 @@ export const engrenage = (t: Tas, r: number, n: number, c: Coul = C.yellow, e = 
     );
     t.plaque(p, e / 2, e, c, { b: 0.014, dos: true, trous: [trou, ...vides] });
   });
-/** Bühnenvorhang: eine Hälfte, `n` Falten, w breit, h hoch; Aufhängung bei y = h, Außenkante bei x = 0 nach innen (+x). */
+/** Stage curtain: one half, `n` folds, w wide, h high; hung at y = h, outer edge at x = 0, running inwards (+x). */
 export function rideau(t: Tas, w: number, h: number, c: Coul = C.red, n = 7) {
   const N = n * 8;
   const M = 8;
@@ -539,7 +539,7 @@ export function rideau(t: Tas, w: number, h: number, c: Coul = C.red, n = 7) {
     }
   t.boite(w / 2, 0.02, 0, w, 0.09, 0.2, C.yellow, { b: 0.02 });
 }
-/** Bühne mit blauen Strahlen, Rampe und Souffleurkasten. w × h Öffnung, d tief. */
+/** Stage with blue rays, footlights and prompter's box. w × h opening, d deep. */
 export function scene(k: Chantier, w: number, h: number, d: number) {
   const t = k.t;
   const r = k.im.peindre('rayons', 420, 340, (c, a, b) => {

@@ -1,6 +1,6 @@
 /**
- * Wo man gehen kann. Ein feines Raster über dem Boden: Höhe, frei oder zu, Abstand zum nächsten Hindernis.
- * Die Hindernisse werden nicht von Hand eingetragen, sondern aus dem gebauten Viertel gelesen: Alles, was zwischen Knöchel und Kopf im Weg steht, zählt.
+ * Where you can walk. A fine grid over the ground: height, open or closed, distance to the nearest obstacle.
+ * The obstacles are not entered by hand but read from the built quarter: everything in the way between ankle and head counts.
  */
 import * as THREE from 'three';
 export type P2 = [number, number];
@@ -13,7 +13,7 @@ export class Feld {
   readonly fest: Uint8Array;
   readonly d: Float32Array;
   private teil: Int16Array;
-  /** Menschen, die gerade herumstehen: x, z, Radius */ leute: [number, number, number][] = [];
+  /** people who are standing around right now: x, z, radius */ leute: [number, number, number][] = [];
   private frei(x: number, z: number) {
     let m = 9;
     for (const q of this.leute) m = Math.min(m, Math.hypot(q[0] - x, q[1] - z) - q[2]);
@@ -46,7 +46,7 @@ export class Feld {
     const b = Math.floor((z - this.z0) / this.q);
     return a < 0 || b < 0 || a >= this.n || b >= this.m ? -1 : b * this.n + a;
   }
-  /** Boden eintragen: Höhe oder NaN. `fest` heißt: hier wird kein Hindernis gesucht (Brücken, Treppen). */
+  /** Enter the ground: height or NaN. `fest` means: no obstacle is looked for here (bridges, stairs). */
   boden(f: (x: number, z: number) => number | [number, 1]) {
     for (let i = 0; i < this.h.length; i++) {
       const v = f(this.X(i), this.Z(i));
@@ -56,7 +56,7 @@ export class Feld {
       this.fest[i] = typeof v === 'number' ? 0 : 1;
     }
   }
-  /** Alles Gebaute zwischen `lo` und `hi` Metern über dem Boden sperrt. */
+  /** Everything built between `lo` and `hi` metres above the ground blocks the way. */
   hindernis(mesh: THREE.Mesh, lo = 0.24, hi = 2.0) {
     const P = mesh.geometry.attributes.position;
     const I = mesh.geometry.index;
@@ -121,7 +121,7 @@ export class Feld {
         d[e] = Math.min(d[e], d[e + 1] + 1, d[e + n] + 1, d[e + n + 1] + W, d[e + n - 1] + W);
       }
     for (let i = 0; i < d.length; i++) d[i] = Math.max(0, (d[i] - 0.5) * q);
-    /* zusammenhängende Flächen, damit ein Ziel nie hinter einer Mauer liegt */ this.teil.fill(0);
+    /* connected areas, so that a destination is never behind a wall */ this.teil.fill(0);
     let t = 0;
     const st: number[] = [];
     for (let s = 0; s < d.length; s++) {
@@ -139,7 +139,7 @@ export class Feld {
       }
     }
   }
-  /** Freier Abstand an dieser Stelle, weich. */
+  /** Free distance at this spot, blended softly. */
   platz(x: number, z: number) {
     const { n, m, q, d } = this;
     const u = lim((x - this.x0) / q - 0.5, 0, n - 1.001);
@@ -175,7 +175,7 @@ export class Feld {
     }
     return w > 0.01 ? s / w : sonst;
   }
-  /** Die nächste Stelle, an der man stehen kann; auf Wunsch nur dort, wo man von `von` aus hinkommt. */
+  /** The nearest spot where you can stand; on request only where you can get to from `von`. */
   naechster(x: number, z: number, o: { von?: P2; r?: number; max?: number } = {}): P2 | null {
     const r = o.r ?? 0.34;
     const T = o.von ? this.teil[this.start(o.von)] : 0;
@@ -212,7 +212,7 @@ export class Feld {
     e = q ? this.i(q[0], q[1]) : 0;
     return Math.max(0, e);
   }
-  /** Gerade Sicht am Boden, mit genug Platz links und rechts. */
+  /** A straight line of sight along the ground, with enough room to the left and right. */
   sicht(a: P2, b: P2, r: number) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const k = Math.ceil(l / 0.12);
@@ -222,7 +222,7 @@ export class Feld {
     }
     return true;
   }
-  /** Der Weg von a nach b: gesucht im Raster, dann gestrafft und an den Ecken rund. */
+  /** The way from a to b: searched in the grid, then pulled taut and rounded at the corners. */
   weg(a: P2, b: P2): P2[] | null {
     const { n, d, q } = this;
     const s = this.start(a);
@@ -321,7 +321,7 @@ export class Feld {
       P.push(roh[j]);
       i = j;
     }
-    /* runde Ecken */ const R: P2[] = [P[0]];
+    /* round corners */ const R: P2[] = [P[0]];
     for (let k = 1; k < P.length - 1; k++) {
       const A = P[k - 1];
       const B = P[k];
@@ -352,9 +352,9 @@ export class Feld {
     return R;
   }
   /**
-   * Ein gelenkter Schritt. Steht ein Pfosten oder ein Blumenkübel im Weg, geht die Figur darum herum. An einer Kante oder
-   * Wand geht sie nur so schnell weiter, wie der Finger wirklich in diese Richtung zeigt; zeigt er geradewegs dagegen,
-   * bleibt sie stehen. `frei` sagt, wie schnell es noch weitergeht (0 bis 1).
+   * A steered step. If a post or a flower tub is in the way, the figure walks around it. At an edge or a
+   * wall it only keeps going as fast as the finger really points that way; if it points straight against it,
+   * the figure stops. `frei` says how fast it can still go on (0 to 1).
    */
   schritt(x: number, z: number, dx: number, dz: number, r = 0.3): { p: P2; frei: number } {
     const l = Math.hypot(dx, dz);
@@ -362,7 +362,7 @@ export class Feld {
     if (l < 1e-5) return { p, frei: 1 };
     const vor = (q: P2) => ((q[0] - x) * dx + (q[1] - z) * dz) / l;
     if (vor(p) > 0.8 * l) return { p, frei: 1 };
-    /* ein Umweg zählt nur, wenn man dahinter wirklich weiterkommt */ const ux = dx / l;
+    /* a detour only counts if you really get further beyond it */ const ux = dx / l;
     const uz = dz / l;
     for (const t of [0.4, -0.4, 0.75, -0.75, 1.1, -1.1]) {
       const c = Math.cos(t);
@@ -428,7 +428,7 @@ export const laenge = (w: P2[], i = 0) => {
   for (let k = i; k < w.length - 1; k++) l += Math.hypot(w[k + 1][0] - w[k][0], w[k + 1][1] - w[k][1]);
   return l;
 };
-/** Liegt ein Punkt in einem Vieleck? */
+/** Does a point lie inside a polygon? */
 export const drin = (x: number, z: number, P: P2[]) => {
   let r = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {

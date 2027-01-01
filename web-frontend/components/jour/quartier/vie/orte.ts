@@ -1,4 +1,4 @@
-/** Der Boden des Viertels und alle Stellen, an denen man etwas tun kann. Maße im Straßenmaß (m/plan.ts), wenn nichts anderes dabeisteht. */
+/** The ground of the quarter and all the spots where you can do something. Measures in street units, unless noted otherwise. */
 import { HY, HY2 } from '../ville/monde';
 import { P3, arrondi, ligne, pli, rue } from '../ville/plan';
 import { drin } from './wege';
@@ -21,7 +21,7 @@ export const aufBruecke = (b: Br, x: number, z: number) => {
   const v = ((x - b.a[0]) * dz - (z - b.a[1]) * dx) / l;
   return u > -0.5 && u < l + 0.5 ? { u: u / l, v, l } : null;
 };
-/** Höhe des Bodens in Weltmaß, oder NaN, wo man nicht gehen kann. `1` dahinter: Brücke oder Treppe, dort wird kein Hindernis gesucht. */
+/** Height of the ground in world units, or NaN where you cannot walk. `1` after it: bridge or stairs, no obstacle is looked for there. */
 export function bodenStadt(d: number, hang: P2[]) {
   const nord: [number, number] = [d >= 100 ? -37.2 : -23.5, d >= 40 ? 32.4 : 15.5];
   const KS = 10.5;
@@ -96,15 +96,15 @@ export function bodenStadt(d: number, hang: P2[]) {
   };
 }
 export type Art = 'laden' | 'spiel' | 'ort' | 'person' | 'sitz' | 'haus' | 'ente' | 'gare' | 'boden' | 'katze';
-/** Ein Ort, an dem man etwas tun kann; wie er heißt und was man dort tut, steht in `textes.ts`. */
+/** A place where you can do something; what it is called and what you do there is in `textes.ts`. */
 export type Ziel = {
   id: string;
   art: Art;
-  /** Standplatz im Weltmaß */ p: P2;
-  /** Blickrichtung der Figur */ blick: number;
+  /** standing spot in world units */ p: P2;
+  /** direction the figure faces */ blick: number;
   ab: number;
   a?: number;
-  /** Mitte für die Kamera und das Antippen */ m: [number, number, number];
+  /** centre for the camera and for tapping */ m: [number, number, number];
   r: number;
   jeu?: JeuId;
   lieu?: LieuId;
@@ -113,30 +113,21 @@ export type Ziel = {
 };
 const N = Math.PI;
 const S = 0;
-const z = (
-  id: string,
-  art: Art,
-  x: number,
-  zz: number,
-  blick: number,
-  m: [number, number, number],
-  r: number,
-  o: Partial<Ziel> = {},
-): Ziel => {
+const z = (id: string, art: Art, x: number, zz: number, blick: number, m: [number, number, number], r: number, o: Partial<Ziel> = {}): Ziel => {
   const q = o.ab === -1 ? { x, z: zz, cap: 0 } : pli(x, zz);
   return { id, art, p: [q.x, q.z], blick: blick + q.cap, m: o.ab === -1 ? m : P3(...m), r, ...o, ab: Math.max(1, o.ab ?? 1) };
 };
-/** `welt(...)`: Maße schon im Weltmaß. */
-const welt = (
-  id: string,
-  art: Art,
-  x: number,
-  zz: number,
-  blick: number,
-  m: [number, number, number],
-  r: number,
-  o: Partial<Ziel> = {},
-): Ziel => ({ id, art, p: [x, zz], blick, m, r, ab: 1, ...o });
+/** `welt(...)`: measures already in world units. */
+const welt = (id: string, art: Art, x: number, zz: number, blick: number, m: [number, number, number], r: number, o: Partial<Ziel> = {}): Ziel => ({
+  id,
+  art,
+  p: [x, zz],
+  blick,
+  m,
+  r,
+  ab: 1,
+  ...o,
+});
 const bank = (x: number, zz: number, ry: number, o: Partial<Ziel> = {}, w = false): Ziel => {
   const q = w ? { x, z: zz, cap: 0 } : pli(x, zz);
   const a = ry + q.cap;
