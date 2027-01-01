@@ -43,6 +43,8 @@ void courber(inout vec3 P, inout vec3 N){ float R=uCourbe.x; float a=(P.x-uCourb
 }
 #endif
 `;
+/** So vieles darf der Kamera zugleich weichen. */
+export const WEICHEN = 8;
 const SOMMET = /* glsl */ `
 #ifdef GENS
 attribute vec3 color; attribute float aN; uniform highp sampler2D uOs; uniform vec4 uLocal; uniform float uClair;
@@ -50,7 +52,7 @@ attribute vec3 color; attribute float aN; uniform highp sampler2D uOs; uniform v
 attribute float aTon; varying float vTon;
 #endif
 #else
-attribute vec4 aCoul; attribute vec4 aCuit; attribute vec4 aPlus;
+attribute vec4 aCoul; attribute vec4 aCuit; attribute vec4 aPlus; uniform int uWegN; uniform vec4 uWeg[${WEICHEN}]; uniform vec4 uWegB[${WEICHEN}]; varying float vWeg;
 #endif
 uniform float uTemps; uniform mat4 uMatS; uniform mat4 uMatD; uniform float uDecale;
 #ifdef IMAGE
@@ -67,7 +69,7 @@ void main(){
   vTon=aTon;
   #endif
   #else
-  vC=mix(aCoul.rgb/12.92,pow((aCoul.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),aCoul.rgb)); vCuit=aCuit; vCuit.rgb*=vCuit.rgb*2.; vLG=vec3(aCoul.a,aPlus.y,aPlus.z); vMo=aPlus.w*10.2;
+  vC=mix(aCoul.rgb/12.92,pow((aCoul.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),aCoul.rgb)); vCuit=aCuit; vCuit.rgb*=vCuit.rgb*2.; vLG=vec3(aCoul.a,aPlus.y,aPlus.z); float mo=aPlus.w*10.2+.05; vMo=floor(mo); bool weich=fract(mo)>.25;
   #endif
   #ifdef IMAGE
   vUv=uv;
@@ -81,6 +83,10 @@ void main(){
   if(aPlus.x>0.){ float t=uTemps*1.5+W.x*.7+W.z*.5; W.x+=sin(t)*aPlus.x*.07; W.z+=cos(t*.83)*aPlus.x*.045; }
   #endif
   vPl=W.xyz;
+  #ifndef GENS
+  /* was zwischen Kamera und Figur steht, weicht als Ganzes (Schirm in tas.ts) */
+  vWeg=1.; if(weich) for(int i=0;i<uWegN;i++){ vec4 g=uWeg[i], b=uWegB[i]; vec2 d=W.xz-g.xy; if(dot(d,d)<g.z*g.z&&W.y>b.x&&W.y<b.y) vWeg=min(vWeg,g.w); }
+  #endif
   #ifdef PARC
   { float pa=W.x/14.642, pr=PARC+W.y; vPl=vec3(pr*sin(pa),W.z+40.,pr*cos(pa)); /* +40: der Park zählt bei «Vorhang auf» nicht als Spielort */ }
   #endif
@@ -161,12 +167,15 @@ float pcf(CARTE m, vec4 c, float r){ vec3 q=c.xyz; if(q.x<0.||q.x>1.||q.y<0.||q.
   float ph=ign(gl_FragCoord.xy)*6.2831853; float s=0.; for(int i=0;i<TAPS;i++){ float a=float(i)*2.3999632+ph; float d=sqrt((float(i)+.5)/float(TAPS))*r; s+=lit1(m,vec3(q.xy+vec2(cos(a),sin(a))*d,q.z)); } return s/float(TAPS);
   #endif
 }
-uniform float uDa; uniform vec4 uTrou; uniform vec2 uTrouH; /* Guckloch: was zwischen Kamera und eigener Figur steht, wird dort gepunktet durchsichtig */ uniform vec2 uNahL; /* Menschen dicht vor der Kamera lösen sich auf: ab x Metern da, bis y Meter weg */
+uniform float uDa; uniform vec2 uNahL;
+#ifndef GENS
+varying float vWeg;
+#endif
+ /* Menschen dicht vor der Kamera lösen sich auf: ab x Metern da, bis y Meter weg */
 void main(){
   float deck=1.; /* Deckkraft: wird über die Kantenglättung gemischt, ohne Punktmuster */
   #ifndef GENS
-  if(uTrou.z>0.&&vP.y>uTrouH.x+1.3) deck=smoothstep(.34,.56,vLoin/uTrou.w); /* Kronen und Markisen dicht vor der Kamera */
-  if(uTrou.z>0.&&vLoin<uTrou.w&&vP.y>uTrouH.x){ float dt=length((gl_FragCoord.xy-uTrou.xy)*vec2(1.,.62))/uTrou.z; deck=min(deck,mix(1.,mix(.2,1.,smoothstep(.5,1.1,dt)),smoothstep(uTrou.w,uTrou.w-.9,vLoin))); }
+  deck=vWeg;
   #else
   deck=uDa; if(uNahL.x>0.) deck*=smoothstep(uNahL.y,uNahL.x,vLoin); /* Menschen werden immer als Ganzes durchscheinend */
   #endif
@@ -437,8 +446,9 @@ export class Lumiere {
       uMiroirD: { value: new THREE.Vector4(0, 1, 1, 0) },
       uFuss: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
       uEcl: { value: Array.from({ length: 32 }, () => 0) },
-      uTrou: { value: new THREE.Vector4(0, 0, 0, 0) },
-      uTrouH: { value: new THREE.Vector2(0, 2) },
+      uWegN: { value: 0 },
+      uWeg: { value: Array.from({ length: WEICHEN }, () => new THREE.Vector4(0, 0, 0, 1)) },
+      uWegB: { value: Array.from({ length: WEICHEN }, () => new THREE.Vector4(0, 0, 0, 0)) },
       uNahL: { value: new THREE.Vector2(0, 0) },
     };
   }

@@ -679,7 +679,8 @@ export function store(
   const n = o.raies ?? Math.round(w / 0.34);
   const l = w / n;
   const ch = Math.min(0.22, l * 0.62);
-  t.avec({ vent: 0 }, () => {
+  t.dans({ x, z }, () => t.schirm(Math.hypot(w / 2, s) + 0.15, y - f - 0.5, y + 0.15, true));
+  t.avec({ vent: 0, weich: 1 }, () => {
     for (let i = 0; i < n; i++) {
       const a = x - w / 2 + l * i;
       const b = a + l;
@@ -708,7 +709,7 @@ export function store(
       });
     }
   });
-  t.avec({ gloss: 0.4 }, () => {
+  t.avec({ gloss: 0.4, weich: 1 }, () => {
     t.tube(
       [
         [x - w / 2 - 0.02, y - f + 0.01, z + s],

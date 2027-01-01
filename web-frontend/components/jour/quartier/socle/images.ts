@@ -103,6 +103,7 @@ export class Images {
     const { g, uv } = this.pour(t);
     g.lueur = o.lueur ?? 0;
     g.clarte = t.clarte;
+    g.weich = t.weich;
     const e = new THREE.Vector3();
     const f = new THREE.Vector3();
     const L: number[] = [];
@@ -135,6 +136,7 @@ export class Images {
     const { g, uv } = this.pour(t);
     g.lueur = lueur;
     g.clarte = t.clarte;
+    g.weich = t.weich;
     const L: number[] = [];
     const O = t.monde(x, y, z);
     for (let i = 0; i <= n; i++) {
@@ -155,6 +157,7 @@ export class Images {
     const { g, uv } = this.pour(t);
     g.lueur = lueur;
     g.clarte = t.clarte;
+    g.weich = t.weich;
     const O = t.monde(x, y, z);
     const no = t
       .monde(x, y, z + 0.01)

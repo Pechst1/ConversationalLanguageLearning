@@ -55,6 +55,8 @@ import { K, bande, dalle, rebord, tranche, vague } from './boden';
 import type { Bande } from './boden';
 import { boutique, maisonnette, meubles, moulin, pontPierre, serre, fauteuil, gueridonBas } from './bauten';
 import { VERT, buisson, cypres, feuillu, haie, vigne, wiese } from './nature';
+import type { Relief } from '../vie/blick';
+import { bewohner } from '../vie/bewohner';
 import { P3, arrondi, biegen, ligne, pli, rue } from './plan';
 import type { Pt } from './plan';
 
@@ -79,6 +81,20 @@ export const TABLES: [number, number, number][] = [
   [5.55, -0.2, 1],
 ];
 export const T4: [number, number] = [2.5, 1.0];
+/** Laternen, Pfosten und Geländer halten die Kamera nicht auf: Was schmaler ist als drei Kästchen, zählt nicht. */
+const ohneDuennes = (h: Float32Array, n: number, m: number) => weiter(weiter(h, n, m, Math.min), n, m, Math.max);
+/** Jedes Kästchen nimmt den kleinsten oder größten Wert seiner Nachbarn an. */
+function weiter(q: Float32Array, n: number, m: number, wahl: (a: number, b: number) => number): Float32Array {
+  const r = new Float32Array(q.length);
+  for (let j = 0; j < m; j++)
+    for (let i = 0; i < n; i++) {
+      let w = q[j * n + i];
+      for (let v = Math.max(0, j - 1); v <= Math.min(m - 1, j + 1); v++)
+        for (let u = Math.max(0, i - 1); u <= Math.min(n - 1, i + 1); u++) w = wahl(w, q[v * n + u]);
+      r[j * n + i] = w;
+    }
+  return r;
+}
 const siege = (i: number): [number, number, number] => [TABLES[i][0], 0, TABLES[i][1] - 0.66];
 const AX = -7.5;
 const AZ = 0.9;
@@ -1407,138 +1423,17 @@ export class MondeM extends Monde {
     zeig('fauteuil-vendu', false);
   }
   protected postes(e: Etat): Poste[] {
-    const p = (n: string) => {
-      const q = this.V.pts(n)?.p ?? new THREE.Vector3();
-      return [q.x, q.y, q.z] as [number, number, number];
-    };
-    const h = e.hasard;
-    const s = e.moment === 'soir';
-    const m = e.moment === 'midi';
-    const T = this.top;
-    const L: Poste[] = [];
-    const c = (x: number) => pli(x, 0).cap;
-    L.push(
-      m
-        ? {
-            who: 'margaux',
-            p: [1.4, 0, 0.3],
-            va: [
-              [0.6, 0, 0.25],
-              [2.6, 0, 0.2],
-            ],
-            allure: 0.5,
-            gestes: ['montre'],
-          }
-        : { who: 'margaux', p: [2.02, 0, -0.95], ry: 0.3, gestes: ['bravo', 'reflechit', 'montre'], mine: 'neutre' },
-    );
-    const table = h(2);
-    L.push(
-      s && !table
-        ? { who: 'gus', p: p('scene'), gestes: ['reflechit', 'signature'], mine: 'fier' }
-        : { who: 'gus', p: siege(m ? 1 : 0), assis: 'table', gestes: ['reflechit', 'montre', 'salut'], mine: s ? 'fier' : 'neutre' },
-    );
-    L.push(
-      this.reise
-        ? { who: 'marin', p: [7.15, 0, 18.05], gestes: ['salut', 'montre', 'bravo'], mine: 'joie', clair: s ? 0.6 : 0 }
-        : s
-          ? { who: 'marin', p: siege(1), assis: 'table', gestes: ['bravo', 'reflechit'], mine: 'joie' }
-          : m
-            ? { who: 'marin', p: e.stade >= 40 ? [4.25, 0, -14.72] : siege(2), assis: 'table', gestes: ['montre', 'reflechit'] }
-            : {
-                who: 'marin',
-                p: [4.6, 0, 1.9],
-                va: [
-                  [5.0, 0, 1.9],
-                  [0.9, 0, 1.75],
-                  [-1.4, 0, 1.3],
-                ],
-                allure: 0.75,
-                gestes: ['salut'],
-                mine: 'joie',
-              },
-    );
-    L.push(
-      s
-        ? { who: 'lila', p: [-1.5, 0, 1.5], gestes: ['bravo', 'montre'], mine: 'joie' }
-        : m
-          ? { who: 'lila', p: [-5.4, 1.78, 7.2], gestes: ['salut', 'bravo'], mine: 'joie' }
-          : { who: 'lila', p: [-1.75, 0, 2.3], ry: 0.5, gestes: ['montre', 'salut', 'bravo'], mine: 'joie' },
-    );
-    L.push(
-      s
-        ? { who: 'marchand', p: p('fMarchand'), clair: 0.5 }
-        : m
-          ? { who: 'marchand', p: [13.2, 0, 1.0], assis: 'banc', gestes: ['reflechit'] }
-          : { who: 'marchand', p: [-1.75, 0, -1.95], ry: 0.15, gestes: ['montre', 'reflechit'] },
-    );
-    L.push(
-      s
-        ? { who: 'camille', p: p('fCamille'), clair: 0.5, gestes: ['reflechit'] }
-        : m
-          ? { who: 'camille', p: e.stade >= 40 ? [5.75, 0, -14.72] : siege(0), assis: 'table', gestes: ['reflechit', 'montre'] }
-          : {
-              who: 'camille',
-              p: [-3.0, 0, 0.3],
-              va: [
-                [-3.9, 0, 0.3],
-                [-1.3, 0, 0.35],
-              ],
-              allure: 0.9,
-              gestes: ['salut'],
-            },
-    );
-    L.push({ who: 'lucien', p: s ? [13.2, 0, 1.0] : [7.0, 0, 1.6], assis: s ? 'banc' : 0, gestes: ['montre', 'reflechit'], mine: 'emu' });
-    L.push(
-      s
-        ? { who: 'romy', p: p('fRomy'), clair: 0.5 }
-        : m
-          ? { who: 'romy', p: [-5.2, 0, 15.9], gestes: ['montre', 'reflechit'] }
-          : { who: 'romy', p: P3(-12.4, 0, -1.2), ry: c(-12.4), gestes: ['montre', 'reflechit'] },
-    );
-    const J = this.jeuVise;
-    if (J) {
-      const w: Partial<Record<JeuId, Poste>> = {
-        canal: { who: 'gus', p: P3(-19.6, 0, 2.3), ry: c(-19.6), gestes: ['montre', 'salut'], mine: 'fier' },
-        toits: {
-          who: 'lila',
-          p: [-1.6, T + 0.12, -6.4],
-          va: [
-            [-1.35, T + 0.12, -6.2],
-            [2.5, T + 0.12, -6.2],
-          ],
-          allure: 1.3,
-          gestes: ['bravo'],
-          mine: 'joie',
-        },
-        valises: { who: 'marin', p: [-1.5, 0, 18.2], gestes: ['montre', 'reflechit'], mine: 'surprise' },
-        trou: { who: 'gus', p: p('scene'), gestes: ['reflechit', 'signature'], mine: 'fier' },
-        service: { who: 'margaux', p: [2.5, 0, 0.35], gestes: ['montre', 'bravo'], mine: 'malice' },
-        coquilles: { who: 'marchand', p: P3(-11.6, 0, -1.5), ry: c(-11.6), gestes: ['montre', 'reflechit'] },
-      };
-      const q = w[J];
-      if (q) {
-        const i = L.findIndex((v) => v.who === q.who);
-        if (i >= 0) L[i] = q;
-        else L.push(q);
-      }
-    }
-    return this.reise || J
-      ? L
-      : this.tauschen(
-          L,
-          s
-            ? [['lila', 'marin']]
-            : m
-              ? [
-                  ['gus', 'marchand'],
-                  ['lila', 'marchand'],
-                ]
-              : [
-                  ['gus', 'marin'],
-                  ['lila', 'marchand'],
-                  ['gus', 'marchand'],
-                ],
-        );
+    return bewohner({
+      moment: e.moment,
+      stade: e.stade,
+      jour: this.jour,
+      p: (n) => {
+        const q = this.V.pts(n)?.p ?? new THREE.Vector3();
+        return [q.x, q.y, q.z];
+      },
+      stuhl: siege,
+      da: Array.from(this.gens.keys()),
+    });
   }
   /** Ist ein Spielort dran, wartet dort jemand. */ jeuVise: JeuId | null = null;
   foyers(): Record<JeuId, { c: THREE.Vector3; r: number }> {
@@ -2005,8 +1900,8 @@ export class MondeM extends Monde {
     if (this.relief?.s !== s) this.vermessen();
     this.spiegeln();
   }
-  protected relief: { s: number; x: number; z: number; n: number; m: number; h: Float32Array } | null = null;
-  protected vermessen() {
+  protected relief: Relief | null = null;
+  protected vermessen(): Relief {
     const q = 0.4;
     const Z = this.V.zone;
     const x = Z.min.x - 1;
@@ -2014,30 +1909,56 @@ export class MondeM extends Monde {
     const n = Math.ceil((Z.max.x + 1 - x) / q);
     const m = Math.ceil((Z.max.z + 1 - z) / q);
     const h = new Float32Array(n * m).fill(-9);
+    const fest = new Float32Array(n * m).fill(-9);
     for (const o of this.V.racine.children) {
       if (!(o instanceof THREE.Mesh) || !o.visible) continue;
       const P = o.geometry.attributes.position;
       const I = o.geometry.index;
       const k = I ? I.count : P.count;
+      /* Bäume, Markisen und die Litfaßsäule halten die Kamera nicht auf (das Zeichen aus `Tas.finir`) */ const plus =
+        o.geometry.attributes.aPlus?.array;
+      const setze = (g: number, y: number, weich: boolean) => {
+        if (h[g] < y) h[g] = y;
+        if (!weich && fest[g] < y) fest[g] = y;
+      };
       for (let i = 0; i < k; i += 3) {
         const a = I ? I.getX(i) : i;
         const b = I ? I.getX(i + 1) : i + 1;
         const c = I ? I.getX(i + 2) : i + 2;
-        const X0 = P.getX(a);
-        const X1b = P.getX(b);
-        const X2 = P.getX(c);
-        const W0 = P.getZ(a);
-        const W1 = P.getZ(b);
-        const W2 = P.getZ(c);
-        const Y = Math.max(P.getY(a), P.getY(b), P.getY(c));
-        const x0 = Math.max(0, Math.floor((Math.min(X0, X1b, X2) - x) / q));
-        const x1 = Math.min(n - 1, Math.floor((Math.max(X0, X1b, X2) - x) / q));
-        const z0 = Math.max(0, Math.floor((Math.min(W0, W1, W2) - z) / q));
-        const z1 = Math.min(m - 1, Math.floor((Math.max(W0, W1, W2) - z) / q));
-        for (let u = x0; u <= x1; u++) for (let v = z0; v <= z1; v++) if (h[v * n + u] < Y) h[v * n + u] = Y;
+        const [ax, ay, az] = [P.getX(a), P.getY(a), P.getZ(a)];
+        const [bx, by, bz] = [P.getX(b), P.getY(b), P.getZ(b)];
+        const [cx, cy, cz] = [P.getX(c), P.getY(c), P.getZ(c)];
+        const weich = !!plus && plus[4 * a + 3] % 25 > 5;
+        const breit = Math.max(ax, bx, cx) - Math.min(ax, bx, cx);
+        const tief = Math.max(az, bz, cz) - Math.min(az, bz, cz);
+        if (Math.max(breit, tief) < q) {
+          const u = Math.floor(((ax + bx + cx) / 3 - x) / q);
+          const v = Math.floor(((az + bz + cz) / 3 - z) / q);
+          if (u >= 0 && v >= 0 && u < n && v < m) setze(v * n + u, Math.max(ay, by, cy), weich);
+          continue;
+        }
+        /* große Flächen Punkt für Punkt: eine schräge Wand ist ein Strich und kein Kasten */ const N = Math.ceil(
+          (Math.hypot(breit, tief) / q) * 1.5,
+        );
+        for (let r = 0; r <= N; r++)
+          for (let t = 0; t <= N - r; t++) {
+            const [e, f] = [r / N, t / N];
+            const u = Math.floor((ax + (bx - ax) * e + (cx - ax) * f - x) / q);
+            const v = Math.floor((az + (bz - az) * e + (cz - az) * f - z) / q);
+            if (u >= 0 && v >= 0 && u < n && v < m) setze(v * n + u, ay + (by - ay) * e + (cy - ay) * f, weich);
+          }
       }
     }
-    return (this.relief = { s: this.stade, x, z, n, m, h });
+    return (this.relief = {
+      s: this.stade,
+      x,
+      z,
+      n,
+      m,
+      h,
+      fest: ohneDuennes(fest, n, m),
+      rand: weiter(weiter(fest, n, m, Math.max), n, m, Math.max),
+    });
   }
   protected ausweichen(q: Vol): number {
     const R = this.relief?.s === this.stade ? this.relief : this.vermessen();

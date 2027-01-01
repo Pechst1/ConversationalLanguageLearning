@@ -86,6 +86,7 @@ export function feuillu(t: Tas, x: number, z: number, o: FeuO = {}) {
         14,
       );
     }
+    t.schirm(r * 1.3, -0.1, h + r * 2.4);
     const tr = 0.085 + r * 0.05;
     const st = '#a58a68';
     const p = (t.r() - 0.5) * 0.2;
@@ -165,6 +166,7 @@ export function feuillu(t: Tas, x: number, z: number, o: FeuO = {}) {
 /** Schlanker Kegelbaum. */
 export function cypres(t: Tas, x: number, z: number, h = 4.2, r = 0.62, y = 0, c: Coul = VERT.cypres) {
   t.dans({ x, y, z }, () => {
+    t.schirm(r * 1.2, -0.1, h * 1.05);
     t.cyl(0, 0, 0, 0.09, h * 0.16, C.woodDark, 7);
     t.avec({ vent: 0.3 }, () =>
       rund(t, 0, h * 0.48, 0, 0.7, () => {

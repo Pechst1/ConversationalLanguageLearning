@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { C, devanture, fenetre, lampe, store } from '../socle/batir';
 import { Tas, clair, sombre } from '../socle/tas';
+import type { Schirm } from '../socle/tas';
 import { bicorne, fleurs, jardiniere, lierre, plante, pot } from '../socle/choses';
 import { lueurA } from '../socle/peinture';
 import { borne as lim, lisse, mix, tour } from '../socle/monde';
-import type { Cam, Etat, JeuId, MondeO, Poste, Qui } from '../socle/monde';
+import type { Cam, JeuId, MondeO, Qui } from '../socle/monde';
 import type { Stade } from '../socle/ville';
 import { HY, MondeM } from '../ville/monde';
 import { P3, rue } from '../ville/plan';
@@ -22,11 +23,14 @@ import { O as RO, Zimmer } from './zimmer';
 import { interieurDe } from './interieur';
 import type { Interieur } from './interieur';
 import { Leben } from './leben';
+import { Blickfeld, dazwischen, frei } from './blick';
+import type { Blick } from './blick';
 
 export type Raum = 'stadt' | 'wohnung';
 type Szene = { a: number; e: number; d: number; c: [number, number, number]; f?: number };
 const AUGE = 1.9;
-const V = (p: [number, number, number]) => new THREE.Vector3(...p);
+type V3 = [number, number, number];
+const V = (p: V3) => new THREE.Vector3(...p);
 export class Welt extends MondeM {
   interieur: Interieur = interieurDe(1);
   gang!: Gang;
@@ -72,7 +76,6 @@ export class Welt extends MondeM {
   constructor(o: Partial<MondeO> & Pick<MondeO, 'gens'> & { /** die eigene Figur, wie sie in der App aussieht */ moi: AvatarConfig | null }) {
     super(o);
     this.tenue = { cfg: o.moi ?? DEFAULT_AVATAR };
-    this.L.u.uTrouH.value = new THREE.Vector2(0, 2);
   }
   /* ---- Aufbau ---- */
   async charger() {
@@ -446,7 +449,7 @@ export class Welt extends MondeM {
   }
   person(w: Qui): Ziel | null {
     const h = this.gens.get(w);
-    if (!h?.poste) return null;
+    /* wer oben am Fenster steht, ist zu Hause */ if (!h?.poste || h.poste.clair) return null;
     const p = h.m.racine.position;
     const g = this.gang;
     let dx = g.x - p.x;
@@ -454,22 +457,30 @@ export class Welt extends MondeM {
     const l = Math.hypot(dx, dz) || 1;
     dx /= l;
     dz /= l;
-    /* Nebeneinander statt hintereinander: links oder rechts im Bild, nie Gesicht vor Gesicht */ const A = this.regie(p.x, p.z, p.y + h.tief).a;
+    /* Nebeneinander statt hintereinander, auf der Seite, von der aus man beide am besten sieht */ const A = this.regie(p.x, p.z, p.y + h.tief).a;
     const ab = h.poste.assis ? 1.75 : 1.85;
-    const andere = [...Array.from(this.gens.entries())].filter(([k, v]) => k !== w && v.poste && v.m.racine.visible).map(([, v]) => v.m.racine.position);
+    const andere = [...Array.from(this.gens.entries())]
+      .filter(([k, v]) => k !== w && v.poste && v.m.racine.visible)
+      .map(([, v]) => v.m.racine.position);
+    const y = p.y + h.tief;
     let f: P2 | null = null;
     let fs = 1e9;
     for (const s of [-1, 1])
-      for (const v of [0, 0.35, -0.35, 0.75]) {
+      for (const v of [0, 0.4, -0.4, 0.8, -0.8]) {
         const u = A + s * v;
         const q = this.feld().naechster(p.x + Math.cos(u) * s * ab, p.z - Math.sin(u) * s * ab, { von: g.p, r: 0.34, max: 0.9 });
         if (!q) continue;
         const d = Math.hypot(q[0] - p.x, q[1] - p.z);
-        let k = Math.hypot(q[0] - g.x, q[1] - g.z) * 0.16 + Math.abs(v) * 1.1 + Math.abs(d - ab) * 2.5;
+        let k = Math.min(12, Math.hypot(q[0] - g.x, q[1] - g.z)) * 0.1 + Math.abs(v) * 0.7 + Math.abs(d - ab) * 2.5;
         for (const o of andere) {
           const e = Math.hypot(o.x - q[0], o.z - q[1]);
-          if (e < 1.5) k += (1.5 - e) * 3;
+          if (e < 1.7) k += (1.7 - e) * 3;
         }
+        if (k > fs) continue;
+        const c: V3 = [mix(q[0], p.x, 0.5), y + 1.5, mix(q[1], p.z, 0.5)];
+        k += Math.min(
+          ...this.querZu(q[0], q[1], p.x, p.z, A).map((a) => Math.abs(tour(a - A)) * 0.3 + this.bewerte(c, a, 0.2, 6.9, w, [q, [p.x, p.z]])),
+        );
         if (k < fs) {
           fs = k;
           f = q;
@@ -562,38 +573,49 @@ export class Welt extends MondeM {
     this.kam = 'folgt';
     this.ou = 'libre';
   }
-  /** Die Einstellung nach der Ankunft: Gesprächspartner zu zweit im Bild, Läden von vorn, auf der Bank das Gesicht. */
-  /** Von welcher Seite man die Szene sieht, ohne dass jemand im Bild steht. */
-  private seite(c: [number, number, number], e: number, D: number, kand: number[], ausser?: string) {
+  /** Wie gut man eine Szene aus dieser Richtung sieht (0 ist frei): Häuser, Bäume und Leute im Bild kosten. */
+  private bewerte(c: V3, a: number, e: number, D: number, ausser?: string, paar?: P2[]): number {
+    const ux = Math.sin(a) * Math.cos(e);
+    const uz = Math.cos(a) * Math.cos(e);
+    const fr = this.sicht3(c, a, e, D);
+    let s = (D - fr.d) * 0.9 + (fr.e - e) * 3;
+    const k: V3 = [c[0] + Math.sin(a) * Math.cos(fr.e) * fr.d, c[1] + Math.sin(fr.e) * fr.d, c[2] + Math.cos(a) * Math.cos(fr.e) * fr.d];
+    for (const q of this.schirme) if (dazwischen(q, c, k, 0.7)) s += q.cap === undefined ? 1.3 : 0.7;
+    const P: [number, number, number][] = [];
+    for (const [w, h] of Array.from(this.gens))
+      if (w !== ausser && h.poste && h.m.racine.visible) P.push([h.m.racine.position.x, h.m.racine.position.y + h.tief, h.m.racine.position.z]);
+    for (const j of this.leben?.leute ?? []) P.push([j.g.x, j.g.y, j.g.z]);
+    for (const p of P) {
+      if (Math.abs(p[1] - this.gang.y) > 2.5) continue;
+      const px = p[0] - c[0];
+      const pz = p[2] - c[2];
+      const t = px * ux + pz * uz;
+      if (t > D + 0.6 || t < -4.5) continue;
+      const q = Math.abs(px * uz - pz * ux) / Math.cos(e);
+      if (t > 0.5) {
+        /* davor: verdeckt */ const breit = 0.75 + 0.9 * (1 - t / D);
+        if (q < breit) s += 2.2 * (1 - q / breit) + 0.5;
+      } else if (paar) {
+        /* dahinter: kein fremder Kopf direkt neben oder hinter einem der beiden */ for (const f of paar) {
+          const v = Math.abs((p[0] - f[0]) * uz - (p[2] - f[1]) * ux);
+          if (v < 1.05) s += 1.5 * (1 - v / 1.05);
+        }
+      } else if (q < 1.9) s += 0.7 * (1 - q / 1.9);
+    }
+    if (paar?.length === 2) {
+      /* und die beiden selbst nebeneinander, nicht hintereinander */ const v = Math.abs(
+        (paar[1][0] - paar[0][0]) * uz - (paar[1][1] - paar[0][1]) * ux,
+      );
+      if (v < 1.35) s += (1.35 - v) * 2.2;
+    }
+    return s;
+  }
+  /** Von welcher Seite man die Szene sieht, ohne dass jemand oder etwas im Bild steht. */
+  private seite(c: V3, e: number, D: number, kand: number[], ausser?: string, paar?: P2[]) {
     let best = kand[0];
     let bs = 1e9;
-    const R = this.relief;
     for (const a of kand) {
-      const ux = Math.sin(a) * Math.cos(e);
-      const uz = Math.cos(a) * Math.cos(e);
-      let s = Math.abs(tour(this.cur.a - a)) * 0.22;
-      for (const [w, h] of Array.from(this.gens)) {
-        if (w === ausser || !h.poste || !h.m.racine.visible) continue;
-        const p = h.m.racine.position;
-        if (Math.abs(p.y + h.tief - this.gang.y) > 2.5) continue;
-        const px = p.x - c[0];
-        const pz = p.z - c[2];
-        const t = px * ux + pz * uz;
-        if (t < 0.5 || t > D + 0.6) continue;
-        const q = Math.abs(px * uz - pz * ux) / Math.cos(e);
-        const breit = 0.75 + 0.9 * (1 - t / D);
-        if (q < breit) s += 2.2 * (1 - q / breit) + 0.5;
-      }
-      const fr = this.sicht3(c, a, e, D);
-      s += (D - fr.d) * 0.9 + (fr.e - e) * 3;
-      if (R && R.s === this.stade)
-        for (let w = 1.2; w < D; w += 0.35) {
-          const i = Math.floor((c[0] + ux * w - R.x) / 0.4);
-          const j = Math.floor((c[2] + uz * w - R.z) / 0.4);
-          if (i >= 0 && j >= 0 && i < R.n && j < R.m && R.h[j * R.n + i] > c[1] + Math.sin(e) * w - 0.15) {
-            s += 0.55;
-          }
-        }
+      const s = Math.abs(tour(this.cur.a - a)) * 0.22 + this.bewerte(c, a, e, D, ausser, paar);
       if (s < bs) {
         bs = s;
         best = a;
@@ -601,6 +623,14 @@ export class Welt extends MondeM {
     }
     return best;
   }
+  /** Die Richtungen für ein Gespräch: quer zu den beiden, möglichst nah an der gewohnten. */
+  private querZu(x: number, z: number, mx: number, mz: number, gewohnt: number): number[] {
+    const quer = Math.atan2(mx - x, mz - z);
+    const k = [quer + Math.PI / 2, quer - Math.PI / 2].sort((a, b) => Math.abs(tour(a - gewohnt)) - Math.abs(tour(b - gewohnt)));
+    const a0 = gewohnt + lim(tour(k[0] - gewohnt), -0.9, 0.9);
+    return [0, 0.22, -0.22, 0.45, -0.45, 0.7, -0.7].map((q) => a0 + q);
+  }
+  /** Die Einstellung nach der Ankunft: Gesprächspartner zu zweit im Bild, Läden von vorn, auf der Bank das Gesicht. */
   rahmen(z: Ziel) {
     const g = this.gang;
     if (this.kam === 'ich') {
@@ -613,23 +643,17 @@ export class Welt extends MondeM {
       const e = z.art === 'person' ? 0.2 : 0.42;
       const c: [number, number, number] = [mix(g.x, mx, 0.5), g.y + (z.art === 'person' ? 1.5 : 0.9), mix(g.z, mz, 0.5)];
       const d = 6.9;
-      /* quer zu den beiden, möglichst nah an der gewohnten Richtung */ const quer = Math.atan2(mx - g.x, mz - g.z);
-      const k = [quer + Math.PI / 2, quer - Math.PI / 2].sort((a, b) => Math.abs(tour(a - R.a)) - Math.abs(tour(b - R.a)))[0];
-      const a0 = R.a + lim(tour(k - R.a), -0.8, 0.8);
       this.szene = {
-        a: this.seite(
-          c,
-          e,
-          d,
-          [0, 0.22, -0.22, 0.45, -0.45].map((q) => a0 + q),
-          z.who,
-        ),
+        a: this.seite(c, e, d, this.querZu(g.x, g.z, mx, mz, R.a), z.who, [
+          [g.x, g.z],
+          [mx, mz],
+        ]),
         e,
         d,
         c,
       };
     } else if (z.sitz) {
-      const c: [number, number, number] = [g.x, g.y + 1.25, g.z];
+      const c: V3 = [g.x, g.y + 1.25, g.z];
       const R = this.regie(g.x, g.z, g.y);
       const v = tour(z.blick - R.a);
       /* gern halb von vorn, sonst in der gewohnten Richtung */ const kand =
@@ -787,8 +811,19 @@ export class Welt extends MondeM {
     else if (this.kam === 'ich') this.eigeneAugen(dt);
     else this.begleiten(dt);
   }
+  private blicke = new Map<Stade, Blickfeld>();
   /** Ein Ort, ein Blick: Richtung, Neigung und Abstand hängen nur davon ab, wo man steht, nie davon, wohin man läuft. So bleibt links immer links. */
-  regie(x: number, z: number, y: number): { a: number; e: number; d: number } {
+  regie(x: number, z: number, y: number): Blick {
+    let B = this.blicke.get(this.stade);
+    if (!B) {
+      const R = this.relief?.s === this.stade ? this.relief : this.vermessen();
+      B = new Blickfeld(this.feld(), R, this.V.schirme, (a, b, c) => this.grundregie(a, b, c));
+      this.blicke.set(this.stade, B);
+    }
+    return B.bei(x, z, y) ?? this.grundregie(x, z, y);
+  }
+  /** Die gewünschte Richtung, Viertel für Viertel; wo sie verstellt ist, findet `Blickfeld` die nächste freie. */
+  private grundregie(x: number, z: number, y: number): Blick {
     const r = rue(x, z);
     const M = (A: number[], B: number[], t: number) => A.map((v, i) => mix(v, B[i], t));
     const R = (v: number[]) => ({ a: v[0], e: v[1], d: v[2] });
@@ -861,6 +896,16 @@ export class Welt extends MondeM {
       }
     }
     this.schau.a = tour(this.schau.a);
+    /* hinter einem Haus gibt es nichts zu sehen: losgelassen, dreht der Blick dorthin weiter, wo es frei ist */ if (!this.ziehtBlick && !S) {
+      const a0 = this.kA + this.schau.a;
+      const T0: V3 = [g.x, g.y + 1.5, g.z];
+      if (this.sicht3(T0, a0, this.kE, this.kD).d < Math.min(6, this.kD * 0.7))
+        for (const q of [0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.95, -0.95])
+          if (this.sicht3(T0, a0 + q, this.kE, this.kD).d >= Math.min(7, this.kD * 0.8)) {
+            this.schau.a += Math.sign(q) * Math.min(Math.abs(q), dt * 1.1);
+            break;
+          }
+    }
     const ks = 1 - Math.exp(-dt * 16);
     this.schauS.a += tour(this.schau.a - this.schauS.a) * ks;
     this.schauS.e += (this.schau.e - this.schauS.e) * ks;
@@ -878,37 +923,22 @@ export class Welt extends MondeM {
     c.l += (l - c.l) * (1 - Math.exp(-dt * (l < c.l ? 3.6 : 2)));
     c.h = 0;
   }
-  /** Steht ein Haus zwischen Kamera und Figur, steigt die Kamera erst und rückt nur zur Not näher. Laub und Laternen werden durchscheinend. */
-  private sicht3(c: [number, number, number], a: number, e: number, D: number) {
+  /** Steht ein Haus zwischen Kamera und Figur, steigt die Kamera erst und rückt nur zur Not näher. Bäume und Markisen weichen (`weichen`). */
+  private sicht3(c: V3, a: number, e: number, D: number) {
     const R = this.relief;
     if (!R || R.s !== this.stade) return { e, d: D };
-    const grenze = 6.5 + (c[1] > 4 ? HY : 0) * 0.6;
-    const weit = (q: number) => {
-      for (let w = 0.8; w <= D + 0.5; w += 0.3) {
-        const y = c[1] + Math.sin(q) * w;
-        const x = c[0] + Math.sin(a) * Math.cos(q) * w;
-        const z = c[2] + Math.cos(a) * Math.cos(q) * w;
-        const i = Math.floor((x - R.x) / 0.4);
-        const j = Math.floor((z - R.z) / 0.4);
-        if (i < 0 || j < 0 || i >= R.n || j >= R.m) return D;
-        const h = R.h[j * R.n + i];
-        const haus = z > 12.1 && z < 17.2 && x > -3.1 && x < 14.3;
-        if (h > (haus ? 3 : grenze) && h > y - 0.15) return w - 0.45;
-      }
-      return D;
-    };
     let be = e;
-    let bd = weit(e);
+    let bd = frei(R, c, a, e, D);
     if (bd >= D) return { e, d: D };
     for (const q of [0.1, 0.2, 0.3, 0.42, 0.55, 0.68]) {
-      const w = weit(e + q);
+      const w = frei(R, c, a, e + q, D);
       if (w > bd + 0.5) {
         bd = w;
         be = e + q;
       }
       if (bd >= D) break;
     }
-    return { e: be, d: Math.max(3, Math.min(D, bd)) };
+    return { e: be, d: Math.max(3.6, Math.min(D, bd)) };
   }
   /** Durch die eigenen Augen: ruhig gleiten, langsam in Gehrichtung drehen, nie ruckeln. */
   private eigeneAugen(dt: number) {
@@ -960,7 +990,8 @@ export class Welt extends MondeM {
   private raumblick(dt: number) {
     const g = this.gang;
     const S = this.zimmer.blick(g, this.schau, this.zoom);
-    /* am Fenster schaut man mit eigenen Augen: hin und zurück ohne Fahrt durchs Zimmer, die Überblendung deckt den Wechsel */ const innen = this.zimmer.innen;
+    /* am Fenster schaut man mit eigenen Augen: hin und zurück ohne Fahrt durchs Zimmer, die Überblendung deckt den Wechsel */ const innen =
+      this.zimmer.innen;
     const sprung = innen !== this.amFenster;
     this.amFenster = innen;
     g.moi.mesh.visible = !innen;
@@ -1008,43 +1039,6 @@ export class Welt extends MondeM {
     });
   }
   /* ---- Jedes Bild ---- */
-  /** Niemand steht in jemand anderem, und vor der eigenen Haustür ist Platz für die eigene Figur. */
-  protected postes(e: Etat): Poste[] {
-    const L = super.postes(e).map((p) => ({ ...p }));
-    const v = (p: Poste, x: number, z: number) => {
-      p.p = [x, p.p[1], z];
-    };
-    for (const p of L) {
-      if (p.who === 'lila' && p.p[1] === 0 && Math.abs(p.p[0]) < 2.2 && p.p[2] > 1 && p.p[2] < 3) {
-        v(p, 0.55, 1.5);
-        p.ry = -0.3;
-      }
-      if (p.who === 'marin' && p.va && p.p[2] < 3) {
-        p.p = [5.2, 0, 2.2];
-        p.va = [
-          [5.2, 0, 2.2],
-          [1.9, 0, 2.3],
-        ];
-      }
-      if (p.who === 'camille' && p.va && p.p[2] < 1) {
-        p.p = [-3.6, 0, 0.1];
-        p.va = [
-          [-3.6, 0, 0.1],
-          [-1.9, 0, 0.15],
-        ];
-      }
-    }
-    const steht = L.filter((p) => !p.va && !p.assis && p.p[1] < 0.1);
-    for (let r = 0; r < 6; r++)
-      for (const p of steht)
-        for (const q of L) {
-          if (q === p || Math.abs(q.p[1] - p.p[1]) > 1) continue;
-          const dx = p.p[0] - q.p[0];
-          const d = Math.hypot(dx, p.p[2] - q.p[2]);
-          if (d < 1.15) v(p, p.p[0] + (dx >= 0 ? 1 : -1) * (1.2 - d), p.p[2]);
-        }
-    return L;
-  }
   protected animer(dt: number) {
     if (!this.gang) {
       super.animer(dt);
@@ -1079,10 +1073,10 @@ export class Welt extends MondeM {
     }
     this.leben.tick(dt);
     this.kronenTick();
-    /* Wer hin und her geht, bleibt stehen, wenn man im Weg ist */ for (const h of Array.from(this.gens.values()))
+    /* Wer hin und her geht, bleibt stehen, wenn man im Weg ist oder zu ihm will */ for (const [w, h] of Array.from(this.gens))
       if (h.poste?.va && this.raum === 'stadt') {
         const p = h.m.racine.position;
-        if (Math.hypot(p.x - g.x, p.z - g.z) < 1.25) h.halte(0.5);
+        if ((this.marke?.who === w && (g.geht || this.szene)) || Math.hypot(p.x - g.x, p.z - g.z) < 1.25) h.halte(0.5);
       }
     if (this.ringT < 1 || g.weg.length) {
       this.ringT = Math.min(1, this.ringT + dt / 0.5);
@@ -1092,26 +1086,54 @@ export class Welt extends MondeM {
       (this.ring.material as THREE.MeshBasicMaterial).opacity = 0.95 * k;
       this.ring.visible = k > 0.02 && this.raum === 'stadt';
     } else this.ring.visible = false;
-    /* Guckloch um die eigene Figur */ const u = this.L.u.uTrou.value as THREE.Vector4;
-    if (this.kam === 'folgt' && this.raum === 'stadt' && !this.vol) {
-      const p = this.ecran(new THREE.Vector3(g.x, g.y + 1.25, g.z));
-      const o = this.ecran(new THREE.Vector3(g.x, g.y + 2.6, g.z));
-      const px = this.r.getPixelRatio();
-      u.set(
-        p.x * px,
-        (this.H - p.y) * px,
-        Math.max(46, Math.abs(p.y - o.y) * 1.5) * px,
-        this.cam.position.distanceTo(new THREE.Vector3(g.x, g.y + 1.3, g.z)) - 0.75,
-      );
-      (this.L.u.uTrouH.value as THREE.Vector2).set(g.y + 0.5, Math.max(1, Math.round(px)));
-    } else u.z = 0;
+    this.weichen(dt);
     const nl = this.L.u.uNahL.value as THREE.Vector2;
     this.durchblick(dt);
     /* drinnen steht man nah vor der Kamera: dort löst sich niemand auf */ if (this.kam === 'folgt' && !this.vol)
       nl.set(this.raum === 'stadt' ? 2.6 : 0, 1.5);
     else if (this.kam === 'ich') nl.set(0.95, 0.6);
     else nl.set(0, 0);
+    if (this.kulisse.feldVon !== this.stade && this.relief?.s === this.stade && this.raum === 'stadt')
+      this.kulisse.vorfeld(this.relief, this.feld(), this.stade);
     this.kulisse.tick(this, 1 - this.fern);
+  }
+  private schirmeVon: { s: Stade; L: Schirm[] } | null = null;
+  private get schirme(): Schirm[] {
+    if (this.schirmeVon?.s !== this.stade) this.schirmeVon = { s: this.stade, L: this.V.schirme };
+    return this.schirmeVon.L;
+  }
+  private weg = new Map<Schirm, number>();
+  /** Bäume, Markisen und die Litfaßsäule gehen als Ganzes aus dem Bild, solange sie vor der Figur oder ihrem Gegenüber stehen. */
+  private weichen(dt: number) {
+    const g = this.gang;
+    const an = this.kam === 'folgt' && this.raum === 'stadt' && !this.vol;
+    const k: V3 = [this.cam.position.x, this.cam.position.y, this.cam.position.z];
+    const Z: V3[] = [];
+    if (an) {
+      Z.push([g.x, g.y + 2.2, g.z], [g.x, g.y + 1.0, g.z]);
+      const w = this.szene && !g.geht && this.marke?.who ? this.gens.get(this.marke.who) : null;
+      if (w) Z.push([w.m.racine.position.x, w.m.racine.position.y + w.tief + 2.1, w.m.racine.position.z]);
+    }
+    for (const s of this.schirme) {
+      const v = this.weg.get(s) ?? 1;
+      /* einmal gewichen, kommt er erst zurück, wenn deutlich Platz ist: nichts flackert */ const rand = v < 0.5 ? 0.55 : 0.12;
+      const zu =
+        an &&
+        (Math.hypot(k[0] - s.x, k[2] - s.z) < s.r + 0.9 && k[1] > s.y0 - 0.5 && k[1] < s.y1 + 0.5 ? true : Z.some((c) => dazwischen(s, c, k, rand)));
+      if (!zu && v >= 1) continue;
+      const n = v + ((zu ? 0 : 1) - v) * (1 - Math.exp(-dt * 9));
+      if (n > 0.99) this.weg.delete(s);
+      else this.weg.set(s, n);
+    }
+    const u = this.L.u;
+    const A = u.uWeg.value as THREE.Vector4[];
+    const B = u.uWegB.value as THREE.Vector4[];
+    const L = Array.from(this.weg.entries()).sort((a, b) => a[1] - b[1]);
+    u.uWegN.value = Math.min(A.length, L.length);
+    L.slice(0, A.length).forEach(([s, n], i) => {
+      A[i].set(s.x, s.z, s.r, n < 0.04 ? 0 : n);
+      B[i].set(s.y0, s.y1, 0, 0);
+    });
   }
   /** Wer zwischen Kamera und Figur steht, wird als Ganzes durchscheinend, weich und ohne Muster. */
   private daV = new Map<object, number>();
@@ -1152,7 +1174,7 @@ export class Welt extends MondeM {
           soll = 0;
       }
       const v = this.daV.get(k) ?? 1;
-      const n = v + (soll - v) * (1 - Math.exp(-dt * 7));
+      const n = v + (soll - v) * (1 - Math.exp(-dt * 11));
       this.daV.set(k, n);
       if (m.uniforms.uDa) m.uniforms.uDa.value = n > 0.985 ? 1 : n < 0.03 ? 0 : n;
     };

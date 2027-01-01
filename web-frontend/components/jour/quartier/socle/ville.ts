@@ -8,7 +8,7 @@ import type { Chantier } from './batir';
 import { Images } from './images';
 import { cuire } from './peinture';
 import type { Lampe, Lumiere } from './peinture';
-import type { Lieu3 } from './tas';
+import type { Lieu3, Schirm } from './tas';
 
 export type Stade = 1 | 10 | 40 | 100 | 365;
 export const STADES: Stade[] = [1, 10, 40, 100, 365];
@@ -170,6 +170,19 @@ export class Ville {
         vus.add(l.k.lampes);
         r.push(...l.k.lampes);
       }
+    return r;
+  }
+  /** Was der Kamera weichen darf, solange es da ist. */
+  get schirme(): Schirm[] {
+    const r: Schirm[] = [];
+    for (const l of Array.from(this.lots.values())) if (this.visible(l)) r.push(...l.k.t.schirme);
+    for (const [, base, k2, de, a] of this.partsEnAttente)
+      if (this.visible({ de, a }))
+        for (const s of k2.t.schirme) {
+          const p = new THREE.Vector3(s.x, s.y0, s.z).applyMatrix4(base);
+          const n = s.cap === undefined ? null : new THREE.Vector3(Math.sin(s.cap), 0, Math.cos(s.cap)).transformDirection(base);
+          r.push({ x: p.x, z: p.z, r: s.r, y0: p.y, y1: p.y + s.y1 - s.y0, ...(n ? { cap: Math.atan2(n.x, n.z) } : {}) });
+        }
     return r;
   }
   pts(nom: string) {

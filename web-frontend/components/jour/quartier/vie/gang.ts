@@ -191,6 +191,7 @@ export class Gang {
     let hz = 0;
     const x0 = this.x;
     const z0 = this.z;
+    let blickt: number | null = null;
     if (this.weg.length) {
       const W = this.weg;
       let n = this.v * dt + 0.0001;
@@ -229,18 +230,23 @@ export class Gang {
         F.leute = this.klemmt > 0.35 ? [] : this.leute();
         soll = mix(0.9, 3.3, lim((l - 0.15) / 0.85, 0, 1));
         if (this.steig) soll *= 0.75;
-        const p = F.schritt(this.x, this.z, hx * this.v * dt, hz * this.v * dt);
-        /* niemand versperrt den Weg: Wer hängen bleibt, darf nach einem Augenblick durch */ const kam = Math.hypot(p[0] - this.x, p[1] - this.z);
-        this.klemmt = this.v > 0.4 && kam < this.v * dt * 0.3 ? this.klemmt + dt : this.klemmt > 0.35 && this.klemmt < 1.1 ? this.klemmt + dt : 0;
+        const { p, frei } = F.schritt(this.x, this.z, hx * Math.max(this.v, 0.5) * dt, hz * Math.max(this.v, 0.5) * dt);
+        /* niemand versperrt den Weg: Wer zwischen Leuten hängen bleibt, darf nach einem Augenblick durch */ this.klemmt =
+          frei < 0.3 || (this.klemmt > 0.35 && this.klemmt < 1.1) ? this.klemmt + dt : 0;
         if (this.klemmt > 1.4) this.klemmt = 0;
-        this.x = p[0];
-        this.z = p[1];
+        /* an der Kante wird sie langsamer und bleibt stehen, mit dem Gesicht dorthin, wohin der Finger zeigt */ soll *= frei;
+        if (frei < 0.15) blickt = Math.atan2(hx, hz);
+        else if (this.v > 0.05) {
+          this.x = p[0];
+          this.z = p[1];
+        }
       }
     }
     this.v += (soll - this.v) * (1 - Math.exp(-dt * (soll > this.v ? 5 : 11)));
     const weg = Math.hypot(this.x - x0, this.z - z0);
     this.strecke += weg;
-    if (weg > 1e-4 && soll > 0) {
+    if (blickt !== null) this.yaw += tour(blickt - this.yaw) * (1 - Math.exp(-dt * 7));
+    else if (weg > 1e-4 && soll > 0) {
       const z = Math.atan2(this.x - x0, this.z - z0);
       this.yaw += tour(z - this.yaw) * (1 - Math.exp(-dt * 9));
     } else if (this.ende !== null) {

@@ -207,6 +207,7 @@ export function etal(
 ) {
   const t = k.t;
   t.dans({ x, z, ry }, () => {
+    t.schirm(1.85, -0.1, 2.9);
     for (const a of [-1, 1]) for (const b of [0.75, -0.75]) t.cyl(a * 1.2, 0, b, 0.028, b > 0 ? 2.15 : 2.5, C.woodDark, 7);
     t.boite(0, 0.62, 0, 2.4, 0.06, 1.3, C.woodLight, { b: 0.015 });
     t.pan([-1.2, 0.02, 0.62], [1.2, 0.02, 0.62], [1.2, 0.62, 0.62], [-1.2, 0.62, 0.62], c2, 0.5);

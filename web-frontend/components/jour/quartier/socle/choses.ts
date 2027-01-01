@@ -55,6 +55,7 @@ export function arbre(t: Tas, x: number, z: number, o: ArbreO = {}, y = 0) {
         14,
       );
     }
+    t.schirm(r * 1.25, -0.1, h + r * 2.4);
     const px = (t.r() - 0.5) * 0.25;
     t.tube(
       [
@@ -330,6 +331,7 @@ export function lanterne(k: Chantier, x: number, z: number, o: { h?: number; y?:
   const y = o.y ?? 0;
   const q = g();
   t.dans({ x, y, z }, () => {
+    t.schirm(0.55, -0.1, h + 1.2);
     t.avec({ gloss: 0.4 }, () => {
       t.tour(
         0,
@@ -826,6 +828,7 @@ export function colonne(
   const c = C.greenDark;
   const R = 0.66;
   t.dans({ x, y, z, ry }, () => {
+    t.schirm(1.0, -0.1, 4.6);
     t.avec({ gloss: 0.35 }, () => {
       t.tour(
         0,

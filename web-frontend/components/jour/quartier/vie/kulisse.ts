@@ -1,13 +1,27 @@
-/** Von Augenhöhe aus sähe man den Rand der Maquette. Dort liegt Morgendunst, dahinter stehen ferne Dächer. Von Weitem ist beides weg. */
+/** Was hinter dem Viertel liegt: Die Straßen laufen blass weiter, dort stehen Nachbarhäuser und ferne Dächer im Dunst. In der Übersicht ist alles weg. */
 import * as THREE from 'three';
 import { de } from '../socle/tas';
 import type { Monde } from '../socle/monde';
+import type { Relief } from './blick';
+import type { Feld } from './wege';
 const TAG = { dunst: new THREE.Color('#e9e6da'), a: new THREE.Color('#c9d6da'), b: new THREE.Color('#dbe1de') };
 const ABEND = { dunst: new THREE.Color('#33458f'), a: new THREE.Color('#1d2b66'), b: new THREE.Color('#2a3b7d') };
+const NACHBAR = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+];
 export class Kulisse {
   readonly racine = new THREE.Group();
   private m: THREE.MeshBasicMaterial[] = [];
   private nachbarn: THREE.Mesh | null = null;
+  /** Pflaster und Wasser draußen */ private feld: THREE.Mesh[] = [];
+  /** für welchen Stand der Stadt der Boden draußen gelegt ist */ feldVon = -1;
   private st = 0;
   private k = -1;
   private s = -1;
@@ -196,6 +210,155 @@ export class Kulisse {
     this.st = d;
     this.k = -1;
   }
+  /** Der Boden hinter dem Stadtrand: gleiche Höhe wie dort, wo er anschließt, und nach wenigen Metern im Dunst. */
+  vorfeld(R: Relief, F: Feld, stade: number) {
+    this.feldVon = stade;
+    for (const o of this.feld) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+      this.racine.remove(o);
+    }
+    const q = 0.8;
+    const WEIT = 17;
+    const M = Math.ceil(WEIT / q) + 1;
+    const n = Math.ceil((R.n * 0.4) / q) + 2 * M;
+    const m = Math.ceil((R.m * 0.4) / q) + 2 * M;
+    const X = R.x - M * q;
+    const Z = R.z - M * q;
+    /* 0: leer, 1: Pflaster, 2: Wasser, 3: bebaut */ const art = new Uint8Array(n * m);
+    const hoch = new Float32Array(n * m);
+    const weit = new Float32Array(n * m).fill(99);
+    const rand: number[] = [];
+    for (let j = 0; j < m; j++)
+      for (let i = 0; i < n; i++) {
+        const k = j * n + i;
+        let voll = 0;
+        let tief = 9;
+        for (let v = 0; v < 3; v++)
+          for (let u = 0; u < 3; u++) {
+            const a = Math.floor((X + (i + (u + 0.5) / 3) * q - R.x) / 0.4);
+            const b = Math.floor((Z + (j + (v + 0.5) / 3) * q - R.z) / 0.4);
+            const h = a < 0 || b < 0 || a >= R.n || b >= R.m ? -9 : R.h[b * R.n + a];
+            if (h > -5) {
+              voll++;
+              tief = Math.min(tief, h);
+            }
+          }
+        if (voll < 9) {
+          art[k] = 0;
+          if (!voll) continue;
+        }
+        const y = F.hoehe(X + (i + 0.5) * q, Z + (j + 0.5) * q, NaN);
+        if (!Number.isNaN(y)) [art[k], hoch[k]] = [voll < 9 ? 0 : 1, y];
+        else if (tief < -0.25) [art[k], hoch[k]] = [voll < 9 ? 0 : 2, tief];
+        else {
+          if (voll === 9) art[k] = 3;
+          continue;
+        }
+        if (voll < 9 || art[k]) {
+          weit[k] = 0;
+          rand.push(k);
+        }
+      }
+    const was = new Uint8Array(n * m);
+    for (const k of rand) was[k] = hoch[k] < -0.25 ? 2 : 1;
+    /* Draußen gilt, was am nächsten Rand der Stadt ist: So laufen Straße, Kaimauer und Wasser gerade weiter. */ const L = rand.filter((k) =>
+      this.amRand(art, n, m, k % n, Math.floor(k / n)),
+    );
+    for (let j = 0; j < m; j++)
+      for (let i = 0; i < n; i++) {
+        const k = j * n + i;
+        if (art[k] || weit[k] === 0) continue;
+        let b = (WEIT / q) ** 2;
+        for (const t of L) {
+          const dx = (t % n) - i;
+          const dz = Math.floor(t / n) - j;
+          const d = dx * dx + dz * dz;
+          if (d >= b) continue;
+          b = d;
+          weit[k] = Math.sqrt(d) * q;
+          hoch[k] = hoch[t];
+          was[k] = was[t];
+        }
+      }
+    const netze = [0, 1].map(() => ({ P: [] as number[], K: [] as number[] }));
+    const stein = new THREE.Color('#efe2c8');
+    const wasser = new THREE.Color('#9cc7dc');
+    const mauer = new THREE.Color('#d9cba9');
+    const ecke = (x: number, y: number, z: number, f: THREE.Color, d: number) => {
+      const t = Math.min(1, d / WEIT);
+      const a = Math.max(0, (t - 0.12) / 0.88);
+      const { P, K } = netze[f === wasser ? 1 : 0];
+      P.push(x, y, z);
+      K.push(f.r, f.g, f.b, 1 - a * a * (3 - 2 * a));
+    };
+    /* Der Abstand an einer Ecke ist das Mittel der Kästchen ringsum, damit der Verlauf glatt ist */ const an = (i: number, j: number) => {
+      let s = 0;
+      let g = 0;
+      for (const [a, b] of [
+        [0, 0],
+        [-1, 0],
+        [0, -1],
+        [-1, -1],
+      ]) {
+        const u = i + a;
+        const v = j + b;
+        if (u < 0 || v < 0 || u >= n || v >= m) continue;
+        s += Math.min(WEIT, weit[v * n + u]);
+        g++;
+      }
+      return s / g;
+    };
+    for (let j = 0; j < m - 1; j++)
+      for (let i = 0; i < n - 1; i++) {
+        const k = j * n + i;
+        if (!was[k] || (art[k] && weit[k] === 0 && !this.amRand(art, n, m, i, j))) continue;
+        const y = hoch[k] - 0.04;
+        const f = was[k] === 2 ? wasser : stein;
+        const x0 = X + i * q;
+        const z0 = Z + j * q;
+        const [a, b, d, e] = [an(i, j), an(i + 1, j), an(i + 1, j + 1), an(i, j + 1)];
+        ecke(x0, y, z0, f, a);
+        ecke(x0 + q, y, z0 + q, f, d);
+        ecke(x0 + q, y, z0, f, b);
+        ecke(x0, y, z0, f, a);
+        ecke(x0, y, z0 + q, f, e);
+        ecke(x0 + q, y, z0 + q, f, d);
+        /* Stufen: Kaimauer und Hang */ for (const [t, xa, za, xb, zb, da, db] of [
+          [k + 1, x0 + q, z0, x0 + q, z0 + q, b, d],
+          [k + n, x0, z0 + q, x0 + q, z0 + q, e, d],
+        ] as const) {
+          if (!was[t] || Math.abs(hoch[t] - hoch[k]) < 0.2) continue;
+          const y1 = hoch[t] - 0.04;
+          ecke(xa, y, za, mauer, da);
+          ecke(xb, y, zb, mauer, db);
+          ecke(xb, y1, zb, mauer, db);
+          ecke(xa, y, za, mauer, da);
+          ecke(xb, y1, zb, mauer, db);
+          ecke(xa, y1, za, mauer, da);
+        }
+      }
+    this.feld = netze.map(({ P, K }) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(K, 4));
+      const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, fog: false }));
+      o.renderOrder = -17;
+      o.frustumCulled = false;
+      this.racine.add(o);
+      return o;
+    });
+    this.k = -1;
+  }
+  /** Ein Kästchen der Stadt, das an die Leere grenzt: dort reicht der Boden ein Stück darunter. */
+  private amRand(art: Uint8Array, n: number, m: number, i: number, j: number) {
+    for (const [dx, dz] of NACHBAR) {
+      const u = i + dx;
+      const v = j + dz;
+      if (u < 0 || v < 0 || u >= n || v >= m || !art[v * n + u]) return true;
+    }
+    return false;
+  }
   tick(w: Monde, nah: number) {
     const e = w.stade < 40 ? 1 : w.stade < 100 ? 40 : w.stade < 365 ? 100 : 365;
     if (this.st !== e) this.reihe(e);
@@ -214,5 +377,10 @@ export class Kulisse {
     const N = this.nachbarn?.material as THREE.MeshBasicMaterial;
     N.opacity = k;
     N.color.set('#ffffff').lerp(new THREE.Color('#4a5fae'), s);
+    /* am Abend so blau wie das Pflaster und so dunkel wie der Kanal */ this.feld.forEach((o, i) => {
+      const B = o.material as THREE.MeshBasicMaterial;
+      B.opacity = k;
+      B.color.set('#ffffff').lerp(new THREE.Color(i ? '#22306f' : '#6a80fa'), s);
+    });
   }
 }

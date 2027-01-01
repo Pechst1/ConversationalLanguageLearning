@@ -362,31 +362,32 @@ export class Feld {
     void q;
     return R;
   }
-  /** Ein Schritt mit Anstoßen: an Wänden gleitet man entlang. */
-  /** Ein gelenkter Schritt. Steht etwas im Weg, gleitet die Figur daran entlang, statt stehen zu bleiben. */
-  schritt(x: number, z: number, dx: number, dz: number, r = 0.3): P2 {
+  /**
+   * Ein gelenkter Schritt. Steht ein Pfosten oder ein Blumenkübel im Weg, geht die Figur darum herum. An einer Kante oder
+   * Wand geht sie nur so schnell weiter, wie der Finger wirklich in diese Richtung zeigt; zeigt er geradewegs dagegen,
+   * bleibt sie stehen. `frei` sagt, wie schnell es noch weitergeht (0 bis 1).
+   */
+  schritt(x: number, z: number, dx: number, dz: number, r = 0.3): { p: P2; frei: number } {
     const l = Math.hypot(dx, dz);
     const p = this.schub(x, z, dx, dz, r);
-    if (l < 1e-5) return p;
-    const vor = (q: P2) => ((q[0] - x) * dx + (q[1] - z) * dz) / (l * l);
-    let bv = vor(p);
-    if (bv > 0.5) return p;
-    /* ein Stück weiter probieren, damit sie um Ecken, Pfosten und Blumenkübel herumfindet */ const weit = Math.max(1, 0.5 / l);
-    let best: P2 = p;
-    for (const t of [0.5, -0.5, 0.9, -0.9, 1.25, -1.25]) {
+    if (l < 1e-5) return { p, frei: 1 };
+    const vor = (q: P2) => ((q[0] - x) * dx + (q[1] - z) * dz) / l;
+    if (vor(p) > 0.8 * l) return { p, frei: 1 };
+    /* ein Umweg zählt nur, wenn man dahinter wirklich weiterkommt */ const ux = dx / l;
+    const uz = dz / l;
+    for (const t of [0.4, -0.4, 0.75, -0.75, 1.1, -1.1]) {
       const c = Math.cos(t);
       const s = Math.sin(t);
-      const ex = dx * c - dz * s;
-      const ez = dx * s + dz * c;
-      const q = this.schub(x, z, ex, ez, r);
-      const fern = this.schub(x, z, ex * weit, ez * weit, r);
-      const v = Math.min(vor(q), vor(fern) / weit);
-      if (v > bv + 0.06) {
-        bv = v;
-        best = q;
-      }
+      const ex = ux * c - uz * s;
+      const ez = ux * s + uz * c;
+      const a = this.schub(x, z, ex * 0.8, ez * 0.8, r);
+      if (Math.hypot(a[0] - x, a[1] - z) < 0.7) continue;
+      const b = this.schub(a[0], a[1], ux * 0.9, uz * 0.9, r);
+      if (vor(b) < 0.62) continue;
+      const q = this.schub(x, z, ex * l, ez * l, r);
+      if (Math.hypot(q[0] - x, q[1] - z) > 0.5 * l) return { p: q, frei: 1 };
     }
-    return best;
+    return { p, frei: lim((vor(p) / l - 0.25) / 0.4, 0, 1) };
   }
   private schub(x: number, z: number, dx: number, dz: number, r: number): P2 {
     const k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.08));

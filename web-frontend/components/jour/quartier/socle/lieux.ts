@@ -1378,6 +1378,7 @@ export function kiosque(k: Chantier, x: number, z: number, ry: number) {
     const c = C.greenDark;
     const n = 6;
     const R = 1.05;
+    t.schirm(1.5, -0.1, 4.6);
     t.tour(
       0,
       0,

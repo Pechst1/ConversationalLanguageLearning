@@ -80,6 +80,11 @@ const AX: [number, number, number, number][] = [
 ]; // Achse der Normale, u, v, Vorzeichen
 const NOMS = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
+/**
+ * Etwas, das vor die Kamera geraten kann und dann als Ganzes verschwindet: ein Baum, die Litfaßsäule, eine Markise.
+ * Ein stehender Zylinder; mit `cap` gehört nur dazu, was in dieser Richtung vor der Hauswand hängt.
+ */
+export type Schirm = { x: number; z: number; r: number; y0: number; y1: number; cap?: number };
 export class Tas {
   p: number[] = [];
   n: number[] = [];
@@ -103,8 +108,16 @@ export class Tas {
   private nm = new THREE.Matrix3();
   private pile: THREE.Matrix4[] = [];
   private miroir = false;
+  readonly schirme: Schirm[] = [];
+  /** gehört zu einem `Schirm` */ weich = 0;
   constructor(graine = 7) {
     this.r = de(graine);
+  }
+  /** Was in diesem Raum (`dans`) noch gebaut wird, darf der Kamera als Ganzes weichen. */
+  schirm(r: number, y0: number, y1: number, wand = false) {
+    this.weich = 1;
+    const a = this.monde(0, y0, 0);
+    this.schirme.push({ x: a.x, z: a.z, r, y0: a.y, y1: this.monde(0, y1, 0).y, ...(wand ? { cap: this.cap } : {}) });
   }
   get sommets() {
     return this.p.length / 3;
@@ -120,6 +133,7 @@ export class Tas {
   }
   /** Alles in `f` steht in einem eigenen Raum. */
   dans(o: Lieu3, f: () => void) {
+    const w = this.weich;
     this.pile.push(this.m.clone());
     E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ');
     const s = o.s ?? 1;
@@ -129,6 +143,7 @@ export class Tas {
     this.nm.getNormalMatrix(this.m);
     this.miroir = this.m.determinant() < 0;
     f();
+    this.weich = w;
     this.m.copy(this.pile.pop() as THREE.Matrix4);
     this.nm.getNormalMatrix(this.m);
     this.miroir = this.m.determinant() < 0;
@@ -151,11 +166,11 @@ export class Tas {
     return this;
   }
   /** Eigenschaften für alles in `f`. */
-  avec(o: { lueur?: number; vent?: number; gloss?: number; jeu?: number; clarte?: number; motif?: number }, f: () => void) {
-    const g = [this.lueur, this.vent, this.gloss, this.jeu, this.clarte, this.motif];
+  avec(o: { lueur?: number; vent?: number; gloss?: number; jeu?: number; clarte?: number; motif?: number; weich?: number }, f: () => void) {
+    const g = [this.lueur, this.vent, this.gloss, this.jeu, this.clarte, this.motif, this.weich];
     Object.assign(this, o);
     f();
-    [this.lueur, this.vent, this.gloss, this.jeu, this.clarte, this.motif] = g;
+    [this.lueur, this.vent, this.gloss, this.jeu, this.clarte, this.motif, this.weich] = g;
     return this;
   }
   /** Ein Punkt aus dem jetzigen Raum in der Welt. */
@@ -188,7 +203,7 @@ export class Tas {
     this.n.push(N.x, N.y, N.z);
     this.c.push(c[0], c[1], c[2]);
     this.x.push(this.lueur, this.vent, this.gloss, this.clarte);
-    this.o.push(this.motif);
+    this.o.push(this.motif + this.weich * 0.4);
     return this.p.length / 3 - 1;
   }
   t(a: number, b: number, c: number) {
@@ -687,7 +702,7 @@ export class Tas {
       pl[4 * i] = Math.round(this.x[4 * i + 1] * 255);
       pl[4 * i + 1] = Math.round(this.x[4 * i + 2] * 255);
       pl[4 * i + 2] = Math.round(this.x[4 * i + 3] * 255);
-      pl[4 * i + 3] = this.o[i] * 25;
+      /* Muster in ganzen Schritten von 25, dazwischen das Zeichen «darf weichen» */ pl[4 * i + 3] = Math.round(this.o[i] * 25);
       cu[4 * i + 3] = 255;
     }
     g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true));
