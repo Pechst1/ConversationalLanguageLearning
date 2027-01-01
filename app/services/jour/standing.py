@@ -18,7 +18,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
@@ -89,7 +89,7 @@ def grouped_words(
     are due now and tomorrow, ``fresh`` with the words that were nailed today.
     """
 
-    from app.services.jour.preuve import DAYS, day_end, recall_of, zone_of
+    from app.services.jour.preuve import DAYS, day_end, proofs_of, recall_of, zone_of
     from app.services.level_coverage import is_word_known, word_retrievability
     from app.services.progress import vocabulary_progress_is_due
     from app.services.streak import local_today
@@ -98,22 +98,22 @@ def grouped_words(
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
-        # every answer of every word is looked at: in one go, not word by word
-        .options(selectinload(UserVocabularyProgress.reviews))
         .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, words_of(FRENCH))
         .all()
     )
+    # every answer of every word is looked at: in one go, not word by word
+    proofs = proofs_of(db, user=user) if rows else {}
     zone = zone_of(user)
     today = local_today(user, now)
     tonight, tomorrow = day_end(today, zone), day_end(today + timedelta(days=1), zone)
     groups: dict[str, list[Row]] = {"nailed": [], "understood": [], "shaky": []}
     for progress, word in rows:
         chance = word_retrievability(progress, now=now)
-        recall = recall_of(progress, zone=zone)
+        recall = recall_of(progress, zone=zone, proofs=proofs)
         group = "shaky" if not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
         row = (DAYS - recall.missing, 1.0 if chance is None else chance, word)
         groups[group].append(row)
-        if fresh is not None and group == "nailed" and not recall_of(progress, zone=zone, before=today).proven:
+        if fresh is not None and group == "nailed" and not recall_of(progress, zone=zone, before=today, proofs=proofs).proven:
             fresh.append(row)
         if due is None:
             continue
