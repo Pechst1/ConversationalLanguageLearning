@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import event
 
 from app.db.models.gold import GoldLedgerEntry
 from app.db.models.jour import JourState
@@ -328,3 +329,109 @@ def test_an_exam_that_is_said_to_be_open_opens(catalog, monkeypatch):  # noqa: F
     monkeypatch.setattr(level_plan, "build_level_plan", plan)
     level = standing(db, user=user, now=NOON)["level"]
     assert (level["exam"]["state"], level["words"]["known"]) == ("locked", 8), "shut, and the numbers say why"
+
+
+def _reads_of_the_answers(db, work) -> int:
+    """How often ``work`` reads what the answers were (not how many), with nothing in the session, as in a request."""
+
+    db.commit()
+    db.expire_all()
+    seen: list[str] = []
+
+    def note(_conn, _cursor, statement, *_rest) -> None:
+        if statement.lstrip().upper().startswith("SELECT") and "review_logs_format" in statement:
+            seen.append(statement)
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        work()
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    return len(seen)
+
+
+def test_all_answers_in_one_go_say_the_same_as_each_cards_own(catalog):  # noqa: F811
+    db, user, other = catalog, _learner(catalog), _learner(catalog)
+    histories = [
+        [], [(9, "flashcard", 2), (2, None, 2)], [(9, "typed", 2), (6, "spoken", 2), (2, "cloze", 2)], [(9, "typed", 2), (6, "typed", 2)],
+        [(20, "typed", 2), (15, "typed", 2), (10, "typed", 2), (5, "flashcard", 0), (2, "flashcard", 2)],
+        [(20, "typed", 2), (15, "typed", 2), (10, "typed", 2), (5, None, 0), (2, "typed", 2)],
+        [(20, "typed", 1), (15, "typed", 2), (0, "typed", 2)], [(6, "choice", 1), (4, "audio", 3), (3, "typed", 0)],
+    ]
+    rows = []
+    for i, history in enumerate(histories):
+        word = _word(db, f"mot{i}", f"Wort {i}", rank=200 + i)
+        rows.append(_progress(db, user, word, days_ago=4, stability=60, due_in=30))
+        for days, fmt, rating in history:
+            _recalled(db, rows[-1], days, fmt=fmt, rating=rating)
+        # somebody else's answers to the same word are not this learner's
+        _recalled(db, _progress(db, other, word, days_ago=4, stability=60, due_in=30), 9, 6, 3)
+    db.commit()
+    now, proofs = datetime.now(UTC), preuve.proofs_of(db, user=user)
+    today = now.astimezone(PARIS).date()
+    verdicts = set()
+    for row in rows:
+        for before in (None, today, today - timedelta(days=5)):
+            one = preuve.recall_of(row, zone=PARIS, before=before)
+            assert preuve.recall_of(row, zone=PARIS, before=before, proofs=proofs) == one
+            verdicts.add(one.proven)
+        for days in (0.5, 5, 30):
+            at = now - timedelta(days=days)
+            assert preuve.asked_since(row, at, proofs=proofs) == preuve.asked_since(row, at)
+        assert preuve.is_word_nailed(row, now=now, zone=PARIS, proofs=proofs) == preuve.is_word_nailed(row, now=now, zone=PARIS)
+        assert preuve.may_ask(row, now=now, today=today, zone=PARIS, proofs=proofs) == preuve.may_ask(row, now=now, today=today, zone=PARIS)
+    assert verdicts == {True, False}
+
+
+def test_opening_le_jour_reads_the_answers_once_however_many_words_there_are(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    for i in range(30):
+        word = _word(db, f"lu{i}", f"gelesen {i}", rank=100 + i)
+        _recalled(db, _progress(db, user, word, days_ago=4, stability=60 if i % 2 else 4, due_in=30 if i % 2 else -1), 9, 4)
+    assert _reads_of_the_answers(db, lambda: standing(db, user=user)) == 1
+    # the words to write, and the words of the weekly check
+    assert _reads_of_the_answers(db, lambda: practice.open_round(db, user=user, day=1)) <= 2
+
+
+def test_looking_at_a_card_does_not_bring_its_answers_along(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    _recalled(db, _progress(db, user, _word(db, "seul", "allein", rank=200), days_ago=4, stability=60), 9, 4)
+    assert _reads_of_the_answers(db, lambda: db.query(UserVocabularyProgress).filter_by(user_id=user.id).all()) == 0
+
+
+def test_a_word_known_first_and_missed_later_that_day_was_not_missed(catalog):  # noqa: F811
+    """The first answer counts, and a card that was turned and known is not among the proofs."""
+
+    db, user = catalog, _learner(catalog)
+    begun = preuve.day_end(datetime(2026, 12, 27).date(), preuve.zone_of(user)) + timedelta(microseconds=1)
+    cards = {}
+    for i, (name, answers) in enumerate({
+        "su": [(1, "flashcard", 2), (3, "typed", 0)], "rate": [(1, "flashcard", 0), (3, "typed", 2)],
+        "hier": [(-1, "typed", 0), (2, "flashcard", 2)], "minuit": [(0, "typed", 0)], "demain": [(24, "typed", 0)],
+    }.items()):
+        cards[name] = _progress(db, user, _word(db, name, name, rank=200 + i), days_ago=0, stability=60)
+        for hours, fmt, rating in reversed(answers):
+            db.add(ReviewLog(progress_id=cards[name].id, review_date=begun + timedelta(hours=hours), rating=rating, format=fmt))
+    db.commit()
+    assert preuve.missed_on(db, user=user, day=NOON.date()) == {cards["rate"].id, cards["minuit"].id}
+
+
+def test_standing_asks_no_more_of_the_database_for_more_words(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    asked = []
+    for i in range(24):
+        row = _progress(db, user, _word(db, f"nombre{i}", f"Zahl {i}", rank=100 + i), days_ago=0, stability=60 if i % 2 else 4)
+        db.add(ReviewLog(progress_id=row.id, review_date=datetime.now(UTC), rating=i % 3, format="flashcard"))
+        if i in (11, 23):
+            db.commit()
+            db.expire_all()
+            seen: list[str] = []
+            note = lambda _c, _u, statement, *_rest: seen.append(statement)  # noqa: E731, B023
+            event.listen(db.get_bind(), "before_cursor_execute", note)
+            try:
+                standing(db, user=user)
+            finally:
+                event.remove(db.get_bind(), "before_cursor_execute", note)
+            asked.append(len(seen))
+    assert asked[0] == asked[1]

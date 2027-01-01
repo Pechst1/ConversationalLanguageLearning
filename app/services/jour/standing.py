@@ -23,7 +23,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.db.models.progress import UserVocabularyProgress
 from app.db.models.user import User
@@ -102,7 +102,7 @@ def grouped_words(
     ``today``. ``due`` is filled with how many are due now and tomorrow, ``fresh`` with the words nailed today.
     """
 
-    from app.services.jour.preuve import DAYS, day_end, missed_on, recall_of, zone_of
+    from app.services.jour.preuve import DAYS, day_end, missed_on, proofs_of, recall_of, zone_of
     from app.services.level_coverage import is_word_known, word_retrievability
     from app.services.progress import vocabulary_progress_is_due
     from app.services.streak import local_today
@@ -111,25 +111,26 @@ def grouped_words(
     rows = (
         db.query(UserVocabularyProgress, VocabularyWord)
         .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
-        # every answer of every word is looked at: in one go, not word by word
-        .options(selectinload(UserVocabularyProgress.reviews))
         .filter(UserVocabularyProgress.user_id == user.id, UserVocabularyProgress.reps >= 1, words_of(FRENCH))
         .all()
     )
+    # every answer of every word is looked at: in one go, not word by word
+    proofs = proofs_of(db, user=user) if rows else {}
     zone = zone_of(user)
     today = today or local_today(user, now)
     tonight, tomorrow = day_end(today, zone), day_end(today + timedelta(days=1), zone)
-    missed: set[int] = set()
+    missed = missed_on(db, user=user, day=today) if rows else set()
+    first: set[int] = set()
     groups: dict[str, list[Row]] = {"nailed": [], "understood": [], "shaky": []}
     for progress, word in rows:
         chance = word_retrievability(progress, now=now)
-        recall = recall_of(progress, zone=zone)
-        if missed_on(progress, today, zone=zone):
-            missed.add(int(word.id))
-        group = "shaky" if int(word.id) in missed or not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
+        recall = recall_of(progress, zone=zone, proofs=proofs)
+        if progress.id in missed:
+            first.add(int(word.id))
+        group = "shaky" if progress.id in missed or not is_word_known(progress, now=now) else "nailed" if recall.proven else "understood"
         row = (DAYS - recall.missing, 1.0 if chance is None else chance, word)
         groups[group].append(row)
-        if fresh is not None and group == "nailed" and not recall_of(progress, zone=zone, before=today).proven:
+        if fresh is not None and group == "nailed" and not recall_of(progress, zone=zone, before=today, proofs=proofs).proven:
             fresh.append(row)
         if due is None:
             continue
@@ -138,7 +139,7 @@ def grouped_words(
         elif vocabulary_progress_is_due(progress, tomorrow):
             due["due_tomorrow"] += 1
     return {
-        group: sorted(found, key=(lambda row: (-row[0], row[1], row[2].id)) if group == "understood" else (lambda row: (int(row[2].id) not in missed, row[1], row[2].id)))
+        group: sorted(found, key=(lambda row: (-row[0], row[1], row[2].id)) if group == "understood" else (lambda row: (int(row[2].id) not in first, row[1], row[2].id)))
         for group, found in groups.items()
     }
 
