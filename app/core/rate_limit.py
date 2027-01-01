@@ -301,6 +301,7 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/revue/sessions/{session_id}/fil"),  # «Le fil»: Romy's edit of the telling
         ("POST", "/revue/sessions/{session_id}/rubrique"),  # «Le titre»: Romy's edit of the headline
         ("POST", "/revue/sessions/{session_id}/voix/line"),  # «Papier · la voix»: a line spoken
+        ("POST", "/revue/relecture/{session_id}"),  # an old answer graded beside the new one
         # La Radio (WP-122 A): the bulletin GET synthesises speech on first request
         ("GET", "/revue/radio/{dossier_id}"),
         # Le Correcteur (WP-122 B): a draft may call the model once to rewrite a line
@@ -311,6 +312,8 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/attempts"),
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/help"),
         ("POST", "/daily-journeys/{journey_id}/retry"),
+        # «I think this is right»: a stronger model reads the drill again
+        ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/appeal"),
         # WP-91: a character's line spoken, and a listening item's clip (which
         # is synthesized on its first request).
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/line-audio"),
@@ -361,6 +364,7 @@ PAID_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/sessions"),
         ("POST", "/sessions/{session_id}/messages"),
         ("POST", "/sessions/{session_id}/moments/{moment_id}/submit"),
+        ("POST", "/stories/upload-book"),
     }
 )
 
@@ -372,6 +376,7 @@ OPEN_DAY_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/attempts"),
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/help"),
         ("POST", "/daily-journeys/{journey_id}/retry"),
+        ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/appeal"),
         ("POST", "/story-engine/episodes/{scene_id}/audio"),
         ("POST", "/daily-journeys/{journey_id}/steps/{step_id}/line-audio"),
         ("GET", "/daily-journeys/line-audio/{clip_id}"),
@@ -420,6 +425,10 @@ def is_open_day_route(request: Request) -> bool:
     return (request.method.upper(), _route_path(request)) in OPEN_DAY_ROUTES
 
 
+def _keeps_own_budget(request: Request) -> bool:
+    return (request.method.upper(), _route_path(request)) in OWN_BUDGET_ROUTES
+
+
 def paid_route_guard(user_dependency: Callable[..., Any]) -> Callable[..., Iterator[None]]:
     """Build the router dependency for routers whose routes resolve ``user_dependency``.
 
@@ -433,6 +442,13 @@ def paid_route_guard(user_dependency: Callable[..., Any]) -> Callable[..., Itera
         current_user: Any = Depends(user_dependency),
         db: Session = Depends(get_db),
     ) -> Iterator[None]:
+        from app.services import spend_ledger
+
+        # Not only the listed routes: whatever this router's routes come to pay is asked for
+        # right before it is paid (``spend_ledger.ask_before_paying``), and this is who pays.
+        spend_ledger.payer_is(
+            db, current_user, open_day=is_open_day_route(request) or _keeps_own_budget(request)
+        )
         if not is_paid_route(request) or is_exempt(request):
             yield
             return
@@ -446,10 +462,9 @@ def paid_route_guard(user_dependency: Callable[..., Any]) -> Callable[..., Itera
             window_seconds=int(_setting("RATE_LIMIT_PAID_WINDOW_SECONDS", 60)),
             message="You are going a little fast. Please wait a moment and try again.",
         )
-        if (request.method.upper(), _route_path(request)) in OWN_BUDGET_ROUTES:
+        if _keeps_own_budget(request):
             yield
             return
-        from app.services import spend_ledger
         from app.services.spend_guard import enforce_daily_budget
 
         open_day = is_open_day_route(request)

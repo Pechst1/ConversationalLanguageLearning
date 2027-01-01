@@ -244,6 +244,18 @@ def service_budget_reached(db: Session, *, now: datetime | None = None, pending_
         return False
 
 
+def budget_refusal(retry_after_seconds: int) -> Any:
+    """The one ``429 daily_budget_reached``, the same wherever it is said."""
+
+    from app.core.rate_limit import too_many_requests
+
+    return too_many_requests(
+        DAILY_BUDGET_REACHED_CODE,
+        "That is everything for today. Your practice continues tomorrow.",
+        retry_after_seconds,
+    )
+
+
 def enforce_daily_budget(
     db: Session, user: Any, *, now: datetime | None = None, open_day: bool = False
 ) -> None:
@@ -259,16 +271,13 @@ def enforce_daily_budget(
 
     if service_budget_reached(db, now=now):
         logger.error("Service-wide daily spend cap reached: paid routes refused until UTC midnight")
-        from app.core.rate_limit import too_many_requests
+        raise budget_refusal(seconds_until_reset(now))
+    from app.services.spend_ledger import admitted
 
-        raise too_many_requests(
-            DAILY_BUDGET_REACHED_CODE,
-            "That is everything for today. Your practice continues tomorrow.",
-            seconds_until_reset(now),
-        )
     cap = daily_cap_usd(user)
     user_id = getattr(user, "id", None)
     if cap <= 0 or user_id is None:
+        admitted()
         return
     limit = open_day_ceiling_usd(user) if open_day else cap
     zone = learner_zone(user)
@@ -276,20 +285,16 @@ def enforce_daily_budget(
         spent = spend_today_usd(db, user_id, now=now, zone=zone)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("Daily spend check skipped: {}", exc)
+        admitted()
         return
     if spent < limit:
+        admitted()
         return
     logger.warning(
         "Daily spend {} reached for learner {}: ${:.4f} >= ${:.2f}",
         "ceiling" if open_day else "cap", user_id, spent, limit,
     )
-    from app.core.rate_limit import too_many_requests
-
-    raise too_many_requests(
-        DAILY_BUDGET_REACHED_CODE,
-        "That is everything for today. Your practice continues tomorrow.",
-        seconds_until_reset(now, zone),
-    )
+    raise budget_refusal(seconds_until_reset(now, zone))
 
 
 __all__ = [
@@ -298,6 +303,7 @@ __all__ = [
     "PANEL_ART_EVENT_TYPE",
     "SCENE_ATTRIBUTED_EVENT_TYPES",
     "art_spend_today_usd",
+    "budget_refusal",
     "daily_cap_usd",
     "day_bounds",
     "enforce_daily_budget",

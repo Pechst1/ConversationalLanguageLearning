@@ -990,6 +990,7 @@ def ensure_comptoir(db: Any, period: str, *, provider: Any = None) -> list[str]:
     an evergreen reads the takes shipped with it. Returns the ids that got takes."""
 
     from app.services.revue.evergreen import evergreen_takes
+    from app.services.spend_ledger import refused
 
     done: list[str] = []
     changed = False
@@ -1005,6 +1006,8 @@ def ensure_comptoir(db: Any, period: str, *, provider: Any = None) -> list[str]:
         problems: list[str] = []
         if takes is None:
             takes, problems = write_comptoir(dossier, provider, tries=MORNING_TRIES)
+            if takes is None and refused():
+                break  # the desk was not asked: tomorrow it is
         changed = True
         if takes is None:
             row.checks = {**(row.checks or {}), "comptoir": "skip" if problems == ["skip"] else ",".join(problems) or "refused"}

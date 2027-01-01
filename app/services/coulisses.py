@@ -210,6 +210,15 @@ def request_coulisses(db: Session, *, user: Any, journey_id: Any, scene: Any) ->
         return False
 
 
+def _behind_the_scenes(job: CoulissesJob) -> Any:
+    """One page on a thread of this process, as a piece of work of its own."""
+
+    from app.services.spend_ledger import paying
+
+    with paying(user_id=UUID(job.user_id), bind=job.bind, kind="coulisses", open_day=True):
+        return write_coulisses(job)
+
+
 def _executor() -> ThreadPoolExecutor:
     global _EXECUTOR
     with _EXECUTOR_LOCK:
@@ -227,7 +236,7 @@ def _dispatch_after_commit(session: Session) -> None:
             if dispatcher is not None:
                 dispatcher(job)
             else:
-                _executor().submit(write_coulisses, job)
+                _executor().submit(_behind_the_scenes, job)
         except Exception:  # pragma: no cover - the status turns «unavailable» on timeout
             logger.exception("coulisses: could not dispatch {}", job)
 

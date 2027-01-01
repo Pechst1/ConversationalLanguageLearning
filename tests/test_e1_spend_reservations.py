@@ -303,6 +303,29 @@ def test_requests_racing_for_the_last_of_the_cap_on_real_postgres() -> None:
         assert errors == []
         assert len(passed) == 5
         assert refused == [429] * 15
+
+        # A request that asks midway, while it holds the learner's own row: it waits a moment,
+        # then goes on, and nobody behind it is kept waiting.
+        with mock.patch.multiple(
+            settings,
+            SPEND_RESERVATIONS_ENABLED=True,
+            SPEND_RESERVATION_REQUEST_BOUND_USD=0.10,
+            USER_DAILY_SPEND_CAP_USD=5.00,
+            SERVICE_DAILY_SPEND_CAP_USD=50.00,
+        ), mock.patch.object(spend_ledger, "_PATIENCE_MS", 300), Session() as holder:
+            holder.execute(text("SELECT id FROM users WHERE id = :id FOR UPDATE"), {"id": user.id})
+            asked = threading.Event()
+
+            def asks_midway() -> None:
+                with spend_ledger.paying(bind=engine, user_id=user.id, kind="midway", asked_again_after=None):
+                    spend_ledger.ask_before_paying()
+                    asked.set()
+
+            thread = threading.Thread(target=asks_midway, daemon=True)
+            thread.start()
+            assert asked.wait(timeout=10), "the question waits for the request that asks it"
+            thread.join(timeout=10)
+            holder.rollback()
     finally:
         engine.dispose()
         with admin.connect() as conn:

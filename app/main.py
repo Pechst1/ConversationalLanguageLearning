@@ -24,6 +24,8 @@ from app.api.v1 import api_router
 from app.config import settings
 from app.core.uploads import ImportBodyLimitMiddleware
 from app.services import story_correspondence
+from app.services.llm_service import DailyBudgetReached
+from app.services.spend_guard import budget_refusal
 from app.services.spend_ledger import PaidCallTracking
 
 tags_metadata: list[dict[str, str]] = [
@@ -171,6 +173,12 @@ def create_app() -> FastAPI:
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content=jsonable_encoder({"detail": exc.errors(), "message": "Validation failed"}),
         )
+
+    @app.exception_handler(DailyBudgetReached)
+    async def budget_reached_handler(request: Request, exc: DailyBudgetReached) -> JSONResponse:  # noqa: ARG001
+        # The same answer as at the door of a paid route, for a call nothing could stand in for.
+        refusal = budget_refusal(exc.retry_after_seconds)
+        return JSONResponse(status_code=refusal.status_code, content={"detail": refusal.detail}, headers=refusal.headers)
 
     app.include_router(api_router, prefix=settings.API_V1_STR)
 

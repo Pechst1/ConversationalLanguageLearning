@@ -49,6 +49,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db.models.verdict_record import VerdictRecord
 from app.db.models.verdict_settlement import VerdictSettlement
+from app.services.spend_ledger import paying
 
 __all__ = [
     "SETTLERS",
@@ -399,6 +400,20 @@ def sweep(db: Session, *, now: datetime | None = None, limit: int = 200) -> int:
 # ---------------------------------------------------------------------------
 
 
+def _affordable(db: Session, user: Any) -> bool:
+    """Is there money left today? Without it the answer waits for tomorrow and loses no attempt."""
+
+    from fastapi import HTTPException
+
+    from app.services.spend_guard import enforce_daily_budget
+
+    try:
+        enforce_daily_budget(db, user)
+    except HTTPException:
+        return False
+    return True
+
+
 def settle(
     db: Session,
     subject_type: str,
@@ -444,14 +459,19 @@ def settle(
             _log(db, record=record, state="gave_up", attempt=attempt - 1, **log)
             db.commit()
             return "gave_up"
-        if _spent_today(db, user_id, now) >= int(settings.VERDICT_SETTLE_DAILY_BUDGET):
+        if _spent_today(db, user_id, now) >= int(settings.VERDICT_SETTLE_DAILY_BUDGET) or not _affordable(db, user):
             tomorrow = datetime.combine(now.date() + timedelta(days=1), time.min, tzinfo=UTC)
             _log(db, record=record, state="over_budget", attempt=attempt - 1, next_at=tomorrow, **log)
             db.commit()
             return "over_budget"
 
     try:
-        result = SETTLERS[subject_type](db, user, row)
+        if source == "auto":
+            with paying(db, user_id, kind="verdict settled later"):
+                result = SETTLERS[subject_type](db, user, row)
+                db.commit()  # its cost row belongs to this work, also when nothing was settled
+        else:
+            result = SETTLERS[subject_type](db, user, row)
     except Exception as exc:  # noqa: BLE001 - one failed attempt is a retry, not a lost answer
         logger.warning("verdict_settle: {} {} raised ({})", subject_type, subject_id, exc)
         db.rollback()

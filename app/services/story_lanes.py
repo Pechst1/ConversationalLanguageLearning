@@ -92,6 +92,7 @@ from app.services.journey_contracts import (
 from app.services.met_gate import DOWNGRADED, met_gate
 from app.services.season import agency, day_contract
 from app.services.season.runtime import SEASON_CONTEXT_KEY
+from app.services.spend_ledger import paid_calls, paying
 from app.services.word_match import target_occurs_in
 
 logger = logging.getLogger(__name__)
@@ -2081,6 +2082,18 @@ def _executor() -> ThreadPoolExecutor:
         return _EXECUTOR
 
 
+def _lane(job: StoryJob, let_in: bool) -> Any:
+    """One lane on a thread of this process, as a piece of work of its own. Its learner is
+    waiting for it: what its request was allowed, it is allowed until it ends."""
+
+    with paying(
+        user_id=UUID(job.user_id), bind=job.bind, kind="story lane", open_day=True, asked_again_after=None
+    ) as work:
+        if let_in:
+            work.admit()
+        return run_story_job(job)
+
+
 def dispatch_pending(db: Session) -> int:
     """Start every story lane this session queued. Call only after its commit."""
 
@@ -2090,7 +2103,8 @@ def dispatch_pending(db: Session) -> int:
             if dispatcher is not None:
                 dispatcher(job)
             else:
-                _executor().submit(run_story_job, job)
+                request = paid_calls()
+                _executor().submit(_lane, job, request is not None and request.is_admitted)
         except Exception:  # pragma: no cover - the healing read still settles it
             logger.exception("story_lanes: could not dispatch lane %s", job.job_id)
     return len(jobs)

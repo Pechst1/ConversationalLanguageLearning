@@ -62,6 +62,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, object_session
 
+from app.db.models.pilot_event import PilotEvent
 from app.db.models.revue_session import RevueSession
 from app.schemas.revue import (
     RvAngle,
@@ -121,6 +122,7 @@ from app.schemas.revue import (
 )
 from app.schemas.revue_vignette import VignetteView
 from app.services.chrome_language import user_mother_tongue
+from app.services.pilot_events import PilotEventService
 from app.services.revue import grading, knowledge, policy, voice
 from app.services.revue.checks import (
     RELATIVE_DATE_PHRASES,
@@ -150,6 +152,7 @@ from app.services.revue.session import (
     vocabulary_form,
 )
 from app.services.revue.state import ConversationState, StateEvent
+from app.services.spend_ledger import with_context
 
 # ---------------------------------------------------------------------------
 # Constants: Romy's authored lines, the budget, the grader
@@ -2580,6 +2583,7 @@ class RevueEncounter:
         )
         self.db.add(row)
         try:
+            self._record_cost(load(row))  # the opening is paid too
             self.db.commit()
         except IntegrityError as exc:  # a concurrent start won the partial unique index
             self.db.rollback()
@@ -2792,6 +2796,8 @@ class RevueEncounter:
         loaded.row.state = loaded.state.to_json()
         loaded.row.updated_at = datetime.now(UTC)
         self.db.add(loaded.row)
+        if loaded.row.status != "closed":
+            self._record_cost(loaded)
         self.db.commit()
 
     def turn(self, row: RevueSession, learner_text: str, *, mode: str = "text", client_turn_id: str | None = None) -> RvTurnResult:
@@ -2829,7 +2835,7 @@ class RevueEncounter:
         rubric = self._rubric(loaded, kind="respond", claims=shown_before)
         critic_future: Future | None = None
         if concurrent and grading.needs_critic(rubric, text):
-            critic_future = _pool().submit(self._score, rubric, text)
+            critic_future = _pool().submit(with_context(self._score), rubric, text)
 
         shift = None
         if before >= budget:
@@ -2847,8 +2853,8 @@ class RevueEncounter:
             guest_job = (self._guest_job(loaded, owner, text, position=position, world=world)
                          if before >= 1 else None)
             if concurrent and guest_job is not None:
-                reply_future = _pool().submit(self._generate_reply, reply_job)
-                guest_future = _pool().submit(self._generate_guest, guest_job)
+                reply_future = _pool().submit(with_context(self._generate_reply), reply_job)
+                guest_future = _pool().submit(with_context(self._generate_guest), guest_job)
                 outcome, guest_out = reply_future.result(), guest_future.result()
             else:
                 outcome = self._generate_reply(reply_job)
@@ -4252,27 +4258,39 @@ class RevueEncounter:
 
     def _record_cost(self, loaded: Loaded) -> None:
         """The session's ``cost_usd`` (every model call it recorded) as one pilot-ledger row:
-        the cost report's ``revue`` line (WP-119 §9). Telemetry never costs a close."""
+        the cost report's ``revue`` line (WP-119 §9). Telemetry never costs a close.
 
+        The row is there from the first paid call and follows the session, so the day's budget
+        knows an open session too; ``open`` leaves the payload when it is filed."""
+
+        row, state = loaded.row, loaded.state
+        closed = row.status == "closed"
+        if not closed and not state.cost_usd:
+            return
         try:
-            from app.services.pilot_events import PilotEventService
-
-            row, state = loaded.row, loaded.state
-            PilotEventService(self.db).record(
-                REVUE_COST_EVENT_TYPE,
-                user_id=row.user_id,
-                entity_type="revue_session",
-                entity_id=row.id,
-                payload={
-                    "week": row.week,
-                    "dossier_id": row.dossier_id,
-                    "turns": state.turns_used,
-                    "guests": state.guests_entered,
-                    "provider": getattr(self.provider, "name", None),
-                    "grader": getattr(self.scorer, "name", None),
-                },
-                cost_usd=state.cost_usd,
-            )
+            with self.db.no_autoflush:
+                kept = self.db.scalars(
+                    select(PilotEvent)
+                    .where(PilotEvent.event_type == REVUE_COST_EVENT_TYPE, PilotEvent.entity_id == str(row.id))
+                    .limit(1)
+                ).first()
+            if kept is None:
+                kept = PilotEventService(self.db).record(
+                    REVUE_COST_EVENT_TYPE, user_id=row.user_id, entity_type="revue_session", entity_id=row.id
+                )
+            elif kept.cost_usd == state.cost_usd and not closed:
+                return
+            kept.cost_usd = state.cost_usd
+            kept.occurred_at = datetime.now(UTC)
+            kept.payload = {
+                "week": row.week,
+                "dossier_id": row.dossier_id,
+                "turns": state.turns_used,
+                "guests": state.guests_entered,
+                "provider": getattr(self.provider, "name", None),
+                "grader": getattr(self.scorer, "name", None),
+                **({} if closed else {"open": True}),
+            }
         except Exception as exc:  # noqa: BLE001 - defensive, like the correction cost row
             logger.warning("revue: cost row could not be written ({})", exc)
 

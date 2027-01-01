@@ -44,6 +44,7 @@ from app.services.glosses import gloss_payload
 from app.services.grammar_feedback import infer_grammar_profile
 from app.services.graphic_novel_image_storage import GraphicNovelImageStorage
 from app.services.llm_service import (
+    DailyBudgetReached,
     LLMProviderError,
     LLMService,
     estimate_tts_cost_usd,
@@ -54,6 +55,7 @@ from app.services.revue import feuilleton_bridge
 from app.services.revue.dossier import EditorialDossier
 from app.services.serial_costs import serial_generation_cost_event
 from app.services.serial_notifications import enqueue_serial_edition_notification
+from app.services.spend_ledger import ask_before_paying, books, note_paid_call, own_books
 from app.services.vocabulary import shown_to
 from app.services.vocabulary_credit import VocabularyCreditService
 
@@ -899,6 +901,8 @@ class GraphicNovelScheduler:
                 episode.hook = script.get("hook") or episode.hook or {}
                 episode.status = "generating"
                 self.db.add(episode)
+        # The day's spend reads this estimate from the scene, so its calls are booked with it.
+        books(self.db, scene, float((script.get("estimated_cost") or {}).get("story_generation_usd") or 0.0))
         self.db.commit()
         self.db.refresh(scene)
         if sync_images:
@@ -6029,6 +6033,9 @@ class GraphicNovelImageService:
                     )
                     image["render_mode"] = "page"
                     return image
+                except DailyBudgetReached as exc:
+                    last_error = exc
+                    break
                 except Exception as exc:
                     last_error = exc
                     logger.warning(f"Graphic novel page image attempt {attempt} failed: {exc}")
@@ -6049,6 +6056,9 @@ class GraphicNovelImageService:
                         image_quality=_image_quality(image_quality),
                         image_size=settings.OPENAI_IMAGE_SIZE,
                     )
+                except DailyBudgetReached as exc:
+                    last_error = exc
+                    break
                 except Exception as exc:
                     last_error = exc
                     logger.warning(f"Graphic novel image attempt {attempt} failed: {exc}")
@@ -6058,6 +6068,8 @@ class GraphicNovelImageService:
         return self._fallback_svg(prompt=prompt, panel_index=panel_index)
 
     async def _call_openai_image(self, prompt: str, *, image_quality: str, image_size: str) -> dict[str, Any]:
+        # Off the event loop: the question reads the day's ledger.
+        await asyncio.to_thread(ask_before_paying)
         base_url = str(settings.OPENAI_API_BASE or "https://api.openai.com/v1").rstrip("/")
         async with httpx.AsyncClient(timeout=settings.OPENAI_IMAGE_TIMEOUT_SECONDS) as client:
             response = await client.post(
@@ -6079,6 +6091,8 @@ class GraphicNovelImageService:
                     error_body = response.text
                 raise RuntimeError(f"OpenAI image error {response.status_code}: {error_body[:500]}")
             data = response.json()
+        with own_books():  # the scene's ``estimated_cost`` has its pictures from the start
+            note_paid_call(settings.GRAPHIC_NOVEL_IMAGE_COST_USD_PER_PANEL)
         image = (data.get("data") or [{}])[0]
         url = image.get("url")
         if not url and image.get("b64_json"):
