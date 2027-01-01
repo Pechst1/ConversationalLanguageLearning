@@ -655,6 +655,8 @@ def main() -> None:
     if args.journey_only:
         from app.services.journey_events import format_journey_digest
 
+        if not report["journey"]:
+            raise SystemExit("Daily journey: could not be computed")
         print("\n".join(format_journey_digest(report["journey"])))
         return
     print(format_daily_digest(report))

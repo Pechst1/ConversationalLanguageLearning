@@ -83,7 +83,11 @@ def _causes(db) -> set[tuple[str, str]]:
         (400, '{"error": {"message": "You have reached your specified API usage limits."}}', "credit"),
         (402, '{"error": {"type": "billing_error"}}', "credit"),
         (429, '{"error": {"details": {"error_code": "enforced_spend_limit_reached"}}}', "credit"),
+        (429, '{"error": {"code": "billing_not_active"}}', "credit"),
         (401, '{"detail": {"status": "quota_exceeded"}}', "credit"),
+        (401, '{"detail": {"status": "payment_issue"}}', "credit"),
+        (400, '{"error": {"message": "This organization has been disabled."}}', "key"),
+        (403, '{"error": {"message": "Project `proj_x` does not have access to model `y`"}}', "key"),
         (401, '{"detail": {"status": "invalid_api_key"}}', "key"),
         (401, '{"error": {"message": "Incorrect API key provided"}}', "key"),
         (403, '{"error": {"type": "permission_error"}}', "key"),
@@ -167,6 +171,15 @@ def test_one_mail_per_cause_and_day(db_session, mails) -> None:
     assert len(mails) == 2, "the next day's; the other cause of the day before is no news any more"
 
 
+def test_around_midnight_utc_it_is_still_the_same_day_for_the_owner(db_session) -> None:
+    late = datetime(2031, 3, 4, 23, 30, tzinfo=UTC)
+    assert owner_alert.note(db_session, "openai", owner_alert.CREDIT, now=late)
+    assert not owner_alert.note(db_session, "openai", owner_alert.CREDIT, now=late + timedelta(hours=1))
+    # The limit begins anew at midnight UTC, so it can be used up anew.
+    assert owner_alert.note(db_session, "service", owner_alert.ALL_USED, now=late)
+    assert owner_alert.note(db_session, "service", owner_alert.ALL_USED, now=late + timedelta(hours=1))
+
+
 def test_two_at_once_write_one_row(db_session, monkeypatch) -> None:
     assert owner_alert.note(db_session, "openai", owner_alert.CREDIT, now=MORNING)
     db_session.expunge_all()
@@ -182,7 +195,7 @@ def test_a_mail_the_server_does_not_take_is_tried_again_and_not_for_ever(db_sess
     assert owner_alert.send_due(db_session, now=MORNING) == 0
     owner_alert.send_due(db_session, now=MORNING + timedelta(minutes=1))
     assert len(tried) == 1, "another worker may be at it"
-    for step in range(1, 12):
+    for step in range(1, 24 * 6):
         owner_alert.send_due(db_session, now=MORNING + timedelta(minutes=10 * step))
     assert len(tried) == owner_alert.MAX_ATTEMPTS
     assert len({message["Message-ID"] for message in tried}) == 1
@@ -220,6 +233,16 @@ def test_the_worker_looks_and_sends(db_session, mails, monkeypatch) -> None:
     assert task.tell_the_owner() == 1
     assert task.tell_the_owner() == 0
     assert len(mails) == 1
+
+
+def test_a_sum_that_cannot_be_read_keeps_no_mail_back(db_session, mails, monkeypatch) -> None:
+    def broken(_db: Any) -> None:
+        raise RuntimeError("no sum")
+
+    monkeypatch.setattr(task, "SessionLocal", lambda: nullcontext(db_session))
+    monkeypatch.setattr(owner_alert, "watch_the_day", broken)
+    owner_alert.note(db_session, "anthropic", owner_alert.CREDIT)
+    assert task.tell_the_owner() == 1
 
 
 def test_the_beat_asks_the_worker() -> None:

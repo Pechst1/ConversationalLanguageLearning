@@ -379,14 +379,14 @@ class PaidCalls:
         self._write_refusals()
 
     def _write_refusals(self) -> None:
-        """Here, after the work, because then nobody waits for it any more."""
+        """Here, after the work: a request has sent its answer by then."""
 
         from app.services import owner_alert
 
         for provider, reason in sorted(self._refusals):
             try:
                 with Session(bind=self._engine(), autoflush=False) as session:
-                    _wait_no_longer_than(session, _PATIENCE_MS)
+                    _wait_no_longer_than(session, 500)  # a spoken answer of the old sessions does wait
                     owner_alert.note(session, provider, reason)
             except Exception as exc:  # noqa: BLE001 - as above
                 logger.warning("The refusal of {} could not be noted: {}", provider, type(exc).__name__)

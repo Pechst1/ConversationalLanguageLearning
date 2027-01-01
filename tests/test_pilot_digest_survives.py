@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.services.journey_events import JOURNEY_EVENT_NAMES
 from app.services.pilot_events import PilotEventService, format_daily_digest
 from app.services.spend_ledger import REST_EVENT_TYPE
 from scripts import pilot_digest
@@ -23,7 +24,7 @@ BROKEN = "could not be computed"
 def _event_types() -> list[str]:
     """Every kind of event the source names, as a constant or where it is recorded."""
 
-    found: set[str] = set()
+    found: set[str] = set(JOURNEY_EVENT_NAMES)
     for path in (ROOT / "app").rglob("*.py"):
         source = path.read_text(encoding="utf-8")
         found |= set(re.findall(r"^[A-Z_]*EVENT[A-Z_]*(?:: \w+)? = \"([a-z_]+)\"", source, re.M))
@@ -81,13 +82,14 @@ def test_every_kind_of_event_the_app_writes_is_reported(db_session, monkeypatch,
 
 def test_a_row_nobody_expected_costs_one_line_and_not_the_report(db_session, monkeypatch, capsys) -> None:
     at = datetime.now(UTC) - timedelta(days=701)
-    odd = {"total_tokens": ["a"], "turns": "six", "estimated_seconds": ["long"]}
+    odd = {"total_tokens": ["a"], "turns": "six", "estimated_seconds": ["long"], "repeats": ["a"]}
     for kind in _event_types():
         PilotEventService(db_session).record(kind, user_id=None, payload=odd, occurred_at=at)
     db_session.commit()
 
     report = _print_report(monkeypatch, capsys, db_session, at.date())
     assert f"Transcriptions: {BROKEN}" in report
+    assert f"Daily journey: {BROKEN}" in report
     assert "Story correctness (WP-149):" in report and "Return by sign-up week" in report
 
 

@@ -10,11 +10,11 @@ back on, and the reason stands only in the log. There are two kinds of cause:
   Berlin, or all of it. :func:`watch_the_day` looks every ten minutes, in the worker.
 
 **Once per cause and day.** A cause is one ``owner_alert`` row of the event ledger whose primary
-key is made from the cause and its UTC day, so the database itself refuses the second one. (The
+key is made from the cause and its day (the owner's in Berlin; for the limit the limit's own, UTC), so the database itself refuses the second one. (The
 mail outbox holds mail *to an account*; the owner's address is a setting and need not be one.)
 
 The worker sends, over the SMTP the app already has, to ``OWNER_ALERT_EMAIL``. With the setting
-empty nothing is sent. A mail the server did not take is tried again, five times at most, each
+empty nothing is sent. A mail the server did not take is tried again, for about ten hours and ever more rarely, each
 time under the same ``Message-ID``: should the first have arrived after all, a mailbox can tell
 that the second is the same.
 
@@ -46,7 +46,8 @@ ALL_USED = "all_used"
 #: The «provider» of the two causes that are about our own limit.
 SERVICE = "service"
 
-MAX_ATTEMPTS = 5
+#: After 5, 10, 20 … minutes: the eighth comes ten hours after the first.
+MAX_ATTEMPTS = 8
 #: Two workers run side by side during a deploy: what one has just tried the other leaves alone.
 _RETRY_AFTER = timedelta(minutes=5)
 #: A cause older than this is not news any more.
@@ -57,12 +58,15 @@ _OWNER_ZONE = ZoneInfo("Europe/Berlin")
 #: it. Two of them send it as the 429 of an ordinary rate limit, so the status is not enough.
 _NO_CREDIT = (
     "insufficient_quota", "credit_balance_exhausted", "exceeded your current quota", "billing_hard_limit",
-    "billing hard limit", "usage_limit_exceeded",  # OpenAI
+    "billing hard limit", "usage_limit_exceeded", "billing_not_active", "account is not active",  # OpenAI
     "billing_error", "credit balance is too low", "your specified api usage limits",
     "your specified workspace api usage limits", "reached your api usage limits",  # Anthropic
     "spend_limit_",  # both: organization_spend_limit_exceeded, enforced_spend_limit_reached
-    "quota_exceeded", "insufficient_credits",  # ElevenLabs, whose status for it is 401
+    "quota_exceeded", "insufficient_credits", "payment_issue",  # ElevenLabs, whose status for it is 401
 )
+#: The same for an account or a key that may not (any more), where the status is not a 401.
+_NO_RIGHT = ("organization has been disabled", "does not have permission", "permission_error", "missing_permissions",
+             "does not have access to model")
 
 
 def refusal_reason(status_code: int, body: str) -> str | None:
@@ -73,7 +77,7 @@ def refusal_reason(status_code: int, body: str) -> str | None:
     said = (body or "").lower()
     if status_code == 402 or any(sign in said for sign in _NO_CREDIT):
         return CREDIT
-    if status_code == 401 or (status_code == 403 and "permission" in said):
+    if status_code == 401 or (status_code in (400, 403) and any(sign in said for sign in _NO_RIGHT)):
         return KEY
     return None
 
@@ -86,7 +90,8 @@ def note(db: Session, provider: str, reason: str, *, now: datetime | None = None
     """Write a cause down, and commit. ``False``: it is known today already."""
 
     moment = (now or datetime.now(UTC)).astimezone(UTC)
-    key = uuid.uuid5(uuid.NAMESPACE_URL, f"atelier:{ALERT_EVENT_TYPE}:{provider}:{reason}:{moment.date()}")
+    day = moment.astimezone(UTC if provider == SERVICE else _OWNER_ZONE).date()
+    key = uuid.uuid5(uuid.NAMESPACE_URL, f"atelier:{ALERT_EVENT_TYPE}:{provider}:{reason}:{day}")
     if db.scalar(select(PilotEvent.id).where(PilotEvent.id == key)) is not None:
         return False
     db.add(
@@ -172,10 +177,11 @@ def send_due(db: Session, *, now: datetime | None = None) -> int:
 
 def _is_due(row: PilotEvent, now: datetime) -> bool:
     said = row.payload or {}
-    if said.get("sent") or int(said.get("attempts") or 0) >= MAX_ATTEMPTS:
+    attempts = int(said.get("attempts") or 0)
+    if said.get("sent") or attempts >= MAX_ATTEMPTS:
         return False
     tried_at = said.get("tried_at")
-    return not tried_at or now - datetime.fromisoformat(tried_at) >= _RETRY_AFTER
+    return not tried_at or now - datetime.fromisoformat(tried_at) >= _RETRY_AFTER * 2 ** (attempts - 1)
 
 
 # -- what the mail says -----------------------------------------------------------------
@@ -218,12 +224,14 @@ def _words(provider: str, reason: str) -> tuple[str, str]:
     if reason == CREDIT:
         return (
             f"{name}: kein Guthaben mehr",
-            f"{name} lehnt Anfragen ab, weil das Guthaben oder ein Limit im Konto aufgebraucht ist. {quiet}\n\n"
-            f"Aufladen: {place}",
+            f"{name} lehnt Anfragen ab, weil Guthaben fehlt, ein Limit im Konto erreicht ist oder eine "
+            f"Zahlung nicht durchging. {quiet}\n\n"
+            f"Nachsehen und aufladen: {place}",
         )
     return (
         f"{name}: der Schlüssel wird abgelehnt",
-        f"{name} nimmt den Schlüssel der App nicht an, oder ihm fehlt ein Recht. {quiet}\n\n"
+        f"{name} nimmt den Schlüssel der App nicht an, ihm fehlt ein Recht oder das Konto ist gesperrt. "
+        f"{quiet}\n\n"
         f"Nachsehen: {place.split(' → ')[0]}, {_KEY_PLACE}.",
     )
 
