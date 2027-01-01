@@ -326,7 +326,7 @@ const EN: SettingsCopy = {
   display_name_placeholder: 'Your name',
   row_admin: 'Operations · cost & quality',
   row_admin_hint: 'Dashboard reserved for the editorial team',
-  row_quartier: 'The neighbourhood as start page',
+  row_quartier: 'The quarter as start page',
   row_quartier_hint: 'On this device only, while it is being tried out',
   row_change_email: 'Change your address',
   row_change_email_hint: 'Change your sign-in address.',
