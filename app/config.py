@@ -1,13 +1,48 @@
 """Application configuration management."""
+import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
-from pydantic import AnyUrl, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AnyUrl, Field, ValidationError, field_validator
+from pydantic_core import InitErrorDetails, PydanticCustomError
+from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
+
+_MISSING = PydanticCustomError("setting_missing", "This setting is missing.")
+_NOT_VALID = PydanticCustomError("setting_not_valid", "This setting is not valid.")
+
+
+def _named_only(title: str, exc: ValidationError | SettingsError) -> ValidationError:
+    """The same refusal with the names of the settings and no value of any of them.
+
+    Pydantic repeats what it was given, and for a missing setting that is all the others, keys
+    included. A start that fails writes this into the log of the server.
+    """
+
+    rows: list[InitErrorDetails] = []
+    if isinstance(exc, ValidationError):
+        for row in exc.errors(include_url=False, include_context=False, include_input=False):
+            kind = _MISSING if row["type"] == "missing" else _NOT_VALID
+            rows.append({"type": kind, "loc": row["loc"][:1], "input": None})
+    else:
+        # A list or a mapping that could not be read: only the sentence names the setting.
+        named = re.search(r'field "(\w+)"', str(exc))
+        rows.append({"type": _NOT_VALID, "loc": (named.group(1),) if named else (), "input": None})
+    return ValidationError.from_exception_data(title, rows, hide_input=True)
 
 
 class Settings(BaseSettings):
     """Global application settings loaded from environment variables."""
+
+    def __init__(self, **values: Any) -> None:
+        refused: ValidationError | None = None
+        try:
+            super().__init__(**values)
+        except (ValidationError, SettingsError) as exc:
+            refused = _named_only(type(self).__name__, exc)
+        if refused is not None:
+            # Outside the ``except``: raised inside it, the error would carry the first one along.
+            raise refused
 
     APP_ENV: str = Field("development", description="Runtime environment name, e.g. development/staging/production.")
     PROJECT_NAME: str = "Conversational Language Learning"
