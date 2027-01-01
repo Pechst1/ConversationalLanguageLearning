@@ -111,7 +111,7 @@ varying float vWeg;
 void main(){
   float deck=1.; /* Opacity: blended through anti-aliasing, without a dot pattern */
   #ifndef GENS
-  deck=vWeg;
+  deck=vWeg; if(uNahL.x<0.) deck*=smoothstep(-uNahL.y,-uNahL.x,vLoin); /* in the flat the own balcony is between camera and room */
   #else
   deck=uDa; if(uNahL.x>0.) deck*=smoothstep(uNahL.y,uNahL.x,vLoin); /* People always turn see-through as a whole */
   #endif

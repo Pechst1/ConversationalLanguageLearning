@@ -1084,8 +1084,9 @@ export class Welt extends MondeM {
     this.weichen(dt);
     const nl = this.L.u.uNahL.value as THREE.Vector2;
     this.durchblick(dt);
-    /* indoors you stand close to the camera: nobody fades out there */ if (this.kam === 'folgt' && !this.vol)
-      nl.set(this.raum === 'stadt' ? 2.6 : 0, 1.5);
+    /* indoors you stand close to the camera: nobody fades out there, only the balcony in front of the open façade (negative: things) */
+    if (this.raum === 'wohnung') nl.set(...((this.zimmer.innen ? [0, 0] : [-1.8, -1.62]) as [number, number]));
+    else if (this.kam === 'folgt' && !this.vol) nl.set(2.6, 1.5);
     else if (this.kam === 'ich') nl.set(0.95, 0.6);
     else nl.set(0, 0);
     if (this.kulisse.feldVon !== this.stade && this.relief?.s === this.stade && this.raum === 'stadt')
