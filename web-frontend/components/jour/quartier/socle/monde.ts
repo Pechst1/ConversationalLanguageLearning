@@ -719,6 +719,7 @@ export abstract class Monde {
     this.cadrer();
     this.L.foyer.set(...this.cur.c);
     this.L.rayonFoyer = borne(this.cur.l * 1.25, 7, 30);
+    this.L.rayonProche = this.cur.l < 18 ? Math.min(18, this.cur.l * 1.15) : 0;
   }
   /** After an episode the next window opens: shutters aside, light on, flowers out. */
   private neues: { g: THREE.Group; l: THREE.Object3D[]; t: number }[] = [];
@@ -846,7 +847,7 @@ export abstract class Monde {
         for (const u of Object.values((q as THREE.ShaderMaterial).uniforms ?? {})) if (u.value instanceof THREE.Texture) weg.add(u.value);
       }
     });
-    weg.add(this.L.statique).add(this.L.mobile);
+    weg.add(this.L.statique).add(this.L.proche).add(this.L.mobile);
     weg.forEach((q) => q.dispose());
     this.scene.clear();
     this.r.dispose();

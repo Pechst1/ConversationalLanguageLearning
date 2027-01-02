@@ -34,11 +34,11 @@ attribute float aTon; varying float vTon;
 #else
 attribute vec4 aCoul; attribute vec4 aCuit; attribute vec4 aPlus; uniform int uWegN; uniform vec4 uWeg[${WEICHEN}]; uniform vec4 uWegB[${WEICHEN}]; varying float vWeg;
 #endif
-uniform float uTemps; uniform mat4 uMatS; uniform mat4 uMatD; uniform float uDecale;
+uniform float uTemps; uniform mat4 uMatS; uniform mat4 uMatN; uniform mat4 uMatD; uniform float uDecale;
 #ifdef IMAGE
 varying vec2 vUv;
 #endif
-varying vec3 vC; varying vec3 vN; varying vec4 vCuit; varying vec3 vP; varying vec3 vLG; varying vec4 vS; varying vec4 vD; varying float vLoin; varying vec3 vPl; varying float vMo;
+varying vec3 vC; varying vec3 vN; varying vec4 vCuit; varying vec3 vP; varying vec3 vLG; varying vec4 vS; varying vec4 vO; varying vec4 vD; varying float vLoin; varying vec3 vPl; varying float vMo;
 void main(){
   vec3 q=position; vec3 nq=normal;
   #ifdef GENS
@@ -66,7 +66,7 @@ void main(){
   /* what stands between camera and figure gives way as a whole (Schirm in tas.ts) */
   vWeg=1.; if(weich) for(int i=0;i<uWegN;i++){ vec4 g=uWeg[i], b=uWegB[i]; vec2 d=W.xz-g.xy; if(dot(d,d)<g.z*g.z&&W.y>b.x&&W.y<b.y) vWeg=min(vWeg,g.w); }
   #endif
-  vS=uMatS*vec4(W.xyz+n*uDecale,1.); vD=uMatD*vec4(W.xyz+n*uDecale,1.);
+  vS=uMatS*vec4(W.xyz+n*uDecale,1.); vO=uMatN*vec4(W.xyz+n*uDecale,1.); vD=uMatD*vec4(W.xyz+n*uDecale,1.);
   vN=n; vP=W.xyz; vec4 mv=viewMatrix*W; vLoin=-mv.z; gl_Position=projectionMatrix*mv;
 }`;
 const FOND = /* glsl */ `
@@ -74,17 +74,16 @@ const FOND = /* glsl */ `
 varying float vTon;
 #endif
 #define CARTE highp sampler2D
-float lit1(highp sampler2D m, vec3 q){ vec2 t=vec2(textureSize(m,0)); vec2 p=q.xy*t-.5; vec2 f=fract(p); ivec2 i=ivec2(floor(p)); ivec2 g=ivec2(t)-1; vec4 d=vec4(texelFetch(m,clamp(i,ivec2(0),g),0).r,texelFetch(m,clamp(i+ivec2(1,0),ivec2(0),g),0).r,texelFetch(m,clamp(i+ivec2(0,1),ivec2(0),g),0).r,texelFetch(m,clamp(i+ivec2(1,1),ivec2(0),g),0).r); vec4 k=step(vec4(q.z),d); return mix(mix(k.x,k.y,f.x),mix(k.z,k.w,f.x),f.y); }
 #ifdef IMAGE
 uniform sampler2D uImage; varying vec2 vUv;
 #endif
-uniform CARTE uOmbreS; uniform CARTE uOmbreD; uniform vec2 uRayon; uniform vec3 uSol; uniform float uSoir;
+uniform CARTE uOmbreS; uniform CARTE uOmbreN; uniform CARTE uOmbreD; uniform vec3 uSol; uniform float uSoir;
 uniform float uTemps; uniform vec3 uTeinteOmbre; uniform float uAlpha;
-varying vec3 vC; varying vec3 vN; varying vec4 vCuit; varying vec3 vP; varying vec3 vLG; varying vec4 vS; varying vec4 vD; varying float vLoin; varying vec3 vPl; varying float vMo; uniform vec4 uReflets[10]; uniform vec3 uEau0; uniform vec3 uEau1;
+varying vec3 vC; varying vec3 vN; varying vec4 vCuit; varying vec3 vP; varying vec3 vLG; varying vec4 vS; varying vec4 vO; varying vec4 vD; varying float vLoin; varying vec3 vPl; varying float vMo; uniform vec4 uReflets[10]; uniform vec3 uEau0; uniform vec3 uEau1;
 #define TONDIR vec3(-.19,.80,.569)
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
-uniform vec4 uFuss[12]; uniform float uEcl[32]; /* per place: 1 brightly lit, 0 daylight, -1 dark room */ uniform mat4 uMatS;
+uniform vec4 uFuss[12]; uniform float uEcl[32]; /* per place: 1 brightly lit, 0 daylight, -1 dark room */ uniform mat4 uMatS; uniform mat4 uMatN; uniform mat4 uMatD;
 vec3 nuitDe(vec3 c){ vec3 g=pow(max(c,0.),vec3(.4545)); float l=dot(g,vec3(.3,.56,.14)); l-=1.2*max(0.,g.b-g.r-.03)*(1.-step(.75,g.b)); l=clamp(l,0.,1.); vec3 r=l<.5?mix(vec3(.045,.080,.215),vec3(.125,.195,.43),l*2.):mix(vec3(.125,.195,.43),vec3(.285,.375,.68),(l-.5)*2.); return pow(mix(r,g*vec3(.40,.44,.74),.44),vec3(2.2)); }
 ${PLAN_GLSL}
 uniform sampler2D uMiroir; uniform vec4 uMiroirD; /* x0, width, height from −1, on/off */
@@ -100,8 +99,14 @@ vec2 dalles(vec2 p, vec2 t, float e, float px){ float r=floor(p.y/t.y); float x=
 vec2 eventail(vec2 p, float S, float px){ p/=S; px/=S; float r0=floor(p.y*2.); vec2 c=vec2(0.); float d=9.; for(int k=-1;k<=1;k++){ float r=r0+float(k); float o=.5*mod(r,2.); vec2 q=vec2(floor(p.x-o+.5)+o,r*.5); float l=length(p-q); if(l<.5){ c=q; d=l; break; } }
   if(d>1.) return vec2(1.,.5); vec2 q=p-c; float n=7.; float rg=floor(d*2.*n); float fr=fract(d*2.*n); float am=3.1415927*2.*(rg+1.)*1.02; float an=(atan(q.x,q.y)/6.2831853+.5)*floor(am); float fa=fract(an+h2(vec2(rg,c.x))*.5); float lr=.5/n; float la=6.2831853*max(d,.03)/floor(am); float e=min(min(fr,1.-fr)*lr,min(fa,1.-fa)*la); return vec2(1.-smoothstep(.006-px*.4,.006+px*.9,e),h2(vec2(floor(an)+rg*31.,c.x*7.+c.y*13.))); }
 #endif
-float pcf(CARTE m, vec4 c, float r){ vec3 q=c.xyz; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.;
-  float s=0.; for(int i=0;i<4;i++){ vec2 o=(vec2(float(i&1),float(i>>1))-.5)*r; s+=lit1(m,vec3(q.xy+o,q.z)); } return s*.25;
+/* How much light gets through, 0..1: sixteen points of the shadow map, weighed by a round bell (cubic B-spline). With
+   fewer, or weighed straight, the steps of the map stay in the shadow's edge as teeth. */
+vec4 cloche(float f){ float g=1.-f; return vec4(g*g*g,3.*f*f*f-6.*f*f+4.,3.*g*g*g-6.*g*g+4.,f*f*f)/6.; }
+/* How the lit surface itself falls away from the sun from one point of the map to the next: without it, it would shade itself. */
+vec2 pente(mat4 M, vec3 n){ vec3 x=vec3(M[0].x,M[1].x,M[2].x), y=vec3(M[0].y,M[1].y,M[2].y), z=vec3(M[0].z,M[1].z,M[2].z); vec3 g=vec3(dot(x,n)/dot(x,x),dot(y,n)/dot(y,y),dot(z,n)/dot(z,z)); float k=.12/length(z); return -g.xy/(abs(g.z)<k?(g.z<0.?-k:k):g.z); }
+float pcf(CARTE m, vec4 c, vec2 pl){ vec3 q=c.xyz; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.;
+  ivec2 n=textureSize(m,0); vec2 p=q.xy*vec2(n)-.5; ivec2 o=ivec2(floor(p))-1; vec4 wx=cloche(fract(p.x)), wy=cloche(fract(p.y)); pl/=vec2(n); vec2 e=vec2(o)-p; n-=1;
+  float s=0.; for(int j=0;j<4;j++){ vec4 d; for(int i=0;i<4;i++) d[i]=texelFetch(m,clamp(o+ivec2(i,j),ivec2(0),n),0).r; s+=wy[j]*dot(step(vec4(q.z+(e.y+float(j))*pl.y)+(e.x+vec4(0.,1.,2.,3.))*pl.x,d),wx); } return s;
 }
 uniform float uDa; uniform vec2 uNahL;
 #ifndef GENS
@@ -158,7 +163,11 @@ void main(){
   ton=mix(ton,vec3(1.),.6);
   #endif
   float s=1.; if(N.y>.9){ /* People and animals stand on a drawn shadow: a flat ellipse at their feet */ float wp=fwidth(vPl.x)+fwidth(vPl.z); for(int i=0;i<12;i++){ vec4 q=uFuss[i]; if(q.w<=0.||abs(vPl.y-q.y)>.14) continue; vec2 d=(vPl.xz-q.xz-vec2(q.w*.42,-q.w*.10))/vec2(q.w*1.3,q.w*.46); float l=length(d); float w2=clamp(wp/q.w,.004,.3); s=min(s,smoothstep(1.-w2,1.+w2,l)); } }
-  if(ndl>.03){ if(N.y<=.9||eau>.5) s=smoothstep(.42,.80,pcf(uOmbreD,vD,uRayon.y)); /* even thin legs cast a clear shadow */ if(!dedans){ float nah=pcf(uOmbreS,vS,uRayon.x); if(nah<.99){ /* Shadows only from close by: the tall house does not put half the stage in the dark */ float dm=length(vec3(uMatS[0].z,uMatS[1].z,uMatS[2].z)); nah=min(1.,nah+1.-pcf(uOmbreS,vS-vec4(0.,0.,dm*4.6,0.),uRayon.x)); } s=min(s,smoothstep(.3,.7,nah)); } }
+  if(ndl>.03){ if(N.y<=.9||eau>.5) s=smoothstep(.42,.80,pcf(uOmbreD,vD,pente(uMatD,N))); /* even thin legs cast a clear shadow */ if(!dedans){ /* close by from the fine map, further away from the one of the whole town. Shadows only from close by: the tall house does not put half the stage in the dark */
+    vec2 b=abs(vO.xy-.5); float nah;
+    if(max(b.x,b.y)<.49){ vec2 pl=pente(uMatN,N); nah=pcf(uOmbreN,vO,pl); if(nah<.99) nah=min(1.,nah+1.-pcf(uOmbreN,vO-vec4(0.,0.,length(vec3(uMatN[0].z,uMatN[1].z,uMatN[2].z))*4.6,0.),pl)); }
+    else { vec2 pl=pente(uMatS,N); nah=pcf(uOmbreS,vS,pl); if(nah<.99) nah=min(1.,nah+1.-pcf(uOmbreS,vS-vec4(0.,0.,length(vec3(uMatS[0].z,uMatS[1].z,uMatS[2].z))*4.6,0.),pl)); }
+    s=min(s,smoothstep(.3,.7,nah)); } }
   col=A*(eau>.5?vec3(1.):ton)*mix(uTeinteOmbre,vec3(1.),s);
   #ifdef IMAGE
   A0=im.rgb;
@@ -201,7 +210,22 @@ const carte = (n: number) => {
   t.depthTexture = d;
   return t;
 };
+/** The sheet of the whole town lies straight along the streets, so that the town fills it. */
+const DROIT = new THREE.Vector3(0, 0, -1);
+/** The others lie askew to them: a ledge that runs along the points of a sheet throws long teeth, one that crosses them short ones, and those are smoothed away. */
+const BIAISE = new THREE.Vector3(Math.sin(0.46), 0, -Math.cos(0.46));
+/** So much around the figure is drawn finely: in steps, so that the points of the sheet stay where they are. */
+const PROCHES = [6, 9, 13, 18];
+/** Everything lies beside the sheet. */
+const HORS = new THREE.Matrix4().set(0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 1);
 const BIAIS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+
+/** Moved by whole points of the sheet only: otherwise the edges of the shadows would crawl with every step. */
+const surPoints = (vue: THREE.Matrix4, points: number) => {
+  const v = vue.elements;
+  v[12] = (Math.round((v[12] * points) / 2) * 2) / points;
+  v[13] = (Math.round((v[13] * points) / 2) * 2) / points;
+};
 
 export type MatO = {
   gens?: boolean;
@@ -215,23 +239,28 @@ export type MatO = {
 export class Lumiere {
   readonly u: Record<string, THREE.IUniform>;
   readonly statique: THREE.WebGLRenderTarget;
+  /** the same once more, finely, for what is around the figure */ readonly proche: THREE.WebGLRenderTarget;
   readonly mobile: THREE.WebGLRenderTarget;
   private prof: THREE.ShaderMaterial;
   private vueS = new THREE.Matrix4();
   private vueD = new THREE.Matrix4();
+  private vueP = new THREE.Matrix4();
   /** what stands still and casts shadows */ fixes: THREE.Object3D[] = [];
   /** what moves */ mobiles: THREE.Object3D[] = [];
   /** People: their shadow meshes and whom they follow */ gens: { ombre: THREE.Mesh; mesh: THREE.Mesh; racine: THREE.Object3D }[] = [];
   private uVueD = { value: new THREE.Matrix4() };
   private sale = true;
   private boite = new THREE.Box3(new THREE.Vector3(-30, -2, -30), new THREE.Vector3(30, 26, 30));
+  /** around `foyer`, in metres; 0: nothing is so close that it needs the fine map */ rayonProche = 0;
+  private procheDe = { r: 0, c: new THREE.Vector3(), t: 0 };
   foyer = new THREE.Vector3();
   rayonFoyer = 12;
   constructor(
     readonly r: THREE.WebGLRenderer,
     o: { carte?: number; mobile?: number } = {},
   ) {
-    this.statique = carte(o.carte ?? 4096);
+    this.statique = carte(o.carte ?? 3072);
+    this.proche = carte(o.carte ?? 3072);
     this.mobile = carte(o.mobile ?? 1536);
     this.prof = new THREE.ShaderMaterial({
       vertexShader: PROFS,
@@ -244,10 +273,11 @@ export class Lumiere {
     const f = (x: number) => ({ value: x });
     this.u = {
       uOmbreS: { value: this.statique.depthTexture },
+      uOmbreN: { value: this.proche.depthTexture },
       uOmbreD: { value: this.mobile.depthTexture },
       uMatS: { value: new THREE.Matrix4() },
+      uMatN: { value: HORS.clone() },
       uMatD: { value: new THREE.Matrix4() },
-      uRayon: { value: new THREE.Vector2(0.001, 0.001) },
       uSol: v(0.4, 0.7, 0.6),
       uSoir: f(0),
       uTemps: f(0),
@@ -317,12 +347,11 @@ export class Lumiere {
   toucher() {
     this.sale = true;
   }
-  private cadre(centre: THREE.Vector3, dx: number, dy: number, prof: number, out: THREE.Matrix4) {
+  private cadre(centre: THREE.Vector3, dx: number, dy: number, prof: number, out: THREE.Matrix4, haut = BIAISE) {
     const s = this.u.uSol.value as THREE.Vector3;
     const cam = new THREE.OrthographicCamera(-dx, dx, dy, -dy, 0, prof * 2);
     cam.position.copy(centre).addScaledVector(s, prof);
-    cam.up.set(0, 1, 0);
-    if (Math.abs(s.y) > 0.98) cam.up.set(0, 0, -1);
+    cam.up.copy(haut);
     cam.lookAt(centre);
     cam.updateMatrixWorld();
     cam.updateProjectionMatrix();
@@ -373,6 +402,40 @@ export class Lumiere {
     r.setRenderTarget(der);
     r.autoClear = auto;
   }
+  /** The fine map follows the figure: painted anew when it has gone a good way, never oftener than a few times a second. */
+  private approcher() {
+    const d = this.procheDe;
+    const R = this.rayonProche && PROCHES.find((q) => q >= this.rayonProche);
+    const m = this.u.uMatN.value as THREE.Matrix4;
+    if (!R) {
+      if (d.r) m.copy(HORS);
+      d.r = 0;
+      return;
+    }
+    const t = performance.now();
+    if (d.r && ((R === d.r && this.foyer.distanceTo(d.c) < R * 0.2) || t - d.t < 220)) return;
+    this.cadre(this.foyer, R, R, 60, this.vueP);
+    surPoints(this.vueP, this.proche.width);
+    const vu = new THREE.Sphere();
+    this.rendre(
+      this.proche,
+      this.vueP,
+      this.fixes.filter((o) => {
+        if (!o.visible) return false;
+        const g = (o as THREE.Mesh).geometry;
+        if (!g || (o as THREE.InstancedMesh).isInstancedMesh) return true;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        vu.copy(g.boundingSphere as THREE.Sphere).applyMatrix4(o.matrixWorld);
+        const k = 1 + vu.radius / R;
+        vu.center.applyMatrix4(this.vueP);
+        return Math.abs(vu.center.x) < k && Math.abs(vu.center.y) < k;
+      }),
+    );
+    m.multiplyMatrices(BIAIS, this.vueP);
+    d.r = R;
+    d.c.copy(this.foyer);
+    d.t = t;
+  }
   /** Before every frame. Returns whether the fixed things were recomputed. */
   avant(): boolean {
     const b = this.boite;
@@ -384,6 +447,7 @@ export class Lumiere {
       // the box as the sun sees it: fitted tightly
       const cam = new THREE.OrthographicCamera();
       cam.position.copy(c).add(s);
+      cam.up.copy(DROIT);
       cam.lookAt(c);
       cam.updateMatrixWorld();
       let mx = 0;
@@ -397,19 +461,21 @@ export class Lumiere {
         my = Math.max(my, Math.abs(q.y));
         mz = Math.max(mz, Math.abs(q.z));
       }
-      this.cadre(c, mx, my, mz + 2, this.vueS);
+      this.cadre(c, mx, my, mz + 2, this.vueS, DROIT);
       this.rendre(
         this.statique,
         this.vueS,
         this.fixes.filter((o) => o.visible),
       );
       (u.uMatS.value as THREE.Matrix4).multiplyMatrices(BIAIS, this.vueS);
-      (u.uRayon.value as THREE.Vector2).x = 0.02 / (mx + my);
       this.sale = false;
+      this.procheDe.r = 0;
       neu = true;
     }
+    this.approcher();
     const R = this.rayonFoyer;
     this.cadre(this.foyer, R, R, 40, this.vueD);
+    surPoints(this.vueD, this.mobile.width);
     this.rendre(
       this.mobile,
       this.vueD,
@@ -417,7 +483,6 @@ export class Lumiere {
     );
     this.rendreGens();
     (u.uMatD.value as THREE.Matrix4).multiplyMatrices(BIAIS, this.vueD);
-    (u.uRayon.value as THREE.Vector2).y = 0.012 / (2 * R);
     return neu;
   }
 }

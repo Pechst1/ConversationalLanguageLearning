@@ -97,6 +97,7 @@ export class Steuerung {
     w.on.image = () => this.folgen();
     w.on.touche = (id) => this.vonOben(id);
     wurzel.addEventListener('pointerdown', this.runter);
+    wurzel.addEventListener('touchstart', this.beruehrt, { passive: false });
     wurzel.addEventListener('pointermove', this.zieht);
     wurzel.addEventListener('pointerup', this.hoch);
     wurzel.addEventListener('pointercancel', this.hoch);
@@ -116,6 +117,7 @@ export class Steuerung {
     const { wurzel, buehne } = this.teile;
     this.w.on = {};
     wurzel.removeEventListener('pointerdown', this.runter);
+    wurzel.removeEventListener('touchstart', this.beruehrt);
     wurzel.removeEventListener('pointermove', this.zieht);
     wurzel.removeEventListener('pointerup', this.hoch);
     wurzel.removeEventListener('pointercancel', this.hoch);
@@ -616,6 +618,14 @@ export class Steuerung {
     if (!(e.target as HTMLElement).closest('.qt-buehne,.qt-schilder')) return;
     e.stopPropagation();
     e.preventDefault();
+  };
+  /**
+   * A tap and then a finger that stays is, to an iPhone, somebody choosing text: it brings its magnifying glass and marks
+   * the whole town, `user-select: none` or not. On the town itself that is refused here; the signs are buttons, and a
+   * refused touch would never become their click.
+   */
+  private beruehrt = (e: Event) => {
+    if (e.cancelable && (e.target as HTMLElement).closest('.qt-buehne')) e.preventDefault();
   };
   private kein = (e: Event) => {
     if ((e.target as HTMLElement).closest('.qt-buehne,.qt-schilder')) e.preventDefault();

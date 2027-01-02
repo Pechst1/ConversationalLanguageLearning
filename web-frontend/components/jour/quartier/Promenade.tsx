@@ -21,8 +21,8 @@ import { TUN, motsQuartier, nameVon, ortDe } from './textes';
 import { Welt } from './vie/welt';
 import { Auge, Buegel, Tuer } from './zeichen';
 
-/** The most points drawn for one point of the screen; a picture this small looks the same with less. */
-const DICHTE = 2.5;
+/** The most points drawn for one point of the screen: every one an iPhone has. With less the picture is stretched, and soft. */
+const DICHTE = 3;
 
 export type PromenadeProps = {
   lang: Lang; avatar: AvatarConfig | null;

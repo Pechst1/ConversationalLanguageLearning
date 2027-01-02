@@ -449,14 +449,47 @@ test('a key that comes up with Shift held has come up', () => {
   } finally { h.ende(); }
 });
 
+test('the iPhone does not take a finger on the town for one that chooses text, and the signs can still be pressed', () => {
+  const h = handVon();
+  try {
+    const beruehrt = (target) => {
+      const e = new Event('touchstart', { cancelable: true });
+      Object.defineProperty(e, 'target', { value: target });
+      h.wurzel.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const in_ = (nom) => ({ closest: (q) => (q.split(',').includes(`.${nom}`) ? {} : null) });
+    assert.equal(beruehrt(in_('qt-buehne')), true);
+    assert.equal(beruehrt(in_('qt-schilder')), false);
+    assert.equal(beruehrt(in_('qt-ueber')), false);
+  } finally { h.ende(); }
+});
+
 test('a phone that cannot keep up gets fewer points, step by step, and never back and forth', () => {
+  const { got, lauf } = guete(3);
+  lauf(() => 16, 300); assert.deepEqual(got, []);
+  lauf(() => 40, 300, false); assert.deepEqual(got, [], 'pictures nobody hurried for say nothing');
+  lauf(() => 40, 60); assert.deepEqual(got, [], 'one slow moment is none');
+  lauf(() => 16, 90);
+  // the points are what it waits for
+  lauf((d) => 9 * d * d, 600); assert.deepEqual(got, [2.5, 2, 1.6]);
+  lauf(() => 10, 400); assert.deepEqual(got, [2.5, 2, 1.6]);
+});
+
+test('a phone that shows thirty pictures a second whatever it is given keeps its sharp town', () => {
+  const { got, lauf } = guete(3);
+  lauf(() => 33.4, 1500);
+  assert.deepEqual(got, [2.5, 2, 3], 'tried once, and given back');
+  // later it really gets too much
+  lauf((d) => 12 * d * d, 1500);
+  assert.deepEqual(got.slice(0, 4), [2.5, 2, 3, 2.5]);
+  assert.ok(12 * got.at(-1) ** 2 <= 46, `stays at ${got.at(-1)}`);
+});
+
+/** `lauf(ms, n)`: so many pictures, each as slow as `ms` says for the points it has now. */
+function guete(dichte) {
   let now = 0;
   const got = [];
-  const g = new Guete(2.5, (d) => got.push(d), () => now);
-  const lauf = (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms; g.bild(eilt); } };
-  lauf(16, 300); assert.deepEqual(got, []);
-  lauf(40, 300, false); assert.deepEqual(got, [], 'pictures nobody hurried for say nothing');
-  lauf(40, 46); assert.deepEqual(got, [2]);
-  lauf(40, 400); assert.deepEqual(got, [2, 1.6, 1.3, 1]);
-  lauf(10, 400); assert.deepEqual(got, [2, 1.6, 1.3, 1]);
-});
+  const g = new Guete(dichte, (d) => got.push(d), () => now);
+  return { got, lauf: (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms(g.dichte); g.bild(eilt); } } };
+}
