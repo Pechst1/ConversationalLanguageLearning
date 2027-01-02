@@ -10,6 +10,10 @@ const HUMBERT: Native = { de: 'Jean-Baptiste Humbert, Uhrmacher: sein eigenes He
 const livret = (src: string, w: number, h: number): Image => ({
   src, w, h, titre: 'Journée de Jean-Baptiste Humbert, horloger', date: '1789', qui: HUMBERT, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/case_frc_19799',
 });
+const JOURNAL: Native = { de: 'Das Tagebuch des Königs, 1873 gedruckt von Louis Nicolardot. Die Handschrift selbst liegt im Nationalarchiv in Paris.', en: 'The king’s diary, printed in 1873 by Louis Nicolardot. The manuscript itself is in the National Archives in Paris.' };
+const journal = (src: string, w: number, h: number): Image => ({
+  src, w, h, titre: 'Journal de Louis XVI', date: '1873', qui: JOURNAL, chez: 'University of Ottawa', droit: 'Public Domain', url: 'https://archive.org/details/journaldelouisxv00nico',
+});
 
 export const IMAGES: Record<ImageId, Image> = {
   vue: { src: 'vue.webp', w: 2300, h: 1045, titre: 'A View of the Bastile at Paris, St. Anthony’s Gate and part of the Suburbs', date: '1749', qui: { de: 'Kolorierter Stich, vierzig Jahre vor dem Sturm', en: 'Coloured print, forty years before the storming' }, chez: 'Rijksmuseum, Amsterdam', droit: CC0, url: 'https://id.rijksmuseum.nl/200464850' },
@@ -24,6 +28,15 @@ export const IMAGES: Record<ImageId, Image> = {
   certificat: livret('certificat.webp', 1100, 1863),
   pitra: { src: 'pitra.webp', w: 975, h: 1574, titre: 'La journée du 14 juillet 1789', date: '1892', qui: { de: 'Louis-Guillaume Pitra, damals Wahlmann der Stadt Paris; erst hundert Jahre später gedruckt', en: 'Louis-Guillaume Pitra, an elector of Paris at the time; only printed a hundred years later' }, chez: 'Robarts Library, Toronto', droit: 'Public Domain', url: 'https://archive.org/details/lajournedu14ju00pitruoft' },
   fete: { src: 'fete.webp', w: 1600, h: 1159, titre: 'La fête du 14 juillet. Illumination de la Seine', date: 'vers 1882', qui: { de: 'Holzstich von Auguste Lepère', en: 'Wood engraving by Auguste Lepère' }, chez: 'Cleveland Museum of Art', droit: CC0, url: 'https://www.clevelandart.org/art/2007.250' },
+  chasse: { src: 'chasse.webp', w: 1700, h: 1266, titre: 'La Petite Chasse au cerf', date: '1734', qui: { de: 'Stich von Jean Moyreau nach Philips Wouwerman. Nicht dieser König: Die Szene ist viel älter.', en: 'Engraving by Jean Moyreau after Philips Wouwerman. Not this king: the scene is much older.' }, chez: 'Rijksmuseum, Amsterdam', droit: CC0, url: 'https://id.rijksmuseum.nl/200236168' },
+  versailles: { src: 'versailles.webp', w: 1800, h: 1189, titre: 'Vue du Château de Versailles, vu de la Grande Place', date: '1684', qui: { de: 'Radierung von Israël Silvestre, hundert Jahre vor der Revolution', en: 'Etching by Israël Silvestre, a hundred years before the Revolution' }, chez: 'Cleveland Museum of Art', droit: CC0, url: 'https://clevelandart.org/art/1950.180' },
+  assemblee: { src: 'assemblee.webp', w: 1800, h: 1128, titre: 'Assemblée nationale, abandon de tous les privilèges', date: '1790', qui: { de: 'Stich von Helman nach Monnet: der Saal in Versailles in der Nacht des 4. August 1789', en: 'Engraving by Helman after Monnet: the hall at Versailles on the night of 4 August 1789' }, chez: 'Library of Congress, Washington', droit: 'No known restrictions', url: 'https://www.loc.gov/item/2014645199/' },
+  louis: { src: 'louis.webp', w: 900, h: 1204, titre: 'Portrait of Louis XVI', date: 'fin du XVIIIe siècle', qui: { de: 'Farbiger Druck, Ende des 18. Jahrhunderts; wer ihn gemacht hat, ist nicht bekannt', en: 'Colour print, late 18th century; nobody knows who made it' }, chez: 'The Metropolitan Museum of Art, New York', droit: 'Public Domain', url: 'https://www.metmuseum.org/art/collection/search/371047' },
+  douze: { src: 'douze-juillet.webp', w: 1800, h: 609, titre: 'Bustes de MM. Necker et d’Orléans portés en triomphe et brisés, le 12 juillet 1789', date: '1798', qui: { de: 'Radierung von Duplessi-Bertaux, unter einem Porträt von Necker', en: 'Etching by Duplessi-Bertaux, below a portrait of Necker' }, chez: 'Library of Congress, Washington', droit: 'No known restrictions', url: 'https://www.loc.gov/item/2013646612/' },
+  juillet: journal('journal-1789-juillet.webp', 1000, 1675),
+  motrien: journal('journal-rien.webp', 1000, 1690),
+  juin: journal('journal-1789-juin.webp', 1000, 1681),
+  octobre: journal('journal-1789-octobre.webp', 1000, 1416),
 };
 
 /** Where the pictures lie: in the app, or beside a page of its own (`page-cabinet.tsx`). */

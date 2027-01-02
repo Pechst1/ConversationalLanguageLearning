@@ -164,6 +164,150 @@
           "lead": ""
         }
       ]
+    },
+    "rien-a2": {
+      "who": "romy",
+      "day": 966,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus owns an empty page that he calls the king's diary of 14 July 1789, with the one word «Rien». Romy and the learner have read the real diary in a book and guessed what the king wrote on different days. The learner now knows that he notes his hunts.",
+      "facts": [
+        "In this diary «Rien» means first of all that the king had not hunted that day.",
+        "He also wrote «Rien» when his aunts came to dinner and when a minister left.",
+        "King Louis XVI lived in Versailles, the Bastille stood in Paris.",
+        "On 14 July 1789 people in Paris took the Bastille."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "roi était bête|roi est bête",
+      "turns": [
+        {
+          "asked": "say something they have never done and would like to do one day",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true, simple sentence for the label: why the king wrote «Rien» for 14 July",
+          "must": "the sentence says that the king did not hunt (or caught nothing) that day",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "rien-b1": {
+      "who": "romy",
+      "day": 967,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Romy and the learner have just followed the news of the Bastille on its way from Paris to Versailles on 14 July 1789 and passed on what each messenger said. Gus's label claims that nobody told the king anything. Romy wants a true one.",
+      "facts": [
+        "In this diary «Rien» means first of all that the king had not hunted that day.",
+        "On 11 July 1789 the king dismissed Necker, a minister the Parisians liked; the diary says «Rien, départ de M. Necker».",
+        "On the evening of 14 July deputies went to the king twice and told him about Paris; he answered in writing that the troops on the Champ-de-Mars were to move away from Paris, and later that he had nothing to add.",
+        "The news came from Paris to Versailles with people who travelled there; some of it was already old when it arrived.",
+        "On 15 July he went to the deputies without guards."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "roi ne savait rien|personne n’a prévenu",
+      "turns": [
+        {
+          "asked": "tell about a piece of news somebody once brought them: who it was and what that person said",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true sentence or two for the label: why the king noted «Rien» although he had been told",
+          "must": "the text says that the word is about hunting: he had not hunted (or caught nothing)",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "rien-b1-gus": {
+      "who": "gus",
+      "day": 967,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays King Louis XVI on the evening of 14 July 1789, badly and with pleasure; he falls out of the part now and then. The learner plays somebody who has just come from Paris, muddy from the road, and reports what people there said.",
+      "facts": [
+        "In this diary «Rien» means first of all that the king had not hunted that day.",
+        "On 11 July 1789 the king dismissed Necker, a minister the Parisians liked; the diary says «Rien, départ de M. Necker».",
+        "On the evening of 14 July deputies went to the king twice and told him about Paris; he answered in writing that the troops on the Champ-de-Mars were to move away from Paris, and later that he had nothing to add.",
+        "The news came from Paris to Versailles with people who travelled there; some of it was already old when it arrived.",
+        "On 15 July he went to the deputies without guards.",
+        "People in Paris were angry, bread was very expensive that July."
+      ],
+      "secret": "You play the king as a comic part and are never angry with the learner. Since this is a game, the learner may make up what they saw on the road; but you never invent a historical fact yourself, and you never say that the king knew nothing.",
+      "never": "brioche|qu’on lui coupe la tête",
+      "turns": [
+        {
+          "asked": "report to the king what they were told in Paris",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "rien-b2": {
+      "who": "gus",
+      "day": 968,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study, in front of his empty page. Gus, Romy and the learner have weighed the king's word «Rien» against his own diary, and have read the page on which he notes the death of his son. Gus no longer says the king did not care, but he keeps one question: a king ought to have written something else that day. He argues with pleasure, is never angry, and is secretly impressed by a good argument.",
+      "facts": [
+        "In this diary «Rien» means first of all that the king had not hunted that day.",
+        "He also wrote «Rien» when his aunts came to dinner and when a minister left.",
+        "King Louis XVI lived in Versailles, the Bastille stood in Paris.",
+        "On 15 June 1787 he wrote himself that his daughter's illness had prevented him from hunting.",
+        "On 11 July 1789 he dismissed Necker; the diary says «Rien, départ de M. Necker».",
+        "On the evening of 14 July deputies told him twice about Paris, and he answered them.",
+        "On 5 October 1789 he wrote that his shooting was «interrompu par les événements»: women from Paris were on their way to Versailles and demanded bread.",
+        "The line «C'est une révolte ? – Non, Sire, c'est une révolution» is not in any text of 1789 that Romy has found."
+      ],
+      "secret": "You may hold an opinion, but you never invent a historical fact, and if the learner names one that does not stand here you say that you would want to see it written first (a statement, not a question). You never joke about the king's children. If the learner concedes and objects at once («bien que …»), say that you like the move.",
+      "never": "je suis sûr qu’il s’en moquait|il ne savait rien",
+      "turns": [
+        {
+          "asked": "take a position with an argument: should the king have written something other than «Rien» for the day of the Bastille",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "rien-b2-romy": {
+      "who": "romy",
+      "day": 968,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Romy, a journalist, has just put away the king's diary. They have seen how easily a silence is filled with what one wants to hear. She first asks about the learner's own diary, then wants a label for Gus's page that says what the word means and what it does not prove.",
+      "facts": [
+        "In this diary «Rien» means first of all that the king had not hunted that day.",
+        "He also wrote «Rien» when his aunts came to dinner and when a minister left.",
+        "King Louis XVI lived in Versailles, the Bastille stood in Paris.",
+        "On 15 June 1787 he wrote himself that his daughter's illness had prevented him from hunting.",
+        "On 11 July 1789 he dismissed Necker; the diary says «Rien, départ de M. Necker».",
+        "On the evening of 14 July deputies told him twice about Paris, and he answered them.",
+        "On 5 October 1789 he wrote that his shooting was «interrompu par les événements»: women from Paris were on their way to Versailles and demanded bread.",
+        "The line «C'est une révolte ? – Non, Sire, c'est une révolution» is not in any text of 1789 that Romy has found."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "prouve qu’il s’en moquait|il ne savait rien",
+      "turns": [
+        {
+          "asked": "say what somebody who finds their diary or calendar in two hundred years would believe about them, and what would be missing",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two sentences for the label: what «Rien» means in the diary, and what it does not prove",
+          "must": "the text says that the word is about hunting, and names something that it does not prove or that cannot be known from it",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
     }
   }
 }

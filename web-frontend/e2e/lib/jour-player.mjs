@@ -19,7 +19,7 @@ export async function readScript() {
   return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
 }
 
-const CABINET = ['tableau', 'plan', 'boutique', 'tampons', 'cartel'];
+const CABINET = ['tableau', 'plan', 'boutique', 'tampons', 'cartel', 'registre', 'route', 'proces'];
 const every = (steps) => steps.flatMap((s) => (s.do === 'when' ? [...every(s.then), ...every(s.else)] : [s]));
 const plain = (s) => String(s).replace(/'/g, '’').replace(/\s+/g, ' ').trim();
 /** The app sets « ? ! : with a space that never breaks: any space will do. */

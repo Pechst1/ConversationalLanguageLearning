@@ -1,7 +1,7 @@
 /**
  * Le cabinet · the sample of the themes on a page of its own (`node scripts/cabinet-page.mjs <folder>`): the journey
- * « La poudre » with its three levels, out of the app's own components. No login; what was played stays on the phone.
- * `?lang=en`, `?niveau=B1` (straight in), `&pas=7` (from that step), `?muet`, `?neuf` (forgets what was played),
+ * « La poudre » with its chapters at three levels each, out of the app's own components. No login; what was played stays on the phone.
+ * `?lang=en`, `?chapitre=rien`, `?niveau=B1` (straight in), `&pas=7` (from that step), `?muet`, `?neuf` (forgets what was played),
  * `?essai` (for the walk).
  */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -52,7 +52,7 @@ function Page() {
   const answers = judge ? (step: never, text: string, again: boolean, helped: boolean, spoken?: boolean) => judge(step, text, { chosen: {}, again, helped, spoken }) : undefined;
   return (
     <div className="jr-app">
-      <Cabinet key={run} voyage={poudre} lang={lang} avatar={avatar} source={source} judge={answers as never} muted={muet} onMute={() => son(!muet)} tout={q.get('niveau') as Niveau | null} from={Number(q.get('pas') ?? 0)}>
+      <Cabinet key={run} voyage={poudre} lang={lang} avatar={avatar} source={source} judge={answers as never} muted={muet} onMute={() => son(!muet)} tout={q.get('niveau') as Niveau | null} chapitre={q.get('chapitre')} from={Number(q.get('pas') ?? 0)}>
         <div className="cb-probe">
           <p className="jr-tr">{TEXTES[lang].provisoire}</p>
           <div className="jr-liens">

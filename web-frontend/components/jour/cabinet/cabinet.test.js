@@ -37,6 +37,9 @@ const { TEXTES } = require('./textes.ts');
 const flags = require('../../../launch-flags.json');
 
 const VOYAGES = [poudre];
+const CLOUS = poudre.chapitres.find((c) => c.id === 'clous');
+/** The scenes in which somebody writes a sentence of their own. */
+const PARLANTES = ['tableau', 'plan', 'boutique', 'registre', 'route', 'proces'];
 const FASSUNGEN = VOYAGES.flatMap((v) => v.chapitres.flatMap((c) => ecrits(c).map((niveau) => ({ c, niveau, f: c.niveaux[niveau], nom: `${c.id} ${niveau}` }))));
 const plat = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...plat(s.then), ...plat(s.else)] : [s]));
 const pieces = (f) => plat(f.day.steps).filter((s) => s.do === 'theme').map((s) => s.piece);
@@ -45,7 +48,8 @@ const temps = (f, genre, t) => pieces(f).filter((p) => p.genre === genre).flatMa
 function textes(o, sur = []) {
   if (!o || typeof o !== 'object' || o instanceof RegExp) return sur;
   if (Array.isArray(o)) { o.forEach((x) => textes(x, sur)); return sur; }
-  if (typeof o.de === 'string') sur.push(o);
+  // on the road «de» is where a messenger sets out from
+  if (typeof o.de === 'string' && o.vers === undefined) sur.push(o);
   Object.values(o).forEach((x) => textes(x, sur));
   return sur;
 }
@@ -104,7 +108,11 @@ test('the sample is switched off for everybody, and its days are none of the sea
   assert.equal(flags.jourCabinet, false);
   const season = Object.values(LIVRE).flat().map((d) => d.n);
   assert.ok(!season.some((n) => n >= BASE && n < BASE + 10));
-  for (const { f, niveau } of FASSUNGEN) assert.equal(f.day.n, jourDe(niveau));
+  for (const { c, f, niveau } of FASSUNGEN) assert.equal(f.day.n, jourDe(niveau, c.id));
+  const ns = FASSUNGEN.map(({ f }) => f.day.n);
+  assert.equal(new Set(ns).size, ns.length, 'every level of every chapter is a day of its own');
+  // what somebody has already played keeps its number, whatever is written later
+  assert.deepEqual(['A2', 'B1', 'B2'].map((x) => jourDe(x, 'clous')), [961, 962, 963]);
 });
 
 test('A2, B1 and B2 are all there, each with its own rule, its own words and something only it finds', () => {
@@ -122,13 +130,13 @@ test('A2, B1 and B2 are all there, each with its own rule, its own words and som
     const dits = all.map((f) => new Set(textes(f.day).filter((l) => l.who && l.fr.split(' ').length > 3).map((l) => l.fr)));
     for (const [i, a] of dits.entries()) for (const b of dits.slice(i + 1)) assert.ok([...b].filter((l) => a.has(l)).length / b.size < 0.15, `${i}: too much of it is the same`);
   }
-  const c = poudre.chapitres[0];
+  const c = CLOUS;
   assert.deepEqual(['A1', 'A2', 'B1', 'B2', 'C1', null].map((x) => conseil(c, x)), ['A2', 'A2', 'B1', 'B2', 'B2', 'B1']);
   assert.deepEqual(['A2', 'B1', 'B2'].map((x) => suivant(c, x)), ['B1', 'B2', null]);
 });
 
 test('a level goes on where it was left, and a bookmark nobody can use any more starts it again', () => {
-  const c = poudre.chapitres[0];
+  const c = CLOUS;
   const long = c.niveaux.B1.day.steps.length;
   const le = (at, fait = {}) => reprise(c, 'B1', { ...VIDE, at: { 'clous.B1': at }, fait });
   assert.deepEqual([le(undefined), le(4), le(long - 1), le(long), le(-1), le('x')], [0, 4, long - 1, 0, 0, 0]);
@@ -141,7 +149,7 @@ test('every level is played to its end, whoever is right or wrong, and the learn
   for (const { f, nom } of FASSUNGEN) for (const bad of [false, true]) {
     const { fini, demande, regie } = await jouer(f.day, { bad });
     assert.ok(fini || regie.view.over, `${nom}: ${demande.at(-1)}`);
-    const innen = ['tableau', 'plan', 'boutique'].reduce((s, g) => s + temps(f, g, 'ecris').length + temps(f, g, 'decris').length + temps(f, g, 'persuade').reduce((k, { x }) => k + x.tours.length, 0), 0);
+    const innen = PARLANTES.reduce((s, g) => s + temps(f, g, 'ecris').length + temps(f, g, 'mien').length + temps(f, g, 'decris').length + temps(f, g, 'persuade').reduce((k, { x }) => k + x.tours.length, 0), 0);
     assert.ok(demande.filter((d) => d === 'free').length + innen >= { A2: 3, B1: 5, B2: 5 }[nom.slice(-2)], `${nom}: own sentences`);
     assert.ok(new Set(pieces(f).map((p) => p.genre)).size >= 4, `${nom}: four kinds of scene`);
   }
@@ -168,7 +176,8 @@ test('nobody is told whether Camille or the learner is a man or a woman', () => 
 
 test('what is not certain is not said as a fact', () => {
   // docs/story/kabinett.md: what the sources do not carry
-  const JAMAIS = [/(n’avai(t|ent)|sans) (pas de |plus de |aucune )?poudre du tout/i, /qu’ils mangent de la brioche/i, /\b(tonnes?|kilos?) de poudre/i, /\bpièges? de Launay/i, /\b(a|ont) tiré (avec )?(ses|les|des) clous/i];
+  const JAMAIS = [/(n’avai(t|ent)|sans) (pas de |plus de |aucune )?poudre du tout/i, /qu’ils mangent de la brioche/i, /\b(tonnes?|kilos?) de poudre/i, /\bpièges? de Launay/i, /\b(a|ont) tiré (avec )?(ses|les|des) clous/i,
+    /roi ne savait (absolument )?rien/i, /pas de pères/i, /\b(est venu|est allé|va|entre) à pied/i, /(Lafayette|Ormesson)/];
   for (const { f, nom } of FASSUNGEN) for (const x of textes(f)) for (const re of JAMAIS) assert.doesNotMatch(x.fr ?? '', re, nom);
 });
 
@@ -178,7 +187,7 @@ test('a theme neither needs the main story nor gives it away', () => {
 });
 
 test('every word has a meaning', () => {
-  const noms = new Set(['f', 'gus', 'gustave', 'langres', 'n°', 'paris', 'romy', 'x', 'rait']);
+  const noms = new Set(['f', 'gus', 'gustave', 'langres', 'n°', 'paris', 'romy', 'x', 'rait', 'bailly', 'besenval', 'châtillon', 'duquesnoy', 'franklin', 'liancourt', 'm', 'meudon', 'noailles', 'sainte-apolline', 'versailles', 'weber']);
   const manque = new Set();
   for (const { f } of FASSUNGEN) for (const x of textes(f.day)) for (const w of (x.fr ?? '').replace(/\*/g, '').replace(/ ([!?:;»])/g, '$1').split(/\s+/)) {
     const k = key(w);
@@ -219,7 +228,7 @@ test('what the help offers is understood, and nonsense is not', () => {
       if (!s.hears.some((h) => h.kw.source === '.')) assert.equal(engine.meaning(s, 'banane'), null, nom);
       assert.ok(s.other.length, nom);
     }
-    for (const genre of ['tableau', 'plan', 'boutique']) for (const { x } of temps(f, genre, 'ecris')) {
+    for (const genre of PARLANTES) for (const { x } of [...temps(f, genre, 'ecris'), ...temps(f, genre, 'mien')]) {
       assert.ok(x.hears.find((h) => h.kw.test(nu(x.help.fr)))?.ok, `${nom}: «${x.help.fr}»`);
       assert.ok(!x.hears.some((h) => h.kw.test('banane')) && x.other.length, nom);
     }
@@ -243,12 +252,29 @@ const PHRASES = {
     [/offen bleibt/, { deux: ['On sait que la poudre était à la Bastille, mais on ignore ce que sont devenus les clous.', 'Humbert a reçu six balles ; en revanche, rien ne prouve qu’il ait tiré avec.', 'La poudre avait été transportée à la Bastille. Humbert aurait acheté des clous.'], '!': ['La poudre était à la Bastille.', 'On ne sait pas si Humbert a acheté des clous.', 'Personne ne sait ce que sont devenus les clous.', 'C’est une belle histoire.'] }],
     [/Pulver oder Symbol/, { deux: ['Certes, c’était un symbole, mais ils voulaient la poudre.'], poudre: ['Ce n’était pas un symbole, ils avaient besoin de munitions.'], symbole: ['La Bastille était le symbole du pouvoir du roi.'], '!': ['Ce n’était pas un symbole.'] }],
   ],
+  'rien A2': [
+    [/neue Schild/, { chasse: ['Parce qu’il n’a pas chassé.', 'Il n’a rien pris ce jour-là.', 'Le roi n’est pas allé à la chasse.', 'Il n’a pas pris de cerf.'], '!': ['Il a chassé.', 'Le roi a chassé le 14 juillet.', 'Parce que le roi dormait.', 'Il n’a rien fait.', 'Je ne sais pas.'] }],
+    [/noch nie/, { voyage: ['Je n’ai jamais visité Rome.'], manger: ['Je n’ai jamais mangé d’huîtres.'], autre: ['Je n’ai jamais appris le piano.'], '!': ['Je ne sais pas.', 'J’ai un chien.'] }],
+    [/gestern nicht/, { travail: ['Je n’ai pas travaillé.'], mange: ['Je n’ai rien mangé.'], sorti: ['Rien, je ne suis pas sorti.', 'Je n’ai vu personne.'], autre: ['Je n’ai pas dormi.'], '!': ['bonjour', 'J’ai travaillé.'] }],
+  ],
+  'rien B1': [
+    [/was das Wort bedeutet und/, { deux: ['On lui avait dit que la Bastille était prise, mais il n’avait pas chassé.', 'Le roi le savait, mais « rien » veut dire : pas de chasse.'], chasse: ['Parce qu’il n’avait pas pris de cerf.'], '!': ['On avait prévenu le roi.', 'Il était fatigué.', 'Le roi avait chassé ce jour-là.'] }],
+    [/was «rien» in diesem/, { chasse: ['Il n’a pas chassé.', 'Ça veut dire qu’il n’était pas à la chasse.', 'Un jour sans chasse.'], '!': ['Il est allé à la chasse.', 'Il est triste.'] }],
+    [/Was hatte der König getan/, { renvoye: ['Le roi l’avait renvoyé.', 'Il a viré Necker.', 'Le roi lui avait demandé de partir.'], aime: ['Les Parisiens l’aimaient beaucoup.'], '!': ['Je ne sais pas.', 'Il est parti en voyage.'] }],
+    [/Berichte dem König/, { avait: ['On m’a dit que les gens avaient faim.', 'Sire, on m’a raconté que la prison était tombée.'], bastille: ['La Bastille est prise !'], '!': ['Bonjour.', 'Je ne sais pas.'] }],
+  ],
+  'rien B2': [
+    [/was das Wort im Tagebuch/, { deux: ['« Rien » signifie qu’il n’a pas chassé ; on ne peut pas en conclure qu’il était indifférent.', 'Bien que ce mot parle de la chasse, il ne dit pas ce que le roi pensait.'], '!': ['Il n’a pas chassé.', 'Ça ne prouve pas qu’il était indifférent.', 'Le roi s’en moquait.'] }],
+    [/Nimm Stellung/, { deux: ['D’accord, c’est choquant, mais c’était un carnet privé.'], devait: ['Oui, il aurait dû parler du peuple.'], '!': ['Je ne sais pas.', 'Bonjour Gus.'] }],
+    [/Stück weit recht/, { deux: ['C’est froid, certes, mais ça veut juste dire : pas de chasse.'], chasse: ['Il n’a pas pu chasser.'], '!': ['Je ne sais pas.'] }],
+    [/Waage neigt/, { concede: ['Tu as beau t’incliner, tu n’as rien prouvé.'], preuve: ['Ça ne prouve rien.'], '!': ['Bravo, Gus.'] }],
+  ],
 };
 test('a sentence that says the opposite is not praised, and a good one is not refused', () => {
   for (const { f, nom } of FASSUNGEN) {
     const fragen = [
       ...plat(f.day.steps).filter((s) => s.do === 'free').map((s) => ({ s, was: (fr) => engine.meaning(s, fr) })),
-      ...['tableau', 'plan', 'boutique'].flatMap((g) => temps(f, g, 'ecris')).map(({ x }) => ({ s: x, was: (fr) => x.hears.find((h) => h.kw.test(nu(fr)))?.id ?? null })),
+      ...PARLANTES.flatMap((g) => [...temps(f, g, 'ecris'), ...temps(f, g, 'mien')]).map(({ x }) => ({ s: x, was: (fr) => x.hears.find((h) => h.kw.test(nu(fr)))?.id ?? null })),
     ];
     for (const [goal, faelle] of PHRASES[nom] ?? []) {
       const found = fragen.filter(({ s }) => goal.test(s.goal.de));
@@ -295,7 +321,25 @@ test('whatever is to be touched is really there, and every wrong touch has an an
       for (const id of x.parmi) assert.ok(id === x.ok || x.rate[id], `${where}: ${id} is answered`);
     }
     for (const { x } of temps(f, 'plan', 'va')) for (const id of x.parmi) assert.ok(x.parmi.includes(x.ok) && (id === x.ok || x.rate[id]), `${nom}: «${x.line.fr}» ${id}`);
-    for (const genre of ['tableau', 'plan', 'boutique']) for (const { x } of temps(f, genre, 'choix')) for (const o of x.options) assert.ok(x.options.every((y) => y.ok === undefined) || o.ok || o.re, `${nom}: «${o.fr}»`);
+    for (const genre of PARLANTES) for (const { x } of temps(f, genre, 'choix')) for (const o of x.options) assert.ok(x.options.every((y) => y.ok === undefined) || o.ok || o.re, `${nom}: «${o.fr}»`);
+  }
+});
+
+test('every wrong line in the king’s book, every wrong message and every wrong paper has an answer', () => {
+  const phrase = (x, nom) => {
+    for (const [i, id] of x.ok.entries()) assert.ok(x.rangs[i].some((m) => m.id === id), `${nom}: ${id}`);
+    assert.equal(x.ok.length, x.rangs.length, nom);
+    for (const [i, r] of x.rangs.entries()) for (const m of r) if (m.id !== x.ok[i]) assert.ok(x.re[m.id] ?? x.re[x.ok.map((ok, j) => (j === i ? m.id : ok)).join('|')], `${nom}: «${m.fr}» is answered`);
+    assert.ok(x.re[x.ok.join('|')], `${nom}: what is right is answered`);
+  };
+  for (const { f, nom } of FASSUNGEN) {
+    for (const { x } of temps(f, 'registre', 'note')) assert.ok(x.options.length >= 3 && x.options.filter((o) => o.ok).length === 1 && x.options.every((o) => o.re), `${nom}: ${x.date}`);
+    for (const { x } of temps(f, 'route', 'rapporte')) phrase(x, nom);
+    for (const { piece, x } of temps(f, 'proces', 'plaide')) {
+      for (const id of x.parmi) assert.ok(piece.pieces.some((p) => p.id === id) && (id === x.ok || x.rate[id]), `${nom}: «${x.line.fr}» ${id}`);
+      assert.ok(x.parmi.includes(x.ok) && x.parmi.length >= 3, `${nom}: «${x.line.fr}»`);
+      phrase(x.puis, nom);
+    }
   }
 });
 
@@ -339,11 +383,13 @@ test('every picture is there, says where it comes from, and is free', () => {
 });
 
 test('the page of a journey stands: its question, its levels, and it says when no AI answers', () => {
-  const html = (m, judge) => renderToStaticMarkup(React.createElement(Cabinet, { voyage: poudre, judge, lang: 'de', avatar: null, source: cahier({ memory: { read: () => null, write() {} } }), niveau: 'B1', muted: true, onMute() {}, onLeave() {}, tiroir: { lire: () => m, ecrire() {} } }));
+  const html = (m, judge, chapitre = 'clous') => renderToStaticMarkup(React.createElement(Cabinet, { voyage: poudre, chapitre, judge, lang: 'de', avatar: null, source: cahier({ memory: { read: () => null, write() {} } }), niveau: 'B1', muted: true, onMute() {}, onLeave() {}, tiroir: { lire: () => m, ecrire() {} } }));
   const neu = html(VIDE);
   for (const x of ['Pourquoi la Bastille', 'A2', 'B1', 'B2']) assert.ok(neu.includes(x), x);
+  // whoever comes for the first time starts with the first chapter
+  for (const x of ['Le roi n’a rien vu', 'Des clous']) assert.ok(html(VIDE, undefined, null).includes(x), x);
   assert.ok(neu.includes(TEXTES.de.sansIA) && !html(VIDE, async () => null).includes(TEXTES.de.sansIA));
   // what a level finds hangs there for good, and the others’ frames stay empty
   const un = html({ ...VIDE, fait: { 'clous.A2': 'x' } });
-  for (const x of poudre.chapitres[0].niveaux.A2.trouvailles) assert.ok(un.includes(x.titre.fr.replace(/'/g, '&#x27;')) && !neu.includes(`<span lang="fr">${x.titre.fr}`), x.id);
+  for (const x of CLOUS.niveaux.A2.trouvailles) assert.ok(un.includes(x.titre.fr.replace(/'/g, '&#x27;')) && !neu.includes(`<span lang="fr">${x.titre.fr}`), x.id);
 });

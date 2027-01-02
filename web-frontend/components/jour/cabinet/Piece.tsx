@@ -11,6 +11,9 @@ import { MOTS } from './mots';
 import { SceneBoutique } from './SceneBoutique';
 import { SceneCartel } from './SceneCartel';
 import { ScenePlan } from './ScenePlan';
+import { SceneProces } from './SceneProces';
+import { SceneRegistre } from './SceneRegistre';
+import { SceneRoute } from './SceneRoute';
 import { SceneTableau } from './SceneTableau';
 import { SceneTampons } from './SceneTampons';
 import type { Piece as PieceDe } from './types';
@@ -32,5 +35,8 @@ export default function Piece({ piece, answer, ...rest }: ThemeProps) {
   if (piece.genre === 'plan') return <ScenePlan piece={piece} {...props} />;
   if (piece.genre === 'boutique') return <SceneBoutique piece={piece} {...props} />;
   if (piece.genre === 'tampons') return <SceneTampons piece={piece} {...props} />;
+  if (piece.genre === 'registre') return <SceneRegistre piece={piece} {...props} />;
+  if (piece.genre === 'route') return <SceneRoute piece={piece} {...props} />;
+  if (piece.genre === 'proces') return <SceneProces piece={piece} {...props} />;
   return <SceneCartel piece={piece} {...props} />;
 }

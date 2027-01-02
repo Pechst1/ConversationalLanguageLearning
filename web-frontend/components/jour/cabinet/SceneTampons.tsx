@@ -6,14 +6,11 @@ import React, { useCallback, useState } from 'react';
 
 import { sound } from '../sounds';
 import type { Lang } from '../types';
-import { useTaille } from '../mouvement/commun';
 import { ESSAIS, useDeroule } from './deroule';
 import type { Conteur, PieceProps } from './deroule';
-import { Feuille } from './Feuille';
-import { IMAGES } from './images';
-import { Toile, cadre } from './SceneTableau';
+import { Papiers } from './Papiers';
 import { CACHETS, TEXTES } from './textes';
-import type { Cachet, ImageId, Tampons } from './types';
+import type { Cachet, Tampons } from './types';
 
 type Cas = Tampons['cas'][number] & { t: 'cas' };
 type Temps = { t: 'dit'; line: Tampons['line']; avec?: never } | (Cas & { avec?: never });
@@ -22,7 +19,6 @@ export function SceneTampons({ piece, ...props }: PieceProps & { piece: Tampons 
   const { lang } = props;
   const t = TEXTES[lang];
   const [cas, setCas] = useState<Cas | null>(null);
-  const [ouvert, setOuvert] = useState<string | null>(null);
   const [vus, setVus] = useState<string[]>([]);
   const [mis, setMis] = useState<{ cachet: Cachet; etat: 'oui' | 'non' } | null>(null);
   const [faits, setFaits] = useState<Array<{ fr: string; cachet: Cachet }>>([]);
@@ -55,8 +51,6 @@ export function SceneTampons({ piece, ...props }: PieceProps & { piece: Tampons 
   const { panneau, parole, occupe, passer, donner } = useDeroule<Cas & { avec?: never }, never>(temps as never, props, { avec: avec as never, propre });
   const poser = React.useRef(donner);
   poser.current = donner;
-  const doc = piece.pieces.find((p) => p.id === ouvert);
-  const fermer = () => { setOuvert(null); parole.resume(); };
   return (
     <div className="mv" data-scene="tampons" onClick={() => { if (!occupe) passer(); }}>
       <div className="cb-scene cb-bureau">
@@ -67,35 +61,12 @@ export function SceneTampons({ piece, ...props }: PieceProps & { piece: Tampons 
           </article>
         ) : null}
         {cas ? (
-          <div className="cb-pieces" role="group" aria-label={t.documents}>
-            {piece.pieces.filter((p) => cas.pieces.includes(p.id)).map((p) => (
-              <button key={p.id} type="button" className="cb-doc" data-vu={vus.includes(p.id) || undefined} onClick={(e) => { e.stopPropagation(); parole.hold(); setOuvert(p.id); setVus((v) => [...v, p.id]); sound.tap(); }}>
-                <span className="cb-doc__img">{p.image ? <Vignette image={p.image} vue={p.vue} /> : <Lettre />}</span><span lang="fr">{p.nom.fr}</span>
-              </button>
-            ))}
-            {vus.length ? null : <p>{t.ouvre}</p>}
-          </div>
+          <Papiers key={cas.dit.fr} pieces={piece.pieces.filter((p) => cas.pieces.includes(p.id))} lang={lang} vus={vus} onOuvre={(id) => { parole.hold(); setVus((v) => [...v, id]); }} onFerme={parole.resume} />
         ) : faits.length ? null : <div className="cb-vide" aria-hidden="true">{piece.cachets.map((k) => <b key={k} className="cb-cachet" data-cachet={k}>{CACHETS[k]}</b>)}</div>}
       </div>
       {panneau}
-      {doc ? (
-        <Feuille nom={doc.nom[lang]} lecture onFermer={fermer}>
-            {doc.image ? <div className="cb-lecture__img"><Vignette image={doc.image} vue={[doc.vue[0], doc.vue[1], Math.min(doc.vue[2], 1.14)]} /></div> : null}
-            <p className="jr-label">{doc.nom[lang]} · {doc.image ? IMAGES[doc.image].date : '1789'}{doc.resume ? ` · ${t.resume}` : ''}</p>
-            <p className="cb-lecture__fr" lang="fr">{doc.lit.fr}</p>
-            <details><summary>{lang === 'de' ? 'Auf Deutsch' : 'In English'}</summary><p>{doc.lit[lang]}</p></details>
-            <button type="button" className="jr-go" data-tone="calme" onClick={fermer}>{t.fermer}</button>
-        </Feuille>
-      ) : null}
     </div>
   );
-}
-/** A paper of which there is no picture here: his report is known from print only. */
-const Lettre = () => <svg className="cb-lettre" viewBox="0 0 120 74" aria-hidden="true"><rect width="120" height="74" fill="#d8c49a" /><path d="M22,10 H98 V74 H22 Z" fill="#f7efdb" /><path d="M32,24 H88 M32,34 H84 M32,44 H88 M32,54 H70" stroke="#8a7a5c" strokeWidth="3" strokeLinecap="round" /></svg>;
-/** One corner of a picture, as large as its box. */
-export function Vignette({ image, vue }: { image: ImageId; vue: [number, number, number] }) {
-  const [ref, taille] = useTaille<HTMLSpanElement>();
-  return <span className="cb-vignette" ref={ref}>{taille.w ? <Toile image={image} camera={cadre(vue, IMAGES[image], taille, false)} vif /> : null}</span>;
 }
 function Cachets({ ask, cachets, pris, montre, lang, onPick }: { ask: string; cachets: Cachet[]; pris: Cachet[]; montre?: Cachet; lang: Lang; onPick: (k: Cachet) => void }) {
   return (

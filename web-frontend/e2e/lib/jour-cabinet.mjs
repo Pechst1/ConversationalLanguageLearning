@@ -66,6 +66,17 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
     throw new Error(`«${id}» cannot be brought onto the glass`);
   };
 
+  /** A sentence out of pieces, once with a wrong one if it is to be wrong. */
+  const phrase = async (x, wrong, what) => {
+    const fr = (ids) => ids.map((id, i) => x.rangs[i].find((m) => m.id === id).fr);
+    await tache('cases');
+    if (wrong) {
+      const i = x.rangs.length - 1;
+      await poser(fr(x.ok.map((id, k) => (k === i ? x.rangs[i].find((m) => m.id !== id).id : id))));
+      await wait(300); await tache('cases');
+    }
+    await poser(fr(x.ok)); await wait(900); await shot(what);
+  };
   const commun = async (x) => {
     if (x.t === 'silence') { await attendre('.cb-suite'); await shot('silence'); await press(page.locator('.cb-suite')); return true; }
     if (x.t === 'choix') {
@@ -96,7 +107,7 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
     for (const x of piece.cas) {
       await attendre('.cb-tampons button');
       await shot('tampons');
-      for (const el of await page.locator('.cb-doc').all()) { await el.click(); await shot('document'); await press(page.locator('.cb-lecture .jr-go')); await wait(80); }
+      for (const el of await page.locator('.cb-doc').all()) { await el.click(); await shot('document'); await press(page.locator('.cb-lecture .cb-ferme')); await wait(80); }
       const wrong = miss('tampons', from + log.length);
       if (wrong) { await press(page.locator(`.cb-tampons [data-cachet="${piece.cachets.find((c) => c !== x.ok)}"]`)); await wait(200); await attendre('.cb-tampons button'); }
       await press(page.locator(`.cb-tampons [data-cachet="${x.ok}"]`));
@@ -168,6 +179,27 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
         note(x.line.fr, wrong);
       } else if (x.t === 'persuade') {
         for (const [i, tour] of x.tours.entries()) { await tache('ecris'); if (wrong && !i) { await dire('bla bla'); await wait(200); await tache('ecris'); } await dire(tour.help.fr); await shot('boutique'); note(tour.help.fr, wrong && !i); }
+      } else if (x.t === 'note') {
+        await tache('choix'); await shot('registre');
+        const pick = (o) => press(page.locator('.mv-panneau .jr-opt').filter({ hasText: exactly(o.fr) }));
+        if (wrong) { await pick(x.options.find((o) => !o.ok)); await shot('registre-non'); await tache('choix'); }
+        await pick(x.options.find((o) => o.ok)); await shot('registre-oui');
+        note(x.date, wrong);
+      } else if (x.t === 'mien') {
+        await tache('ecris');
+        if (wrong) { await dire('bla bla'); await wait(200); await tache('ecris'); }
+        await dire(x.help.fr); await shot('registre-mien');
+        note(x.help.fr, wrong);
+      } else if (x.t === 'rapporte') {
+        await phrase(x, wrong, 'route');
+        note(x.ask[lang], wrong);
+      } else if (x.t === 'plaide') {
+        await tache('titre'); await shot('proces');
+        const poserDoc = async (id) => { await press(page.locator(`.cb-doc[data-doc="${id}"]`)); await shot('proces-doc'); await press(page.locator('.cb-pose-la')); await wait(200); };
+        if (wrong) { await poserDoc(x.parmi.find((id) => id !== x.ok)); await tache('titre'); }
+        await poserDoc(x.ok);
+        await phrase(x.puis, wrong, 'proces-phrase');
+        note(x.line.fr, wrong);
       } else throw new Error(`nobody here can play «${x.t}»`);
     }
   }

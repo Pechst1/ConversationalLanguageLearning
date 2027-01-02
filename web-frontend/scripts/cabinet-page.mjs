@@ -17,7 +17,7 @@ await build({
 });
 
 const fonts = new Map();
-const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'avatar', 'jour', 'clavier', 'cabinet']
+const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'avatar', 'jour', 'film', 'clavier', 'cabinet']
   .map((name) => path.join(root, 'styles', `${name}.css`)).filter(existsSync).map((file) => readFileSync(file, 'utf8')).join('\n')
   .replace(/url\((['"]?)(\/[^'")]+\.woff2)\1\)/g, (_, _q, file) => {
     const name = path.basename(file);
@@ -34,8 +34,8 @@ writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
 <html lang="de" data-theme="light">
 <head>
 <meta charset="utf-8">
-<title>Des clous, spielbar</title>
-<meta name="claude:search" content="Der spielbare Pilot der neuen Themenwelt von L’Atelier: das Kapitel «Des clous» der Reise «La poudre» auf A2, B1 und B2. Warum die Bastille? Mit echten Bildern und Drucken von 1749 bis 1892, einer Karte von Paris, einem Laden und Gesprächen auf Französisch.">
+<title>La poudre, spielbar</title>
+<meta name="claude:search" content="Die neue Themenwelt von L’Atelier zum Spielen: die Reise «La poudre» mit den Kapiteln «Rien» und «Des clous», jedes auf A2, B1 und B2. Was wusste der König? Warum die Bastille? Mit echten Bildern und Drucken von 1749 bis 1892, einer Karte von Paris, einem Laden und Gesprächen auf Französisch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1ece1">
 <link rel="stylesheet" href="app.css">

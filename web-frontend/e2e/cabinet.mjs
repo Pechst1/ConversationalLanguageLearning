@@ -3,6 +3,7 @@
 // Fails when a chapter cannot be finished, something is wider than the screen, or what was found is not kept.
 //
 //   npm run walk:cabinet                    (from web-frontend/; needs no server of the app)
+//     --chapitre clous,rien   which chapters, one after the other (default: all)
 //     --niveau A2,B1,B2   which levels, one after the other on the same phone
 //     --lang de           de or en
 //     --size 390x844
@@ -29,6 +30,7 @@ const MISS = Number(opt('miss', 5));
 const [width, height] = opt('size', '390x844').split('x').map(Number);
 const OUT = path.resolve(opt('out', 'e2e/out/cabinet'));
 const PAS = Number(opt('pas', 0));
+const CHAPITRES = opt('chapitre', null)?.split(',');
 const FILM = argv.includes('--film');
 mkdirSync(OUT, { recursive: true });
 
@@ -58,11 +60,14 @@ try {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check(false, `page error: ${e.message}`));
   let vus = 0;
-  for (const niveau of NIVEAUX) {
-    await page.goto(`${url}?muet&essai&lang=${LANG}${PAS ? `&niveau=${niveau}&pas=${PAS}` : ''}`);
+  const kapitel = poudre.chapitres.filter((c) => !CHAPITRES || CHAPITRES.includes(c.id));
+  check(kapitel.length === (CHAPITRES ?? kapitel).length, 'a chapter nobody knows');
+  for (const chapitre of kapitel) for (const niveau of NIVEAUX) {
+    const nom = `${chapitre.id}-${niveau}`;
+    await page.goto(`${url}?muet&essai&chapitre=${chapitre.id}&lang=${LANG}${PAS ? `&niveau=${niveau}&pas=${PAS}` : ''}`);
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `${OUT}/${niveau}-000-couverture.png` });
-    const fassung = poudre.chapitres[0].niveaux[niveau];
+    await page.screenshot({ path: `${OUT}/${nom}-000-couverture.png` });
+    const fassung = chapitre.niveaux[niveau];
     if (!PAS) await page.locator('.cb-niveau').filter({ hasText: fassung.day.title.fr }).first().click();
     const start = Date.now();
     const seen = new Set();
@@ -78,18 +83,18 @@ try {
         seen.add(key + text);
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .mv-phrase, .jr-champ, .jr-blanc, .cb-cartel, .cb-tampons button')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
-        check(!wide.length, `${niveau}: wider than the screen: ${wide[0]}`);
-        if (FILM) { await page.waitForTimeout(/theme-line/.test(kind) ? 350 : 120); pic += 1; await page.screenshot({ path: `${OUT}/${niveau}-${String(pic).padStart(3, '0')}-${kind}.png` }); }
+        check(!wide.length, `${nom}: wider than the screen: ${wide[0]}`);
+        if (FILM) { await page.waitForTimeout(/theme-line/.test(kind) ? 350 : 120); pic += 1; await page.screenshot({ path: `${OUT}/${nom}-${String(pic).padStart(3, '0')}-${kind}.png` }); }
       },
     });
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: `${OUT}/${niveau}-999-fin.png` });
+    await page.screenshot({ path: `${OUT}/${nom}-999-fin.png` });
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('atelier.jour.cabinet.v1') ?? '{}'));
     vus += 1;
-    check(JSON.stringify(kept).includes(`clous.${niveau}`), `${niveau}: the sentence for the label is not kept`);
-    console.log(`${niveau}: ${log.length} questions, ${log.filter((l) => l.wrong).length} wrong, played in ${Math.round((Date.now() - start) / 1000)} s; ${JSON.stringify(kept).length} signs kept`);
+    check(JSON.stringify(kept).includes(`${chapitre.id}.${niveau}`), `${nom}: the sentence for the label is not kept`);
+    console.log(`${nom}: ${log.length} questions, ${log.filter((l) => l.wrong).length} wrong, played in ${Math.round((Date.now() - start) / 1000)} s; ${JSON.stringify(kept).length} signs kept`);
   }
-  check(vus === NIVEAUX.length, 'not every level was played');
+  check(vus === NIVEAUX.length * kapitel.length, 'not every level was played');
 } catch (e) { check(false, e.message); } finally { await browser.close(); server.close(); }
 if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
 console.log('all levels played to the end');

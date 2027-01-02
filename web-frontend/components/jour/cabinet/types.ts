@@ -35,7 +35,7 @@ export type Vue = [x: number, y: number, zoom: number];
 /** A place in the picture, in hundredths of it. */
 export type Endroit = { at: [x: number, y: number, w: number, h: number]; nom: Native; /** what is printed there, as it is written today */ lit?: string };
 export type AvecTableau = { vue?: Vue; /** marked */ montre?: string; /** dimmed, for what is not a game */ noir?: boolean };
-export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete';
+export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze';
 export type Tableau = {
   genre: 'tableau'; image: ImageId; depart: Vue;
   endroits: Record<string, Endroit>;
@@ -92,19 +92,62 @@ export type Cachet = 'etabli' | 'temoin' | 'contredit' | 'rien';
 /** Claims, the papers they can be checked against, and four stamps. */
 export type Tampons = {
   genre: 'tampons'; line: Say; ask: Native; cachets: Cachet[];
-  pieces: Array<{ id: string; /** none: there are only his words */ image?: ImageId; vue: Vue; nom: T; /** what it says, as it is written today */ lit: T; /** not word for word */ resume?: boolean }>;
+  pieces: Array<{ id: string; /** none: there are only his words */ image?: ImageId; vue: Vue; nom: T; /** what it says, as it is written today */ lit: T; /** not word for word */ /** the year, where there is no picture of it to say so */ an?: string; resume?: boolean }>;
   cas: Array<{ dit: Say; pieces: string[]; ok: Cachet; re: Say; /** why, short */ why: Native; rate?: Partial<Record<Cachet, Say>> }>;
 };
 
 // ---- the label under the glass ----------------------------------------------------------------------
 
 export type Cartel = {
-  genre: 'cartel'; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; avant: Array<{ niveau: Niveau; cle: string }>;
+  genre: 'cartel'; /** what lies under the glass, and what is on the back of it */ objet?: 'clous' | 'page'; dos?: T; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; avant: Array<{ niveau: Niveau; cle: string }>;
   /** what Gus had written */
   vieux: T; titre: T; temps: Array<{ line: Say; /** the box is turned over by hand before it */ retourne?: Native }>;
 };
 
-export type Piece = Tableau | Plan | Boutique | Tampons | Cartel;
+// ---- the king's book --------------------------------------------------------------------------------
+
+/** One line of it: the day, and what stands there. `mien`: the learner's own. */
+export type Ligne = T & { date: string; mien?: boolean };
+export type AvecRegistre = { /** a picture of the day that is being told; `null` takes it away */ image?: ImageId | null; vue?: Vue; lignes?: Ligne[]; /** a new page */ neuf?: boolean };
+export type Registre = {
+  genre: 'registre'; depart?: AvecRegistre; /** every line has its meaning under it */ traduit?: boolean;
+  temps: Array<Commun<AvecRegistre>
+    /** a day is told, and the learner guesses what he wrote that evening. What is right stays in the book */
+    | { t: 'note'; avec?: AvecRegistre; date: string; lines: Say[]; ask: Native; options: Array<T & { ok?: boolean; re: Say }> }
+    /** the learner's own day, the way he would have put it */
+    | { t: 'mien'; avec?: AvecRegistre; date: string; line: Say; goal: Native; help: T; extra: string[]; hears: Sens[]; other: Say[] }
+  >;
+};
+
+// ---- the road from Paris to Versailles ---------------------------------------------------------------
+
+export type Etape = 'paris' | 'sevres' | 'assemblee' | 'chateau';
+export type Courrier = 'cavalier' | 'electeurs' | 'deputes' | 'duc' | 'ordre';
+/** `paris` is what is going on there; `versailles` what they know of it there. The two are never the same. */
+export type AvecRoute = { heure?: string; nuit?: boolean; paris?: T | null; versailles?: T | null; va?: Array<{ qui: Courrier; de?: Etape; vers: Etape | null }> };
+export type Route = {
+  genre: 'route'; depart: AvecRoute;
+  temps: Array<Commun<AvecRoute>
+    /** somebody arrives and passes on what he was told: a sentence out of pieces */
+    | { t: 'rapporte'; avec?: AvecRoute; line?: Say; ask: Native; debut?: string; liens?: string[]; fin?: string; rangs: Mot[][]; ok: string[]; /** by the whole sentence, or by one of its pieces */ re: Record<string, Say[]>; puis?: AvecRoute }
+  >;
+};
+
+// ---- a word on trial -----------------------------------------------------------------------------------
+
+/** A paper that can be opened and read. */
+export type Papier = Tampons['pieces'][number];
+/** −2: everything speaks for the left pan. */
+export type AvecProces = { poids?: -2 | -1 | 0 | 1 | 2 };
+export type Proces = {
+  genre: 'proces'; plateaux: [T, T]; pieces: Papier[]; depart?: AvecProces;
+  temps: Array<Commun<AvecProces>
+    /** somebody claims something; a paper answers it, and then a sentence that grants something and objects all the same */
+    | { t: 'plaide'; avec?: AvecProces; line: Say; ask: Native; parmi: string[]; ok: string; re: Say; rate: Record<string, Say>; puis: { line?: Say; ask: Native; debut?: string; liens?: string[]; fin?: string; rangs: Mot[][]; ok: string[]; re: Record<string, Say[]> }; poids: -2 | -1 | 0 | 1 | 2 }
+  >;
+};
+
+export type Piece = Tableau | Plan | Boutique | Tampons | Cartel | Registre | Route | Proces;
 
 // ---- a journey --------------------------------------------------------------------------------------
 
@@ -120,5 +163,5 @@ export type Fassung = {
   sais: Array<Native & { fr: string }>;
   trouvailles: Trouvaille[];
 };
-export type Chapitre = { id: string; titre: T; question: T; niveaux: Partial<Record<Niveau, Fassung>>; /** for whoever wants to know more */ sources: Array<{ titre: string; dit: Native; url: string }> };
-export type Voyage = { id: string; titre: T; qui: Who; face?: ExpressionId; dit: Native; chapitres: Chapitre[] };
+export type Chapitre = { id: string; /** its place in the journey */ n: number; titre: T; question: T; /** what whoever invites says about it */ dit: Native; image: { id: ImageId; vue: Vue }; niveaux: Partial<Record<Niveau, Fassung>>; /** for whoever wants to know more */ sources: Array<{ titre: string; dit: Native; url: string }> };
+export type Voyage = { id: string; titre: T; qui: Who; face?: ExpressionId; chapitres: Chapitre[] };
