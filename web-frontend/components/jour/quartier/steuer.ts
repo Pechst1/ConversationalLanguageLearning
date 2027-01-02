@@ -38,11 +38,15 @@ export type Teile = { buehne: HTMLElement; wurzel: HTMLElement; ring: HTMLElemen
 type Finger = { x: number; y: number; x0: number; y0: number; t0: number; lang: number; rolle: 'blick' | 'fuehrt' | 'figur'; /** began on a sign */ auf: boolean; /** it has been lying still */ fest: boolean };
 type Stab = { x0: number; y0: number; x: number; y: number; /** where the middle of the ring is going */ zu?: [number, number] };
 const TASTEN = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'];
+/** «W» is «w»: with Shift in between a key would never come up again. */
+const taste = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 const SPIELORT: Partial<Record<LieuId, string>> = { ecluse: 'canal', toits: 'toits', imprimerie: 'coquilles', consigne: 'valises', theatre: 'trou' };
 /** A finger that lies still for so long leads the figure. */
 const LIEGT = 230;
 const RADIUS = 62;
 const winkel = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** These clocks give time to read or to look: they stay as long as they are where nothing may move. */
+const LESEN = new Set(['bulle', 'schild', 'mund', 'ente', 'katze']);
 const GESTE = 'atelier.jourQuartier.geste';
 const gemerkt = (k: string): boolean => {
   try {
@@ -64,6 +68,7 @@ const wieOft = new Map<string, number>();
 export class Steuerung {
   bild: Bild = ANFANG;
   /** a page lies over the town: no finger reaches it */ zu = false;
+  /** what waits until the page is gone */ private danach: (() => void) | null = null;
   private finger = new Map<number, Finger>();
   private stab: Stab | null = null;
   private tasten = new Set<string>();
@@ -126,6 +131,14 @@ export class Steuerung {
     window.clearTimeout(this.liegt);
     for (const u of Array.from(this.uhren.values())) window.clearTimeout(u);
   }
+  /** A page opens over the town, or closes again. */
+  deckt(zu: boolean) {
+    this.zu = zu;
+    if (zu) { this.allesLos(); return; }
+    const f = this.danach;
+    this.danach = null;
+    f?.();
+  }
   private setze(b: Partial<Bild>) {
     if (this.aus) return;
     this.bild = { ...this.bild, ...b };
@@ -134,7 +147,7 @@ export class Steuerung {
   /** One clock by name: set anew, the old one is forgotten. */
   private spaeter(name: string, ms: number, f: () => void) {
     window.clearTimeout(this.uhren.get(name));
-    this.uhren.set(name, window.setTimeout(() => { this.uhren.delete(name); if (!this.aus) f(); }, this.w.vite ? Math.min(ms, 20) : ms));
+    this.uhren.set(name, window.setTimeout(() => { this.uhren.delete(name); if (!this.aus) f(); }, this.w.vite && !LESEN.has(name) ? Math.min(ms, 20) : ms));
   }
   private ankommen(wo: Ankunft) {
     const { w } = this;
@@ -160,9 +173,13 @@ export class Steuerung {
       w.poserVue({ ...w.vueFenetre(f.n), l: 5.6 });
       w.ou = 'fenetres';
       this.setze({ ort: 'frei' });
-      const g = ++this.gang;
-      this.spaeter('fenster', 420, () => void w.ouvrirFenetre());
-      this.spaeter('heim', 2900, () => { if (this.gang === g) this.heim(); });
+      const auf = () => {
+        const g = ++this.gang;
+        this.spaeter('fenster', 420, () => void w.ouvrirFenetre());
+        this.spaeter('heim', 2900, () => { if (this.gang === g) this.heim(); });
+      };
+      if (this.zu) this.danach = auf;
+      else auf();
       return;
     }
     w.poserVue(w.vue('matin'));
@@ -441,8 +458,9 @@ export class Steuerung {
     if (!auf) this.teile.buehne.setPointerCapture(e.pointerId);
     const p = this.pos(e);
     const darf = w.ebene !== 'viertel' && w.kam !== 'ich';
-    // two fingers that arrive together pinch
-    for (const f of Array.from(this.finger.values())) if (f.rolle !== 'blick' && f.lang <= 7 && !f.fest) f.rolle = 'blick';
+    // with a second finger nobody is led any more: two fingers look, and pinch
+    for (const f of Array.from(this.finger.values())) if (f.rolle !== 'blick') { f.rolle = 'blick'; f.fest = false; }
+    this.stab = null;
     const erster = this.finger.size === 0;
     const rolle = darf && erster && !auf && this.aufFigur(p.x, p.y) ? 'figur' : 'blick';
     this.finger.set(e.pointerId, { ...p, x0: p.x, y0: p.y, t0: performance.now(), lang: 0, rolle, auf, fest: false });
@@ -538,7 +556,8 @@ export class Steuerung {
   /** The system has taken the finger away: it is as if it had been lifted, and nothing was tapped. */
   private verloren = (e: PointerEvent) => {
     const a = this.finger.get(e.pointerId);
-    if (!a) return;
+    // a touch that began on a sign belongs to the sign, until the stage takes it over: that is no loss
+    if (!a || e.target !== this.teile.buehne) return;
     this.finger.delete(e.pointerId);
     window.clearTimeout(this.liegt);
     if (a.rolle !== 'blick') this.stab = null;
@@ -603,20 +622,21 @@ export class Steuerung {
     if (this.zu || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '')) return;
     if (e.key === 'Escape') { if (this.bild.augen) this.augen(false); else this.heim(); return; }
-    if (!TASTEN.includes(e.key)) return;
+    const k = taste(e);
+    if (!TASTEN.includes(k)) return;
     e.preventDefault();
     const { w } = this;
     if (w.ebene === 'viertel' || w.kam === 'ich') {
       const d: Record<string, [number, number]> = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
-      if (d[e.key]) { w.saisir(); this.raus(); w.glisser(...d[e.key]); w.lacher(); }
+      if (d[k]) { w.saisir(); this.raus(); w.glisser(...d[k]); w.lacher(); }
       return;
     }
     if (!this.tasten.size) { this.raus(); if (w.raum === 'stadt') w.begleite(); w.szene = null; }
-    if (!this.tasten.has(e.key)) this.richt = w.cur.a;
-    this.tasten.add(e.key);
+    if (!this.tasten.has(k)) this.richt = w.cur.a;
+    this.tasten.add(k);
   };
   private los = (e: KeyboardEvent) => {
-    this.tasten.delete(e.key);
+    this.tasten.delete(taste(e));
   };
 
   /* ---- after every picture ---- */

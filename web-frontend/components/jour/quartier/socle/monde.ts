@@ -287,8 +287,10 @@ export abstract class Monde {
     arrive?: (id: string) => void;
     /** an open window was tapped */ fenetre?: (n: number) => void;
     /** after every drawn frame */ image?: () => void;
+    /** a frame could not be made: nothing more is drawn */ panne?: (e: unknown) => void;
   } = {};
-  private fini = false;
+  /** over and given back */ protected fini = false;
+  /** how finely to draw from the next frame on */ dichte: number | null = null;
   private rid = 0;
   abstract ambiances: Record<Moment, Ambiance>;
   /** builds everything on `V` */ protected abstract batir(affiches: Record<JeuId, HTMLImageElement>): void;
@@ -772,6 +774,11 @@ export abstract class Monde {
   }
   /** Once per frame, also when standing still. */ protected chaque() {}
   rendre() {
+    if (this.dichte !== null) {
+      const d = this.dichte;
+      this.dichte = null;
+      if (d !== this.dpr) this.taille(this.W, this.H, d);
+    }
     this.r.info.reset();
     this.L.avant();
     this.r.render(this.scene, this.cam);
@@ -809,9 +816,14 @@ export abstract class Monde {
       const ruhig = this.ruhig;
       still = ruhig ? still + dt : 0;
       if (ruhig && reste < (still > 45 ? 1 / 20 : 1 / 32)) return;
-      this.avancer(Math.min(0.06, reste));
-      reste = 0;
-      this.rendre();
+      try {
+        this.avancer(Math.min(0.06, reste));
+        reste = 0;
+        this.rendre();
+      } catch (e) {
+        this.ruhen();
+        this.on.panne?.(e);
+      }
     };
     this.rid = requestAnimationFrame(pas);
   }

@@ -31,28 +31,14 @@ const ABENDS: Katze[] = [
   [-8.9, 0, 1.3, -0.5, 'sitzt', true],
   [-2.3, 4.88, -2.4, -0.6, 'liegt', false],
 ];
-/** The cat remembers it on this device; nothing is lost that way, it can be stroked again. */
-const CHAT = 'atelier.jourQuartier.chat';
-const kennt = (): boolean => {
-  try {
-    return window.localStorage.getItem(CHAT) === '1';
-  } catch {
-    return false;
-  }
-};
-const merkt = () => {
-  try {
-    window.localStorage.setItem(CHAT, '1');
-  } catch {
-    /* then just for today */
-  }
-};
+/** Once stroked, the cat comes along into the flat, for as long as the app is open. */
+let vertraut = false;
 export class Leben {
   leute: Jemand[] = [];
   private tauben: Taube[] = [];
   private katzeI = 0;
   private katzeT = 24;
-  /** once stroked, it finds its way into the flat, the next day too */ freund = kennt();
+  /** once stroked, it finds its way into the flat */ freund = vertraut;
   katze: { x: number; y: number; z: number; nah: boolean } | null = null;
   private stadt = true;
   private tag = '';
@@ -214,7 +200,7 @@ export class Leben {
     this.katzeT = 16;
     if (this.freund) return;
     this.freund = true;
-    merkt();
+    vertraut = true;
     this.w.zimmer.stand();
   }
   tick(dt: number) {

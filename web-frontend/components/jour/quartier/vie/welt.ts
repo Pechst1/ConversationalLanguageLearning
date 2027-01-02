@@ -79,6 +79,7 @@ export class Welt extends MondeM {
   /* ---- Setup ---- */
   async charger() {
     await super.charger();
+    if (this.fini) return;
     this.kulisse = new Kulisse();
     this.scene.add(this.kulisse.racine);
     this.gang = new Gang(this.L, 2.42, this.tenue, this.V.matiere, (x, z) => Math.abs(x + 5.4) < 1.6 && z < -3.2);
@@ -362,13 +363,38 @@ export class Welt extends MondeM {
     }
     return null;
   }
+  /** The house wall a finger points at, this side of `bis`: what lies behind it was not meant. */
+  private wandBei(x: number, y: number, bis: number): THREE.Vector3 | null {
+    const R = this.relief;
+    if (!R || R.s !== this.stade || this.raum !== 'stadt') return null;
+    const { origin: o, direction: d } = this.rayon(x, y);
+    const F = this.gang.feld;
+    const p = new THREE.Vector3();
+    let draussen = false;
+    for (let t = 0.4; t < Math.min(bis - 1, 90); t += 0.15) {
+      p.copy(o).addScaledVector(d, t);
+      const u = Math.floor((p.x - R.x) / 0.4);
+      const v = Math.floor((p.z - R.z) / 0.4);
+      if (u < 0 || v < 0 || u >= R.n || v >= R.m || R.fest[v * R.n + u] < p.y + 0.5) {
+        draussen = true;
+        continue;
+      }
+      const i = F.i(p.x, p.z);
+      /* a roof one can walk under is no wall */ if (!draussen || (i >= 0 && !Number.isNaN(F.h[i]))) continue;
+      return p;
+    }
+    return null;
+  }
   /** What was tapped: people first, then places, otherwise the ground. */
   zielBei(x: number, y: number): Ziel | null {
     const r = this.rayon(x, y);
     const o = r.origin;
     const d = r.direction;
-    const B = this.bodenBei(x, y);
-    const tb = B ? B.distanceTo(o) : 1e9;
+    let B = this.bodenBei(x, y);
+    const g = this.gang;
+    /* through a wall that has made way for the figure one may point past it */ const hindurch = B && Math.hypot(B.x - g.x, B.z - g.z) < 4;
+    const W = hindurch ? null : this.wandBei(x, y, B ? B.distanceTo(o) : 1e9);
+    const tb = Math.min(B ? B.distanceTo(o) : 1e9, W ? W.distanceTo(o) + 1.25 : 1e9);
     let best: Ziel | null = null;
     let bt = 1e9;
     const e = this.raum;
@@ -418,13 +444,19 @@ export class Welt extends MondeM {
       if (l > z.r) continue;
       const tt = t - Math.sqrt(Math.max(0, z.r * z.r - l * l)) * 0.6;
       if (tt > tb + 0.25) continue;
-      const g = tt + l * 0.8 + z.r * 0.3;
-      if (g < bt) {
-        bt = g;
+      const q = tt + l * 0.8 + z.r * 0.3;
+      if (q < bt) {
+        bt = q;
         best = z;
       }
     }
-    return best ?? (B ? this.bodenZiel(B) : null);
+    if (best) return best;
+    if (W) {
+      /* one's own house: that is the way home; before any other one stops */ const r = rue(W.x, W.z);
+      if (W.y > 3.6 && r.s > -4.2 && r.s < 6.4 && r.z < -2) return zielVon('haus') ?? null;
+      B = new THREE.Vector3(W.x, 0, W.z);
+    }
+    return B ? this.bodenZiel(B) : null;
   }
   private bodenZiel(B: THREE.Vector3): Ziel | null {
     const n = this.gang.feld.naechster(B.x, B.z, { von: this.gang.p, r: 0.34 });

@@ -56,6 +56,8 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
   const welt = useRef<Welt | null>(null);
   const steuer = useRef<Steuerung | null>(null);
   const laufen = useRef<() => void>(() => undefined);
+  const offen = useRef(zu);
+  offen.current = zu;
   const [bild, setBild] = useState<Bild>(ANFANG);
   const [da, setDa] = useState(false);
   // what the town calls back is always the newest, without building it anew
@@ -85,7 +87,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
     buehne.current?.appendChild(w.toile);
     const verloren = (e: Event) => { e.preventDefault(); w.ruhen(); panne('contextlost'); };
     w.toile.addEventListener('webglcontextlost', verloren);
-    const guete = new Guete(Math.min(DICHTE, window.devicePixelRatio || 1), (d) => w.taille(w.W, w.H, d));
+    const guete = new Guete(Math.min(DICHTE, window.devicePixelRatio || 1), (d) => { w.dichte = d; });
     const messen = () => {
       const b = buehne.current;
       if (!b?.clientWidth || !b.clientHeight) return;
@@ -113,7 +115,9 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
         (b) => { setBild(b); rufe.current.onBild(b); },
       );
       steuer.current = s;
+      s.zu = offen.current;
       s.beginnen(ankunft);
+      w.on.panne = panne;
       const folgen = w.on.image;
       w.on.image = () => { guete.bild(w.eilt); folgen?.(); };
       // one picture before anybody sees it, so that nothing jumps
@@ -141,7 +145,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
   useEffect(() => { if (da) welt.current?.heure(moment); }, [moment, da]);
   // under another page, and in the background, the town stands still: no picture, no power
   laufen.current = () => { const w = welt.current; if (!w || !da) return; if (!zu && document.visibilityState === 'visible') w.demarrer(); else w.ruhen(); };
-  useLayoutEffect(() => { const s = steuer.current; if (s) { s.zu = zu; if (zu) s.allesLos(); } laufen.current(); }, [zu, da]);
+  useLayoutEffect(() => { const s = steuer.current; s?.deckt(zu); laufen.current(); }, [zu, da]);
   useImperativeHandle(hand, () => ({
     heim: () => steuer.current?.heim(), weit: () => steuer.current?.weit(), wohnen: () => steuer.current?.wohnen(), hinaus: () => steuer.current?.hinaus(),
   }), []);

@@ -10,9 +10,9 @@ import type { AccueilProps, FeuilleId } from '../Accueil';
 import { Matin, Question } from '../Aide';
 import { episode } from '../carnet';
 import { Feuille, trouvailles } from '../Heft';
-import { mots } from '../mots';
+import { mots, nameOf } from '../mots';
 import { wakeSounds } from '../sounds';
-import { unlock } from '../voice';
+import { say, unlock } from '../voice';
 import { motsEntree } from '../motsEntree';
 import { Affiche } from '../salle/affiches';
 import { JEUX, combien, jouable } from '../salle/matiere';
@@ -72,11 +72,13 @@ export function Quartier(props: QuartierProps) {
   const verloren = useCallback((warum: string) => {
     if (warum !== 'contextlost') { panne.current(warum); return; }
     setDa(false);
+    setOben(false);
     setBau((n) => { if (n > 0) window.setTimeout(() => panne.current(warum), 0); return n + 1; });
   }, []);
   const hand = useRef<PromenadeHand>(null);
   const leiste = useRef<HTMLElement>(null);
-  const [blatt, setBlatt] = useState<Blatt | null>(null);
+  // back from the first episode of all, the page that explains the app opens by itself, as it does over the old start page
+  const [blatt, setBlatt] = useState<Blatt | null>(premiere ? 'aide' : null);
   const [da, setDa] = useState(false);
   const [oben, setOben] = useState(false);
   const [moment, setMoment] = useState(() => momentDe(now()));
@@ -91,13 +93,23 @@ export function Quartier(props: QuartierProps) {
   useEffect(() => {
     const sicht = () => (document.visibilityState === 'visible' ? garde.ouvre() : garde.ferme());
     const zu = () => garde.ferme();
+    // an app that is swiped away out of the switcher loses the focus first, and perhaps hears nothing more
+    const wieder = () => { if (document.visibilityState === 'visible') garde.ouvre(); };
     sicht();
     document.addEventListener('visibilitychange', sicht);
     window.addEventListener('pagehide', zu);
-    return () => { document.removeEventListener('visibilitychange', sicht); window.removeEventListener('pagehide', zu); garde.ferme(); };
+    window.addEventListener('blur', zu);
+    window.addEventListener('focus', wieder);
+    return () => {
+      document.removeEventListener('visibilitychange', sicht);
+      window.removeEventListener('pagehide', zu);
+      window.removeEventListener('blur', zu);
+      window.removeEventListener('focus', wieder);
+      garde.ferme();
+    };
   }, []);
   // what the day brought is said once, and goes away by itself
-  useEffect(() => { if (!fertig || !da) return undefined; const u = window.setTimeout(() => setFertig(false), 7200); return () => window.clearTimeout(u); }, [fertig, da]);
+  useEffect(() => { if (!fertig || !da || blatt) return undefined; const u = window.setTimeout(() => setFertig(false), 7200); return () => window.clearTimeout(u); }, [fertig, da, blatt]);
 
   const gens = useMemo(() => gensDe(vus, vus.length ? [] : day.cover.shot.cast.map((p) => p.who)), [vus, day]);
   const vestiaire = useContext(VestiaireContext);
@@ -106,7 +118,28 @@ export function Quartier(props: QuartierProps) {
   const garderobe = useCallback(() => { if (!vestiaire) return; bleibt.ort = { art: 'wohnung' }; vestiaire.ouvrir(); }, [vestiaire]);
   const ruf = useMemo(() => ({ jeu: spiel, themen: reisen, mehr: () => setBlatt('mehr'), heft: () => setBlatt('heft'), garderobe, bereit: () => { unlock(); wakeSounds(); } }), [spiel, reisen, garderobe]);
 
-  const zu = () => setBlatt(null);
+  const zu = () => { setBlatt(null); if (blatt === 'aide' && premiere) onExplique(); };
+  // under a sheet nothing can be reached, by key either; Escape closes it, and one is back where one was
+  const seite = useRef<HTMLDivElement>(null);
+  const schliessen = useRef(zu);
+  schliessen.current = zu;
+  useEffect(() => {
+    const q = seite.current;
+    if (!blatt || !q) return undefined;
+    const vorher = document.activeElement as HTMLElement | null;
+    const unten = Array.from(q.querySelectorAll<HTMLElement>(':scope > .qt-welt, :scope > .qt-fuss'));
+    unten.forEach((e) => e.setAttribute('inert', ''));
+    const blattForm = q.querySelector<HTMLElement>('.jr-carnet__in');
+    blattForm?.setAttribute('tabindex', '-1');
+    blattForm?.focus({ preventScroll: true });
+    const taste = (e: KeyboardEvent) => { if (e.key === 'Escape') schliessen.current(); };
+    window.addEventListener('keydown', taste);
+    return () => {
+      window.removeEventListener('keydown', taste);
+      unten.forEach((e) => e.removeAttribute('inert'));
+      if (vorher?.isConnected) vorher.focus({ preventScroll: true });
+    };
+  }, [blatt, Stadt, bau]);
   const los = () => {
     if (tag.tut === 'jouer') onPlay(day.n);
     else if (tag.tut === 'rappel') setBlatt('rappel');
@@ -133,7 +166,7 @@ export function Quartier(props: QuartierProps) {
   const wegDamit = () => { if (frage === 'avis' && avis) bleibt.weg.add(`avis-${avis.n}${avis.suite ? 's' : ''}`); if (frage === 'matin') bleibt.weg.add('matin'); neuMalen((n) => n + 1); };
 
   return (
-    <div className="qt" data-moment={moment} data-da={da || undefined} data-ruhe={klein || undefined}>
+    <div className="qt" ref={seite} data-moment={moment} data-da={da || undefined} data-ruhe={klein || undefined}>
       <div className="qt-seuil" aria-hidden="true" style={{ backgroundImage: `url(/quartier-jour/seuil-${moment}.webp)` }} />
       {Stadt && bau < 2 ? (
         <Netz key={bau} onPanne={onPanne}>
@@ -167,10 +200,23 @@ export function Quartier(props: QuartierProps) {
           onGarderobe={vestiaire ? garderobe : undefined} onBlatt={setBlatt} onWohnung={da ? () => { zu(); hand.current?.wohnen(); } : undefined}
         />
       ) : null}
-      {blatt === 'heute' ? <Feuille title={t.aujourdhui} lang={lang} onLeave={zu}><div className="jr-accueil qt-heute"><Aujourdhui {...props} onFeuille={setBlatt} /></div></Feuille> : null}
-      {blatt === 'aide' ? <Hilfe lang={lang} onLeave={() => { zu(); if (premiere) onExplique(); }} onArrivee={(niveau) => { zu(); onExplique(); onArrivee(niveau); }} /> : null}
+      {blatt === 'heute' ? <Feuille title={t.aujourdhui} lang={lang} onLeave={zu}><div className="jr-accueil qt-heute"><Wort {...props} /><Aujourdhui {...props} onFeuille={setBlatt} /></div></Feuille> : null}
+      {blatt === 'aide' ? <Hilfe lang={lang} onLeave={zu} onArrivee={(niveau) => { zu(); onExplique(); onArrivee(niveau); }} /> : null}
       <Feuilles {...props} sheet={blatt === 'mehr' || blatt === 'heute' ? null : blatt} onLeave={zu} />
     </div>
+  );
+}
+
+/** What was said last, or what today begins with: the line that hangs over the house on the old start page. Touched, it is spoken. */
+function Wort({ waiting, repos, before, today, lang }: Pick<QuartierProps, 'waiting' | 'repos' | 'before' | 'today' | 'lang'>) {
+  const line = waiting || repos ? before.hook : today.cover.line;
+  return (
+    <button type="button" className="qt-wort" onClick={() => void say(line)}>
+      <small>{nameOf(line.who)}</small>
+      <q lang="fr">{line.fr}</q>
+      <span>{line[lang]}</span>
+      <Ton an />
+    </button>
   );
 }
 

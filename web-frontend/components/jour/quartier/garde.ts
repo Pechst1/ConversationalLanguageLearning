@@ -117,8 +117,9 @@ export function quartierHier(): boolean {
   try {
     const wahl = new URLSearchParams(window.location.search).get('quartier');
     if (wahl === 'on' || wahl === 'off') {
+      // only a change starts afresh: after a crash the same address is opened again, and must not wipe the mark
+      if (jourQuartierOn() !== (wahl === 'on')) garde.oublie();
       setJourQuartier(wahl === 'on');
-      garde.oublie();
     }
   } catch {
     /* an address that cannot be read says nothing */

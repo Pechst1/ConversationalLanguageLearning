@@ -124,6 +124,29 @@ test('a picture that is lost counts as well, and switching it on by hand forgets
   assert.equal(new Garde(() => b, () => 1e12 + 2).peut(), true);
 });
 
+test('the address that switches it on does not wipe the mark: opened again after every crash, the town still rests', () => {
+  const b = boite();
+  const quartierHier = () => { // every start of the app is a fresh page
+    delete require.cache[require.resolve('./garde.ts')];
+    return require('./garde.ts');
+  };
+  global.window = { localStorage: b, location: { search: '?quartier=on' } };
+  global.document = { createElement: () => ({ getContext: () => ({ getExtension: () => null }) }) };
+  try {
+    const gezeigt = [];
+    for (let i = 0; i < 4; i += 1) {
+      const g = quartierHier();
+      gezeigt.push(g.quartierHier());
+      if (gezeigt[i]) g.garde.ouvre(); // and never closed: the app dies
+    }
+    assert.deepEqual(gezeigt, [true, true, false, false]);
+    global.window.location.search = '?quartier=off';
+    assert.equal(quartierHier().quartierHier(), false);
+    global.window.location.search = '?quartier=on';
+    assert.equal(quartierHier().quartierHier(), true, 'off and on again by hand starts afresh');
+  } finally { delete global.window; delete global.document; }
+});
+
 test('storage that refuses or holds nonsense never keeps anybody from the page', () => {
   assert.equal(new Garde(() => null).peut(), true);
   for (const junk of ['', '{', '[]', '{"pannes":"x","ouvert":"y"}', 'null']) {
@@ -299,6 +322,98 @@ test('led against an edge the figure stops; led along it, it goes on', () => {
   assert.ok(gegen.f < 0.15 && Math.abs(gegen.p[0] - 5) < 0.15, `slid to ${gegen.p}`);
   const schraeg = geh(0.9, 0.43);
   assert.ok(schraeg.p[0] > 7.5, `stuck at ${schraeg.p}`);
+});
+
+/* ---- the hand ---- */
+
+/** A hand without a screen: the world notes what it is told, and the clock is turned by hand. */
+function handVon({ vite = false } = {}) {
+  const gerufen = [];
+  const uhren = new Map();
+  let n = 0;
+  const merk = (name) => (...a) => { gerufen.push([name, ...a]); };
+  const wurzel = Object.assign(new EventTarget(), { nom: 'wurzel' });
+  const buehne = Object.assign(new EventTarget(), { nom: 'buehne', setPointerCapture: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 390 }) });
+  global.window = Object.assign(new EventTarget(), {
+    localStorage: boite(), setInterval: () => 0, clearInterval: () => {},
+    setTimeout: (f, ms) => { uhren.set(++n, { f, ms }); return n; }, clearTimeout: (k) => { uhren.delete(k); },
+  });
+  global.document = new EventTarget();
+  const gang = { x: 0, y: 0, z: 0, weg: [], moi: {}, halt: merk('halt'), stellen: merk('stellen') };
+  const w = {
+    vite, gang, on: {}, W: 390, H: 844, bas: 0, raum: 'stadt', ebene: 'platz', kam: 'folgt', cur: { a: 0, l: 9, c: [0, 0, 0] }, stade: 1, jour: 0,
+    gens: new Map([['gus', null]]), zimmer: {}, leben: { streicheln: merk('streicheln') },
+    ecran: (p) => ({ x: 195, y: 600 - p.y * 60, z: 0 }), vue: () => ({}), poserVue: merk('poserVue'), heimStellen: merk('heimStellen'),
+    begleite: merk('begleite'), lacher: merk('lacher'), saisir: merk('saisir'), glisser: merk('glisser'), pincer: merk('pincer'), freude: () => {},
+    zielBei: () => null, prochaine: null,
+  };
+  const { Steuerung } = require('./steuer.ts');
+  const s = new Steuerung(w, { buehne, wurzel, ring: null, blase: () => null, hier: null, schilder: null, schleier: null, leiste: () => null }, {}, () => {});
+  s.beginnen({ art: 'heim' });
+  const auf = (nom) => ({ closest: () => ({ classList: { contains: (c) => c === nom } }), nom });
+  const finger = (type, id, x, y, target) => {
+    const e = Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', button: 0 });
+    Object.defineProperty(e, 'target', { value: target ?? auf('qt-buehne') });
+    wurzel.dispatchEvent(e);
+  };
+  const taste = (type, key) => window.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { key }));
+  const lauft = (ms) => { for (const [k, u] of [...uhren]) if (u.ms <= ms) { uhren.delete(k); u.f(); } };
+  return { s, w, gerufen, finger, taste, lauft, auf, buehne, ende: () => { s.enden(); delete global.window; delete global.document; } };
+}
+
+test('where nothing may move, what is said stays as long as it takes to read it', () => {
+  for (const vite of [false, true]) {
+    const h = handVon({ vite });
+    try {
+      h.s.tun('katze');
+      h.lauft(1000);
+      assert.ok(h.s.bild.bulle, `gone at once (${vite ? 'still' : 'moving'})`);
+      h.lauft(10000);
+      assert.equal(h.s.bild.bulle, null);
+    } finally { h.ende(); }
+  }
+});
+
+test('a second finger lets go of the figure, and both look', () => {
+  const h = handVon();
+  try {
+    h.finger('pointerdown', 1, 60, 300);
+    h.lauft(230);
+    assert.ok(h.s.stab, 'a finger that lies still leads');
+    h.finger('pointerdown', 2, 200, 300);
+    assert.equal(h.s.stab, null);
+    h.finger('pointermove', 2, 260, 300);
+    assert.ok(h.gerufen.some(([n]) => n === 'pincer'));
+    h.finger('pointerup', 2, 260, 300);
+    h.finger('pointermove', 1, 90, 300);
+    assert.equal(h.s.stab, null, 'the one that is left does not lead again by itself');
+  } finally { h.ende(); }
+});
+
+test('a pull that begins on a sign goes on when the stage takes the finger over', () => {
+  const h = handVon();
+  try {
+    const schild = h.auf('qt-schilder');
+    h.finger('pointerdown', 1, 100, 300, schild);
+    h.finger('pointermove', 1, 120, 300, schild);
+    h.finger('lostpointercapture', 1, 120, 300, schild);
+    const vorher = h.gerufen.filter(([n]) => n === 'glisser').length;
+    h.finger('pointermove', 1, 150, 300, h.buehne);
+    assert.equal(h.gerufen.filter(([n]) => n === 'glisser').length, vorher + 1);
+    h.finger('lostpointercapture', 1, 150, 300, h.buehne);
+    h.finger('pointermove', 1, 180, 300, h.buehne);
+    assert.equal(h.gerufen.filter(([n]) => n === 'glisser').length, vorher + 1, 'really lost, it moves nothing');
+  } finally { h.ende(); }
+});
+
+test('a key that comes up with Shift held has come up', () => {
+  const h = handVon();
+  try {
+    h.taste('keydown', 'w');
+    assert.equal(h.s.tasten.size, 1);
+    h.taste('keyup', 'W');
+    assert.equal(h.s.tasten.size, 0);
+  } finally { h.ende(); }
 });
 
 test('a phone that cannot keep up gets fewer points, step by step, and never back and forth', () => {
