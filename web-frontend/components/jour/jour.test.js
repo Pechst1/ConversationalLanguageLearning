@@ -983,6 +983,23 @@ test('a day is spoken: lines are said after somebody, answers are said, and both
   assert.ok(!quiet.log.asked.includes('dis'), 'nobody is asked to speak where nobody listens');
 });
 
+test('in a scene that moves, a sentence of one’s own with a line break in it is one try, and the scene goes on', async () => {
+  const bouge = (s) => ['trajet', 'chemin', 'marche'].includes(s?.do);
+  for (const n of [2, 3, 5]) {
+    const made = enMouvement(SAISON.B1.find((d) => d.n === n), 'B1');
+    const regie = new Regie({ ...made, steps: made.steps.filter(bouge) }, { say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {} });
+    const told = ['oui:e:Il y a un monsieur\navec un parapluie rouge.', 'part:0.5', 'oui:Tourne à gauche,\r\n\r\npuis à droite.', 'non:', 'fin'];
+    const look = () => {
+      if (regie.view.over) return;
+      if (bouge(regie.view.ask) && regie.reply) regie.answer(told.shift() ?? 'fin');
+      setImmediate(look);
+    };
+    setImmediate(look);
+    await regie.play(0);
+    assert.deepEqual([told.length, regie.tally.asked, regie.tally.right, regie.tally.said, regie.tally.ecrit], [0, 3, 2, 2, 1], `episode ${n}`);
+  }
+});
+
 test('numbers are written out the way they are said', () => {
   assert.deepEqual([0, 16, 21, 46, 70, 71, 80, 81, 91, 99].map(nombre), ['zéro', 'seize', 'vingt et un', 'quarante-six', 'soixante-dix', 'soixante et onze', 'quatre-vingts', 'quatre-vingt-un', 'quatre-vingt-onze', 'quatre-vingt-dix-neuf']);
   assert.equal(enLettres('on prend le 46 à 1h30'), 'On prend le quarante-six à une heure trente');

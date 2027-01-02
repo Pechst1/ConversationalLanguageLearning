@@ -583,7 +583,7 @@ export class Regie {
     this.set({ ask: step, ex: null, turn: this.view.turn + 1, verdict: null, line: null, speaker: null, incompris: null });
     return new Promise((done) => {
       const hear = (value: string) => {
-        const [, what, rest] = /^(oui|non|part):(.*)$/.exec(value) ?? [];
+        const [, what, rest] = /^(oui|non|part):([^]*)$/.exec(value) ?? [];
         if (!what || this.closed) { done(true); return; }
         this.reply = hear;
         if (what === 'part') { this.within(Math.min(1, Number(rest) || 0)); return; }
