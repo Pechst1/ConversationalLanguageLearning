@@ -61,7 +61,7 @@ export function SceneTampons({ piece, ...props }: PieceProps & { piece: Tampons 
           </article>
         ) : null}
         {cas ? (
-          <Papiers key={cas.dit.fr} pieces={piece.pieces.filter((p) => cas.pieces.includes(p.id))} lang={lang} vus={vus} onOuvre={(id) => { parole.hold(); setVus((v) => [...v, id]); }} onFerme={parole.resume} />
+          <Papiers key={`papiers ${cas.dit.fr}`} pieces={piece.pieces.filter((p) => cas.pieces.includes(p.id))} lang={lang} vus={vus} onOuvre={(id) => { parole.hold(); setVus((v) => [...v, id]); }} onFerme={parole.resume} />
         ) : faits.length ? null : <div className="cb-vide" aria-hidden="true">{piece.cachets.map((k) => <b key={k} className="cb-cachet" data-cachet={k}>{CACHETS[k]}</b>)}</div>}
       </div>
       {panneau}

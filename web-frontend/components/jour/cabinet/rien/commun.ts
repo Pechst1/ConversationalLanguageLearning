@@ -19,8 +19,9 @@ const e = (at: Endroit['at'], de: string, en: string, lit?: string): Endroit => 
 
 /** June and July 1789 in his diary, as it was printed in 1873; one line of it is one line here. */
 export const JUILLET = {
+  quatorzejuin: e([2, 18.4, 96, 7.6], 'Zeile 0, 14. Juni', 'line 0, 14 June', '14, vêpres et salut, départ pour Marli à 8 heures trois quarts.'),
   tantes: e([2, 26.3, 96, 7.6], 'Zeile 1, 16. Juni', 'line 1, 16 June', '16, rien, mes tantes sont venues dîner.'),
-  autres: e([2, 49.2, 96, 7.6], 'Zeile 2, 25. Juni', 'line 2, 25 June', '25, rien, le cerf chassait à Sainte-Apolline.'),
+  autres: e([2, 49.2, 96, 7.6], 'Zeile 2, 25. Juni', 'line 2, 25 June', '25, rien, le cerf chassait à Sainte-Appoline.'),
   cheval: e([2, 64.6, 96, 7.4], 'Zeile 3, 2. Juli', 'line 3, 2 July', '2, monté à cheval […] pour la chasse du cerf à Port-Royal, pris un.'),
   chevreuil: e([2, 72.1, 96, 3.7], 'Zeile 4, 4. Juli', 'line 4, 4 July', '4, chasse du chevreuil au Butard, pris un et tué 29 pièces.'),
   sept: e([2, 75.9, 81, 3.7], 'Zeile 5, 7. Juli', 'line 5, 7 July', '7, chasse du cerf à Port-Royal, pris deux.'),
@@ -48,9 +49,9 @@ export const JUIN = {
   ordres: e([2, 45.6, 96, 3.7], 'Zeile 7, 24. Mai', 'line 7, 24 May', '24, […] révérences des derniers arrivés des trois Ordres.'),
   vingtcinq: e([2, 49.4, 96, 3.7], 'Zeile 8, 25. Mai', 'line 8, 25 May', '25, visite à Meudon. 26, visite à Meudon…'),
   vingtsept: e([2, 53.2, 96, 7.6], 'Zeile 9, 27. Mai', 'line 9, 27 May', '… 27, visite à Meudon à cheval à 5 heures et quart. 28, visite à…'),
-  manque: e([2, 72.5, 60, 3.6], 'Zeile 11, 30. Mai', 'line 11, 30 May', '… chasse du cerf à Marcoussis, manqué.'),
+  manque: e([2, 72.5, 60, 3.6], 'Zeile 11, 30. Mai', 'line 11, 30 May', '… chasse du cerf à Marcoussi, manqué.'),
   juin1: e([2, 76.2, 96, 7.5], 'Zeile 12, 1. bis 3. Juni', 'line 12, 1 to 3 June', '1, visite à Meudon à midi. 2, visite à midi et demi. 3, visite à Meudon à cheval…'),
-  fils: e([2, 87.7, 96, 3.9], 'Zeile 13, 4. Juni', 'line 13, 4 June', '4, mort de mon fils à 1 heure du matin.'),
+  fils: e([2, 87.7, 96, 11.7], 'Zeile 13, 4. Juni', 'line 13, 4 June', '4, mort de mon fils à 1 heure du matin, la messe en particulier […] ; je n’ai vu que ma maison et les princes…'),
 };
 /** A stag hunt, as a painter of an older time imagined it: not this king's. */
 export const CHASSE = {

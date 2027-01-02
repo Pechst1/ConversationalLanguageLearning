@@ -30,6 +30,9 @@
 .cb-marque[data-etat='oui'] { box-shadow: 0 0 0 calc(5px / var(--k)) var(--av2-green); }
 .cb-marque[data-etat='non'] { box-shadow: 0 0 0 calc(5px / var(--k)) var(--av2-red); }
 .cb-marque[data-etat='montre'] { box-shadow: 0 0 0 calc(5px / var(--k)) var(--av2-yellow); }
+/* a finger where nothing is to be found */
+.cb-vide-ici { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 4px solid var(--av2-card); border-radius: 50%; box-shadow: 0 0 0 2px rgba(20, 17, 13, 0.5); pointer-events: none; animation: cb-vide-ici 0.7s both; }
+@keyframes cb-vide-ici { from { opacity: 1; } 60% { opacity: 1; } to { opacity: 0; } }
 @keyframes cb-halo { from { opacity: 0; } }
 .av2 .cb-lu { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 46px; margin: 0; padding: 9px 14px 11px; border-radius: 14px; background: var(--av2-card); box-shadow: 0 6px 18px rgba(20, 17, 13, 0.3); font-family: var(--av2-serif); font-style: italic; font-size: 1.16rem; line-height: 1.28; animation: jr-pop 0.24s both; }
 .av2 .cb-lu[data-haut] { bottom: auto; top: 66px; }

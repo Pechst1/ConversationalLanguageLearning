@@ -59,6 +59,8 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
   const doigt = useRef<{ id: number; x: number; y: number; loin: number; de: Camera } | null>(null);
   // the click that follows a touch belongs to the touch: it must not tap away the answer
   const touche = useRef(0);
+  // nothing to find there: the finger is answered all the same
+  const [videA, setVideA] = useState<{ x: number; y: number; n: number } | null>(null);
 
   const va = useCallback((v?: Vue) => { if (v) { setLibre(null); setVue(v); } }, []);
   const avec = useCallback((a: AvecTableau) => {
@@ -119,7 +121,7 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
     // the smallest place under the finger: a rider stands in front of a wall
     const hit = cherche.filter((id) => { const [x, y, w, h] = piece.endroits[id].at; return px >= x && px <= x + w && py >= y && py <= y + h; })
       .sort((a, b) => piece.endroits[a].at[2] * piece.endroits[a].at[3] - piece.endroits[b].at[2] * piece.endroits[b].at[3])[0];
-    if (hit) donner(hit);
+    if (hit) donner(hit); else setVideA({ x: e.clientX - box.left, y: e.clientY - box.top, n: e.timeStamp });
   };
   // whoever has no finger on the glass goes from place to place with the keyboard
   const touches = cherche ? cherche.map((id) => id) : [];
@@ -135,6 +137,7 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
           })}
           {marque ? <i className="cb-marque" data-etat={marque.etat} style={boite(piece.endroits[marque.id].at)} /> : null}
         </Toile>
+        {videA && cherche ? <i key={videA.n} className="cb-vide-ici" style={{ left: videA.x, top: videA.y }} aria-hidden="true" /> : null}
         {lu ? <p className="cb-lu" data-haut={marque && camera.y + (piece.endroits[marque.id].at[1] / 100) * img.h * camera.k > taille.h * 0.45 ? '' : undefined}><small>{t.lu}</small><span lang="fr">{lu}</span></p> : null}
         <button type="button" className="cb-origine" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); parole.hold(); setDos(true); }}><span>{img.date} · {t.dos}</span></button>
       </div>

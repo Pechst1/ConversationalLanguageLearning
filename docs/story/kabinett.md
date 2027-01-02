@@ -1,8 +1,10 @@
 # The cabinet of questions: a theme in three levels
 
-*The owner released the sample on 1 January 2027: one chapter, «Des clous», at A2, B1 and B2. It is switched off for
-everybody until the owner has played it. Nothing else of this concept is built before that. Where a journey is played,
-opened and paid for stays as it is in `themen.md`.*
+*The owner played the sample («Des clous», at A2, B1 and B2) and accepted the model on 2 January 2027. Now the journey «La
+poudre» is completed, chapter by chapter: 1 «Rien» (written), 2 «Qui paie ?», 3 «Qui a une voix ?», 4 «Des clous»
+(written), 5 «Pierres à vendre». After it come two more pilots, Bretagne and the Louvre, before the rest of the themes. All
+of it stays switched off for everybody until the owner says so. Where a journey is played, opened and paid for stays as it
+is in `themen.md`.*
 
 **In one sentence.** A chapter starts with a real question about France and answers it with real pictures and real pages,
 which the learner can only read, move and argue about in French.
@@ -13,11 +15,11 @@ A journey is opened once and has every level that is written. The levels share t
 what is true. They do not share their lines: a test fails when more than 15 % of the lines come back word for word, when a
 word is taught twice or when two levels find the same thing.
 
-| | What one does | «Des clous» |
-| --- | --- | --- |
-| **A2** | discover, understand, describe simple connections | «L’épicier du coin»: what is missing, what does not fit; *ne … plus / rien / jamais* |
-| **B1** | explain, find the cause, speak freely about it | «Deux nuits avant»: what had happened before; *plus-que-parfait* |
-| **B2** | examine the papers, weigh who says what, argue | «Qui l’a vu ?»: witness, proof, legend; *conditionnel passé* (the item bank has no sentences for B2 yet: the chapter brings its own) |
+| | What one does | «Des clous» | «Rien» |
+| --- | --- | --- | --- |
+| **A2** | discover, understand, describe simple connections | «L’épicier du coin»: what is missing, what does not fit; *ne … plus / rien / jamais* | «Une page vide»: one keeps the king’s diary for an evening and finds out what his word means; *il n’a pas chassé* |
+| **B1** | explain, find the cause, speak freely about it | «Deux nuits avant»: what had happened before; *plus-que-parfait* | «Ce qu’on lui a dit»: one carries the news from Paris to Versailles; *il a dit que …* |
+| **B2** | examine the papers, weigh who says what, argue | «Qui l’a vu ?»: witness, proof, legend; *conditionnel passé* (the item bank has no sentences for B2 yet: the chapter brings its own) | «Ce que dit un silence»: the word is put on trial, and one page fits no scales; *bien que*, *avoir beau* |
 
 - B1 is written first. A2 is not B1 with shorter sentences: it gets its own puzzle and its own jokes. B2 gets material the
   other levels never see and a conversation in which somebody disagrees.
@@ -33,6 +35,9 @@ word is taught twice or when two levels find the same thing.
 | `plan` | the town from above: a sentence moves somebody or something, and one sees what follows from it |
 | `boutique` | the shopkeeper takes every word literally: describe, refuse, give reasons |
 | `tampons` | claims, papers and four stamps: proven, one witness, contradicted, nothing |
+| `registre` | a diary is kept: somebody tells a day, and one guesses what he wrote; then one’s own day, in his manner |
+| `route` | news travels: one passes on what a messenger said, and sees what each place knows and when |
+| `proces` | a word on trial: a paper answers a claim, then a sentence grants something and objects; the scales move |
 | `cartel` | the label under the glass: what one writes oneself at the end |
 
 Between them stand the ordinary steps of Le jour (lines, bets, cards, own sentences), so a chapter is an ordinary `Day` with
@@ -67,22 +72,40 @@ made and how close it was to the event; only pictures in the public domain or wi
 | claimed | one of the two soldiers hanged at the grocer’s corner had kept the governor from blowing up the powder | Pitra; *La Bastille dévoilée* doubts it |
 | law | 14 July is the national day since 6 July 1880; the law names no year, those who made it spoke of 1789 and of 1790 | Library of Congress |
 
-**Never said:** that there was no powder at all; how heavy it was; that they came for the prisoners; that the governor set a
+**Never said in «Des clous»:** that there was no powder at all; how heavy it was; that they came for the prisoners; that the governor set a
 trap; that Humbert was first, or saved the Swiss soldier’s life for good; that nails were fired; the brioche as a real quotation.
+
+**What «Rien» stands on**
+
+| Said as | What | Where |
+| --- | --- | --- |
+| proven | in this diary «rien» means first of all that he had not hunted; he explains it himself on 15 June 1787 | *Journal de Louis XVI* (ed. Nicolardot, 1873), pages 101 and 102 |
+| proven | every entry that is quoted, from the delegates of America to 5 October 1789 | the same, pages 102, 135, 136 and 138 |
+| proven | Necker was dismissed on 11 July and left without a word; Paris learnt it on the 12th | the diary, Bailly, Mme de Staël |
+| proven | on the evening of the 14th deputies went to the king twice; he answered in writing, then by word of mouth | *Archives parlementaires* VIII, page 234; Bailly I, pages 366 and 367 |
+| proven | two envoys had left Paris before the Bastille fell and arrived after the news that it had | *Archives parlementaires* VIII, page 233 |
+| contradicted | how much Noailles reported, and how much the king understood that evening | *Archives parlementaires* against Bailly; Besenval |
+| told at once, second hand | the duke of Liancourt woke the king that night | Duquesnoy, 16 July 1789; Gouverneur Morris, 15 July 1789 |
+| later anecdote | «C’est une révolte ? – Non, Sire, c’est une révolution.» The first print we found is of 1806 | Weber, Mignet |
+
+**Never said in «Rien»:** that the king knew nothing; that he wrote the word on the evening of the 14th; at what hour the news
+arrived; that he walked to the Assembly (only the way back is on paper); the sentence about «no fathers» at the death of his
+son; what he felt.
 
 ## 4. Where it is
 
-- `web-frontend/components/jour/cabinet/`: `types.ts` (what a chapter can be), `clous/` (the texts), `poudre.ts` (the
+- `web-frontend/components/jour/cabinet/`: `types.ts` (what a chapter can be), `clous/` and `rien/` (the texts), `poudre.ts` (the
   journey), `Piece.tsx` (which scene plays), `images.ts` (pictures and their origin), `mots.ts` (words the season does not
   explain), `paroles.json` (what the conversations know).
 - In the app: `jourCabinet` in `launch-flags.json`, or `atelier.jourCabinet` = `on` on one device; then a link at the foot of
   the themes. It sends nothing to the server, pays no gold and moves no word in the notebook.
-- As a page of its own: `node scripts/cabinet-page.mjs <folder>`. `npm run walk:cabinet` plays all three levels in a browser.
+- As a page of its own: `node scripts/cabinet-page.mjs <folder>`. `npm run walk:cabinet` plays every chapter at all three
+  levels in a browser (`--chapitre rien --niveau B1` for one of them).
 - `cabinet.test.js` keeps the promises above for every chapter that is added.
 
 ## 5. What is missing before it is for everybody
 
-1. The owner’s judgement of the sample, level by level.
+1. The missing chapters of «La poudre», and the owner’s judgement of each.
 2. Sentences for the rules of B2 in the item bank. Without them a B2 rule is practised in its chapter and never comes back.
 3. Recorded voices: until then the phone reads the lines.
 4. The conversations on the server (`app/data/jour/talks.json`), with the same checks as the season’s.

@@ -56,7 +56,7 @@ export type Conteur = {
   montre: () => void;
   choix: (options: Array<(T | Native) & { ok?: boolean; re?: Say }>, ask: Native) => Promise<void>;
   /** one's own sentence: what it means (`Sens.id`), or null after two that meant nothing here */
-  ecris: (t: { goal: Native; help: T; extra: string[]; hears: Sens[]; other: Say[] }, compte?: boolean) => Promise<{ id: string | null; fr: string }>;
+  ecris: (t: { goal: Native; help: T; extra: string[]; hears: Sens[]; other: Say[] }, compte?: boolean, /** the sentence is good, or the last one: it can be put where it belongs before anybody answers it */ pose?: (fr: string) => void) => Promise<{ id: string | null; fr: string }>;
   /** a sentence out of pieces */
   cases: (t: Omit<Extract<Tache, { quoi: 'cases' }>, 'quoi' | 'tour'>) => Promise<string[]>;
 };
@@ -110,12 +110,12 @@ export function useDeroule<X extends { t: string; avec?: A }, A>(
       },
       cases: async (t) => {
         tours.current += 1;
-        setTache({ quoi: 'cases', ...t, tour: tours.current });
+        setTache({ quoi: 'cases', ...t, rangs: t.rangs.map((r, i) => shuffled(r, `${t.ask.en} ${i}`)), tour: tours.current });
         const ids = (await attendre()).split('|');
         setTache(null);
         return ids;
       },
-      ecris: async (t, compte = true) => {
+      ecris: async (t, compte = true, pose) => {
         const step: StepOf<'free'> = { do: 'free', goal: t.goal, help: t.help, extra: t.extra, hears: [], other: [] };
         for (let n = 0; ; n += 1) {
           tours.current += 1;
@@ -129,6 +129,7 @@ export function useDeroule<X extends { t: string; avec?: A }, A>(
           setTache(null);
           if (compte && !n) essai(ok, ok ? fr : undefined); else if (ok) sound.right(0);
           await dit(propre ? { ...t.help, who: 'toi' } : { who: 'toi', fr, de: '', en: '' });
+          if (ok || n + 1 >= ESSAIS) pose?.(fr);
           for (const l of sens?.re ?? t.other) await dit(l);
           if (ok || n + 1 >= ESSAIS) return { id: sens?.id ?? null, fr };
         }

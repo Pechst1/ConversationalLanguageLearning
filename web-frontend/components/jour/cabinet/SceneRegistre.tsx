@@ -31,8 +31,7 @@ export function SceneRegistre({ piece, ...props }: PieceProps & { piece: Registr
   const propre = async (x: X, c: Conteur) => {
     if (x.t === 'mien') {
       await c.parole.dit(x.line);
-      const { fr } = await c.ecris(x);
-      if (c.ici()) setLignes((v) => [...v, { date: x.date, fr, de: '', en: '', mien: true }]);
+      await c.ecris(x, true, (fr) => { if (c.ici()) setLignes((v) => [...v, { date: x.date, fr, de: '', en: '', mien: true }]); });
       return;
     }
     for (const l of x.lines.slice(0, -1)) await c.parole.dit(l);

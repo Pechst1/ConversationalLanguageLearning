@@ -215,6 +215,26 @@ test('the words to keep are heard in the chapter, and its sentences can be told 
   }
 });
 
+test('the rule of a chapter is the one that is practised in it', async () => {
+  // a rule the season has no sentences for needs its own title, or the notebook quietly takes another one
+  for (const { f, nom } of FASSUNGEN) {
+    const ronde = await cahier({ memory: { read: () => null, write() {} } }).open(f.day, 'de');
+    const today = ronde.rules.filter((r) => r.role === 'today');
+    assert.deepEqual(today.map((r) => r.unit), [f.day.learn.lecon.unit], nom);
+    assert.deepEqual(today[0].items.map((i) => i.id), f.day.learn.lecon.items.map((i) => i.id), nom);
+  }
+});
+
+test('the right piece is not always the first one', () => {
+  for (const { f, nom } of FASSUNGEN) {
+    const firsts = ['rapporte', 'plaide'].flatMap((was) => ['route', 'proces'].flatMap((g) => temps(f, g, was))).flatMap(({ x }) => {
+      const q = x.puis?.rangs ? x.puis : x;
+      return q.rangs.map((r, i) => engine.shuffled(r, `${q.ask.en} ${i}`)[0].id === q.ok[i]);
+    });
+    if (firsts.length > 1) assert.ok(!firsts.every(Boolean) && firsts.filter(Boolean).length <= firsts.length * 0.6, `${nom}: ${firsts}`);
+  }
+});
+
 test('the patterns are written the way a sentence reaches them: small, without accents', () => {
   for (const { f, nom } of FASSUNGEN) for (const re of modeles(f.day)) assert.doesNotMatch(re.source.replace(/\[’'?[^\]]*\]/g, ''), /[à-ÿA-ZÀ-ß]/, `${nom}: ${re.source.slice(0, 60)}`);
 });
@@ -253,21 +273,22 @@ const PHRASES = {
     [/Pulver oder Symbol/, { deux: ['Certes, c’était un symbole, mais ils voulaient la poudre.'], poudre: ['Ce n’était pas un symbole, ils avaient besoin de munitions.'], symbole: ['La Bastille était le symbole du pouvoir du roi.'], '!': ['Ce n’était pas un symbole.'] }],
   ],
   'rien A2': [
-    [/neue Schild/, { chasse: ['Parce qu’il n’a pas chassé.', 'Il n’a rien pris ce jour-là.', 'Le roi n’est pas allé à la chasse.', 'Il n’a pas pris de cerf.'], '!': ['Il a chassé.', 'Le roi a chassé le 14 juillet.', 'Parce que le roi dormait.', 'Il n’a rien fait.', 'Je ne sais pas.'] }],
-    [/noch nie/, { voyage: ['Je n’ai jamais visité Rome.'], manger: ['Je n’ai jamais mangé d’huîtres.'], autre: ['Je n’ai jamais appris le piano.'], '!': ['Je ne sais pas.', 'J’ai un chien.'] }],
-    [/gestern nicht/, { travail: ['Je n’ai pas travaillé.'], mange: ['Je n’ai rien mangé.'], sorti: ['Rien, je ne suis pas sorti.', 'Je n’ai vu personne.'], autre: ['Je n’ai pas dormi.'], '!': ['bonjour', 'J’ai travaillé.'] }],
+    [/neue Schild/, { chasse: ['Il ne chasse pas.', 'Parce qu’il n’a pas chassé.', 'Il n’a rien pris ce jour-là.', 'Le roi n’est pas allé à la chasse.', 'Il n’a pas pris de cerf.'], '!': ['Il a chassé.', 'Le roi a chassé le 14 juillet.', 'Parce que le roi dormait.', 'Il n’a rien fait.', 'Je ne sais pas.', 'Il n’a chassé pas.', 'Le roi n’a pas pris la Bastille.', 'Il n’a rien compris, il chassait.'] }],
+    [/noch nie/, { voyage: ['Je n’ai jamais visité Rome.'], manger: ['Je n’ai jamais mangé d’huîtres.'], autre: ['Je n’ai jamais appris le piano.'], '!': ['Je ne sais pas.', 'J’ai un chien.', 'Je n’ai vu jamais Paris.'] }],
+    [/gestern nicht/, { travail: ['Je n’ai pas travaillé.'], mange: ['Je n’ai rien mangé.'], sorti: ['Rien, je ne suis pas sorti.', 'Je n’ai vu personne.'], autre: ['Je n’ai pas dormi.', 'J’ai pas dormi.', 'Je n’ai pas fait la cuisine.'], '!': ['bonjour', 'J’ai travaillé.', 'Je n’ai mangé rien.', 'Je ne sais pas.', 'Rien.'] }],
   ],
   'rien B1': [
-    [/was das Wort bedeutet und/, { deux: ['On lui avait dit que la Bastille était prise, mais il n’avait pas chassé.', 'Le roi le savait, mais « rien » veut dire : pas de chasse.'], chasse: ['Parce qu’il n’avait pas pris de cerf.'], '!': ['On avait prévenu le roi.', 'Il était fatigué.', 'Le roi avait chassé ce jour-là.'] }],
-    [/was «rien» in diesem/, { chasse: ['Il n’a pas chassé.', 'Ça veut dire qu’il n’était pas à la chasse.', 'Un jour sans chasse.'], '!': ['Il est allé à la chasse.', 'Il est triste.'] }],
-    [/Was hatte der König getan/, { renvoye: ['Le roi l’avait renvoyé.', 'Il a viré Necker.', 'Le roi lui avait demandé de partir.'], aime: ['Les Parisiens l’aimaient beaucoup.'], '!': ['Je ne sais pas.', 'Il est parti en voyage.'] }],
-    [/Berichte dem König/, { avait: ['On m’a dit que les gens avaient faim.', 'Sire, on m’a raconté que la prison était tombée.'], bastille: ['La Bastille est prise !'], '!': ['Bonjour.', 'Je ne sais pas.'] }],
+    [/was das Wort bedeutet und/, { deux: ['On l’avait prévenu, mais il n’avait rien pris.', 'On lui avait dit que la Bastille était prise, mais il n’avait pas chassé.', 'Le roi le savait, mais « rien » veut dire : pas de chasse.'], chasse: ['Parce qu’il n’avait pas pris de cerf.'], '!': ['Personne n’avait prévenu le roi, et il n’avait pas chassé.', 'On ne lui avait rien dit, il n’a pas chassé.', 'Le roi avait bien chassé.', 'On avait prévenu le roi.', 'Il était fatigué.', 'Le roi avait chassé ce jour-là.'] }],
+    [/was «rien» in diesem/, { chasse: ['Quand il ne chasse pas, il écrit « rien ».', 'Les autres ont chassé, mais pas lui.', 'Il n’a pas chassé.', 'Ça veut dire qu’il n’était pas à la chasse.', 'Un jour sans chasse.'], '!': ['Il est allé à la chasse.', 'Il est triste.'] }],
+    [/Was hatte der König getan/, { renvoye: ['Le roi lui a écrit de quitter la France.', 'Il l’avait congédié.', 'Le roi l’avait renvoyé.', 'Il a viré Necker.', 'Le roi lui avait demandé de partir.'], aime: ['Les Parisiens l’aimaient beaucoup.'], '!': ['Je ne sais pas.', 'Il est parti en voyage.', 'Le roi ne l’avait pas renvoyé.', 'Le roi aimait la chasse.', 'Les Parisiens n’aimaient pas Necker.'] }],
+    [/Berichte dem König/, { avait: ['On m’a dit que les gens avaient faim.', 'Sire, on m’a raconté que la prison était tombée.'], present: ['On m’a dit que le gouverneur est mort.', 'On m’a dit que les Parisiens ont pris la Bastille.'], bastille: ['La Bastille est prise !'], '!': ['Bonjour.', 'Je ne sais pas.'] }],
   ],
   'rien B2': [
-    [/was das Wort im Tagebuch/, { deux: ['« Rien » signifie qu’il n’a pas chassé ; on ne peut pas en conclure qu’il était indifférent.', 'Bien que ce mot parle de la chasse, il ne dit pas ce que le roi pensait.'], '!': ['Il n’a pas chassé.', 'Ça ne prouve pas qu’il était indifférent.', 'Le roi s’en moquait.'] }],
-    [/Nimm Stellung/, { deux: ['D’accord, c’est choquant, mais c’était un carnet privé.'], devait: ['Oui, il aurait dû parler du peuple.'], '!': ['Je ne sais pas.', 'Bonjour Gus.'] }],
+    [/was das Wort im Tagebuch/, { deux: ['« Rien » signifie qu’il n’a pas chassé ; on ne peut pas en conclure qu’il était indifférent.', 'Bien que ce mot parle de la chasse, il ne dit pas ce que le roi pensait.'], '!': ['Le roi n’a pas chassé, et il s’en moquait.', '« Rien » prouve qu’il était indifférent et qu’il n’a pas chassé.', 'Il n’a pas chassé.', 'Ça ne prouve pas qu’il était indifférent.', 'Le roi s’en moquait.'] }],
+    [/Nimm Stellung/, { deux: ['D’accord, c’est choquant, mais c’était un carnet privé.'], devait: ['Oui, il aurait dû parler du peuple.'], fils: ['Son fils venait de mourir.'], '!': ['Bien que c’est un roi, il a raison.', 'Je ne sais pas.', 'Bonjour Gus.'] }],
     [/Stück weit recht/, { deux: ['C’est froid, certes, mais ça veut juste dire : pas de chasse.'], chasse: ['Il n’a pas pu chasser.'], '!': ['Je ne sais pas.'] }],
-    [/Waage neigt/, { concede: ['Tu as beau t’incliner, tu n’as rien prouvé.'], preuve: ['Ça ne prouve rien.'], '!': ['Bravo, Gus.'] }],
+    [/zum Sieger/, { concede: ['Tu as beau être fier, tu n’as rien prouvé.', 'Bien que tu aies une balance, tu n’as pas gagné.'], preuve: ['Ça ne prouve rien.', 'Je ne suis pas d’accord.'], '!': ['Bravo, Gus.', 'Oui, tu as raison, le roi s’en moquait.', 'Bien que tu as raison, il chasse.'] }],
+    [/was in deinem Kalender/, { travail: ['Il verrait seulement mes réunions.'], grave: ['Mon père est malade, et ce n’est pas écrit.'], '!': ['Je ne sais pas.', 'Je veux partir.'] }],
   ],
 };
 test('a sentence that says the opposite is not praised, and a good one is not refused', () => {

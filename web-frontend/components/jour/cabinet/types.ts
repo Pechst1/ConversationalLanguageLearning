@@ -35,7 +35,7 @@ export type Vue = [x: number, y: number, zoom: number];
 /** A place in the picture, in hundredths of it. */
 export type Endroit = { at: [x: number, y: number, w: number, h: number]; nom: Native; /** what is printed there, as it is written today */ lit?: string };
 export type AvecTableau = { vue?: Vue; /** marked */ montre?: string; /** dimmed, for what is not a game */ noir?: boolean };
-export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze';
+export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'hirondelles' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze';
 export type Tableau = {
   genre: 'tableau'; image: ImageId; depart: Vue;
   endroits: Record<string, Endroit>;

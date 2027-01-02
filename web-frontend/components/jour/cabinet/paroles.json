@@ -203,7 +203,7 @@
       "facts": [
         "In this diary «Rien» means first of all that the king had not hunted that day.",
         "On 11 July 1789 the king dismissed Necker, a minister the Parisians liked; the diary says «Rien, départ de M. Necker».",
-        "On the evening of 14 July deputies went to the king twice and told him about Paris; he answered in writing that the troops on the Champ-de-Mars were to move away from Paris, and later that he had nothing to add.",
+        "On the evening of 14 July deputies went to the king twice and told him about Paris; he answered in writing that the troops on the Champ-de-Mars were to move away from Paris, and later that he had nothing to add to that answer.",
         "The news came from Paris to Versailles with people who travelled there; some of it was already old when it arrived.",
         "On 15 July he went to the deputies without guards."
       ],
@@ -229,11 +229,11 @@
       "day": 967,
       "band": "B1",
       "choices": [],
-      "scene": "In Gus's study. Gus plays King Louis XVI on the evening of 14 July 1789, badly and with pleasure; he falls out of the part now and then. The learner plays somebody who has just come from Paris, muddy from the road, and reports what people there said.",
+      "scene": "In Gus's study. Gus plays King Louis XVI on the evening of 14 July 1789, badly and with pleasure; he falls out of the part now and then. In the part he says «vous» to the learner; when he falls out of it he says «tu». The learner plays somebody who has just come from Paris, muddy from the road, and reports what people there said.",
       "facts": [
         "In this diary «Rien» means first of all that the king had not hunted that day.",
         "On 11 July 1789 the king dismissed Necker, a minister the Parisians liked; the diary says «Rien, départ de M. Necker».",
-        "On the evening of 14 July deputies went to the king twice and told him about Paris; he answered in writing that the troops on the Champ-de-Mars were to move away from Paris, and later that he had nothing to add.",
+        "On the evening of 14 July deputies went to the king twice and told him about Paris; he answered in writing that the troops on the Champ-de-Mars were to move away from Paris, and later that he had nothing to add to that answer.",
         "The news came from Paris to Versailles with people who travelled there; some of it was already old when it arrived.",
         "On 15 July he went to the deputies without guards.",
         "People in Paris were angry, bread was very expensive that July."
@@ -260,6 +260,8 @@
         "He also wrote «Rien» when his aunts came to dinner and when a minister left.",
         "King Louis XVI lived in Versailles, the Bastille stood in Paris.",
         "On 15 June 1787 he wrote himself that his daughter's illness had prevented him from hunting.",
+        "In May 1789 he noted visits to Meudon almost every day; his eldest son, seven years old, was being cared for there. On 4 June 1789 he wrote: «mort de mon fils à 1 heure du matin». If the learner speaks of it, answer quietly and without a joke.",
+        "The diary was not written day by day: an editor of 1873 saw it from the ink, and a scholar of our time believes that July was entered in August, from notes.",
         "On 11 July 1789 he dismissed Necker; the diary says «Rien, départ de M. Necker».",
         "On the evening of 14 July deputies told him twice about Paris, and he answered them.",
         "On 5 October 1789 he wrote that his shooting was «interrompu par les événements»: women from Paris were on their way to Versailles and demanded bread.",
@@ -287,12 +289,14 @@
         "He also wrote «Rien» when his aunts came to dinner and when a minister left.",
         "King Louis XVI lived in Versailles, the Bastille stood in Paris.",
         "On 15 June 1787 he wrote himself that his daughter's illness had prevented him from hunting.",
+        "In May 1789 he noted visits to Meudon almost every day; his eldest son, seven years old, was being cared for there. On 4 June 1789 he wrote: «mort de mon fils à 1 heure du matin». If the learner speaks of it, answer quietly and without a joke.",
+        "The diary was not written day by day: an editor of 1873 saw it from the ink, and a scholar of our time believes that July was entered in August, from notes.",
         "On 11 July 1789 he dismissed Necker; the diary says «Rien, départ de M. Necker».",
         "On the evening of 14 July deputies told him twice about Paris, and he answered them.",
         "On 5 October 1789 he wrote that his shooting was «interrompu par les événements»: women from Paris were on their way to Versailles and demanded bread.",
         "The line «C'est une révolte ? – Non, Sire, c'est une révolution» is not in any text of 1789 that Romy has found."
       ],
-      "secret": "You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "secret": "You never joke about the king's children. You only repeat facts that stand here. If the learner claims something about 1789 that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
       "never": "prouve qu’il s’en moquait|il ne savait rien",
       "turns": [
         {
