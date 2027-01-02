@@ -523,6 +523,14 @@ test('the first walk: a step is done by what it asks for, and by nothing else', 
   assert.equal(geschafft('gruss', null, 0), false);
 });
 
+test('the first walk: who leaves for what it points at has been shown around', () => {
+  const { gesehen } = require('./Rundgang.tsx');
+  for (const [s, ja] of [[null, false], ['haus', false], ['gruss', false], ['gehen', false], ['weit', true], ['tag', true]]) assert.equal(gesehen(s), ja, String(s));
+  // every way out of the town ends the walk first
+  const text = fs.readFileSync(path.join(__dirname, 'Quartier.tsx'), 'utf8');
+  for (const weg of [/const spiel = useCallback\(\(j: JeuId\) => \{ fort\.current\(\)/, /const reisen = useCallback\(\(\) => \{ fort\.current\(\)/, /const los = \(\) => \{\s+fort\.current\(\)/]) assert.match(text, weg);
+});
+
 test('the first walk can be left at any step, says its French first, and is short', () => {
   const { Rundgang } = require('./Rundgang.tsx');
   const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));

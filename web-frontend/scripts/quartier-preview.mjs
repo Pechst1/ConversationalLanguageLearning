@@ -29,6 +29,8 @@ const gespielt = (n, vor = 1, mehr = {}) => {
 const TAGE = {
   neu: ['Ganz neu', 'Kennenlernen, Einstufung, dann das Viertel', null],
   rundgang: ['Nach der allerersten Folge', 'das Viertel stellt sich vor', () => gespielt(1, 0, { vu: ['arrivee'] })],
+  visite0: ['Einführung übersprungen', 'das Viertel vor der ersten Folge', () => gespielt(0, 1, { vu: ['arrivee'] })],
+  visite8: ['Folge 8 wartet, Rundgang noch nicht gesehen', 'wer schon spielt, sieht ihn einmal', () => gespielt(7, 1, { vu: ['arrivee', 'maison', 'voisins'] })],
   heute: ['Folge 8 wartet', 'ein gewöhnlicher Tag', () => gespielt(7)],
   fertig: ['Heute schon gespielt', 'so sieht es nach der Folge aus', () => gespielt(8, 0)],
   frei: ['Freier Tag', 'nach fünf Folgen', () => gespielt(5)],

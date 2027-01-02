@@ -16,6 +16,9 @@ import { Fenster, Finger, Knopf, Viertel } from './zeichen';
 export type Schritt = 'haus' | 'gruss' | 'gehen' | 'weit' | 'tag';
 export const SCHRITTE: Schritt[] = ['haus', 'gruss', 'gehen', 'weit', 'tag'];
 
+/** Who leaves for the day, a game or the station has been shown around once it is about those; before that it only ends for now. */
+export const gesehen = (s: Schritt | null): boolean => s === 'weit' || s === 'tag';
+
 /** Whether what a step asks for has been done: somebody has spoken, or the figure was led by the finger. */
 export const geschafft = (s: Schritt, b: Pick<Bild, 'bulle' | 'hand'> | null, handVorher: number): boolean =>
   (s === 'gruss' ? !!b?.bulle && b.bulle.who !== 'chat' && b.bulle.who !== 'napoleon' : s === 'gehen' ? (b?.hand ?? 0) > handVorher : false);
@@ -62,10 +65,10 @@ export function Rundgang({ lang, hand, bild, fertig, onSchritt, onEnde }: {
   const selbst = (s === 'gruss' || s === 'gehen') && !getan;
   return (
     <section className="qt-rund" data-schritt={s} data-getan={getan || undefined} aria-label={t.rundgang}>
-      <div className="qt-rund__in" key={`${s}${getan}`} aria-live="polite">
+      <div aria-live="polite"><div className="qt-rund__in" key={`${s}${getan}`}>
         <i className="qt-rund__bild" data-liegt={s === 'gehen' || undefined} aria-hidden="true">{BILD[s]}</i>
         <p><strong lang="fr">{text.kopf.fr}</strong><span>{text.satz[lang]}</span></p>
-      </div>
+      </div></div>
       <footer>
         {n < SCHRITTE.length - 1 ? <button type="button" className="jr-link" onClick={onEnde}>{t.ueberspringen}</button> : <span />}
         <span className="qt-rund__punkte" role="img" aria-label={`${n + 1} / ${SCHRITTE.length}`}>{SCHRITTE.map((x, i) => <i key={x} data-da={i <= n || undefined} />)}</span>

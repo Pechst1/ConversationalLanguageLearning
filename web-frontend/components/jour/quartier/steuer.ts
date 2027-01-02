@@ -50,6 +50,8 @@ const winkel = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const LESEN = new Set(['bulle', 'schild', 'mund', 'ente', 'katze']);
 /** Whom the first walk sends one to: whoever everybody has met by then comes first. */
 const GRUSS: Qui[] = ['gus', 'margaux', 'lila', 'marin', 'romy', 'marchand', 'camille', 'lucien'];
+/** The ground that is in the picture at home, on a small phone too. */
+export const vorDemHaus = (p: { x: number; y: number; z: number } | null): boolean => !!p && p.x > -6 && p.x < 3 && p.z > -3 && p.z < 3.5 && p.y < 1;
 const GESTE = 'atelier.jourQuartier.geste';
 const gemerkt = (k: string): boolean => {
   try {
@@ -289,14 +291,14 @@ export class Steuerung {
       // it explains the finger that leads as well: that need not be said a second time
       merken(GESTE);
       if (this.bild.ort !== 'heim') this.heim();
-      const k = w.vue('matin');
-      this.auf = GRUSS.find((q) => w.person(q) && this.imBild(w.tete(q), w.cur.l <= k.l + 2)) ?? GRUSS.find((q) => w.person(q)) ?? null;
+      // by where they stand, not by what is seen now: the camera may still be on its way home
+      this.auf = GRUSS.find((q) => w.person(q) && vorDemHaus(w.standort(q))) ?? null;
     }
     this.teile.zeig?.toggleAttribute('data-zu', !this.auf);
     return this.auf;
   }
-  private imBild(p: { x: number; y: number; z: number } | null, sicher: boolean) {
-    return !!p && sicher && p.z < 1 && p.x > 24 && p.x < this.w.W - 24 && p.y > 40 && p.y < this.w.H - this.w.bas - 60;
+  private imBild(p: { x: number; y: number; z: number } | null) {
+    return !!p && p.z < 1 && p.x > 24 && p.x < this.w.W - 24 && p.y > 40 && p.y < this.w.H - this.w.bas - 60;
   }
   eile() {
     this.w.gang.springe();
@@ -697,7 +699,7 @@ export class Steuerung {
     const zeig = this.teile.zeig;
     if (zeig && this.auf) {
       const p = draussen && !viertel && !this.bild.bulle ? w.tete(this.auf) : null;
-      zeig.toggleAttribute('data-zu', !this.imBild(p, true));
+      zeig.toggleAttribute('data-zu', !this.imBild(p));
       if (p) zeig.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y + 4)}px)`;
     }
     const hier = this.teile.hier;

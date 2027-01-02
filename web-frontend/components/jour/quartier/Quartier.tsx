@@ -23,7 +23,7 @@ import { VestiaireContext } from '../vestiaire';
 import { SAISON, gensDe, gespielt, momentDe, stadeDe, tagDe } from './etat';
 import { garde } from './garde';
 import type { PromenadeHand, PromenadeProps } from './Promenade';
-import { Rundgang } from './Rundgang';
+import { Rundgang, gesehen } from './Rundgang';
 import type { Schritt } from './Rundgang';
 import type { Bild } from './steuer';
 import { ANFANG_ORT } from './ort';
@@ -88,6 +88,7 @@ export function Quartier(props: QuartierProps) {
   const oben = !!bild?.viertel;
   // the first walk: by itself once, and again whenever somebody asks for it
   const [rund, setRund] = useState(false);
+  const [lauf, setLauf] = useState(0);
   const [schritt, setSchritt] = useState<Schritt | null>(null);
   const [moment, setMoment] = useState(() => momentDe(now()));
   // an episode more than when one left: its window opens, once
@@ -126,12 +127,14 @@ export function Quartier(props: QuartierProps) {
     return () => window.clearTimeout(u);
   }, [wartet, rund, da, fertig, blatt, dessus]);
   const rundZu = () => { bleibt.weg.add('visite'); setRund(false); setSchritt(null); if (oben) hand.current?.heim(); if (visite) onVisite(); };
-
+  // off to the day, a game or the station: the walk is over, and nobody is shown around again for doing what it says
+  const fort = useRef(() => {});
+  fort.current = () => { if (!rund) return; bleibt.weg.add('visite'); setRund(false); setSchritt(null); if (visite && gesehen(schritt)) onVisite(); };
 
   const gens = useMemo(() => gensDe(vus, vus.length ? [] : day.cover.shot.cast.map((p) => p.who)), [vus, day]);
   const vestiaire = useContext(VestiaireContext);
-  const spiel = useCallback((j: JeuId) => { bleibt.ort = { art: 'ort', id: j }; onJeu(j); }, [onJeu]);
-  const reisen = useCallback(() => { bleibt.ort = { art: 'ort', id: 'gare' }; onLieu('themes'); }, [onLieu]);
+  const spiel = useCallback((j: JeuId) => { fort.current(); bleibt.ort = { art: 'ort', id: j }; onJeu(j); }, [onJeu]);
+  const reisen = useCallback(() => { fort.current(); bleibt.ort = { art: 'ort', id: 'gare' }; onLieu('themes'); }, [onLieu]);
   const garderobe = useCallback(() => { if (!vestiaire) return; bleibt.ort = { art: 'wohnung' }; vestiaire.ouvrir(); }, [vestiaire]);
   const ruf = useMemo(() => ({ jeu: spiel, themen: reisen, mehr: () => setBlatt('mehr'), heft: () => setBlatt('heft'), garderobe, bereit: () => { unlock(); wakeSounds(); } }), [spiel, reisen, garderobe]);
 
@@ -158,6 +161,7 @@ export function Quartier(props: QuartierProps) {
     };
   }, [blatt, Stadt, bau]);
   const los = () => {
+    fort.current();
     if (tag.tut === 'jouer') onPlay(day.n);
     else if (tag.tut === 'rappel') setBlatt('rappel');
     else if (tag.tut === 'revue') onRevue();
@@ -195,7 +199,7 @@ export function Quartier(props: QuartierProps) {
       ) : null}
       {fertig && !blatt ? <div className="qt-fertig" role="status"><i><Hak /></i><p><strong>{t.fini}</strong>{folgen ? <span>{fensterMehr(Math.min(folgen, SAISON), SAISON)[lang]}</span> : null}</p></div> : null}
       <footer className="qt-fuss" ref={leiste} data-geht="0">
-        {rund ? <Rundgang lang={lang} hand={hand} bild={bild} fertig={klein || tag.ruhig} onSchritt={setSchritt} onEnde={rundZu} /> : frage && !wartet && !fertig && !blatt ? (
+        {rund ? <Rundgang key={lauf} lang={lang} hand={hand} bild={bild} fertig={klein || tag.ruhig} onSchritt={setSchritt} onEnde={rundZu} /> : frage && !wartet && !fertig && !blatt ? (
           <div className="qt-karte">
             {frage === 'avis' && avis ? <Question n={avis.n} suite={avis.suite} lang={lang} onAvis={onAvis} /> : matin ? <Matin {...matin} lang={lang} onOui={() => onMatin(true)} onNon={() => onMatin(false)} /> : null}
             <button type="button" className="qt-karte__x" aria-label={a.close} onClick={wegDamit}>×</button>
@@ -218,7 +222,7 @@ export function Quartier(props: QuartierProps) {
         />
       ) : null}
       {blatt === 'heute' ? <Feuille title={t.aujourdhui} lang={lang} onLeave={zu}><div className="jr-accueil qt-heute"><Wort {...props} /><Aujourdhui {...props} onFeuille={setBlatt} /></div></Feuille> : null}
-      {blatt === 'aide' ? <Hilfe lang={lang} onLeave={zu} onRund={da ? () => { zu(); hand.current?.heim(); setRund(true); } : undefined} onArrivee={(niveau) => { zu(); onExplique(); onArrivee(niveau); }} /> : null}
+      {blatt === 'aide' ? <Hilfe lang={lang} onLeave={zu} onRund={da ? () => { zu(); hand.current?.heim(); setLauf((l) => l + 1); setRund(true); } : undefined} onArrivee={(niveau) => { zu(); onExplique(); onArrivee(niveau); }} /> : null}
       <Feuilles {...props} sheet={blatt === 'mehr' || blatt === 'heute' ? null : blatt} onLeave={zu} />
     </div>
   );
