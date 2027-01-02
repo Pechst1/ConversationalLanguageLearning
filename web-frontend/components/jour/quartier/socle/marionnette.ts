@@ -1,12 +1,11 @@
 /**
- * The troupe in space. Each figure comes from its drawing in the app (gens/extraire.tsx, gens/mailler.ts): the same joints,
- * the same faces, the same gestures. `plat` = the drawing as a cut-out stand, `relief` = painted, curved figure, `leger` = the same, more frugal.
+ * The troupe in space. Each figure comes from its drawing in the app (read by scripts/quartier-gens.mjs): the same joints,
+ * the same faces, the same gestures, cut out like a stand-up and turned towards the camera.
  * A figure is a single mesh; the joints sit as a small table on the graphics card (one draw call instead of a hundred and fifty).
  */
 import * as THREE from 'three';
 import type { Lumiere } from './peinture';
 
-export type Mode = 'plat' | 'relief' | 'leger';
 export type Visage = 'neutre' | 'joie' | 'malice' | 'fier' | 'surprise' | 'emu' | 'fatigue';
 export type Geste = 'salut' | 'bravo' | 'reflechit' | 'montre' | 'signature';
 type Piste = { r?: number[]; s?: number[]; x?: number[]; y?: number[] };
@@ -23,9 +22,9 @@ type Kopf = {
   tetes: Record<string, number[]>;
   gestes: Record<string, { s: number; n: number; p: Record<string, Piste>; v: Record<string, string>; pic: number; act?: string }>;
   morts: number[];
-  netze: Record<string, number[][]>;
+  netze: { plat: number[][] };
 };
-export type Modele = { k: Kopf; geo: THREE.BufferGeometry; mode: Mode; n: number; tete: Uint8Array };
+export type Modele = { k: Kopf; geo: THREE.BufferGeometry; n: number; tete: Uint8Array };
 
 /** Plane mapping, y upwards: x' = a x + b y + e, y' = c x + d y + f. */
 type A6 = [number, number, number, number, number, number];
@@ -45,7 +44,6 @@ const holen = async (u: string) => {
   return r;
 };
 export async function charger(base: string, who: string): Promise<Modele> {
-  const mode: Mode = 'plat';
   const [k, buf] = await Promise.all([
     holen(`${base}${who}.json`).then((r) => r.json() as Promise<Kopf>),
     holen(`${base}${who}.bin`).then((r) => r.arrayBuffer()),
@@ -73,11 +71,10 @@ export async function charger(base: string, who: string): Promise<Modele> {
     Co.push(r, g, bl);
     No.push(n);
   };
-  for (const [n, op, oc, oi, nv, ni, gros, on] of k.netze[mode]) {
+  for (const [n, op, oc, oi, nv, ni, gros] of k.netze.plat) {
     const b0 = P.length / 3;
     const q = new Int16Array(buf, op, nv * 3);
     const c8 = new Uint8Array(buf, oc, nv * 3);
-    const nr = mode === 'plat' ? null : new Int8Array(buf, on, nv * 3);
     let der = -1;
     const eig = n === 0 ? N : n; // the legs in the drawing hang on the first node: a row of their own, so that they can disappear when walking
     for (let i = 0; i < nv; i++) {
@@ -86,18 +83,7 @@ export async function charger(base: string, who: string): Promise<Modele> {
         col.set(h);
         der = h;
       }
-      sommet(
-        q[3 * i] / 40,
-        -q[3 * i + 1] / 40,
-        q[3 * i + 2] / 40,
-        nr ? nr[3 * i] / 127 : 0,
-        nr ? -nr[3 * i + 1] / 127 : 0,
-        nr ? nr[3 * i + 2] / 127 : 1,
-        col.r,
-        col.g,
-        col.b,
-        eig,
-      );
+      sommet(q[3 * i] / 40, -q[3 * i + 1] / 40, q[3 * i + 2] / 40, 0, 0, 1, col.r, col.g, col.b, eig);
     }
     const ix = gros ? new Uint32Array(buf, oi, ni) : new Uint16Array(buf, oi, ni);
     const w = rest[n];
@@ -115,7 +101,6 @@ export async function charger(base: string, who: string): Promise<Modele> {
   const j = k.jambes;
   if (j)
     j.x.forEach((_x, q) => {
-      const plat = mode === 'plat';
       const l = 392 - (j.ourlet - 22);
       const werf = (g: THREE.BufferGeometry, c: string) => {
         col.set(c);
@@ -126,12 +111,12 @@ export async function charger(base: string, who: string): Promise<Modele> {
         const ix = g.index!;
         for (let i = 0; i < ix.count; i++) I.push(b0 + ix.getX(i));
       };
-      const leg = plat ? new THREE.PlaneGeometry(j.large, l) : new THREE.CapsuleGeometry(j.large / 2, l - j.large, 3, 9);
+      const leg = new THREE.PlaneGeometry(j.large, l);
       leg.translate(0, -l / 2, 0);
       werf(leg, j.drap);
-      const so = plat ? new THREE.CircleGeometry(1, 24) : new THREE.SphereGeometry(1, 14, 9);
-      so.scale(j.rx, j.ry, plat ? 1 : j.rx * 0.9);
-      so.translate(0, -l - 1, plat ? 0.2 : 3);
+      const so = new THREE.CircleGeometry(1, 24);
+      so.scale(j.rx, j.ry, 1);
+      so.translate(0, -l - 1, 0.2);
       werf(so, j.soulier);
     });
   const g = new THREE.BufferGeometry();
@@ -141,7 +126,7 @@ export async function charger(base: string, who: string): Promise<Modele> {
   g.setAttribute('aN', new THREE.BufferAttribute(new Uint16Array(No), 1));
   g.setIndex(P.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(I), 1) : new THREE.BufferAttribute(new Uint16Array(I), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 200, 0), 330);
-  return { k, geo: g, mode, n: N + 3, tete };
+  return { k, geo: g, n: N + 3, tete };
 }
 
 const lire = (a: number[] | undefined, q: number, vide: number) => {
@@ -237,7 +222,7 @@ export class Marionnette {
       const d = r[0] * r[3] - r[1] * r[2] || 1;
       this.couL = [(r[3] * x - r[1] * y) / d, (-r[2] * x + r[0] * y) / d];
     }
-    this.mat = L.matiere({ gens: true, face: m.mode === 'plat', os: this.tex, transparent: o.transparent });
+    this.mat = L.matiere({ gens: true, face: true, os: this.tex, transparent: o.transparent });
     this.mesh = new THREE.Mesh(m.geo, this.mat);
     this.ombre = new THREE.Mesh(m.geo, L.profGens(this.tex));
     this.ombre.matrixAutoUpdate = false;
@@ -289,11 +274,9 @@ export class Marionnette {
   marcher(on: boolean) {
     if (this.m.k.jambes) this.marche = on;
   }
-  private sitzt: '' | 'boden' | 'baumelt' = '';
-  private boden = 0;
   /** Sits down: at a table she slides a little lower and puts her shoes on the floor in front of her, on a bench she sits on the edge and lets her legs dangle. Returns how far she slides down (metres). */
   asseoir(wie: number | 'table' | 'banc' | undefined, h = this.h): number {
-    const { k, mode } = this.m;
+    const { k } = this.m;
     const s = h / 400;
     const tief =
       wie === 'table'
@@ -301,8 +284,6 @@ export class Marionnette {
         : wie === 'banc'
           ? (401 - (k.jambes?.ourlet ?? 357)) * s - 0.455
           : (wie ?? 0);
-    this.sitzt = !wie || !k.jambes || mode === 'plat' ? '' : wie === 'banc' ? 'baumelt' : 'boden';
-    this.boden = tief / s;
     return tief;
   }
   tick(dt: number) {
@@ -425,28 +406,22 @@ export class Marionnette {
       O[o + 11] = 0;
     };
     for (let i = 0; i < n; i++) zeile(i, this.voit[i] ? fois(tete[i] ? At : Ak, this.w[i]) : null, tete[i] ? kt : 1);
-    zeile(n, this.marche || this.sitzt ? null : fois(Ak, this.w[0]), 1);
+    zeile(n, this.marche ? null : fois(Ak, this.w[0]), 1);
     const j = k.jambes;
     for (let q = 0; q < 2; q++) {
       const o = (n + 1 + q) * 12;
-      if ((!this.marche && !this.sitzt) || !j) {
+      if (!this.marche || !j) {
         O.fill(0, o, o + 12);
         continue;
       }
-      const ruht = !this.marche;
-      const lg = 393 - (j.ourlet - 22);
-      const a = ruht
-        ? this.sitzt === 'baumelt'
-          ? -1.24
-          : -Math.acos(Math.min(0.97, Math.max(-0.02, (401 * ky - (j.ourlet - 22) * ky - this.boden - 7) / lg)))
-        : Math.sin(pas + q * Math.PI) * 0.42;
-      const b = ruht ? (q ? 0.15 : -0.15) : Math.sin(pas + q * Math.PI) * 0.1;
+      const a = Math.sin(pas + q * Math.PI) * 0.42;
+      const b = Math.sin(pas + q * Math.PI) * 0.1;
       const ca = Math.cos(a);
       const sa = Math.sin(a);
       const cb = Math.cos(b);
       const sb = Math.sin(b);
       const lx = j.x[q] ?? j.x[0];
-      const ly = -(j.ourlet - 22) + (ruht ? 0 : Math.max(0, Math.cos(pas + q * Math.PI)) * 5);
+      const ly = -(j.ourlet - 22) + Math.max(0, Math.cos(pas + q * Math.PI)) * 5;
       const R = [cb, -sb, 0, ca * sb, ca * cb, -sa, sa * sb, sa * cb, ca];
       const T = [lx, ly, 0];
       for (let l = 0; l < 2; l++) {
@@ -458,7 +433,7 @@ export class Marionnette {
       O[o + 8] = R[6];
       O[o + 9] = R[7];
       O[o + 10] = R[8];
-      O[o + 11] = this.m.mode === 'plat' ? -0.5 : 0;
+      O[o + 11] = -0.5;
     }
     this.tex.needsUpdate = true;
   }
