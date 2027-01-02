@@ -197,9 +197,12 @@ export const appris = (day: Day): Say[] => [
 /** Printed French without the marks. */
 export const plain = (fr: string): string => fr.replace(/\*/g, '').replace(/'/g, '’');
 
+/** As the written meanings read a sentence: small, without accents. */
+export const nu = (text: string): string => norm(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 /** What a typed sentence means here, from the written meanings; the first that fits. */
 export function meaning(step: StepOf<'free'>, text: string): string | null {
-  const said = norm(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const said = nu(text);
   if (!said) return null;
   return step.hears.find((h) => h.kw.test(said))?.id ?? (sentence({ fr: step.help.fr }, text) ? step.hears.find((h) => h.ok)?.id ?? null : null);
 }

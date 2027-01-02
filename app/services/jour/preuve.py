@@ -17,11 +17,13 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.db.models.progress import ReviewLog, UserVocabularyProgress
 from app.db.models.user import User
+from app.db.models.vocabulary import VocabularyWord
+from app.services.jour.cours import FRENCH, words_of
 
 DAYS = 3
 #: Answers the learner produced. Chosen among options, heard or rated by oneself proves less.
@@ -44,6 +46,25 @@ def day_end(day: date, zone: ZoneInfo) -> datetime:
     there is one full round a day, and whoever plays it at six would wait another day for the word."""
 
     return datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone).astimezone(UTC) - timedelta(microseconds=1)
+
+
+def seen_at(db: Session, *, user: User, now: datetime) -> datetime:
+    """The moment «Where you stand» counts at: the last answer of this local day, or the day's beginning.
+
+    Memory fades by the minute, so counted at the running clock a word could leave its group between two looks.
+    The numbers stay until something is answered in the French house, or until it is another day.
+    """
+
+    from app.services.streak import local_today
+
+    begun = day_end(local_today(user, now) - timedelta(days=1), zone_of(user))
+    last = _aware(
+        db.query(func.max(UserVocabularyProgress.last_review_date))
+        .join(VocabularyWord, VocabularyWord.id == UserVocabularyProgress.word_id)
+        .filter(UserVocabularyProgress.user_id == user.id, words_of(FRENCH))
+        .scalar()
+    )
+    return begun if last is None else max(begun, min(last, now))
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +102,28 @@ def proofs_of(db: Session, *, user: User) -> Proofs:
     for row in rows:
         found.setdefault(row.progress_id, []).append(row)
     return found
+
+
+def missed_on(db: Session, *, user: User, day: date) -> set[Any]:
+    """The cards not known at their first try of this local day, in one query.
+
+    :func:`proofs_of` cannot tell: a card turned and known first, and missed later, was not missed.
+    """
+
+    zone = zone_of(user)
+    first: dict[Any, int] = {}
+    rows = (
+        db.query(ReviewLog.progress_id, ReviewLog.rating)
+        .join(UserVocabularyProgress, UserVocabularyProgress.id == ReviewLog.progress_id)
+        .filter(
+            UserVocabularyProgress.user_id == user.id,
+            ReviewLog.review_date > day_end(day - timedelta(days=1), zone), ReviewLog.review_date <= day_end(day, zone),
+        )
+        .order_by(ReviewLog.review_date)
+    )
+    for row in rows:
+        first.setdefault(row.progress_id, int(row.rating or 0))
+    return {card for card, rating in first.items() if rating <= 0}
 
 
 def _answers(progress: UserVocabularyProgress, proofs: Proofs | None) -> Iterable[Any]:
@@ -149,6 +192,6 @@ def _aware(at: datetime | None) -> datetime | None:
 
 
 __all__ = [
-    "APART", "DAYS", "RECALLED", "Proofs", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "proofs_of", "recall_of",
-    "zone_of",
+    "APART", "DAYS", "RECALLED", "Proofs", "Recall", "asked_since", "day_end", "is_word_nailed", "may_ask", "missed_on", "proofs_of",
+    "recall_of", "seen_at", "zone_of",
 ]

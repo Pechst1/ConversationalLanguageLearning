@@ -83,6 +83,8 @@ export type SettingsCopyKey =
   | 'display_name_placeholder'
   | 'row_admin'
   | 'row_admin_hint'
+  | 'row_quartier'
+  | 'row_quartier_hint'
   | 'row_change_email'
   | 'row_change_email_hint'
   | 'field_new_email'
@@ -324,6 +326,8 @@ const EN: SettingsCopy = {
   display_name_placeholder: 'Your name',
   row_admin: 'Operations · cost & quality',
   row_admin_hint: 'Dashboard reserved for the editorial team',
+  row_quartier: 'The quarter as start page',
+  row_quartier_hint: 'On this device only, while it is being tried out',
   row_change_email: 'Change your address',
   row_change_email_hint: 'Change your sign-in address.',
   field_new_email: 'New address',
@@ -562,6 +566,8 @@ const DE: SettingsCopy = {
   display_name_placeholder: 'Dein Name',
   row_admin: 'Steuerung · Kosten & Qualität',
   row_admin_hint: 'Übersicht nur für die Redaktion',
+  row_quartier: 'Das Viertel als Startseite',
+  row_quartier_hint: 'Nur auf diesem Gerät, solange es erprobt wird',
   row_change_email: 'Adresse ändern',
   row_change_email_hint: 'Deine Anmeldeadresse ändern.',
   field_new_email: 'Neue Adresse',
@@ -804,6 +810,8 @@ const FR: SettingsCopy = {
   display_name_placeholder: 'Ton nom',
   row_admin: 'Pilotage · coût & qualité',
   row_admin_hint: 'Réservé à la rédaction.',
+  row_quartier: 'Le quartier comme page d’accueil',
+  row_quartier_hint: 'Sur cet appareil seulement, le temps de l’essai',
   row_change_email: 'Modifier l’adresse',
   row_change_email_hint: 'Changer ton adresse de connexion.',
   field_new_email: 'Nouvelle adresse',

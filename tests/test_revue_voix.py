@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Generator, Iterator
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,7 +32,7 @@ from app.services.line_audio import LINE_AUDIO_EVENT_TYPE
 from app.services.revue import comptoir, voix
 from app.services.revue import encounter as enc
 from app.services.revue.encounter import FakeRevueProvider, load
-from app.services.revue.evergreen import evergreens_for_week
+from app.services.revue.evergreen import evergreen_takes, evergreens_for_week, load_evergreens
 from tests.test_revue_comptoir_loop import GUS, MARCHE, MARGAUX, ROMY, WEEK, Revue, act, make_user
 from tests.test_revue_comptoir_loop import revue_tables as revue_tables  # noqa: F401 - the fixture
 
@@ -132,7 +133,7 @@ def test_the_manifest_lead_in_the_newsroom_voice_takes_in_their_own(db: Session,
     revue = Revue(db, FakeRevueProvider())
     row = revue.start(make_user(db, level="A2.1", native="de"), week=WEEK, dossier_id=MARCHE)
     loaded = load(row)
-    lead = loaded.dossier.lead_for("A2").fr
+    lead = revue.view(row).comptoir.read.lead.fr  # what is on the screen, with the facts the intox needs (#1372)
     manifest = voix.manifest(loaded)
     assert manifest["audio"] == "ready" and manifest["newsreader_id"] == "narrator"
     assert cast_voices.voice_for_character(manifest["newsreader_id"]) == "sage", "no character speaks with it"
@@ -283,3 +284,21 @@ def test_the_dictee_is_graded_marked_and_never_solved_before_a_retry(api: TestCl
     second = api.post(f"{base}/dictee", headers=headers, json={"text": wrong, "attempt": 2}).json()
     assert second["resolved"] and second["expected_fr"] == sentence and second["note"]
     assert api.post(f"{base}/dictee", headers=headers, json={"text": wrong, "attempt": 3}).status_code == 422
+
+
+@pytest.mark.parametrize("band", ["A1", "A2", "B1", "B2"])
+def test_the_sentence_that_is_spoken_is_the_sentence_that_is_graded(band: str, monkeypatch) -> None:
+    """The lead is told with the facts the counter's question needs: both ends of the dictée read that one."""
+
+    monkeypatch.setattr(voix.comptoir_loop, "session_mode", lambda _state: "comptoir")
+    monkeypatch.setattr(voix.comptoir_loop, "Acts", lambda _state: SimpleNamespace(opinion=None, settled=False))
+    monkeypatch.setattr(voix, "audio_ready", lambda: True)
+    for dossier in load_evergreens():
+        takes = evergreen_takes(dossier.id)
+        if takes is None:
+            continue
+        loaded = SimpleNamespace(dossier=dossier.model_copy(update={"comptoir": takes}), state={},
+                                 plan=SimpleNamespace(learner=SimpleNamespace(band=band)))
+        dictee = voix.manifest(loaded)["dictee"]
+        graded = voix.grade(loaded, dictee["text_fr"] if dictee else "Bonjour.", 1, "de")
+        assert (graded or {}).get("outcome") == ("met" if dictee else None), (dossier.id, band)

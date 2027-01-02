@@ -20,7 +20,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { EARS, arriver, mouth, playDay, readScript } from './lib/jour-player.mjs';
+import { EARS, arriver, mouth, playDay, readScript, silence } from './lib/jour-player.mjs';
 import { registerLearner } from './lib/session.mjs';
 import { startStack } from './lib/stack.mjs';
 
@@ -82,6 +82,9 @@ try {
   const dressed = await fetch(`${stack.api}/avatar`, { method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${learner.accessToken}` }, body: JSON.stringify({ avatar: DEFAULT_AVATAR }) });
   check(dressed.ok, `the character is not kept: ${dressed.status}`);
   const ctx = await browser.newContext({ viewport: { width, height }, ...(FILM ? { deviceScaleFactor: 2 } : {}), hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Berlin', permissions: ['microphone'] });
+  await silence(ctx);
+  // this walk plays the plain start page, which a phone without 3D still gets; what a day holds is the same behind the quarter
+  await ctx.addInitScript(() => { try { localStorage.setItem('atelier.jourQuartier', 'off'); } catch { /* no storage on this page */ } });
   const page = await ctx.newPage();
   // a walk reaches no model, so nothing it says is kept: the pieces that remember a sentence are lent a long one
   await page.route('**/api/v1/avatar', async (route) => {

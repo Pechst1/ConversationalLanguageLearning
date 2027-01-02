@@ -43,8 +43,8 @@ export type Bilan = {
     exam?: { state: string; retry_on: string | null; tasks: number; pass: number };
     line?: Ligne;
   } | null;
-  /** what today has added: words met, words nailed, and how far the day's rule is */
-  today?: { met: number; nailed: MotDit[]; rule: { title: string; done: number; steps: number } | null } | null;
+  /** what today was: words met, words nailed, how far the day's rule is; cards turned, and questions right at the first try */
+  today?: { cards?: number; right?: number; asked?: number; met: number; nailed: MotDit[]; rule: { title: string; done: number; steps: number } | null } | null;
   /** nailed: written or said on three days and still there; understood: known on the cards; shaky: the rest */
   words: { nailed: number; understood: number; shaky: number; due_now: number; due_tomorrow: number; nailed_list: MotDit[]; understood_list: MotDit[]; shaky_list: MotDit[] };
   rules: { nailed: number; shaky: number; nailed_list: string[]; shaky_list: string[]; /** what each rule in work still needs */ steps?: Etape[] };

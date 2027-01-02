@@ -247,6 +247,7 @@ test('the day waits for the film, counts its sentences and goes on', async () =>
     assert.equal(asked[1].pari, bet, 'the bet of today, not the one of another time');
     assert.deepEqual(regie.tally.phrases, ['Elle est passée une seule fois.', 'Il n’a jamais ouvert la fenêtre.'], 'typed by themselves');
     assert.equal(regie.tally.said, 4, 'three films and the question to him');
+    assert.equal(regie.tally.ecrit, 2, 'one film and the question were laid from words');
     assert.deepEqual([regie.tally.right, regie.tally.asked], [2, 2]);
   }
 });

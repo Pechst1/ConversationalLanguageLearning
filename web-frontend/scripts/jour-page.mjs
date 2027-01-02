@@ -13,10 +13,12 @@ await build({
   entryPoints: [path.join(root, 'components/jour/seul.tsx')], outfile: path.join(out, 'app.js'), bundle: true, minify: true, jsx: 'automatic', target: 'es2020',
   alias: { '@': root }, define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }, logLevel: 'error',
   loader: { '.webp': 'empty', '.png': 'empty', '.svg': 'empty' },
+  // the town of the start page stays outside: it is large, and this page shows the days; without it the plain start page stands there
+  external: ['./Promenade'],
 });
 
 const fonts = new Map();
-const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'avatar', 'jour', 'clavier', 'salle']
+const css = ['atelier-v2', 'cast-rig', 'cast-vivant', 'avatar', 'jour', 'jour-quartier', 'clavier', 'salle']
   .map((name) => path.join(root, 'styles', `${name}.css`)).filter(existsSync).map((file) => readFileSync(file, 'utf8')).join('\n')
   .replace(/url\((['"]?)(\/[^'")]+\.woff2)\1\)/g, (_, _q, file) => {
     const name = path.basename(file);

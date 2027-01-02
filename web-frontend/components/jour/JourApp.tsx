@@ -7,6 +7,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 import { jourCabinetOn } from '@/lib/launch-flags';
 
 import { Accueil } from './Accueil';
+import type { AccueilProps } from './Accueil';
 import type { Lettre, Suite } from './Aide';
 import { Arrivee } from './Arrivee';
 import { Examen } from './Examen';
@@ -24,10 +25,14 @@ import type { Ronde } from './pratique';
 import type { StepOf } from './engine';
 import type { Affiche, Kiosque, Nouvelle } from './nouvelle';
 import type { Crew, Heard, Tally } from './regie';
-import { PORTE_IDS, jouees, ouvertes, tropHaut } from './portes';
+import { PORTES, PORTE_IDS, SOIRS, jouees, ouvertes, soirDe, tropHaut } from './portes';
 import type { Maison } from './portes';
+import { Quartier } from './quartier/Quartier';
+import { garde, quartierHier } from './quartier/garde';
+import { RetourContext } from './quartier/retour';
 import type { Saison } from './saison';
 import { AUCUN } from './salle/memoire';
+import type { JeuId } from './salle/matiere';
 import { Salle } from './salle/Salle';
 import { HISTOIRES, enDouceur, enHauteur, enRevue, episodeDe, jourDe, paquets, saison as episodes, versionDe } from './script';
 import { AVIS_APRES, NIVEAUX, ajuster } from './script/entree';
@@ -229,7 +234,10 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const plan = programme(etat ?? VIDE, now());
   const route = voyage(etat ?? VIDE, now());
   // the story and the themes: it opens where one was last
-  const [lieu, setLieu] = useState<Lieu>(lieuDici);
+  // where the quarter is the start page it opens there, and the other two are places in it
+  const [quartier, setQuartier] = useState(quartierHier);
+  const [jeu, setJeu] = useState<JeuId | null>(null);
+  const [lieu, setLieu] = useState<Lieu>(() => (quartier && !demande ? 'histoire' : lieuDici()));
   // the other learners of the house: asked for where they can be seen, and at the end of a day
   const [voisins, setVoisins] = useState<Voisins | null>(null);
   const [ragot, setRagot] = useState<Ragot | null>(null);
@@ -248,7 +256,8 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
     void source.voisins.lire().then((v) => { if (on && v) setVoisins(v); });
     return () => { on = false; };
   }, [salle, source]);
-  const aller = (l: Lieu) => { garderLieu(l); setLieu(l); };
+  const aller = (l: Lieu) => { garderLieu(l); setJeu(null); setLieu(l); };
+  const retour = useCallback(() => { garderLieu('histoire'); setJeu(null); setLieu('histoire'); }, []);
   // the games are played with the learner's weak spots; without the server with those this phone knows
   const matiere = useCallback(async () => (await source.jeux?.(lang).catch(() => null)) ?? own.jeux?.(lang) ?? null, [source, own, lang]);
   const version = versionOf(etat ?? VIDE);
@@ -476,7 +485,53 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const avis = AVIS_APRES.find((n) => derniere === String(n) && (suite?.n === n || !(etat.vu ?? []).includes(VU.avis(n))));
   const repasse = programme({ ...etat, ecrits: 0 }, now()).n;
   const vus = Array.from(new Set(finies.flatMap((n) => spreads(episodeDe(n, version)?.steps ?? []).flatMap((s) => s.shot?.cast.map((p) => p.who) ?? [])))) as Who[];
+  const accueil: AccueilProps = {
+    chemin: semaineDe(suivant ?? Math.max(1, ...finies)),
+    folgen,
+    joues,
+    cinquieme: episodeDe(SEMAINE, version),
+    today: next,
+    before: hier,
+    done,
+    vus,
+    started: reprise(etat, plan.n, next.texte) > 0,
+    version: plan.finished || !la ? null : version,
+    repos: plan.repos,
+    manque: la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge',
+    vieille: vieille && plan.finished,
+    bref,
+    oubli: Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n)),
+    onSuite: (n) => { keep((e) => ({ ...e, vite: n })); void play(n); },
+    onRetry: () => void chercher(plan.n, version),
+    onExerce: () => void play(repasse),
+    onVersion: (v) => keep((e) => ({ ...e, voulu: v })),
+    waiting: plan.waiting,
+    revue: minutesDe(leJour({ n: repasse, version, doux: version === 'A1', revue: true }), false, bilan?.ready_seconds),
+    onRevue: () => void play(repasse),
+    premiere: finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison),
+    onExplique: () => keep((e) => voir(e, VU.maison)),
+    onArrivee: (niveau) => setEntree(niveau ? 'niveau' : 'tout'),
+    avis: avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null,
+    onAvis: (a) => { if (avis) void juger(avis, a); },
+    matin,
+    onMatin: (oui) => void repondre(oui),
+    racontee: racontee(etat),
+    finished: plan.finished,
+    semaine: semaine(etat, now()),
+    lang,
+    avatar,
+    onPlay: (n, how) => void play(n, how),
+    onLieu: aller,
+    onReglages,
+    extra,
+    bilan,
+    fins: etat.fins,
+    other: autre(etat),
+    onStand: () => setStand(true),
+    onTempo: source.allure ? () => setTempo(true) : undefined,
+  };
   return (
+    <RetourContext.Provider value={quartier ? retour : null}>
     <div className="jr-app" style={visible}>
       {day && playing ? (
         <Jour
@@ -507,7 +562,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           onSkip={() => { keep((e) => voir(e, VU.arrivee)); setEntree(null); }} onFini={arriver}
         />
       ) : lieu === 'jeux' ? (
-        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} niveau={version} entendre={source.dicter} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} voisins={voisins} onChez={source.voisins ? () => setChez(true) : undefined} now={now} />
+        <Salle matiere={matiere} jeux={etat.jeux ?? AUCUN} jour={dayOf(now())} depart={jeu} niveau={version} entendre={source.dicter} lang={lang} avatar={avatar} muet={muted} onSon={taire} onJeux={(change) => keep((e) => ({ ...e, jeux: change(e.jeux ?? AUCUN) }))} onLieu={aller} onReglages={onReglages} extra={extra} voisins={voisins} onChez={source.voisins ? () => setChez(true) : undefined} now={now} />
       ) : probe ? (
         <Suspense fallback={null}><Probe lang={lang} avatar={avatar} niveau={ici()} muted={muted} onMute={taire} onLeave={() => setProbe(false)} /></Suspense>
       ) : lieu === 'themes' ? (
@@ -517,18 +572,12 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
           price={maison?.price ?? 0} or={maison?.gold?.balance ?? null} neuve={neuve} joues={joues} affiche={affiche} journal={journal} onJournal={() => setJournal(false)} bilan={bilan} lang={lang} avatar={avatar}
           onPlay={(n) => void play(n)} onOpen={ouvrir} onSuit={(p) => keep((e) => ({ ...e, suit: p }))} onAgain={(p) => keep((e) => rejouer(e, p, now()))} onLieu={aller} onStand={() => setStand(true)} onReglages={onReglages} extra={extra}
         />
-      ) : (
-        <Accueil
-          chemin={semaineDe(suivant ?? Math.max(1, ...finies))} folgen={folgen} joues={joues} cinquieme={episodeDe(SEMAINE, version)} today={next} before={hier} done={done} vus={vus} started={reprise(etat, plan.n, next.texte) > 0} version={plan.finished || !la ? null : version}
-          repos={plan.repos} manque={la ? null : absent === `${plan.n}-${version}` ? 'absent' : 'charge'} vieille={vieille && plan.finished} bref={bref} oubli={Boolean(playedLast && depuis(playedLast, now()) >= OUBLI && episode(plan.n))}
-          onSuite={(n) => { keep((e) => ({ ...e, vite: n })); void play(n); }} onRetry={() => void chercher(plan.n, version)} onExerce={() => void play(repasse)} onVersion={(v) => keep((e) => ({ ...e, voulu: v }))} waiting={plan.waiting}
-          revue={minutesDe(leJour({ n: repasse, version, doux: version === 'A1', revue: true }), false, bilan?.ready_seconds)} onRevue={() => void play(repasse)}
-          premiere={finies.length > 0 && finies.length < 3 && !(etat.vu ?? []).includes(VU.maison)} onExplique={() => keep((e) => voir(e, VU.maison))} onArrivee={(niveau) => setEntree(niveau ? 'niveau' : 'tout')}
-          avis={avis ? { n: avis, suite: suite?.n === avis ? suite : null } : null} onAvis={(a) => { if (avis) void juger(avis, a); }}
-          matin={matin} onMatin={(oui) => void repondre(oui)}
-          racontee={racontee(etat)} finished={plan.finished} semaine={semaine(etat, now())} lang={lang} avatar={avatar} onPlay={(n, how) => void play(n, how)} onLieu={aller} onReglages={onReglages} extra={extra} bilan={bilan} fins={etat.fins} other={autre(etat)} onStand={() => setStand(true)} onTempo={source.allure ? () => setTempo(true) : undefined}
+      ) : quartier ? (
+        <Quartier
+          {...accueil} pas={reprise(etat, plan.n, next.texte)} voyage={route && enRoute ? { title: PORTES[route.porte].title, soir: soirDe(route.n)?.soir ?? 1, von: SOIRS } : null} matiere={matiere} muet={muted} onMuet={taire} now={now} dessus={stand || tempo || epreuve}
+          onJeu={(j) => { unlock(); wakeSounds(); setJeu(j); setLieu('jeux'); }} onPanne={(warum) => { if (warum === 'contextlost') garde.panne(); setQuartier(false); }}
         />
-      )}
+      ) : <Accueil {...accueil} />}
       {chez && voisins && source.voisins && !playing ? <Chez voisins={voisins} maisonnee={source.voisins} avatar={avatar} lang={lang} onVoisins={(v) => { setVoisins(v); keep((e) => voir(e, VU.voisins)); }} onLeave={() => setChez(false)} /> : null}
       {stand ? <Stand bilan={bilan} attend={attend} lang={lang} onLeave={() => setStand(false)} onExam={passer} onTempo={source.allure && !playing ? () => setTempo(true) : undefined} sammlung={source.sammlung} /> : null}
       {tempo && bilan?.speeds && !playing ? (
@@ -537,5 +586,6 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
       ) : null}
       {epreuve && !playing ? <Examen source={source} lang={lang} onNote={() => { void source.standing(lang).then((b) => { if (b) setBilan(b); }); }} onLeave={() => { setEpreuve(false); setStand(true); }} /> : null}
     </div>
+    </RetourContext.Provider>
   );
 }

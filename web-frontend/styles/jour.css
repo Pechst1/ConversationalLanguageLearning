@@ -369,6 +369,7 @@
 .jr-fin h2 { font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 2.1rem; line-height: 1.1; }
 .jr-app .jr-fin__n { margin-top: 10px; font-size: 1.04rem; color: var(--av2-ink-2); }
 .jr-fin__n strong { display: block; font-size: 3.4rem; line-height: 1; color: var(--av2-ink); font-variant-numeric: tabular-nums; }
+.jr-app .jr-fin__n + .jr-fin__n strong { display: inline; font-size: 1.25em; }
 .jr-fin__obj { flex: 1; min-height: 0; width: 100%; container-type: size; display: flex; align-items: center; justify-content: center; gap: 20px; }
 /* as large as there is room for between the numbers and the button */
 .jr-fin__obj .jr-objet { max-width: calc((100cqh - 16px) * var(--ratio)); }

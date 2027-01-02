@@ -351,13 +351,15 @@ function Compte({ to }: { to: number }) {
 }
 
 /** The end of a day, first page: one thing that was done, and what it has brought. Where that leads to is on the next (Ligne.tsx). */
-function Fin({ tally, objects, leaves, cadeaux, lang, doux, more, onDone }: { /** nothing was typed */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; /** another page follows */ more: boolean; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
+export function Fin({ tally, objects, leaves, cadeaux, lang, doux, more, onDone }: { /** typing is the exception */ doux: boolean; tally: Tally; objects: ReturnType<typeof clueObject>; lang: Lang; /** another page follows */ more: boolean; onDone: () => void; cadeaux: Piece[] } & Pick<JourProps, 'leaves'>) {
   const t = mots(lang);
-  const n = tally.oral || tally.said;
+  // said aloud, and apart from that what was typed; where that is the exception, what was put together as well
+  const pose = doux && !tally.oral ? tally.said - tally.ecrit : 0;
+  const faits: Array<[number, string]> = [[tally.oral, t.spoken(tally.oral)], [tally.ecrit, t.sentences(tally.ecrit)], [pose, t.built(pose)]];
   return (
     <div className="jr-fin">
       <h2>{t.over}</h2>
-      {n ? <p className="jr-fin__n"><strong><Compte to={n} /></strong> {tally.oral ? t.spoken(n) : (doux ? t.built : t.sentences)(n)}</p> : null}
+      {faits.map(([n, quoi]) => (n ? <p key={quoi} className="jr-fin__n"><strong><Compte to={n} /></strong> {quoi}</p> : null))}
       {leaves ? (
         <div className="jr-fin__or">
           <p><GoldGlyph size={24} /><b>+<Compte to={leaves} /></b> {t.leaves}</p>

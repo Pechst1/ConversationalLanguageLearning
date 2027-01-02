@@ -120,6 +120,9 @@ export type Step = Base & (
       talk?: [key: string, turn: number];
       /** without its own question when the answer before has just asked one */
       follow?: boolean;
+      /** the sentence just before has already said what is asked for here: the line stays away, and this is asked
+       *  instead. `help` is offered where the other help would only say that sentence once more */
+      deja?: { kw: RegExp; goal: Native; help: T; extra?: string[] };
       /** the sentence is kept under this name; `echo` brings it back */
       keep?: string;
       /** the beginning of the sentence is given */

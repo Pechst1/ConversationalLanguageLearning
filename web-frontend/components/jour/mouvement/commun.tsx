@@ -1,5 +1,5 @@
 /** Le mouvement · what the three scenes share: somebody speaks, the learner puts a sentence together, and a scene is told in order. */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 
@@ -12,6 +12,9 @@ import type { Lang, Native, Say, T } from '../types';
 import { hush, say } from '../voice';
 import type { Mot } from './types';
 import { TEXTES } from './textes';
+
+/** Whether the sentence that is being looked at was typed: only that is called written at the end of the day. */
+export const Tape = createContext<{ current: boolean }>({ current: false });
 
 export type SceneProps = {
   lang: Lang;
@@ -117,6 +120,7 @@ export function useTaille<E extends HTMLElement>(): [React.RefObject<E>, { w: nu
 
 /** A sentence out of pieces: one from every row. The words can be explained; what fits is for the learner to find. */
 export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onChange, onDire, off, modele, doux }: { lang: Lang; debut?: string; fin?: string; /** what always stands before a piece («avec») */ liens?: string[]; /** more help, beside the meanings */ pied?: React.ReactNode; cases: Mot[][]; value: Array<string | null>; onChange: (v: Array<string | null>) => void; onDire: () => void; off?: boolean; /** shown at last: these are the ones */ modele?: string[] | null; /** the meanings are there from the start */ doux?: boolean }) {
+  const tape = useContext(Tape);
   const t = TEXTES[lang];
   const [aide, setAide] = useState(Boolean(doux));
   const mots = cases.map((row, i) => row.find((m) => m.id === value[i]) ?? null);
@@ -136,7 +140,7 @@ export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onCha
         </div>
       ))}
       <div className="mv-pied">
-        <button type="button" className="jr-go" disabled={off || value.some((v) => v === null)} onClick={onDire}>{t.dire}</button>
+        <button type="button" className="jr-go" disabled={off || value.some((v) => v === null)} onClick={() => { tape.current = false; onDire(); }}>{t.dire}</button>
         <div className="jr-liens">{aide ? null : <button type="button" className="jr-link" onClick={() => setAide(true)}>{t.mots}</button>}{pied}</div>
       </div>
     </div>
@@ -145,7 +149,8 @@ export function Cases({ lang, debut, fin = '.', liens, pied, cases, value, onCha
 
 /** One's own sentence, asked for the way the whole app does it: said, typed, or put together from the words of a good one. `tour` is another for every new try. */
 export function Ecrire({ tour, but, modele, extra, aide, lang, oral, onDire }: { tour: string | number; but: Native; modele: T; extra: string[]; /** straight to the words */ aide: boolean; lang: Lang; oral?: Oral; onDire: (text: string) => void }) {
-  return <div className="jr-tache mv-ecrire"><Libre key={tour} step={{ do: 'free', goal: but, help: modele, extra, hears: [], other: [] }} view={{ helped: aide }} lang={lang} oral={oral} answer={onDire} /></div>;
+  const tape = useContext(Tape);
+  return <div className="jr-tache mv-ecrire"><Libre key={tour} step={{ do: 'free', goal: but, help: modele, extra, hears: [], other: [] }} view={{ helped: aide }} lang={lang} oral={oral} answer={(text, aloud, posee) => { tape.current = !aloud && !posee; onDire(text); }} /></div>;
 }
 
 /** What is asked of the learner, in the panel's first line. */

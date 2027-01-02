@@ -4,13 +4,14 @@
  * learner's own: mistakes become shells, and shells become pearls (memoire.ts). They have a place of their own, apart
  * from the shelf with the things one has won.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { AvatarConfig } from '@/lib/avatar';
 import { GearIcon } from '@/components/atelier-v2/ui/Shapes';
 
 import { Lieux } from '../Lieux';
 import { mots, nameOf } from '../mots';
+import { RetourContext } from '../quartier/retour';
 import { wakeSounds } from '../sounds';
 import type { Lang, Lieu, Version } from '../types';
 import { VoisinsContext, motsVoisins } from '../voisinage';
@@ -135,19 +136,23 @@ export type SalleProps = {
   /** the other learners of the house, and the way in to them and out again */
   voisins?: Voisins | null; onChez?: () => void;
   now?: () => Date;
+  /** a game that was chosen outside begins at once, and leads back there */ depart?: JeuId | null;
 };
 const PERSONNE: Voisins['people'] = [];
 
 type Vue = { quoi: 'salle' } | { quoi: 'jeu'; jeu: JeuId; tour: number; m: Matiere } | { quoi: 'bilan'; jeu: JeuId; tour: number; fin: Fin; avant: number; news: Nouvelles & { avance: number }; gagne: Rival[] };
 
-export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, avatar, muet, onSon, onJeux, onLieu, onReglages, extra, voisins, onChez, now = () => new Date() }: SalleProps) {
+export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, avatar, muet, onSon, onJeux, onLieu, onReglages, extra, voisins, onChez, now = () => new Date(), depart = null }: SalleProps) {
   const t = textes(lang);
   const [m, setM] = useState<Matiere | null>(null);
   const [vue, setVue] = useState<Vue>({ quoi: 'salle' });
   const [volet, setVolet] = useState<'tableau' | 'regal' | 'fautes' | null>(null);
   // the one played last lies in front
-  const [jeu, setJeu] = useState<JeuId>(() => JEUX.reduce((x, y) => ((jeux.n[y] ?? 0) > (jeux.n[x] ?? 0) ? y : x), 'canal' as JeuId));
-  useEffect(() => { let on = true; void chercher().then((x) => { if (on && x) setM(x); }).catch(() => undefined); return () => { on = false; }; }, [chercher]);
+  const [jeu, setJeu] = useState<JeuId>(() => depart ?? JEUX.reduce((x, y) => ((jeux.n[y] ?? 0) > (jeux.n[x] ?? 0) ? y : x), 'canal' as JeuId));
+  // chosen outside: until it can begin there is only its poster; where it cannot, the wall with all six
+  const [direct, setDirect] = useState(depart !== null);
+  const retour = useContext(RetourContext);
+  useEffect(() => { let on = true; void chercher().then((x) => { if (!on) return; if (x) setM(x); else setDirect(false); }).catch(() => { if (on) setDirect(false); }); return () => { on = false; }; }, [chercher]);
   const pret = useMemo(() => (m ? avecCoquilles(m, jeux, jour) : null), [m, jeux, jour]);
   const dus = pret ? combien(pret) : null;
   const ouvertes = mures(jeux, jour).length;
@@ -173,6 +178,10 @@ export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, a
     setVolet(null);
     setVue({ quoi: 'jeu', jeu: j, tour, m: pret });
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!direct || !depart || !pret) return; setDirect(false); jouer(depart); }, [direct, depart, pret]);
+  /** From a game one has walked to, the way out leads back there. */
+  const sortir = () => { if (depart && retour) retour(); else setVue({ quoi: 'salle' }); };
   const fini = (j: JeuId, tour: number, played: Matiere, fin: Fin) => {
     hush();
     const manquees = new Set([...(played.dus ?? []).map((id) => ({ id, missed: true })), ...played.words, ...played.rules.flatMap((r) => r.items), ...played.mine.map((r) => ({ id: r.id, missed: true }))].filter((x) => x.missed).map((x) => x.id));
@@ -191,9 +200,10 @@ export function Salle({ matiere: chercher, jeux, jour, niveau, entendre, lang, a
   const gens = voisins?.people ?? PERSONNE;
   if (vue.quoi === 'jeu') {
     const Scene = SCENES[vue.jeu];
-    return <VoisinsContext.Provider value={gens}><Scene key={vue.tour} matiere={vue.m} lang={lang} avatar={avatar} best={jeux.best[vue.jeu] ?? 0} premiere={!jeux.n[vue.jeu]} niveau={niveau} vues={jeux.formes ?? []} entendre={entendre} muet={muet} onSon={onSon} onFin={(f) => fini(vue.jeu, vue.tour, vue.m, f)} onQuit={() => { hush(); setVue({ quoi: 'salle' }); }} /></VoisinsContext.Provider>;
+    return <VoisinsContext.Provider value={gens}><Scene key={vue.tour} matiere={vue.m} lang={lang} avatar={avatar} best={jeux.best[vue.jeu] ?? 0} premiere={!jeux.n[vue.jeu]} niveau={niveau} vues={jeux.formes ?? []} entendre={entendre} muet={muet} onSon={onSon} onFin={(f) => fini(vue.jeu, vue.tour, vue.m, f)} onQuit={() => { hush(); sortir(); }} /></VoisinsContext.Provider>;
   }
-  if (vue.quoi === 'bilan') return <VoisinsContext.Provider value={gens}><Bilan jeu={vue.jeu} fin={vue.fin} avant={vue.avant} news={vue.news} gagne={vue.gagne} lang={lang} avatar={avatar} onEncore={() => jouer(vue.jeu, vue.tour + 1)} onSalle={() => setVue({ quoi: 'salle' })} /></VoisinsContext.Provider>;
+  if (vue.quoi === 'bilan') return <VoisinsContext.Provider value={gens}><Bilan jeu={vue.jeu} fin={vue.fin} avant={vue.avant} news={vue.news} gagne={vue.gagne} lang={lang} avatar={avatar} onEncore={() => jouer(vue.jeu, vue.tour + 1)} onSalle={sortir} dehors={Boolean(depart && retour)} /></VoisinsContext.Provider>;
+  if (direct && depart) return <div className="jr-accueil jx-salle qt-depart" data-lieu="jeux" role="status" aria-label={t.charge}><Affiche jeu={depart} /><p lang="fr">{TITRES[depart].fr}</p></div>;
 
   const best = jeux.best[jeu] ?? 0;
   const next = devant(jeu, best, gens);
