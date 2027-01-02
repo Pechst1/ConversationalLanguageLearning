@@ -139,7 +139,8 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
         </Toile>
         {videA && cherche ? <i key={videA.n} className="cb-vide-ici" style={{ left: videA.x, top: videA.y }} aria-hidden="true" /> : null}
         {lu ? <p className="cb-lu" data-haut={marque && camera.y + (piece.endroits[marque.id].at[1] / 100) * img.h * camera.k > taille.h * 0.45 ? '' : undefined}><small>{t.lu}</small><span lang="fr">{lu}</span></p> : null}
-        <button type="button" className="cb-origine" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); parole.hold(); setDos(true); }}><span>{img.date} · {t.dos}</span></button>
+        {/* a line that is being read is not covered */}
+        {marque?.etat === 'halo' && lu ? null : <button type="button" className="cb-origine" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); parole.hold(); setDos(true); }}><span>{img.date} · {t.dos}</span></button>}
       </div>
       {panneau}
       {dos ? <Dos image={piece.image} lang={lang} onFermer={() => { setDos(false); parole.resume(); }} /> : null}

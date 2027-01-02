@@ -131,7 +131,10 @@ export function SceneRoute({ piece, ...props }: PieceProps & { piece: Route }) {
     </div>
   );
 }
-const Nouvelle = ({ ou, titre, dit }: { ou: 'paris' | 'versailles'; titre: string; dit: T | null }) => (dit ? <div className="cb-nouvelle" data-ou={ou} key={`${ou}${dit.fr}`} lang="fr" aria-live="polite"><b>{titre}</b>{dit.fr}</div> : null);
+const Nouvelle = ({ ou, titre, dit }: { ou: 'paris' | 'versailles'; titre: string; dit: T | null }) => (
+  // the outer one stays, so that a change is read out
+  <div lang="fr" aria-live="polite">{dit ? <div className="cb-nouvelle" data-ou={ou} key={dit.fr}><b>{titre}</b>{dit.fr}</div> : null}</div>
+);
 
 // ---- the country between them --------------------------------------------------------------------------
 

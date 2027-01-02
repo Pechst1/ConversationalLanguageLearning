@@ -137,7 +137,7 @@
 .cb-livre li { display: grid; grid-template-columns: 82px 1fr; padding: 3px 12px 4px 0; animation: cb-halo 0.3s both; }
 .cb-livre b { padding: 5px 8px 0 10px; font-family: var(--av2-serif); font-style: italic; font-weight: 600; font-size: 0.9rem; line-height: 1.1; color: #8a7a5c; }
 .cb-livre span { padding-left: 10px; font-family: 'JourHand', var(--av2-serif); font-size: 1.62rem; line-height: 1.1; color: var(--av2-ink); }
-.cb-livre li:last-child span { animation: cb-ecrit 0.9s steps(26) both; }
+.cb-livre li:last-child:not([data-sec]) span { animation: cb-ecrit 0.9s steps(26) both; }
 @keyframes cb-ecrit { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-4px -6px -4px 0); } }
 .cb-livre li[data-etat='non'] span { color: var(--av2-red); text-decoration: line-through; text-decoration-thickness: 2px; }
 .cb-livre li[data-mien] span { color: var(--av2-blue); }
@@ -151,6 +151,8 @@
 .cb-courrier svg { transition: transform 0.2s; }
 .cb-courrier[data-vers='gauche'] svg { transform: scaleX(-1); }
 .cb-route .cb-date { z-index: 4; }
+/* for those who listen to the screen */
+.av2 .cb-balance .cb-oreille { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cb-nouvelle { position: absolute; z-index: 3; max-width: 58%; padding: 7px 12px 9px; border-radius: 12px; background: var(--av2-card); box-shadow: 0 4px 12px rgba(20, 17, 13, 0.24); font-family: var(--av2-serif); font-style: italic; font-size: 1.1rem; line-height: 1.18; animation: jr-pop 0.28s both; }
 .cb-nouvelle b { display: block; font-family: var(--av2-sans); font-style: normal; font-weight: 700; font-size: 0.78rem; color: var(--av2-muted); }
 .cb-nouvelle[data-ou='paris'] { left: 12px; top: calc(106px + env(safe-area-inset-top)); max-width: 50%; }
@@ -241,6 +243,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cb-toile[data-pret], .cb-volet, .cb-nuit, .cb-fleau, .cb-plateau { transition: none; }
-  .cb-livre li:last-child span { animation: none; }
+  .cb-livre li:last-child:not([data-sec]) span { animation: none; }
   .cb-jambes { animation: none !important; }
 }

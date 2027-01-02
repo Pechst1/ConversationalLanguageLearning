@@ -1,7 +1,18 @@
 /** Le cabinet · a sheet laid over the scene (the back of a picture, a paper to read): it takes the keyboard, and gives it back. */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
-export function Feuille({ nom, lecture, onFermer, children }: { nom: string; /** a paper to be read */ lecture?: boolean; onFermer: () => void; children: React.ReactNode }) {
+type Props = { nom: string; /** a paper to be read */ lecture?: boolean; onFermer: () => void; children: React.ReactNode };
+
+/** It covers the whole screen, wherever it was asked for: a stage clips and a journey scrolls, so it is hung outside of both. */
+export function Feuille(props: Props) {
+  const ici = useRef<HTMLSpanElement>(null);
+  const [hote, setHote] = useState<Element | null>(null);
+  useEffect(() => { const el = ici.current; if (el) setHote(el.closest('.mv') ?? el.closest('.cb-reise')?.parentElement ?? el.parentElement); }, []);
+  return <><span ref={ici} hidden />{hote ? createPortal(<Ouverte {...props} />, hote) : null}</>;
+}
+
+function Ouverte({ nom, lecture, onFermer, children }: Props) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const avant = document.activeElement as HTMLElement | null;

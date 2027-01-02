@@ -124,7 +124,7 @@ const day: Day = {
         temps: [
           { t: 'dit', line: R('Paris, le 12 juillet, dessiné des années plus tard. À gauche, les cavaliers du roi.', 'Paris am 12. Juli, Jahre später gezeichnet. Links die Reiter des Königs.', 'Paris, 12 July, drawn years later. On the left, the king’s horsemen.') },
           {
-            t: 'cherche', avec: { vue: [60, 60, 1.25] }, line: R('En face, quelqu’un se défend avec ce qu’il a trouvé. Avec quoi ?', 'Ihnen gegenüber wehrt sich jemand mit dem, was er gefunden hat. Womit?', 'Facing them, somebody is defending himself with what he could find. With what?', 'neutre', 'reflechit'), ok: 'baton', parmi: ['baton', 'sabre', 'fusil', 'lanterne'],
+            t: 'cherche', avec: { vue: [59, 50, 1] }, line: R('En face, quelqu’un se défend avec ce qu’il a trouvé. Avec quoi ?', 'Ihnen gegenüber wehrt sich jemand mit dem, was er gefunden hat. Womit?', 'Facing them, somebody is defending himself with what he could find. With what?', 'neutre', 'reflechit'), ok: 'baton', parmi: ['baton', 'sabre', 'fusil', 'lanterne'],
             re: R('Un bâton, contre des sabres. Et la veille, un ministre était parti sans rien dire.', 'Ein Stock gegen Säbel. Und am Tag davor war ein Minister wortlos abgereist.', 'A stick, against sabres. And the day before, a minister had left without a word.', 'surprise'),
             rate: {
               sabre: R('Ça, ce sont les soldats du roi, avec leurs sabres. Cherche en face.', 'Das sind die Soldaten des Königs mit ihren Säbeln. Such gegenüber.', 'Those are the king’s soldiers, with their sabres. Look across from them.'),

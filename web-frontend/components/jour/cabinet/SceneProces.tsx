@@ -80,6 +80,7 @@ function Balance({ poids, plateaux }: { poids: number; plateaux: [string, string
   const cote = (x: number) => 46 + Math.sin((angle * Math.PI) / 180) * x;
   return (
     <div className="cb-balance">
+      <p className="cb-oreille" lang="fr" role="status">{poids ? `La balance penche : ${plateaux[poids < 0 ? 0 : 1]}` : 'La balance est droite.'}</p>
       <svg viewBox="0 0 360 132" aria-hidden="true">
         <L d="M180,34 V124 M148,126 H212" c={C.brass} w={7} />
         <g className="cb-fleau" style={{ transform: `rotate(${angle}deg)` }}><L d="M70,46 H290" c={C.brass} w={6} /><circle cx={180} cy={46} r={9} fill={C.brass} /></g>

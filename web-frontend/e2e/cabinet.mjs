@@ -84,6 +84,9 @@ try {
         const wide = await page.evaluate(() => [...document.querySelectorAll('.jr-opt, .jr-mot, .jr-go, .jr-consigne h2, .mv-phrase, .jr-champ, .jr-blanc, .cb-cartel, .cb-tampons button')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > window.innerWidth + 1); }).map((e) => `${e.className}: ${e.textContent.slice(0, 40)}`));
         check(!wide.length, `${nom}: wider than the screen: ${wide[0]}`);
+        // what somebody says in a scene can be read
+        const cache = await page.evaluate(() => [...document.querySelectorAll('.cb-dit')].filter((e) => e.textContent.trim() && (e.offsetHeight < 20 || e.offsetWidth < 60)).map((e) => e.textContent.slice(0, 40)));
+        check(!cache.length, `${nom}: said, but not to be seen: ${cache[0]}`);
         if (FILM) { await page.waitForTimeout(/theme-line/.test(kind) ? 350 : 120); pic += 1; await page.screenshot({ path: `${OUT}/${nom}-${String(pic).padStart(3, '0')}-${kind}.png` }); }
       },
     });

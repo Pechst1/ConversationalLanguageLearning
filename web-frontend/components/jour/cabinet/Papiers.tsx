@@ -1,6 +1,7 @@
 /** Le cabinet · the papers on the table: small ones to tap, and the one that is open to be read. */
 import React, { useState } from 'react';
 
+import { serre } from '../Bulle';
 import { useTaille } from '../mouvement/commun';
 import { sound } from '../sounds';
 import type { Lang } from '../types';
@@ -30,7 +31,7 @@ export function Papiers({ pieces, lang, vus, onOuvre, onFerme, pose }: { pieces:
         <Feuille nom={doc.nom[lang]} lecture onFermer={fermer}>
             {doc.image ? <div className="cb-lecture__img"><Vignette image={doc.image} vue={[doc.vue[0], doc.vue[1], Math.min(doc.vue[2], 1.14)]} /></div> : null}
             <p className="jr-label">{doc.nom[lang]} · {doc.image ? IMAGES[doc.image].date : doc.an ?? '1789'}{doc.resume ? ` · ${t.resume}` : ''}</p>
-            <p className="cb-lecture__fr" lang="fr">{doc.lit.fr}</p>
+            <p className="cb-lecture__fr" lang="fr">{serre(doc.lit.fr)}</p>
             <details><summary>{lang === 'de' ? 'Auf Deutsch' : 'In English'}</summary><p>{doc.lit[lang]}</p></details>
             {pose && !pose.pris.includes(doc.id) ? <button type="button" className="jr-go cb-pose-la" onClick={() => { fermer(); pose.faire(doc.id); }}>{pose.dit}</button> : null}
             <button type="button" className="jr-go cb-ferme" data-tone="calme" onClick={fermer}>{t.fermer}</button>

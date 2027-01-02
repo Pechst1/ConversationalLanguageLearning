@@ -14,7 +14,7 @@ import { TEXTES } from './textes';
 import type { AvecRegistre, ImageId, Ligne, Registre, Vue } from './types';
 
 type X = Extract<Registre['temps'][number], { t: 'note' | 'mien' }>;
-type Essai = Ligne & { etat?: 'essai' | 'non' };
+type Essai = Ligne & { etat?: 'essai' | 'non'; /** it stood there before: it does not write itself again */ sec?: boolean };
 
 export function SceneRegistre({ piece, ...props }: PieceProps & { piece: Registre }) {
   const { lang } = props;
@@ -49,7 +49,7 @@ export function SceneRegistre({ piece, ...props }: PieceProps & { piece: Registr
       if (!pris.length) c.essai(Boolean(o.ok)); else if (o.ok) sound.right(0); else sound.wrong();
       await c.parole.dit(o.re);
       if (!c.ici() || o.ok) return;
-      setLignes((v) => v.slice(0, -1));
+      setLignes((v) => v.slice(0, -1).map((l) => ({ ...l, sec: true })));
       pris.push(i);
     }
   };
@@ -63,7 +63,7 @@ export function SceneRegistre({ piece, ...props }: PieceProps & { piece: Registr
         <div className="cb-livre" role="group" aria-label={t.livre}>
           <ol>
             {lignes.map((l, i) => (
-              <li key={`${i}${l.fr}`} ref={i === derniere ? fin : undefined} data-etat={l.etat} data-mien={l.mien || undefined}>
+              <li key={`${i}${l.fr}`} ref={i === derniere ? fin : undefined} data-etat={l.etat} data-sec={l.sec || undefined} data-mien={l.mien || undefined}>
                 <b lang="fr">{l.date}</b><span lang="fr">{l.fr}{piece.traduit && l[lang] ? <small lang={lang}>{l[lang]}</small> : null}</span>
               </li>
             ))}

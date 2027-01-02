@@ -51,7 +51,9 @@ Rules for writers, besides those in `folgenwerkstatt.md` and `themen.md`:
 4. A conversation is good without an AI. Without one the written answers play and no word about an AI is shown.
 5. An exercise never tells what the story has not told yet.
 6. About a quarter of an hour. What is good but not needed is an encore after the end, and may be refused.
-7. Old pages are shown as they are. What is printed there is read in today’s spelling underneath.
+7. The right answer does not stand in the same place, nor does it alone contain the word everybody is looking for.
+8. Somebody may tell of a death or an illness in any conversation that asks about their life. Then nobody jokes.
+9. Old pages are shown as they are. What is printed there is read in today’s spelling underneath.
 
 ## 3. What is true
 
@@ -80,17 +82,19 @@ trap; that Humbert was first, or saved the Swiss soldier’s life for good; that
 | Said as | What | Where |
 | --- | --- | --- |
 | proven | in this diary «rien» means first of all that he had not hunted; he explains it himself on 15 June 1787 | *Journal de Louis XVI* (ed. Nicolardot, 1873), pages 101 and 102 |
-| proven | every entry that is quoted, from the delegates of America to 5 October 1789 | the same, pages 102, 135, 136 and 138 |
+| proven | every entry that is quoted, from the delegates of America to 5 October 1789 | the same, pages 97, 102, 135, 136 and 138 |
 | proven | Necker was dismissed on 11 July and left without a word; Paris learnt it on the 12th | the diary, Bailly, Mme de Staël |
 | proven | on the evening of the 14th deputies went to the king twice; he answered in writing, then by word of mouth | *Archives parlementaires* VIII, page 234; Bailly I, pages 366 and 367 |
-| proven | two envoys had left Paris before the Bastille fell and arrived after the news that it had | *Archives parlementaires* VIII, page 233 |
+| proven | two envoys had left Paris before the Bastille fell and arrived after the news that it had, while the first deputies were still with the king | *Archives parlementaires* VIII, page 233 |
 | contradicted | how much Noailles reported, and how much the king understood that evening | *Archives parlementaires* against Bailly; Besenval |
+| contradicted | when he wrote it: one editor (1834) imagines him every evening, another (1873, page 20) sees from the ink that it was done after the month; a scholar of our time says in August | *Revue rétrospective*; Nicolardot; Lejeune |
+| one witness | two hundred swallows in one day, 28 June 1784: nobody counted but himself | the diary, page 97 |
 | told at once, second hand | the duke of Liancourt woke the king that night | Duquesnoy, 16 July 1789; Gouverneur Morris, 15 July 1789 |
 | later anecdote | «C’est une révolte ? – Non, Sire, c’est une révolution.» The first print we found is of 1806 | Weber, Mignet |
 
 **Never said in «Rien»:** that the king knew nothing; that he wrote the word on the evening of the 14th; at what hour the news
 arrived; that he walked to the Assembly (only the way back is on paper); the sentence about «no fathers» at the death of his
-son; what he felt.
+son; what he felt; that the diary was nothing but a hunting book.
 
 ## 4. Where it is
 
