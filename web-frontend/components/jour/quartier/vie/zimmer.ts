@@ -318,6 +318,12 @@ export class Zimmer {
       ...L,
       { p: new THREE.Vector3(O.x - RW / 2 - 1.1, O.y + 2.2, O.z - 1.2), c: '#ffcf8f', r: 3, f: 0.5 },
       { p: new THREE.Vector3(O.x + RW / 2 + 1.1, O.y + 2.2, O.z - 1.1), c: '#ffcf8f', r: 3, f: st >= 365 ? 0.9 : 0.15 },
+      /* the foot of the room, towards the window, belongs to the light as well */ ...[-1.5, 0, 1.5].map((x) => ({
+        p: new THREE.Vector3(O.x + x, O.y + 1.5, O.z + 0.5),
+        c: '#ffcf8f',
+        r: 3,
+        f: 0.8,
+      })),
     ];
     this.schale = netz(s, this.w.V.matiere, LK, matrix);
     this.g.add(this.schale);
@@ -358,8 +364,14 @@ export class Zimmer {
     }
     if (!this.rampe) {
       /* The floor runs on underneath the camera; at the window you stand in front of it and do not see it */ const r = new Tas(7);
-      r.avec({ clarte: 0.86 }, () => r.dans({ y: 0.03 }, () => parkett(r, RW, 0.3, 9, HOLZ)));
-      this.rampe = netz(r, this.w.V.matiere, L, matrix);
+      r.avec({ clarte: 0.86 }, () => r.dans({ y: 0.075 }, () => parkett(r, RW, 0.02, 9, HOLZ)));
+      /* and the light of the room runs on with it: otherwise its foot is in the dark of the street */ const weiter = [-1.6, 0, 1.6].map((x) => ({
+        p: new THREE.Vector3(O.x + x, O.y + 2.3, O.z + 2.6),
+        c: '#ffcf8f',
+        r: 7,
+        f: 0.9,
+      }));
+      this.rampe = netz(r, this.w.V.matiere, [...L, ...weiter], matrix);
       this.g.add(this.rampe);
     }
     this.vorn = netz(f, this.w.V.matiere, L, matrix);

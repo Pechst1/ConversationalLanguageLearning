@@ -60,6 +60,7 @@ export class Welt extends MondeM {
   alltagAn = true;
   private alltagT = 9;
   private alltagI = 0;
+  /** the ring on the ground shows where a finger has sent the figure, never where it goes by itself */ private ringAn = false;
   marke: Ziel | null = null;
   leben!: Leben;
   /** the finger is steering the figure itself right now */ lenkt = false;
@@ -577,6 +578,7 @@ export class Welt extends MondeM {
     this.ring.position.set(z.p[0], y + 0.03, z.p[1]);
     this.ringT = 0;
     this.ring.visible = true;
+    this.ringAn = true;
   }
   begleite() {
     if (this.kam === 'folgt') return;
@@ -1039,16 +1041,16 @@ export class Welt extends MondeM {
     this.alltagT -= dt;
     if (this.alltagT > 0) return;
     this.alltagT = 11 + this.des() * 9;
-    const L: (() => void)[] = [
-      () => this.tu('bank--11.8', 'liest'),
+    /* all of it within the picture: whoever opens the app is looking for their own figure */ const L: (() => void)[] = [
       () => this.tuBei(-1.9, 2.75, 0, 'schaut'),
+      () => this.tuBei(-1.45, 2.25, 0.3, 'haende'),
       () => this.tu('tisch', 'trinkt'),
       () => this.tuBei(-1.45, 2.25, 0.3, 'steht'),
-      () => this.tuBei(-6.45, 1.9, -2.3, 'haende'),
     ];
     L[this.alltagI++ % L.length]();
   }
   tu(id: string, h: Haltung) {
+    this.ringAn = false;
     const z = ZIELE.find((q) => q.id === id);
     if (!z) return;
     const g = this.gang;
@@ -1058,6 +1060,7 @@ export class Welt extends MondeM {
     });
   }
   tuBei(x: number, z: number, y: number, h: Haltung) {
+    this.ringAn = false;
     const q = P3(x, 0, z);
     const g = this.gang;
     g.eilig = false;
@@ -1105,14 +1108,14 @@ export class Welt extends MondeM {
         const p = h.m.racine.position;
         if ((this.marke?.who === w && (g.geht || this.szene)) || Math.hypot(p.x - g.x, p.z - g.z) < 1.25) h.halte(0.5);
       }
-    if (this.ringT < 1 || g.weg.length) {
+    if (this.ringAn && (this.ringT < 1 || g.weg.length)) {
       this.ringT = Math.min(1, this.ringT + dt / 0.5);
       const k = g.weg.length ? 1 : Math.max(0, 1 - (this.ringT - 0.6) * 3);
       const q = lisse(0, 0.5, this.ringT);
       this.ring.scale.setScalar(mix(1.7, 1, q) * (1 + 0.05 * Math.sin(this.t * 5)));
       (this.ring.material as THREE.MeshBasicMaterial).opacity = 0.95 * k;
       this.ring.visible = k > 0.02 && this.raum === 'stadt';
-    } else this.ring.visible = false;
+    } else this.ring.visible = this.ringAn = false;
     this.weichen(dt);
     const nl = this.L.u.uNahL.value as THREE.Vector2;
     this.durchblick(dt);
