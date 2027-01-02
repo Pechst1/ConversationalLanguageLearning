@@ -127,7 +127,27 @@ export const FUEHREN = t('Garde le doigt posé et montre le chemin.', 'Lass den 
 export const COIN = t('Coin.', 'Quak.', 'Quack.');
 export const RONRON = t('Ronron.', 'Schnurr.', 'Purr.');
 
+/**
+ * The first walk (`Rundgang.tsx`). The French stands large and says little; the sentence under it begins with what it means.
+ */
+export const RUNDGANG = {
+  haus: { kopf: t('Voilà ton quartier.', 'Das ist dein Viertel.', 'This is your quarter.'), satz: t('C’est ton quartier. À chaque épisode, une fenêtre s’ouvre dans la maison, et peu à peu de nouveaux endroits arrivent.', 'Das ist dein Viertel. Mit jeder Folge geht im Haus ein Fenster auf, und nach und nach kommen neue Orte dazu.', 'This is your quarter. With every episode a window opens in the house, and little by little new places appear.') },
+  gruss: (wer: string) => ({ kopf: t(`Va dire bonjour à ${wer}.`, `Sag ${wer} hallo.`, `Go and say hello to ${wer}.`), satz: t(`Touche ${wer}, et tu y vas.`, `Sag ${wer} hallo: einmal antippen, und du gehst hin.`, `Say hello to ${wer}: one tap and you walk over.`) }),
+  gegruesst: { kopf: t('Bien joué !', 'Gut gemacht!', 'Well done!'), satz: t('Ici, tout le monde a une phrase pour toi.', 'Gut gemacht! Wer hier unterwegs ist, hat immer einen Satz für dich.', 'Well done! Whoever is about always has a sentence for you.') },
+  gehen: { kopf: t('Promène-toi !', 'Geh spazieren!', 'Go for a walk!'), satz: t('Garde le doigt posé et montre le chemin. Glisse pour regarder autour.', 'Geh spazieren: Halte den Finger gedrückt und zieh, wohin du willst. Mit Wischen siehst du dich um.', 'Go for a walk: press and hold, then pull where you want to go. Swipe to look around.') },
+  gegangen: { kopf: t('Tu es chez toi.', 'Du bist hier zu Hause.', 'You’re at home here.'), satz: t('T’asseoir, caresser le chat, monter chez toi : touche ce qui te plaît.', 'Du bist hier zu Hause. Auf die Bank, zur Katze, in deine Wohnung: Tipp an, was dir gefällt.', 'You’re at home here. The bench, the cat, your flat: tap whatever you like.') },
+  weit: { kopf: t('Tout est là.', 'Alles ist da.', 'It’s all here.'), satz: t('Six jeux, de petites histoires à la gare, et ta maison. Touche un nom, et tu y es.', 'Alles ist da: sechs Spiele, kleine Geschichten am Bahnhof und dein Zuhause. Tipp auf ein Schild, und du bist dort.', 'It’s all here: six games, small stories at the station, and your home. Tap a sign and you’re there.') },
+  tag: { kopf: t('Et le plus important ?', 'Und das Wichtigste?', 'And what matters most?'), satz: t('Ce bouton. C’est là que l’histoire continue. Le reste est pour le plaisir, et tu ne rates rien.', 'Und das Wichtigste? Dieser Knopf. Dort geht die Geschichte weiter. Alles andere ist zum Vergnügen, und du verpasst nichts.', 'And what matters most? This button. That’s where the story goes on. Everything else is for fun, and you can’t miss a thing.') },
+  /** the same, on a day whose episode is played */
+  tagFertig: { kopf: t('Et le plus important ?', 'Und das Wichtigste?', 'And what matters most?'), satz: t('Ce bouton. Dès que le prochain épisode est là, il devient rouge. Le reste est pour le plaisir, et tu ne rates rien.', 'Und das Wichtigste? Dieser Knopf. Sobald die nächste Folge da ist, wird er rot. Alles andere ist zum Vergnügen, und du verpasst nichts.', 'And what matters most? This button. It turns red as soon as the next episode is here. Everything else is for fun, and you can’t miss a thing.') },
+};
+
 const MOTS = {
+  rundgang: t('Petite visite du quartier', 'Kleiner Rundgang', 'A short walk around'),
+  rundgangEncore: t('Refaire la visite', 'Rundgang noch mal machen', 'Take the walk again'),
+  ueberspringen: t('Passer', 'Überspringen', 'Skip'),
+  weiter: t('Continuer', 'Weiter', 'Next'),
+  verstanden: t('C’est parti', 'Alles klar', 'Got it'),
   quartier: t('Quartier', 'Viertel', 'Quarter'),
   quartierDit: t('Voir tout le quartier', 'Das ganze Viertel sehen', 'See the whole quarter'),
   maison: t('Maison', 'Zuhause', 'Home'),
@@ -195,4 +215,4 @@ export const AIDE: Array<{ id: string; was: T; wie: T }> = [
 /** Who a sign or a button is about. */
 export const nameVon = (who: Qui): string => nameOf(who);
 /** All texts, for the test that looks at every one of them. */
-export const ALLE: T[] = [...Object.values(ORTE), ...Object.values(SCHAU), ...Object.values(TUN), ...Object.values(SAGT).flat(), ...Object.values(MOTS), COIN, RONRON, FUEHREN, ...AIDE.flatMap((a) => [a.was, a.wie]), folgeVon(3, 30), gespieltDit(3), nochMinuten(3), minuten(3), fensterMehr(3, 30)];
+export const ALLE: T[] = [...Object.values(ORTE), ...Object.values(SCHAU), ...Object.values(TUN), ...Object.values(SAGT).flat(), ...Object.values(MOTS), COIN, RONRON, FUEHREN, ...[RUNDGANG.haus, RUNDGANG.gruss('Gus'), RUNDGANG.gegruesst, RUNDGANG.gehen, RUNDGANG.gegangen, RUNDGANG.weit, RUNDGANG.tag, RUNDGANG.tagFertig].flatMap((r) => [r.kopf, r.satz]), ...AIDE.flatMap((a) => [a.was, a.wie]), folgeVon(3, 30), gespieltDit(3), nochMinuten(3), minuten(3), fensterMehr(3, 30)];

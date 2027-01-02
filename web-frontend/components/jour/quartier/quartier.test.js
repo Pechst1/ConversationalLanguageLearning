@@ -506,3 +506,32 @@ function guete(dichte, weiss = { hoechstens: 3, grenze: 27 }) {
   const g = new Guete(dichte, (d) => got.push(d), () => now, weiss);
   return { g, got, lauf: (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms(g.dichte); g.bild(eilt); } } };
 }
+
+/* ---- the first walk ---- */
+
+test('the first walk: a step is done by what it asks for, and by nothing else', () => {
+  const { SCHRITTE, geschafft } = require('./Rundgang.tsx');
+  assert.deepEqual(SCHRITTE, ['haus', 'gruss', 'gehen', 'weit', 'tag']);
+  const bulle = (who) => ({ who, text: { fr: '', de: '', en: '' }, n: 1 });
+  assert.equal(geschafft('gruss', { bulle: bulle('gus'), hand: 0 }, 0), true);
+  for (const who of ['chat', 'napoleon']) assert.equal(geschafft('gruss', { bulle: bulle(who), hand: 0 }, 0), false, who);
+  assert.equal(geschafft('gruss', { bulle: null, hand: 3 }, 0), false);
+  // who led the figure before they were asked is asked to do it once more
+  assert.equal(geschafft('gehen', { bulle: null, hand: 2 }, 2), false);
+  assert.equal(geschafft('gehen', { bulle: bulle('gus'), hand: 3 }, 2), true);
+  for (const s of ['haus', 'weit', 'tag']) assert.equal(geschafft(s, { bulle: bulle('gus'), hand: 9 }, 0), false, s);
+  assert.equal(geschafft('gruss', null, 0), false);
+});
+
+test('the first walk can be left at any step, says its French first, and is short', () => {
+  const { Rundgang } = require('./Rundgang.tsx');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const html = renderToStaticMarkup(global.React.createElement(Rundgang, { lang: 'de', hand: { current: null }, bild: null, fertig: false, onSchritt() {}, onEnde() {} }));
+  assert.ok(html.includes('Überspringen') && html.includes('Weiter'));
+  assert.ok(html.indexOf('lang="fr"') < html.indexOf('Das ist dein Viertel'));
+  const R = textes.RUNDGANG;
+  for (const r of [R.haus, R.gruss('Gus'), R.gegruesst, R.gehen, R.gegangen, R.weit, R.tag, R.tagFertig]) {
+    for (const l of ['fr', 'de', 'en']) assert.ok(r.satz[l].length <= 150, `${l}: ${r.satz[l].length}`);
+    assert.ok(r.kopf.fr.length <= 32, r.kopf.fr);
+  }
+});

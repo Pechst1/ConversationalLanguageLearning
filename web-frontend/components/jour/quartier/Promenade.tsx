@@ -36,7 +36,7 @@ export type PromenadeProps = {
   /** it cannot be shown here */ onPanne: (warum: string) => void;
   /** what covers the foot of the picture, and its height */ leiste: React.RefObject<HTMLElement>;
 };
-export type PromenadeHand = { heim: () => void; weit: () => void; wohnen: () => void; hinaus: () => void };
+export type PromenadeHand = { heim: () => void; weit: () => void; wohnen: () => void; hinaus: () => void; /** the first walk points at somebody */ zeige: (an: boolean) => Qui | null };
 
 /** What a button at a place is called: the game by its name, somebody by theirs. */
 const nahDit = (n: NonNullable<Bild['nah']>, lang: Lang): { oben: string; tat: string } => {
@@ -53,6 +53,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
   const hier = useRef<HTMLDivElement>(null);
   const schilder = useRef<HTMLDivElement>(null);
   const schleier = useRef<HTMLCanvasElement>(null);
+  const zeig = useRef<HTMLDivElement>(null);
   const welt = useRef<Welt | null>(null);
   const steuer = useRef<Steuerung | null>(null);
   const laufen = useRef<() => void>(() => undefined);
@@ -110,7 +111,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
       decken(true);
       const s = new Steuerung(
         w,
-        { buehne: buehne.current as HTMLElement, wurzel: wurzel.current as HTMLElement, ring: ring.current, blase: () => blase.current, hier: hier.current, schilder: schilder.current, schleier: schleier.current, leiste: () => leiste.current },
+        { buehne: buehne.current as HTMLElement, wurzel: wurzel.current as HTMLElement, ring: ring.current, blase: () => blase.current, hier: hier.current, schilder: schilder.current, schleier: schleier.current, zeig: zeig.current, leiste: () => leiste.current },
         { jeu: (j) => rufe.current.ruf.jeu(j), themen: () => rufe.current.ruf.themen(), mehr: () => rufe.current.ruf.mehr(), heft: () => rufe.current.ruf.heft(), garderobe: () => rufe.current.ruf.garderobe(), bereit: () => rufe.current.ruf.bereit() },
         (b) => { setBild(b); rufe.current.onBild(b); },
       );
@@ -148,6 +149,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
   useLayoutEffect(() => { const s = steuer.current; s?.deckt(zu); laufen.current(); }, [zu, da]);
   useImperativeHandle(hand, () => ({
     heim: () => steuer.current?.heim(), weit: () => steuer.current?.weit(), wohnen: () => steuer.current?.wohnen(), hinaus: () => steuer.current?.hinaus(),
+    zeige: (an) => steuer.current?.zeige(an) ?? null,
   }), []);
   const tun = useCallback(() => { const s = steuer.current; if (s?.bild.nah) s.tun(s.bild.nah.id); }, []);
 
@@ -166,6 +168,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
         )) : null}
       </div>
       <div className="qt-hier" ref={hier} data-zu="" aria-hidden="true">{avatar ? <Avatar config={avatar} still size={30} /> : <i />}</div>
+      <div className="qt-zeig" ref={zeig} data-zu="" aria-hidden="true"><i /></div>
       <div className="qt-ring" ref={ring} aria-hidden="true"><i /></div>
       {bulle ? (
         <div className="qt-blase" ref={blase} key={bulle.n} role="status">
