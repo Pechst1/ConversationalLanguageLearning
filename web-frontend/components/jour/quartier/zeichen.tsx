@@ -12,6 +12,12 @@ export const Viertel = () => (
   <S g={28} v={28}><path d="M2.6 23V13.4l4.6-4 4.6 4V23" fill="var(--av2-card)" /><path d="M11.8 23V7.6L16 3.8l4.2 3.8V23" fill="var(--av2-card)" /><path d="M20.2 23v-7.4l2.8-2.4 2.6 2.4V23" /><path d="M1.6 23.2h24.8M15 12h2m-2 4h2M6.4 16.6H8" /></S>
 );
 export const Daheim = () => <S g={28} v={28}><path d="M4.6 13.2 14 4.6l9.4 8.6v10.2H4.6Z" /><path d="M11.4 23.4v-6.2h5.2v6.2" fill="var(--av2-red)" /></S>;
+/** A window that stands open. */
+export const Fenster = () => <S g={30} v={28}><path d="M9 4h10v17H9Z" fill="var(--av2-yellow)" /><path d="M14 4v17M9 12.4h10" /><path d="M9 4 3.4 6.6v16.6L9 21M19 4l5.6 2.6v16.6L19 21" fill="var(--av2-card)" /><path d="M6.6 24.6h14.8" /></S>;
+/** A finger on the glass. */
+export const Finger = () => <S g={30} v={28}><path d="M11.2 17.4V6.6a2 2 0 0 1 4 0v6.2l5 1.2c1.5.4 2.3 1.5 2.1 3l-.7 4.6c-.3 2-1.7 3.2-3.7 3.2h-3.4c-1.4 0-2.5-.5-3.4-1.600l-4.3-5.400c-1.3-1.7.7-3.3 2.2-2.100Z" fill="var(--av2-card)" /></S>;
+/** The day's button. */
+export const Knopf = () => <S g={34} v={28}><rect x={2} y={7} width={24} height={14} rx={4.6} fill="var(--av2-red)" stroke="none" /><path d="M8 12h12" stroke="var(--av2-on-red)" /><path d="M6.6 17h7" stroke="var(--av2-yellow)" strokeWidth={1.8} /></S>;
 export const Auge = () => <S g={22}><path d="M2.4 12S6 5.6 12 5.6 21.6 12 21.6 12 18 18.4 12 18.4 2.4 12 2.4 12Z" /><circle cx={12} cy={12} r={2.8} fill="currentColor" /></S>;
 export const Tuer = () => <S g={22}><path d="M6 21V4.4L15 3v18M4 21h16M15 5h3v16" /><circle cx={12} cy={12.4} r={0.7} fill="currentColor" /></S>;
 export const Buegel = () => <S><path d="M12 9.6V8a2.3 2.3 0 1 0-2.3-2.3M12 9.6 2.8 16.2c-1 .8-.5 2.2.7 2.2h17c1.2 0 1.7-1.4.7-2.2Z" /></S>;

@@ -566,7 +566,7 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
         />
       ) : quartier ? (
         <Quartier
-          {...accueil} pas={reprise(etat, plan.n, next.texte)} voyage={route && enRoute ? { title: PORTES[route.porte].title, soir: soirDe(route.n)?.soir ?? 1, von: SOIRS } : null} matiere={matiere} muet={muted} onMuet={taire} now={now} dessus={stand || tempo || epreuve}
+          {...accueil} pas={reprise(etat, plan.n, next.texte)} voyage={route && enRoute ? { title: PORTES[route.porte].title, soir: soirDe(route.n)?.soir ?? 1, von: SOIRS } : null} matiere={matiere} muet={muted} onMuet={taire} now={now} visite={!(etat.vu ?? []).includes(VU.visite)} onVisite={() => keep((e) => voir(voir(e, VU.maison), VU.visite))} dessus={stand || tempo || epreuve}
           onJeu={(j) => { unlock(); wakeSounds(); setJeu(j); setLieu('jeux'); }} onPanne={(warum) => { if (warum === 'contextlost') garde.panne(); setQuartier(false); }}
         />
       ) : <Accueil {...accueil} />}

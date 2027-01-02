@@ -28,12 +28,13 @@ export type Bild = {
   /** a longer way is under way */ unterwegs: boolean;
   bulle: { who: Sprecher; text: T; n: number } | null;
   /** the name of the place one has come to */ schild: { name: T; satz: T | null; n: number } | null;
+  /** how often the finger has led the figure */ hand: number;
 };
-export const ANFANG: Bild = { ort: 'heim', viertel: false, augen: false, sitzt: false, nah: null, unterwegs: false, bulle: null, schild: null };
+export const ANFANG: Bild = { ort: 'heim', viertel: false, augen: false, sitzt: false, nah: null, unterwegs: false, bulle: null, schild: null, hand: 0 };
 /** What leads out of the town, into the app. */
 export type Ruf = { jeu: (j: JeuId) => void; themen: () => void; mehr: () => void; heft: () => void; garderobe: () => void; /** a game is about to begin: sounds may only be woken by a finger */ bereit: () => void };
 /** What lies over the picture and follows points of it. */
-export type Teile = { buehne: HTMLElement; wurzel: HTMLElement; ring: HTMLElement | null; blase: () => HTMLElement | null; hier: HTMLElement | null; schilder: HTMLElement | null; schleier: HTMLCanvasElement | null; leiste: () => HTMLElement | null };
+export type Teile = { buehne: HTMLElement; wurzel: HTMLElement; ring: HTMLElement | null; blase: () => HTMLElement | null; hier: HTMLElement | null; schilder: HTMLElement | null; schleier: HTMLCanvasElement | null; /** points at somebody, on the first walk */ zeig: HTMLElement | null; leiste: () => HTMLElement | null };
 
 type Finger = { x: number; y: number; x0: number; y0: number; t0: number; lang: number; rolle: 'blick' | 'fuehrt' | 'figur'; /** began on a sign */ auf: boolean; /** it has been lying still */ fest: boolean };
 type Stab = { x0: number; y0: number; x: number; y: number; /** where the middle of the ring is going */ zu?: [number, number] };
@@ -47,6 +48,10 @@ const RADIUS = 62;
 const winkel = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** These clocks give time to read or to look: they stay as long as they are where nothing may move. */
 const LESEN = new Set(['bulle', 'schild', 'mund', 'ente', 'katze']);
+/** Whom the first walk sends one to: whoever everybody has met by then comes first. */
+const GRUSS: Qui[] = ['gus', 'margaux', 'lila', 'marin', 'romy', 'marchand', 'camille', 'lucien'];
+/** The ground that is in the picture at home, on a small phone too. */
+export const vorDemHaus = (p: { x: number; y: number; z: number } | null): boolean => !!p && p.x > -6 && p.x < 3 && p.z > -3 && p.z < 3.5 && p.y < 1;
 const GESTE = 'atelier.jourQuartier.geste';
 const gemerkt = (k: string): boolean => {
   try {
@@ -77,6 +82,7 @@ export class Steuerung {
   private tipp0 = 0;
   private liegt = 0;
   private gezogen = false;
+  /** whom the first walk points at */ private auf: Qui | null = null;
   /** every new way makes the ones before it void */ private gang = 0;
   private n = 0;
   private uhren = new Map<string, number>();
@@ -276,6 +282,23 @@ export class Steuerung {
       if (drin) { w.zimmer.innen = an; w.schau = { a: 0, e: 0 }; }
       w.augen(an);
     });
+  }
+  /** The first walk points at somebody who can be seen and tapped from here, and says who it is. */
+  zeige(an: boolean): Qui | null {
+    const { w } = this;
+    this.auf = null;
+    if (an) {
+      // it explains the finger that leads as well: that need not be said a second time
+      merken(GESTE);
+      if (this.bild.ort !== 'heim') this.heim();
+      // by where they stand, not by what is seen now: the camera may still be on its way home
+      this.auf = GRUSS.find((q) => w.person(q) && vorDemHaus(w.standort(q))) ?? null;
+    }
+    this.teile.zeig?.toggleAttribute('data-zu', !this.auf);
+    return this.auf;
+  }
+  private imBild(p: { x: number; y: number; z: number } | null) {
+    return !!p && p.z < 1 && p.x > 24 && p.x < this.w.W - 24 && p.y > 40 && p.y < this.w.H - this.w.bas - 60;
   }
   eile() {
     this.w.gang.springe();
@@ -554,7 +577,7 @@ export class Steuerung {
     window.clearTimeout(this.liegt);
     if (a.rolle !== 'blick') {
       this.stab = null;
-      if (a.lang > 7 || (a.fest && performance.now() - a.t0 > 420)) { merken(GESTE); return; }
+      if (a.lang > 7 || (a.fest && performance.now() - a.t0 > 420)) { merken(GESTE); this.setze({ hand: this.bild.hand + 1 }); return; }
     } else w.lacher();
     if (this.blicke().length) { this.d0 = 0; return; }
     if (a.auf || e.type === 'pointercancel') return;
@@ -673,6 +696,12 @@ export class Steuerung {
     if (viertel !== this.bild.viertel) this.setze({ viertel });
     const belegt: [number, number, number, number][] = [];
     this.blase(belegt, grund, viertel, draussen);
+    const zeig = this.teile.zeig;
+    if (zeig && this.auf) {
+      const p = draussen && !viertel && !this.bild.bulle ? w.tete(this.auf) : null;
+      zeig.toggleAttribute('data-zu', !this.imBild(p));
+      if (p) zeig.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y + 4)}px)`;
+    }
     const hier = this.teile.hier;
     if (hier) {
       const p = w.ecran(draussen ? new THREE.Vector3(g.x, g.y + 2.4, g.z) : new THREE.Vector3(RO.x, 6, -2.9));

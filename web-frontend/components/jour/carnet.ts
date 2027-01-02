@@ -71,7 +71,7 @@ export type Etat = {
 };
 export const VIDE: Etat = { v: 1, compte: 2, done: {}, at: null, chosen: {}, said: 0 };
 /** Shown once: the way in before the first episode, and what is where, when they come back from it. */
-export const VU = { arrivee: 'arrivee', maison: 'maison', voisins: 'voisins', avis: (n: number) => `avis-${n}` } as const;
+export const VU = { arrivee: 'arrivee', maison: 'maison', voisins: 'voisins', /** the first walk through the quarter */ visite: 'visite', avis: (n: number) => `avis-${n}` } as const;
 export const voir = (e: Etat, what: string): Etat => ((e.vu ?? []).includes(what) ? e : { ...e, vu: [...(e.vu ?? []), what] });
 /** Somebody who has played nothing at all, and has not been let in yet. */
 export const nouveau = (e: Etat): boolean => !Object.keys(e.done).length && !e.at && !Object.keys(e.la ?? {}).length && !(e.vu ?? []).includes(VU.arrivee);

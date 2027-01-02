@@ -615,6 +615,10 @@ export abstract class Monde {
     return id;
   }
   /** Where the speech bubble sits above someone. */
+  /** Where somebody stands. */
+  standort(w: Qui) {
+    return this.gens.get(w)?.m.racine.position ?? null;
+  }
   tete(w: Qui) {
     const h = this.gens.get(w);
     if (!h?.poste) return null;
