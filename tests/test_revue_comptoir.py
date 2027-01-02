@@ -363,7 +363,54 @@ def test_each_morning_writes_the_takes_once_per_row(db: Session) -> None:
     assert skipped.checks["comptoir"] == "skip" and skipped.payload.get("comptoir") is None
     assert shipped.payload["comptoir"]["question"]["fr"] == evergreen_takes(evergreen.id).question.fr
 
-    assert comptoir.ensure_comptoir(db, today, provider=_Desk([])) == [], "a skipped row is not asked again"
+    idle = _Desk([])
+    assert comptoir.ensure_comptoir(db, today, provider=idle) == [] and idle.calls == [], "a skipped row is not asked again"
+
+
+def test_a_failed_desk_call_is_not_recorded_and_the_next_morning_asks_again(db: Session) -> None:
+    """A call that failed once left the story without its talk for good."""
+
+    today = "2026-10-19"
+    down = _row(db, celine(id="2026-10-19-a"), today)
+    fine = _row(db, celine(id="2026-10-19-b"), today)
+    first = _Desk([RuntimeError("401"), gold()])
+    assert comptoir.ensure_comptoir(db, today, provider=first) == ["2026-10-19-b"], "one failure does not stop the rest"
+    db.refresh(down), db.refresh(fine)
+    assert "comptoir" not in (down.checks or {}), "a failed call is no refusal"
+    assert comptoir.ensure_comptoir(db, today, provider=_Desk([gold()])) == ["2026-10-19-a"]
+    db.refresh(down)
+    assert EditorialDossier.model_validate(down.payload).comptoir is not None
+
+
+def test_a_story_marked_as_failed_by_the_old_code_gets_its_talk(db: Session) -> None:
+    today = "2026-10-19"
+    morning = _row(db, celine(id="2026-10-19-morning"), today)
+    tapped = _row(db, celine(id="2026-10-19-tapped"), today)
+    for row in (morning, tapped):
+        row.checks = {"comptoir": "comptoir:desk_failed", "leads": "kept"}
+    db.commit()
+    desk = _Desk([gold(), gold()])
+    takes, _ = comptoir.takes_at_start(db, celine(id="2026-10-19-tapped"), today, provider=desk)
+    assert takes is not None, "whoever opens the story heals it"
+    assert comptoir.ensure_comptoir(db, today, provider=desk) == ["2026-10-19-morning"], "the morning heals the rest"
+    db.refresh(morning), db.refresh(tapped)
+    for row in (morning, tapped):
+        assert row.payload.get("comptoir") and row.checks == {"leads": "kept"}
+
+
+@pytest.mark.parametrize("recorded", ["skip", "comptoir:intox_not_in_claims",
+                                      "comptoir:desk_failed,comptoir:intox_not_in_claims"])
+def test_a_real_refusal_stays_final(db: Session, recorded: str) -> None:
+    today = "2026-10-19"
+    row = _row(db, celine(id="2026-10-19-refused"), today)
+    row.checks = {"comptoir": recorded}
+    db.commit()
+    desk = _Desk([])
+    assert comptoir.ensure_comptoir(db, today, provider=desk) == []
+    assert comptoir.takes_at_start(db, celine(id="2026-10-19-refused"), today, provider=desk) == (None, 0.0)
+    assert desk.calls == [], "a refused story is not asked, nor paid for, again"
+    db.refresh(row)
+    assert row.checks["comptoir"] == recorded
 
 
 def test_the_morning_asks_four_times_a_start_twice(db: Session) -> None:
