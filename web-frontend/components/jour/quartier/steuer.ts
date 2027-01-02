@@ -192,9 +192,10 @@ export class Steuerung {
     const c = this.teile.schleier;
     const { w } = this;
     if (!c || w.vite) { f(); return; }
+    // drawn first: drawing may change how many points the picture has
+    w.rendre();
     c.width = w.toile.width;
     c.height = w.toile.height;
-    w.rendre();
     c.getContext('2d')?.drawImage(w.toile, 0, 0);
     c.style.transition = 'none';
     c.style.opacity = '1';
@@ -216,6 +217,8 @@ export class Steuerung {
     const { w } = this;
     this.stab = null;
     w.zimmer.innen = false;
+    // somebody goes their own way before the new window was shown: it opens all the same, and nobody is fetched home for it
+    if (this.danach) { this.danach = null; this.spaeter('fenster', 420, () => void w.ouvrirFenetre()); }
     if (w.jeuVise) { w.jeuVise = null; w.placer(); }
     for (const u of ['bulle', 'schild', 'heim']) { window.clearTimeout(this.uhren.get(u)); this.uhren.delete(u); }
     this.setze({ bulle: null, nah: null, unterwegs: false, augen: false, schild: null });
@@ -449,13 +452,17 @@ export class Steuerung {
     this.richt = w.cur.a;
     this.stab = { x0: zog ? f.x0 : f.x - dx * k, y0: zog ? f.y0 : f.y - dy * k, x: f.x, y: f.y };
   }
+  /** The stage hears of this finger until it is lifted, wherever it is. */
+  private halte(id: number) {
+    try { this.teile.buehne.setPointerCapture(id); } catch { /* it has just been lifted */ }
+  }
   private runter = (e: PointerEvent) => {
     const ziel = (e.target as HTMLElement).closest<HTMLElement>('.qt-buehne,.qt-schilder');
     if (!ziel || this.zu || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const auf = ziel.classList.contains('qt-schilder');
     const { w } = this;
     this.gezogen = false;
-    if (!auf) this.teile.buehne.setPointerCapture(e.pointerId);
+    if (!auf) this.halte(e.pointerId);
     const p = this.pos(e);
     const darf = w.ebene !== 'viertel' && w.kam !== 'ich';
     // with a second finger nobody is led any more: two fingers look, and pinch
@@ -479,6 +486,8 @@ export class Steuerung {
     if (b.length === 2) {
       this.d0 = Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y);
       b.forEach((f) => { f.lang = 99; });
+      // a sign may go while two fingers pinch: the stage holds both, so that it learns when they are lifted
+      for (const [id, f] of Array.from(this.finger)) if (f.auf) { this.halte(id); this.gezogen = true; }
     }
   };
   private zieht = (e: PointerEvent) => {
@@ -493,7 +502,7 @@ export class Steuerung {
     a.lang = weit;
     a.x = p.x;
     a.y = p.y;
-    if (beginnt && a.auf) { this.teile.buehne.setPointerCapture(e.pointerId); this.gezogen = true; }
+    if (beginnt && a.auf) { this.halte(e.pointerId); this.gezogen = true; }
     if (a.rolle !== 'blick') {
       if (!this.stab) { if (a.lang <= 7) return; this.lenken(a); }
       const s = this.stab as unknown as Stab;
@@ -603,6 +612,8 @@ export class Steuerung {
   private klick = (e: MouseEvent) => {
     if (!this.gezogen) return;
     this.gezogen = false;
+    // a button that lies over the town was meant
+    if (!(e.target as HTMLElement).closest('.qt-buehne,.qt-schilder')) return;
     e.stopPropagation();
     e.preventDefault();
   };

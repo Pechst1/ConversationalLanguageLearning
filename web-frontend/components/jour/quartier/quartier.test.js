@@ -358,7 +358,7 @@ function handVon({ vite = false } = {}) {
   };
   const taste = (type, key) => window.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { key }));
   const lauft = (ms) => { for (const [k, u] of [...uhren]) if (u.ms <= ms) { uhren.delete(k); u.f(); } };
-  return { s, w, gerufen, finger, taste, lauft, auf, buehne, ende: () => { s.enden(); delete global.window; delete global.document; } };
+  return { s, w, gerufen, finger, taste, lauft, auf, buehne, wurzel, ende: () => { s.enden(); delete global.window; delete global.document; } };
 }
 
 test('where nothing may move, what is said stays as long as it takes to read it', () => {
@@ -403,6 +403,39 @@ test('a pull that begins on a sign goes on when the stage takes the finger over'
     h.finger('lostpointercapture', 1, 150, 300, h.buehne);
     h.finger('pointermove', 1, 180, 300, h.buehne);
     assert.equal(h.gerufen.filter(([n]) => n === 'glisser').length, vorher + 1, 'really lost, it moves nothing');
+  } finally { h.ende(); }
+});
+
+test('two fingers on the signs belong to the stage, and no later press of a button is swallowed', () => {
+  const h = handVon();
+  try {
+    const gehalten = [];
+    h.buehne.setPointerCapture = (id) => gehalten.push(id);
+    h.finger('pointerdown', 1, 100, 300, h.auf('qt-schilder'));
+    assert.deepEqual(gehalten, [], 'one finger may still press the sign');
+    h.finger('pointerdown', 2, 200, 300);
+    assert.deepEqual(gehalten.sort(), [1, 2]);
+    h.finger('pointerup', 1, 120, 300, h.buehne);
+    h.finger('pointerup', 2, 180, 300, h.buehne);
+    assert.equal(h.s.finger.size, 0);
+    const klick = new Event('click', { cancelable: true });
+    Object.defineProperty(klick, 'target', { value: { closest: () => null } });
+    assert.equal(h.wurzel.dispatchEvent(klick), true, 'the button hears it');
+  } finally { h.ende(); }
+});
+
+test('who goes into the flat before the new window was shown stays there', () => {
+  const h = handVon();
+  try {
+    let offen = 0;
+    Object.assign(h.w, { prochaine: { n: 2 }, vueFenetre: () => ({}), ouvrirFenetre: () => { offen += 1; }, heim: () => { h.w.raum = 'wohnung'; } });
+    h.s.deckt(true);
+    h.s.ankommen({ art: 'heim', fenster: true });
+    h.s.wohnen();
+    h.s.deckt(false);
+    h.lauft(10000);
+    assert.equal(h.s.bild.ort, 'wohnung');
+    assert.equal(offen, 1, 'the window is open all the same');
   } finally { h.ende(); }
 });
 

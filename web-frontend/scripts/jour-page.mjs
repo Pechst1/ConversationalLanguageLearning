@@ -13,7 +13,7 @@ await build({
   entryPoints: [path.join(root, 'components/jour/seul.tsx')], outfile: path.join(out, 'app.js'), bundle: true, minify: true, jsx: 'automatic', target: 'es2020',
   alias: { '@': root }, define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }, logLevel: 'error',
   loader: { '.webp': 'empty', '.png': 'empty', '.svg': 'empty' },
-  // the town of the start page stays outside: it is large, switched off, and this page shows the days
+  // the town of the start page stays outside: it is large, and this page shows the days; without it the plain start page stands there
   external: ['./Promenade'],
 });
 
