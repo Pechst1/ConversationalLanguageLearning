@@ -36,10 +36,10 @@ const TOUS = ['margaux', 'gus', 'marin', 'lila', 'marchand', 'camille', 'romy', 
 
 /* ---- the switch ---- */
 
-test('nobody has the quarter until it is switched on, and one phone can have it alone', () => {
-  assert.equal(flags.jourQuartier, false);
-  assert.equal(jourQuartierOn(), false);
-  for (const [stored, on] of [['on', true], ['off', false], [null, false], ['perhaps', false]]) {
+test('the quarter is on in a build, and one phone can decide for itself', () => {
+  assert.equal(flags.jourQuartier, true);
+  assert.equal(jourQuartierOn(), true);
+  for (const [stored, on] of [['on', true], ['off', false], [null, true], ['perhaps', true]]) {
     global.window = { localStorage: { getItem: (k) => (k === JOUR_QUARTIER_STORAGE_KEY ? stored : null) } };
     try { assert.equal(jourQuartierOn(), on, String(stored)); } finally { delete global.window; }
   }

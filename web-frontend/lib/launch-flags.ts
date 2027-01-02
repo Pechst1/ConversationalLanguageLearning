@@ -158,8 +158,8 @@ export const JOUR_QUARTIER_STORAGE_KEY = 'atelier.jourQuartier';
 
 /**
  * The quarter as the start page of «Le jour» (`components/jour/quartier`): one walks through it with one's own figure,
- * and the day, the games and the journeys begin there. Off until the owner has tried it: `jourQuartier` in
- * `launch-flags.json`, or `atelier.jourQuartier` = `on` on one device. Off, nothing of it is loaded.
+ * and the day, the games and the journeys begin there. On in every build (owner, 2 January 2027): `jourQuartier` in
+ * `launch-flags.json`; `atelier.jourQuartier` = `off` (or `on`) decides for one device. Off, nothing of it is loaded.
  */
 export function jourQuartierOn(): boolean {
   if (typeof window !== 'undefined') {

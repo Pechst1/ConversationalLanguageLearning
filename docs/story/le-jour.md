@@ -353,7 +353,7 @@ without `folge` only the film.
 ## The quarter
 
 A second start page: one's own figure lives in the house by the canal and walks through the quarter (owner, 1 January 2027). It
-is **off** in a build (`jourQuartier` in `web-frontend/launch-flags.json`) until the owner has decided. One device switches with
+is **on** in every build since 2 January 2027 (owner; `jourQuartier` in `web-frontend/launch-flags.json`). One device switches with
 `/jour?quartier=on` or `off`, or in `/settings`, where only an admin sees the row; both write `localStorage['atelier.jourQuartier']`.
 To try it on a server of its own with made-up learners, in every state of the day: `node scripts/quartier-preview.mjs` in
 `web-frontend/` (with `--wlan` also for a phone in the same Wi-Fi).
