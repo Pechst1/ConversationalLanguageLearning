@@ -1,4 +1,4 @@
-/** Le cabinet · the journey « La poudre »: why there was a revolution, and why it was the Bastille. Five chapters, in the order of the story. */
+/** Le cabinet · the journey « La poudre »: why there was a revolution, and why it was the Bastille. Five chapters in the order of the story, and a closing test. */
 import { n, t } from '../script/dire';
 import { a2 } from './clous/a2';
 import { b1 } from './clous/b1';
@@ -20,6 +20,10 @@ import { a2 as voixA2 } from './voix/a2';
 import { b1 as voixB1 } from './voix/b1';
 import { b2 as voixB2 } from './voix/b2';
 import { SOURCES as VOIX } from './voix/commun';
+import { a2 as etiquetteA2 } from './etiquette/a2';
+import { b1 as etiquetteB1 } from './etiquette/b1';
+import { b2 as etiquetteB2 } from './etiquette/b2';
+import { SOURCES as ETIQUETTE } from './etiquette/commun';
 import type { Voyage } from './types';
 
 export const poudre: Voyage = {
@@ -44,5 +48,9 @@ export const poudre: Voyage = {
     id: 'pierres', n: 5, titre: t('Pierres à vendre', 'Steine zu verkaufen', 'Stones for sale'), question: t('Que reste-t-il de la Bastille ?', 'Was bleibt von der Bastille?', 'What is left of the Bastille?'), image: { id: 'abriss', vue: [48, 62, 1.2] },
     dit: n('Gus hat einen Stein der Bastille, mit Zertifikat. 1790 hatten das viele. Sieh zu, wie aus einem Gefängnis Tintenfässer wurden, ein Tanzplatz und ein Elefant.', 'Gus has a stone from the Bastille, with a certificate. In 1790 so did many people. Watch a prison turn into inkwells, a dance floor and an elephant.'),
     niveaux: { A2: pierresA2, B1: pierresB1, B2: pierresB2 }, sources: PIERRES,
+  }, {
+    id: 'etiquette', n: 6, titre: t('L’étiquette', 'Das Schild', 'The label'), question: t('Qu’est-ce qu’on sait vraiment ?', 'Was weiß man wirklich?', 'What do we really know?'), image: { id: 'assiette', vue: [50, 42, 1.3] },
+    dit: n('Die Abschlussprobe. Lila kommt mit den Fragen ihrer Schulklasse und mit einem Teller, den niemand kennt. Sag, was sicher ist, und trau dich zu sagen, was offen bleibt.', 'The closing test. Lila arrives with the questions of her class, and with a plate nobody knows. Say what is certain, and dare to say what stays open.'),
+    niveaux: { A2: etiquetteA2, B1: etiquetteB1, B2: etiquetteB2 }, sources: ETIQUETTE,
   }],
 };

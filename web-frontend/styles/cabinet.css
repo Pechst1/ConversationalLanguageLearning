@@ -114,7 +114,7 @@
 .av2 .cb-why { margin: 0 0 12px; font-size: 1.04rem; line-height: 1.42; }
 
 /* ---- the glass case ---- */
-.cb-vitrine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(60px + env(safe-area-inset-top)) 16px 12px; background: #33453f; overflow-y: auto; }
+.cb-vitrine { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: calc(60px + env(safe-area-inset-top)) 16px 12px; background: #33453f; overflow-y: auto; }
 .jr-app .cb-boite { position: relative; flex: 0 1 auto; width: min(260px, 64%); padding: 14px 14px 8px; border-radius: 14px 14px 4px 4px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.34); }
 .cb-boite svg { display: block; width: 100%; height: auto; }
 .cb-boite[data-tourne] svg { animation: cb-tourne 0.5s both; }
@@ -124,6 +124,12 @@
 .av2 .cb-cartel .cb-cartel__vieux { font-family: var(--av2-serif); font-size: 1.06rem; line-height: 1.3; }
 .cb-cartel[data-neuf] .cb-cartel__vieux { color: var(--av2-muted); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--av2-red); }
 .av2 .cb-cartel .cb-cartel__phrase { margin-top: 8px; font-family: 'JourHand', var(--av2-serif); font-size: 1.5rem; line-height: 1.14; color: var(--av2-blue); }
+.cb-rayon { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 430px; }
+.cb-rayon button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 64px; padding: 8px 2px 6px; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, 0.1); color: #fff; font: 600 0.72rem/1.1 var(--av2-sans, inherit); cursor: pointer; }
+.cb-rayon button[aria-pressed='true'] { border-color: #f4ede0; background: rgba(255, 255, 255, 0.2); }
+.cb-rayon svg { display: block; width: 100%; height: auto; }
+.av2 .cb-cartel .cb-cartel__repli { margin-top: 8px; font-family: var(--av2-serif); font-size: 1.2rem; line-height: 1.28; }
+.cb-proces + .cb-panneau[data-tache='cases'] { max-height: 74%; }
 .cb-avant { width: 100%; max-width: 430px; color: #fff; }
 .av2 .cb-avant .jr-label { color: rgba(255, 255, 255, 0.78); }
 .av2 .cb-avant p:not(.jr-label) { display: flex; gap: 10px; margin: 4px 0 0; font-family: 'JourHand', var(--av2-serif); font-size: 1.12rem; line-height: 1.2; }
@@ -313,7 +319,12 @@
 
 @media (max-height: 700px) {
   .cb-panneau { min-height: 42%; padding-top: 10px; }
-  .cb-panneau[data-tache='cases'] { max-height: 78%; }
+  .cb-panneau[data-tache='cases'], .cb-proces + .cb-panneau[data-tache='cases'] { max-height: 78%; }
+  /* the learner's own label is the thing to read now: the showcase makes room */
+  .cb-vitrine:has(.cb-cartel[data-neuf]) { gap: 8px; padding-top: calc(54px + env(safe-area-inset-top)); }
+  .jr-app .cb-vitrine:has(.cb-cartel[data-neuf]) .cb-boite { width: min(150px, 42%); padding: 8px 10px 4px; }
+  .cb-cartel[data-neuf] { padding: 9px 14px 10px; }
+  .av2 .cb-cartel .cb-cartel__phrase { margin-top: 5px; font-size: 1.32rem; }
   .cb-panneau .mv-ecrire .jr-saisie__aide { transform: translateY(-5px); }
   .cb-panneau .jr-opt { min-height: 46px; padding-top: 7px; padding-bottom: 8px; }
   .cb-panneau .jr-opts { gap: 7px; }

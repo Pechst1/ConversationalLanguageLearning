@@ -231,5 +231,86 @@
    "oui": [ "Pierre de provenance incertaine, achetée à un homme triste.", "Il est certain que c’est une pierre ; il n’est pas certain qu’elle vienne de la Bastille.", "Rien ne prouve que cette pierre vienne de la Bastille.", "Le certificat est de Gus : il ne prouve rien.", "Pierre qui viendrait de la Bastille, son certificat étant signé par le vendeur.", "Pierre ancienne, origine non prouvée.", "Il n’est pas sûr que cette pierre vienne de la Bastille.", "Cette pierre vient de la Bastille, d’après son propriétaire.", "On dit qu’elle vient de la Bastille, mais personne ne l’a vérifié.", "Une vraie pierre ; une origine inconnue.", "Elle ne vient pas forcément de la Bastille.", "Pierre dont la provenance n’est pas établie, le certificat ayant été signé par Gus.", "C’est sans doute une pierre parisienne, mais son origine est inconnue.", "Cette pierre vient-elle de la Bastille ? Nul ne le sait.", "Pierre prétendument issue de la Bastille, le certificat émanant du vendeur." ],
    "non": [ "Une pierre de la Bastille, belle comme un symbole.", "Cette pierre vient de la Bastille comme le dit le certificat.", "La pierre reste à Gus.", "La Bastille est authentique.", "Cette pierre vient de la Bastille, mais elle est lourde." ]
   }
+ ],
+ "etiquette A2": [
+  {
+   "but": "Erklär es in einem Satz: Was brauchen die Leute, und was machen sie?",
+   "oui": [ "Ils ont des fusils, mais il n’y a pas de poudre.", "Il n’y a plus de poudre à l’Arsenal, alors ils vont à la Bastille.", "Ils vont à la Bastille pour la poudre, pas pour les prisonniers.", "Ce n’est pas pour libérer les prisonniers, c’est pour la poudre.", "Les gens ont besoin de poudre, donc ils attaquent la Bastille.", "Comme ils cherchent de la poudre, ils vont à la Bastille.", "Parce qu’il y a de la poudre à la Bastille.", "Ils veulent la poudre.", "Les gens ont des fusils mais ils n’ont pas de poudre, alors ils vont à la Bastille.", "Ils n’ont pas de poudre pour les fusils.", "Il y avait de la poudre dedans." ],
+   "non": [ "Les gens cherchent de la poudre, parce qu’ils vont à la Bastille.", "Ils veulent libérer les prisonniers.", "Ils veulent des fusils.", "Je ne sais pas.", "Il n’y a pas de poudre à la Bastille." ]
+  },
+  {
+   "but": "Antworte den Kindern und nenn einen Grund.",
+   "oui": [ "Parce que c’est amusant.", "Pour aller à Marseille.", "Parce que je veux parler français.", "Je veux lire des romans.", "Parce que ma mère est morte et qu’elle parlait français.", "Parce que j’aime la France.", "J’apprends le français pour mon travail.", "Ma femme est française, alors j’apprends le français.", "J’aime la langue.", "Comme j’habite en Belgique, j’apprends le français.", "Parce que je veux parler avec mes voisins.", "Pour lire des livres.", "Parce que c’est beau.", "J’ai des amis à Lyon.", "Je vais souvent en France." ],
+   "non": [ "Je n’aime pas le français.", "Bonjour les enfants !", "J’apprends le français." ]
+  },
+  {
+   "but": "Beschreib den Teller: Nenn zwei Dinge, die du siehst.",
+   "oui": [ "Un drapeau et de la fumée.", "Je vois la Bastille et deux hommes.", "Il y a deux canons, un drapeau et une prison.", "Sur l’assiette, il y a une prison avec des tours et de la fumée.", "Deux canons et un homme.", "Un homme avec un chapeau et un canon." ],
+   "non": [ "Il y a un canon.", "C’est beau." ]
+  },
+  {
+   "but": "Sag Gus freundlich Nein und nenn einen Grund.",
+   "oui": [ "Non, parce que personne ne sait.", "Non, parce que ce n’est pas honnête.", "Non, parce que ce n’est pas sûr.", "Désolé Gus, mais on ne sait pas.", "Non, les enfants vont le croire.", "Non, il n’y a pas de preuve.", "Je ne suis pas d’accord, parce que tu n’as pas de preuve.", "Ton assiette est belle, mais n’écris pas ça.", "Non, c’est peut-être une copie.", "Non, ce n’est pas vrai.", "Oui, elle est belle, mais on ne connaît pas la date." ],
+   "non": [ "Super, écris la date !", "J’adore ton idée.", "Écris la date.", "Très bien, écris 1789 sur l’étiquette.", "C’est vrai, écris 1789.", "Pas d’accord, Gus.", "Tu ne peux pas écrire ça.", "Oui, d’accord.", "Non.", "Bonjour Gus." ]
+  },
+  {
+   "but": "Schreib das Schild: Was sieht man auf dem Teller? Und was weiß man nicht?",
+   "oui": [ "On voit la Bastille, mais je ne connais pas son âge.", "On voit la Bastille. La date est inconnue.", "On voit la Bastille, mais on ne connaît pas la date.", "Une assiette avec la Bastille. Elle est peut-être vieille.", "Sur l’assiette, il y a deux canons. On ne sait pas son âge.", "On voit une prison et deux hommes. Je ne sais pas si c’est une copie.", "C’est la Bastille. C’est vrai ou faux ? On ne sait pas.", "On voit la Bastille, mais ce n’est pas sûr que l’assiette est vieille." ],
+   "non": [ "Une assiette de 1789.", "On voit la Bastille.", "On ne sait pas.", "L’assiette est vraie." ]
+  }
+ ],
+ "etiquette B1": [
+  {
+   "but": "Erklär einem Kind mit zwei Gründen, warum es die Revolution gab.",
+   "oui": [ "Les pauvres payaient trop, les riches pas assez.", "Parce que le roi avait trop dépensé et que la récolte était mauvaise.", "À cause des dettes et des impôts.", "À cause du prix du pain et de l’hiver froid.", "À cause des dettes et à cause du prix du pain.", "Parce que le pain était cher et que le roi n’avait plus d’argent.", "Les gens avaient faim et le vote était injuste.", "Les pauvres payaient trop d’impôts et il avait fait très froid.", "Le roi avait des dettes et les riches ne payaient presque pas d’impôts, c’était injuste.", "Parce que le pain coûtait trop cher et que les impôts étaient mal partagés.", "À cause de la faim et des inégalités.", "Parce que les pauvres payaient tout et que l’hiver avait été froid." ],
+   "non": [ "À cause de le roi et les dettes et le pain.", "Le roi avait beaucoup d’argent et le pain n’était pas cher.", "Les pauvres payaient trop d’impôts.", "Le pain était trop cher pour les pauvres.", "Le roi n’avait plus d’argent pour les soldats.", "Parce que le pain.", "À cause du pain.", "Parce que les gens étaient en colère.", "Parce que les dettes et le pain." ]
+  },
+  {
+   "but": "Erklär es einem Kind: Warum wollten die Leute diese Bastille auf dem Teller haben?",
+   "oui": [ "Parce que tout a changé ce jour-là.", "Parce que c’était un grand jour.", "C’est comme une photo.", "Parce qu’ils avaient gagné.", "Ils voulaient se souvenir de ce jour.", "Parce qu’ils n’avaient plus peur.", "Grâce à l’assiette, on n’oublie pas.", "C’était un symbole de la liberté.", "Pour montrer aux autres qu’ils étaient contents.", "Parce que c’était à la mode.", "À cause de la liberté.", "Comme la prison était tombée, ils étaient heureux.", "C’est comme une photo de vacances : on veut se rappeler." ],
+   "non": [ "Grâce à les gens étaient fiers.", "Parce que la mode.", "Parce que la liberté.", "Parce que les canons." ]
+  },
+  {
+   "but": "Halt ihn freundlich davon ab und nenn ihm einen Grund.",
+   "oui": [ "Si tu écris 1789, plus personne ne te fera confiance.", "Non, à cause des faussaires.", "Non, Gus, on n’a aucune preuve.", "Ne l’écris pas, ce serait un mensonge.", "Ton assiette est belle sans date.", "Je suis désolé, mais on ne peut pas être sûr.", "Tu as raison, elle est belle, mais ce n’est pas honnête.", "Les enfants vont te croire !", "Pense à Lila.", "D’accord, mais sans la date, parce qu’on ne la connaît pas.", "À cause des copies, on ne peut pas en être certain.", "Attends, c’est peut-être une copie." ],
+   "non": [ "N’écris rien, Gus.", "Bien sûr, c’est la vérité.", "Bien sûr !", "Ajoute la date.", "Tu peux l’écrire si tu veux.", "Oui, vas-y.", "D’accord, écris-le.", "Non." ]
+  },
+  {
+   "but": "Schreib das Schild: Was sieht man sicher, was weiß man nicht, und warum nicht?",
+   "oui": [ "L’assiette montre la Bastille. Personne ne sait son âge parce qu’elle n’a pas de marque.", "On voit la Bastille, mais la date est inconnue car rien n’est écrit derrière.", "Cette assiette représente la Bastille. On ignore sa date, parce que rien n’est écrit au dos.", "Assiette avec la Bastille, peut-être ancienne, peut-être copiée, car il n’y a pas de date.", "On voit la Bastille et deux canons, mais comme il n’y a pas de marque, on ne sait pas de quand elle date.", "On ne sait pas si cette assiette est vraie, à cause des faussaires.", "On voit la Bastille. On ne sait pas si elle est ancienne, puisqu’il n’y a aucune preuve.", "L’assiette montre la Bastille, mais on ne sait pas si elle est de 1789 parce qu’il n’y a pas de signature." ],
+   "non": [ "Assiette de 1789.", "Cette assiette est vraie.", "On voit la Bastille.", "On ne sait pas quand elle a été peinte.", "Cette assiette montre la Bastille. On ne sait pas sa date parce que les copies.", "Cette assiette vient de 1789 parce qu’elle montre la Bastille." ]
+  },
+  {
+   "but": "Erzähl Lila von einem Tag aus deinem Leben, und warum gerade der.",
+   "oui": [ "Le jour de la naissance de ma fille, j’étais mort de peur.", "Le jour de l’enterrement de mon père, parce que toute la famille était là.", "La naissance de ma fille, parce que tout a changé.", "Mon premier jour à Paris. C’était magique !", "Le jour de mon mariage, car il pleuvait et tout le monde riait.", "Le jour où j’ai trouvé mon chien, grâce à ma sœur.", "Hier, parce que j’ai bien dormi.", "Un dimanche ordinaire, comme ça je ne l’oublie pas." ],
+   "non": [ "Comme toi.", "C’était hier.", "Mon anniversaire.", "Je ne sais pas." ]
+  }
+ ],
+ "etiquette B2": [
+  {
+   "but": "Nimm Stellung für eine Ursache und nenn selbst einen Einwand.",
+   "oui": [ "Je doute que la faim suffise. La dette a tout déclenché, mais elle n’explique pas tout.", "La famine, mais pourquoi pas vingt ans plus tôt ?", "Pour moi c’est la dette, mais je doute qu’elle suffise à expliquer la colère.", "Je choisis le pain, même si je doute qu’il ait fait tomber la Bastille tout seul.", "Pour moi, c’est la faim, même si je doute que le pain soit à l’origine de tout.", "La dette. Un élève répondrait que les gens avaient surtout faim.", "Je garderais la faim, même si elle n’explique pas pourquoi cette année-là.", "Les inégalités, mais on pourrait dire qu’elles existaient depuis longtemps.", "Les idées des Lumières ont compté, cependant peu de gens lisaient.", "Pour moi, c’est le pain, bien que les villages se plaignent d’autre chose.", "Je choisirais la dette ; un élève dirait que le peuple s’en moquait, mais elle a tout déclenché.", "Les privilèges. Certes, ils étaient anciens.", "C’est la dette, même si je doute que ce soit la seule raison." ],
+   "non": [ "Seule la dette compte.", "Je doute qu’elle a tout déclenché.", "La dette.", "Je doute que la dette est la seule cause.", "C’était le pain, je pense.", "Je ne sais pas." ]
+  },
+  {
+   "but": "Sag, was deine Tasse beweisen würde, und was nicht.",
+   "oui": [ "Elle prouve que j’aime le thé, mais rien ne prouve que je l’aie achetée.", "C’était la tasse de ma mère, qui est morte.", "On saura que j’aimais les chats, mais pas mon nom.", "Elle montre que je bois du thé. Rien ne prouve que j’aie lavé la tasse.", "Ma tasse prouve que j’aime les chiens, mais pas que j’en aie un.", "On peut affirmer que j’ai voyagé, mais il se peut que ce soit un cadeau.", "Elle est cassée, donc je suis maladroit ; mais on ne peut pas savoir si je l’ai cassée moi-même.", "Il se peut qu’on me prenne pour quelqu’un de sérieux, à tort : ma tasse est noire." ],
+   "non": [ "Je bois du café sans sucre.", "Rien ne prouve que je suis heureux.", "Elle prouve que je bois du café.", "Il se peut que j’ai un chat." ]
+  },
+  {
+   "but": "Erzähl von so einem Geschenk, und warum du es (nicht) behalten hast.",
+   "oui": [ "Un cendrier en forme de tête de mort.", "Une collègue m’a rapporté un porte-clés ridicule.", "Ma tante m’a offert une nature morte affreuse, je l’ai mise à la cave.", "Un vase affreux. Je n’ai pas eu le courage de le jeter.", "Je n’ai jamais reçu de cadeau affreux.", "Un vase de ma grand-mère, qui est morte l’an dernier.", "Ma tante m’a offert un pull jaune que je porte à Noël.", "J’ai reçu une lampe horrible, je l’ai donnée à mon voisin.", "On m’a offert un tableau de chat ; il est resté à la cave.", "Un nain de jardin. Je l’ai toujours.", "J’avoue, je l’ai jeté.", "Des chaussettes avec des ananas, offertes par mon frère." ],
+   "non": [ "Jamais." ]
+  },
+  {
+   "but": "Verteidige das «On ne sait pas»: Was gewinnt Gus’ Publikum dabei?",
+   "oui": [ "Le public y gagne la liberté de penser par lui-même.", "Il se peut que les enfants cherchent à comprendre.", "Un doute rend les gens curieux, et il se peut qu’ils aient plus confiance à la fin.", "On apprend à distinguer le vrai du faux.", "Un musée honnête inspire confiance.", "Il vaut mieux avouer un doute que raconter un mensonge.", "Les visiteurs se poseront des questions, et c’est plus intéressant.", "Il se peut qu’un enfant trouve la réponse un jour.", "Un doute donne envie de chercher.", "On respecte davantage quelqu’un qui dit ce qu’il ne sait pas.", "Le public n’est pas bête, il préfère la vérité.", "La certitude ennuie, le mystère attire." ],
+   "non": [ "Mets une date, les enfants seront contents.", "Un doute, c’est nul.", "Il se peut que les gens sont curieux.", "Tu as raison.", "Oui." ]
+  },
+  {
+   "but": "Schreib das Schild: was feststeht, was möglich ist und was nichts beweist.",
+   "oui": [ "Assiette montrant la Bastille. Son âge ne peut pas être établi.", "L’assiette montre la Bastille, mais rien ne prouve qu’elle est de 1789.", "Assiette en faïence montrant la Bastille, peut-être ancienne ; aucune preuve ne permet de la dater.", "Cette assiette représente la prise de la Bastille. Sa date reste inconnue.", "Faïence décorée de deux canons. Il est possible qu’elle date du XIXe siècle.", "Assiette à la Bastille, d’origine incertaine.", "On voit la Bastille et deux canons. Il se peut que ce soit une copie.", "Cette assiette montre la Bastille ; elle pourrait être de 1789, mais rien ne le prouve.", "Décor : la prise de la Bastille. Date : on ne sait pas." ],
+   "non": [ "Sans aucun doute, cette assiette montrant la Bastille est authentique.", "Cette assiette de 1789 montre la Bastille, sans doute possible.", "Il se peut qu’elle est ancienne. Elle montre la Bastille.", "Rien ne prouve que cette assiette est de 1789.", "Assiette de 1789 représentant la Bastille.", "Assiette représentant la prise de la Bastille.", "Il se peut qu’elle soit ancienne.", "Cette assiette est une contrefaçon." ]
+  }
  ]
 }

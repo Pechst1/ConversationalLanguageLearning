@@ -847,6 +847,219 @@
           "lead": ""
         }
       ]
+    },
+    "etiquette-a2-lila": {
+      "who": "lila",
+      "day": 986,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Lila reads out a question from her pupils to the learner: why are you learning French? Short, simple sentences.",
+      "facts": [
+        "Lila gives the drawing class at the primary school: twenty-four children aged eight. On Friday they draw the taking of the Bastille and visit Gus's collection.",
+        "The learner answers about themselves; everything they say about their own life is true."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner. Lila gives marks out of twenty for everything, and always good ones to somebody who tries; she does not give twenty here.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "say why they are learning French",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-a2-gus": {
+      "who": "gus",
+      "day": 986,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus wants to write «1789» on the label of Lila's plate because he would like to own one real thing. The learner says no kindly and gives a reason. Short, simple sentences.",
+      "facts": [
+        "Lila gives the drawing class at the primary school: twenty-four children aged eight. On Friday they draw the taking of the Bastille and visit Gus's collection.",
+        "Lila bought a plate with a picture of the Bastille for four euros at a flea market: a fortress, a flag, two cannons, two men. On its back there is no name, no date and no mark.",
+        "Nobody knows whether Lila's plate is old or a copy. Nobody will find out in this scene.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them."
+      ],
+      "secret": "Gus is tempted, a little sad and funny about it, and in the end grateful. He never writes the date and never gets angry. You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "talk Gus out of writing the date, with a reason",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-a2": {
+      "who": "romy",
+      "day": 986,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. The learner writes the label for Lila's plate: one thing that is certain and one thing nobody knows. Short, simple sentences.",
+      "facts": [
+        "Lila bought a plate with a picture of the Bastille for four euros at a flea market: a fortress, a flag, two cannons, two men. On its back there is no name, no date and no mark.",
+        "Nobody knows whether Lila's plate is old or a copy. Nobody will find out in this scene.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them.",
+        "People painted fake old plates, and dealers sold them."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "write a label with one certain thing and one thing we do not know",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-b1-lila": {
+      "who": "lila",
+      "day": 987,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Lila plays one of her pupils, eight years old, and asks why anybody would put an ugly prison on a plate. She likes simple words.",
+      "facts": [
+        "Lila gives the drawing class at the primary school: twenty-four children aged eight. On Friday they draw the taking of the Bastille and visit Gus's collection.",
+        "On 14 July 1789 the people of Paris, who had guns but far too little gunpowder, went to the Bastille because there was gunpowder in it. Seven prisoners were in it.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them.",
+        "The Bastille was pulled down after 14 July 1789, and people wanted souvenirs of it."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner. Lila gives marks out of twenty for everything, and always good ones to somebody who tries; she does not give twenty here.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "explain to a child why people wanted a plate with the Bastille",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-b1-gus": {
+      "who": "gus",
+      "day": 987,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus wants to write «1789» on the label of Lila's plate: for once he may have a real treasure. The learner holds him back kindly and gives a reason.",
+      "facts": [
+        "Lila gives the drawing class at the primary school: twenty-four children aged eight. On Friday they draw the taking of the Bastille and visit Gus's collection.",
+        "Lila bought a plate with a picture of the Bastille for four euros at a flea market: a fortress, a flag, two cannons, two men. On its back there is no name, no date and no mark.",
+        "Nobody knows whether Lila's plate is old or a copy. Nobody will find out in this scene.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them.",
+        "In 1884 Paul Eudel wrote that it was all too easy to take models for forgeries from Champfleury's books. He names no forger."
+      ],
+      "secret": "Gus is tempted, a little sad and funny about it, and in the end grateful. He never writes the date and never gets angry. You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "talk Gus out of writing the date, with a reason",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-b1": {
+      "who": "romy",
+      "day": 987,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. The learner writes the last label of the collection: what is certain about Lila's plate, what is not known, and why not.",
+      "facts": [
+        "Lila bought a plate with a picture of the Bastille for four euros at a flea market: a fortress, a flag, two cannons, two men. On its back there is no name, no date and no mark.",
+        "Nobody knows whether Lila's plate is old or a copy. Nobody will find out in this scene.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them.",
+        "In 1884 Paul Eudel wrote that it was all too easy to take models for forgeries from Champfleury's books. He names no forger."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "write a label that says what is certain, what is not known and why",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-b2-lila": {
+      "who": "lila",
+      "day": 988,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Lila asks which single cause of the Revolution the learner would leave on the board, and what an annoying pupil might answer.",
+      "facts": [
+        "Lila gives the drawing class at the primary school: twenty-four children aged eight. On Friday they draw the taking of the Bastille and visit Gus's collection.",
+        "On 14 July 1789 the people of Paris, who had guns but far too little gunpowder, went to the Bastille because there was gunpowder in it. Seven prisoners were in it.",
+        "The king's till was empty because of old debts, many of them from wars, and because taxes were shared out unfairly. He called the deputies together because he needed money.",
+        "Bread was expensive after a bad harvest and a very cold winter. In July 1789 there were many soldiers around Paris, and the king dismissed his minister Necker.",
+        "Historians agree that there were several causes, not on the weight of each. No single cause explains the Revolution.",
+        "In 1789 one village complained about the salt tax, the lord's game and the killing of its dogs, another about rabbits eating the grain.",
+        "In the budget of 1788 a hundred and sixty-one million livres are missing; nearly half of the spending goes on debt.",
+        "In Paris the four-pound loaf cost nine sous in August 1788 and fourteen and a half in February 1789."
+      ],
+      "secret": "You take no side between the causes: every well-argued choice is welcome. You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner. Lila gives marks out of twenty for everything, and always good ones to somebody who tries; she does not give twenty here.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "argue for one cause and name an objection",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-b2-gus": {
+      "who": "gus",
+      "day": 988,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Gus says that a museum that writes «on ne sait pas» is like a restaurant that is not hungry. The learner defends the honest doubt.",
+      "facts": [
+        "Lila gives the drawing class at the primary school: twenty-four children aged eight. On Friday they draw the taking of the Bastille and visit Gus's collection.",
+        "Lila bought a plate with a picture of the Bastille for four euros at a flea market: a fortress, a flag, two cannons, two men. On its back there is no name, no date and no mark.",
+        "Nobody knows whether Lila's plate is old or a copy. Nobody will find out in this scene.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them.",
+        "In 1884 Paul Eudel wrote that it was all too easy to take models for forgeries from Champfleury's books. He names no forger.",
+        "Gus has written boastful labels for years; his stone has a certificate he signed himself."
+      ],
+      "secret": "Gus argues with pleasure and lets himself be won over by a good argument. He never gets angry. You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "defend the sentence «on ne sait pas» in a museum",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "etiquette-b2": {
+      "who": "romy",
+      "day": 988,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. The learner writes the last label of the collection: what is established about Lila's plate, what is possible, and what nothing proves.",
+      "facts": [
+        "Lila bought a plate with a picture of the Bastille for four euros at a flea market: a fortress, a flag, two cannons, two men. On its back there is no name, no date and no mark.",
+        "Nobody knows whether Lila's plate is old or a copy. Nobody will find out in this scene.",
+        "In 1867 the collector Champfleury showed such a plate from Nevers in a book and wrote that he had seen thousands of them.",
+        "In 1884 Paul Eudel wrote that it was all too easy to take models for forgeries from Champfleury's books. He names no forger.",
+        "Most plates with a guillotine were forgeries according to Eudel, but one was no forgery: according to a collector it showed an execution in Troyes in 1808."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, you neither confirm nor deny it: you ask how they know. You never say that the plate is real or that it is a fake. You are never angry with the learner.",
+      "never": "elle date de 1789|c’est un original|c’est un faux|elle est authentique",
+      "turns": [
+        {
+          "asked": "write a label that grades what is certain, possible and unproved",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
     }
   }
 }

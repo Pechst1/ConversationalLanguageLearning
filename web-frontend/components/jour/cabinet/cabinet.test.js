@@ -179,7 +179,9 @@ test('what is not certain is not said as a fact', () => {
   const JAMAIS = [/(n’avai(t|ent)|sans) (pas de |plus de |aucune )?poudre du tout/i, /qu’ils mangent de la brioche/i, /\b(tonnes?|kilos?) de poudre/i, /\bpièges? de Launay/i, /\b(a|ont) tiré (avec )?(ses|les|des) clous/i,
     /roi ne savait (absolument )?rien/i, /pas de pères/i,
     // who paid, who was asked, what was sold
-    /Marie-Antoinette (a dit|aurait dit)/i, /tous les (députés|villages) (sont|ont|veulent)/i, /\b(pierre|encrier) authentique de la Bastille/i, /\b(est venu|est allé|va|entre) à pied/i, /(Lafayette|Ormesson)/];
+    /Marie-Antoinette (a dit|aurait dit)/i, /tous les (députés|villages) (sont|ont|veulent)/i, /\b(pierre|encrier) authentique de la Bastille/i, /\b(est venu|est allé|va|entre) à pied/i, /(Lafayette|Ormesson)/,
+    // the plate nobody can date, and the causes nobody can weigh
+    /assiette de Lila (est|était) (vraie|fausse|authentique|ancienne|une copie)/i, /\b(la seule cause|l’unique cause)\b/i];
   for (const { f, nom } of FASSUNGEN) for (const x of textes(f)) for (const re of JAMAIS) assert.doesNotMatch(x.fr ?? '', re, nom);
 });
 
@@ -190,7 +192,7 @@ test('a theme neither needs the main story nor gives it away', () => {
 
 test('every word has a meaning', () => {
   const noms = new Set(['alphonse', 'artois', 'bella', 'calonne', 'castres', 'chamonix', 'david', 'd', 'e', 'fresnoy', 'gavroche', 'gerle', 'gouges', 'hugo', 'karr', 'louis', 'marie-antoinette', 'martin-dauch', 'millin', 'mirabeau', 'nancy', 'napoléon', 'olympe', 'palloy', 'poitou', 'pommoy', 'pyrénées-orientales', 'robespierre', 'rousseau', 'saint-domingue', 'seine', 'sieyès', 'victor', 'villy', 'xvi',
-    'f', 'gus', 'gustave', 'langres', 'n°', 'paris', 'romy', 'x', 'rait', 'bailly', 'besenval', 'châtillon', 'duquesnoy', 'franklin', 'liancourt', 'm', 'meudon', 'noailles', 'sainte-apolline', 'versailles', 'weber']);
+    'f', 'gus', 'gustave', 'langres', 'n°', 'paris', 'romy', 'x', 'rait', 'bailly', 'besenval', 'châtillon', 'duquesnoy', 'franklin', 'liancourt', 'm', 'meudon', 'noailles', 'sainte-apolline', 'versailles', 'weber', 'champfleury', 'eudel', 'lila', 'loire', 'nevers', 'troyes', 'champagne', 'necker', 'paul']);
   const manque = new Set();
   for (const { f } of FASSUNGEN) for (const x of textes(f.day)) for (const w of (x.fr ?? '').replace(/\*/g, '').replace(/ ([!?:;»])/g, '$1').split(/\s+/)) {
     const k = key(w);

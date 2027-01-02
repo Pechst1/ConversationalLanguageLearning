@@ -11,13 +11,20 @@ import type { Cartel } from './types';
 const SERIF = 'AtelierSerif, EB Garamond, serif';
 type X = { t: 'tour'; avec?: never; line: Cartel['temps'][number]['line']; retourne?: Cartel['temps'][number]['retourne'] };
 
+/** Typed with a plain space: a guillemet does not stand alone on a line. */
+const fixe = (x: string) => x.replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1');
+
 export function SceneCartel({ piece, ...props }: PieceProps & { piece: Cartel }) {
   const { lang, said = {} } = props;
   const t = TEXTES[lang];
   const [tourne, setTourne] = useState(false);
-  // typed with a plain space: a guillemet does not stand alone on a line
-  const phrase = piece.phrase ? said[piece.phrase]?.replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1') : undefined;
-  const avant = piece.avant.filter((a) => said[a.cle]);
+  const phrase = piece.phrase && said[piece.phrase] ? fixe(said[piece.phrase]) : undefined;
+  const repli = phrase ? undefined : piece.repli?.fr;
+  const collection = piece.objet === 'collection';
+  const avant = collection ? [] : piece.avant.filter((a) => said[a.cle]);
+  // the collection: one piece at a time, with the label that was written for it
+  const [pris, setPris] = useState(() => Math.max(0, piece.avant.findIndex((a) => said[a.cle])));
+  const un = piece.avant[pris];
   const avec = useCallback(() => undefined, []);
   const propre = async (x: X, c: Conteur) => {
     if (x.retourne) {
@@ -35,17 +42,28 @@ export function SceneCartel({ piece, ...props }: PieceProps & { piece: Cartel })
   return (
     <div className="mv" data-scene="cartel" onClick={() => { if (!occupe) passer(); }}>
       <div className="cb-scene cb-vitrine">
-        <button type="button" className="cb-boite" data-tourne={tourne || undefined} aria-label={t.retourne} onClick={(e) => { if (occupe) { e.stopPropagation(); tourner.current(); } }}>
+        {collection ? (
+          <div className="cb-rayon">{piece.avant.map((a, i) => (
+            <button key={a.cle} type="button" aria-pressed={i === pris} onClick={(e) => { e.stopPropagation(); setPris(i); sound.tap(); }}>
+              <svg viewBox="0 0 220 150" aria-hidden="true"><Objet quoi={a.objet ?? 'clous'} tourne={false} /></svg><span lang="fr">{a.nom}</span>
+            </button>
+          ))}</div>
+        ) : <button type="button" className="cb-boite" data-tourne={tourne || undefined} aria-label={t.retourne} onClick={(e) => { if (occupe) { e.stopPropagation(); tourner.current(); } }}>
           <svg viewBox="0 0 220 150" aria-hidden="true">
             <ellipse cx={110} cy={140} rx={92} ry={8} fill={C.ink} opacity={0.18} />
             <Objet quoi={piece.objet ?? 'clous'} dos={tourne ? piece.dos?.fr : undefined} tourne={tourne} />
           </svg>
-        </button>
-        <div className="cb-cartel" data-neuf={phrase ? '' : undefined}>
+        </button>}
+        {collection ? (
+          <div className="cb-cartel" aria-live="polite">
+            <p className="jr-label" lang="fr">{un.nom}</p>
+            {said[un.cle] ? <p className="cb-cartel__phrase" lang="fr">{fixe(said[un.cle])}</p> : <><p className="cb-cartel__vieux" lang="fr">{piece.vieux.fr}</p><p className="jr-label">{t.vierge}</p></>}
+          </div>
+        ) : <div className="cb-cartel" data-neuf={phrase || repli ? '' : undefined}>
           <p className="jr-label" lang="fr">{piece.titre.fr}</p>
           <p className="cb-cartel__vieux" lang="fr">{piece.vieux.fr}</p>
-          {phrase ? <p className="cb-cartel__phrase" lang="fr">{phrase}</p> : null}
-        </div>
+          {phrase ? <p className="cb-cartel__phrase" lang="fr">{phrase}</p> : repli ? <p className="cb-cartel__repli" lang="fr">{repli}</p> : null}
+        </div>}
         {avant.length ? <div className="cb-avant"><p className="jr-label">{t.avant}</p>{avant.map((a) => <p key={a.cle} lang="fr"><b>{a.niveau}</b>{said[a.cle]}</p>)}</div> : null}
       </div>
       {panneau}
@@ -58,6 +76,7 @@ const Objet = ({ quoi, dos, tourne }: { quoi: NonNullable<Cartel['objet']>; dos?
   if (quoi === 'bourse') return <Bourse dos={dos} />;
   if (quoi === 'cloche') return <Cloche dos={dos} />;
   if (quoi === 'pierre') return <Pierre dos={dos} />;
+  if (quoi === 'assiette') return <Assiette dos={dos} />;
   return <Clous tourne={tourne} />;
 };
 const main = (dos: string, x: number, y: number, pas = 20, taille = 18, c: string = C.blue) => dos.split(/[,\n]/).map((l, i) => <text key={l} x={x} y={y + i * pas} fontFamily="JourHand, AtelierSerif, serif" fontSize={taille} fill={c}>{l.trim()}</text>);
@@ -114,3 +133,22 @@ const Pierre = ({ dos }: { dos?: string }) => (
     </g>
   </g>
 );
+/** A plate with a fortress on it. On the back of such a plate there is nothing, unless somebody writes something. */
+const Assiette = ({ dos }: { dos?: string }) => {
+  const bord = Array.from({ length: 12 }, (_, i) => i * 30);
+  return (
+    <g>
+      <path d="M26,122 H194 L200,142 H20 Z" fill={C.woodDark} /><path d="M34,119 H186 L190,133 H30 Z" fill="#8c2f24" />
+      <circle cx={110} cy={68} r={60} fill={dos ? '#efe6d2' : '#fbf8ee'} />{bord.map((a) => <circle key={a} cx={110 + 57 * Math.cos((a * Math.PI) / 180)} cy={68 + 57 * Math.sin((a * Math.PI) / 180)} r={8} fill={dos ? '#efe6d2' : '#fbf8ee'} />)}
+      {dos ? <g><circle cx={110} cy={68} r={42} fill="none" stroke="#d6c8a6" strokeWidth={5} /><path d="M64,38 H158 V102 H64 Z" fill="#ffffff" transform="rotate(-3 110 70)" />{main(dos, 73, 58, 18, 14)}</g> : (
+        <g>
+          <circle cx={110} cy={68} r={55} fill="none" stroke="#d9a520" strokeWidth={2.4} /><circle cx={110} cy={68} r={41} fill="none" stroke="#dcd3bb" strokeWidth={1.6} />
+          {bord.map((a) => <path key={a} d="M-7,0 Q0,5 7,0" transform={`translate(${110 + 48 * Math.cos((a * Math.PI) / 180)} ${68 + 48 * Math.sin((a * Math.PI) / 180)}) rotate(${a + 90})`} fill="none" stroke="#3f6aa8" strokeWidth={2.2} strokeLinecap="round" />)}
+          <path d="M84,76 V54 h5 v-4 h4 v4 h5 v-4 h4 v4 h5 v6 l11,6 v-6 h4 v-3 h4 v3 h4 V76 Z" fill="#8fa9cf" stroke="#3f6aa8" strokeWidth={1.6} strokeLinejoin="round" /><L d="M104,50 V40" c="#3f6aa8" w={1.6} /><path d="M104,40 l11,3 -11,4 Z" fill="#c0392b" />
+          <path d="M80,76 H140 L134,92 H86 Z" fill="#c9cf9a" />{[[94, 86, -18], [126, 86, -162]].map(([x, y, a]) => <g key={x} transform={`translate(${x} ${y}) rotate(${a})`}><R x={-3} y={-3} w={15} h={5.4} r={2} f="#5b4a38" /><circle cx={0} cy={3} r={4} fill="none" stroke="#5b4a38" strokeWidth={1.8} /></g>)}
+          <circle cx={110} cy={80} r={2.6} fill="#5b4a38" /><path d="M106.5,83 h7 v8 h-7 Z" fill="#c0392b" /><circle cx={86} cy={79} r={2.6} fill="#5b4a38" /><path d="M83,82 h6 v8 h-6 Z" fill="#3f6aa8" />
+        </g>
+      )}
+    </g>
+  );
+};

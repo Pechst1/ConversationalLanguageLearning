@@ -2,7 +2,7 @@
 
 *The owner played the sample («Des clous», at A2, B1 and B2) and accepted the model on 2 January 2027. Now the journey «La
 poudre» is completed: its five chapters are written, 1 «Rien», 2 «Qui paie ?», 3 «Qui a une voix ?», 4 «Des clous»,
-5 «Pierres à vendre». The closing test, «L’étiquette», is still missing. After it come two more pilots, Bretagne and the
+5 «Pierres à vendre», and its closing test, 6 «L’étiquette». After it come two more pilots, Bretagne and the
 Louvre, before the rest of the themes. All of it stays switched off for everybody until the owner says so. Where a journey is played, opened and paid for stays as it
 is in `themen.md`.*
 
@@ -26,6 +26,18 @@ word is taught twice or when two levels find the same thing.
 | **A2** | «Vingt-cinq sous»: a day’s wages in a purse, and bread that has become dearer; *plus / moins / aussi … que* | «Une soupe sans sel»: one writes a village’s notebook for it; *en* with a quantity | «Vous la prenez ?»: what would you do with the stones?; *le, la, les* |
 | **B1** | «Il manque cent soixante et un millions»: one plays the minister and looks for the money; *si* + *imparfait* | «Un contre deux»: the same votes counted in two ways; *subjonctif* after wishes | «Un éléphant à la place»: a ruin becomes a symbol and travels; *passive voice* |
 | **B2** | «Le frère du roi fait un geste»: «the nobles paid nothing» is taken apart with page 42; *étant donné que, faute de* | «L’homme qui n’était pas là»: who is in David’s picture, and who was never asked; *afin que, de peur que* | «Signé par le vendeur»: what a certificate proves, and what it does not; *participe présent* |
+
+**The closing test, «L’étiquette»**, brings nothing new about 1789. It asks the learner to use the five chapters on questions and a thing
+they have not met: Lila, who teaches drawing to eight-year-olds, asks «Pourquoi ?», and puts a plate with the Bastille on the table.
+
+| | «L’étiquette» |
+| --- | --- |
+| **A2** | «Pourquoi ?»: three questions of a class, one about the learner; then what one sees on a plate, and what one does not know; *parce que, comme, alors, donc* |
+| **B1** | «Et pourquoi ?»: seven whys back through the journey, then the plate on scales that stay level; *grâce à, à cause de* |
+| **B2** | «Il se peut que…»: one cause or several?; a book that admires the plates and a book on how they are forged, read in the original; *il se peut que* + *subjonctif* |
+
+Its first scene shows the five labels the learner wrote at that level. At the end Gus lets a sentence stand that hurts him: «On ne sait
+pas.» The grades of the sources carry over from the chapters before; nobody fails the test, and nothing is counted.
 
 - B1 is written first. A2 is not B1 with shorter sentences: it gets its own puzzle and its own jokes. B2 gets material the
   other levels never see and a conversation in which somebody disagrees.
@@ -146,9 +158,25 @@ read the notebooks; that there was a storm; that a village had a deputy of its o
 **Never said in «Pierres à vendre»:** that Gus’s stone is real, or that it is a fake; that Palloy was nothing but a swindler; that this was the first
 souvenir trade; that Nancy refused a present.
 
+**What «L’étiquette» stands on**
+
+| Said as | What | Where |
+| --- | --- | --- |
+| proven | the book of 1867 shows a plate from Nevers with the Bastille, two men and two cannons; its author says he has seen thousands | Champfleury, pages 79 and 80 |
+| proven | real plates of the time exist: one of 1790 in Karlsruhe, «tres in uno» | Badisches Landesmuseum |
+| claimed by Champfleury | that so many plates prove how popular the day was. Romy asks back: they prove that the subject sold | page 80 |
+| claimed by Champfleury | the potter Olivier gave the Convention a stove in the shape of the Bastille | page 80 |
+| one witness | it was all too easy to take models from Champfleury’s books; he names no forger and no case | Eudel, page 207 |
+| one witness (Habert, told by Eudel) | not every plate with a guillotine is a forgery: one shows an execution in Troyes in 1808 | Eudel, pages 207 to 209 |
+| told by the man himself | the chamber pot that came back | Eudel, pages 209 to 211 |
+| scholars’ view | there were several causes; the weight of each is still argued about | Swansea University, study guide |
+
+**Never said in «L’étiquette»:** that Lila’s plate is real, or that it is a fake; that one cause explains the Revolution; that the king called the
+soldiers against the deputies, as a fact; that bread had nothing to do with it; that a picture shows how it was.
+
 ## 4. Where it is
 
-- `web-frontend/components/jour/cabinet/`: `types.ts` (what a chapter can be), `rien/`, `paie/`, `voix/`, `clous/` and `pierres/` (the texts), `poudre.ts` (the
+- `web-frontend/components/jour/cabinet/`: `types.ts` (what a chapter can be), `rien/`, `paie/`, `voix/`, `clous/`, `pierres/` and `etiquette/` (the texts), `poudre.ts` (the
   journey), `Piece.tsx` (which scene plays), `images.ts` (pictures and their origin), `mots.ts` (words the season does not
   explain), `paroles.json` (what the conversations know).
 - In the app: `jourCabinet` in `launch-flags.json`, or `atelier.jourCabinet` = `on` on one device; then a link at the foot of
@@ -156,12 +184,12 @@ souvenir trade; that Nancy refused a present.
 - As a page of its own: `node scripts/cabinet-page.mjs <folder>`. `npm run walk:cabinet` plays every chapter at all three
   levels in a browser (`--chapitre rien --niveau B1` for one of them).
 - `cabinet.test.js` keeps the promises above for every chapter that is added.
-- `phrases.json`: about six hundred sentences as learners write them, sorted by a teacher into accepted and asked again. Whoever
+- `phrases.json`: about eight hundred sentences as learners write them, sorted by a teacher into accepted and asked again. Whoever
   changes a pattern runs `cabinet.test.js`; whoever adds a chapter adds its sentences.
 
 ## 5. What is missing before it is for everybody
 
-1. The closing test of «La poudre», and the owner’s judgement of each chapter.
+1. The owner’s judgement of each chapter of «La poudre» and of its closing test.
 2. Sentences for the rules of B2 in the item bank. Without them a B2 rule is practised in its chapter and never comes back.
 3. Recorded voices: until then the phone reads the lines.
 4. The conversations on the server (`app/data/jour/talks.json`), with the same checks as the season’s.

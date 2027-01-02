@@ -17,6 +17,7 @@ export function Papiers({ pieces, lang, vus, onOuvre, onFerme, pose }: { pieces:
   const [ouvert, setOuvert] = useState<string | null>(null);
   const doc = pieces.find((p) => p.id === ouvert);
   const fermer = () => { setOuvert(null); onFerme(); };
+  const date = doc?.image ? IMAGES[doc.image].date : doc?.an ?? '1789';
   return (
     <>
       <div className="cb-pieces" role="group" aria-label={t.documents}>
@@ -30,7 +31,7 @@ export function Papiers({ pieces, lang, vus, onOuvre, onFerme, pose }: { pieces:
       {doc ? (
         <Feuille nom={doc.nom[lang]} lecture onFermer={fermer}>
             {doc.image ? <div className="cb-lecture__img"><Vignette image={doc.image} vue={[doc.vue[0], doc.vue[1], Math.min(doc.vue[2], 1.14)]} /></div> : null}
-            <p className="jr-label">{doc.nom[lang]} · {doc.image ? IMAGES[doc.image].date : doc.an ?? '1789'}{doc.resume ? ` · ${t.resume}` : ''}</p>
+            <p className="jr-label">{doc.nom[lang]}{doc.nom[lang].includes(date) ? '' : ` · ${date}`}{doc.resume ? ` · ${t.resume}` : ''}</p>
             <p className="cb-lecture__fr" lang="fr">{serre(doc.lit.fr)}</p>
             <details><summary>{lang === 'de' ? 'Auf Deutsch' : 'In English'}</summary><p>{doc.lit[lang]}</p></details>
             {pose && !pose.pris.includes(doc.id) ? <button type="button" className="jr-go cb-pose-la" onClick={() => { fermer(); pose.faire(doc.id); }}>{pose.dit}</button> : null}

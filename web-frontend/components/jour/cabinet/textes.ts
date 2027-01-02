@@ -5,7 +5,7 @@ import type { Cachet, Niveau, Ordre } from './types';
 const de = {
   ecoute: 'Hör hin', lis: 'Text zeigen', cherche: 'Such es im Bild und tippe es an', chercheTexte: 'Such die Zeile und tippe sie an', glisse: 'Zieh das Bild', suite: 'Weiter', dos: 'Woher ist das?', fermer: 'Schließen', source: 'Original ansehen',
   va: 'Tippe den Ort auf der Karte an', carte: 'Paris von oben, Juli 1789', remonte: 'Zieh den Knopf zwei Nächte zurück', nuit: 'Nacht', juillet: 'Juli',
-  etagere: 'Der Laden', dire: 'Sagen', documents: 'Beweise', ouvre: 'Tipp die Papiere an und lies sie.', traduis: 'Was heißt das?', lu: 'Heute geschrieben', verdict: 'Welcher Stempel?', retourne: 'Umdrehen', avant: 'Dein Satz von damals',
+  etagere: 'Der Laden', dire: 'Sagen', documents: 'Beweise', ouvre: 'Tipp die Papiere an und lies sie.', traduis: 'Was heißt das?', lu: 'In heutiger Schreibung', verdict: 'Welcher Stempel?', retourne: 'Umdrehen', avant: 'Dein Satz von damals', vierge: 'Dieses Schild hast du noch nicht geschrieben.',
   livre: 'Das Buch des Königs', route: 'Die Straße von Paris nach Versailles, 14. Juli 1789', pose: 'Dieses Papier vorlegen', chapitres: 'Kapitel', prochain: 'Nächstes Kapitel',
   paye: 'Tipp an, was gebraucht wird, und zahl', payer: 'Bezahlen', etal: 'Was es zu kaufen gibt', tape: 'Tipp es an', entre: 'Ce qui entre', sort: 'Ce qui sort', trou: 'Il manque', assez: 'Il reste',
   point: (n: number) => `Ein Punkt steht für ${n} Menschen.`, frise: 'Die Jahre', cartes: 'Die Bilder', points: (n: number) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`, quand: 'In welches Jahr gehört das Bild?', laquelle: 'Welches Bild gehört dazu?',
@@ -20,7 +20,7 @@ type Textes = typeof de;
 const en: Textes = {
   ecoute: 'Listen', lis: 'Show the text', cherche: 'Find it in the picture and tap it', chercheTexte: 'Find the line and tap it', glisse: 'Drag the picture', suite: 'Continue', dos: 'Where is this from?', fermer: 'Close', source: 'See the original',
   va: 'Tap the place on the map', carte: 'Paris from above, July 1789', remonte: 'Pull the knob back two nights', nuit: 'Night', juillet: 'July',
-  etagere: 'The shop', dire: 'Say it', documents: 'Evidence', ouvre: 'Tap the papers and read them.', traduis: 'What does that mean?', lu: 'In today’s spelling', verdict: 'Which stamp?', retourne: 'Turn it over', avant: 'Your sentence from back then',
+  etagere: 'The shop', dire: 'Say it', documents: 'Evidence', ouvre: 'Tap the papers and read them.', traduis: 'What does that mean?', lu: 'In today’s spelling', verdict: 'Which stamp?', retourne: 'Turn it over', avant: 'Your sentence from back then', vierge: 'You haven’t written this label yet.',
   livre: 'The king’s book', route: 'The road from Paris to Versailles, 14 July 1789', pose: 'Present this paper', chapitres: 'Chapters', prochain: 'Next chapter',
   paye: 'Tap what is needed, and pay', payer: 'Pay', etal: 'What there is to buy', tape: 'Tap it', entre: 'Ce qui entre', sort: 'Ce qui sort', trou: 'Il manque', assez: 'Il reste',
   point: (n) => `One dot stands for ${n} people.`, frise: 'The years', cartes: 'The pictures', points: (n) => `${n} ${n === 1 ? 'dot' : 'dots'}`, quand: 'Which year does the picture belong to?', laquelle: 'Which picture goes with it?',

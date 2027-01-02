@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motionIsStill } from '@/lib/motion';
 
 import { sound } from '../sounds';
+import { serre } from '../Bulle';
 import type { Lang } from '../types';
 import { useIso, useTaille } from '../mouvement/commun';
 import { ESSAIS, useDeroule } from './deroule';
@@ -141,7 +142,7 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
           {marque ? <i className="cb-marque" data-etat={marque.etat} style={boite(piece.endroits[marque.id].at)} /> : null}
         </Toile>
         {videA && cherche ? <i key={videA.n} className="cb-vide-ici" style={{ left: videA.x, top: videA.y }} aria-hidden="true" /> : null}
-        {lu ? <p className="cb-lu" data-haut={luHaut || undefined}><small>{t.lu}</small><span lang="fr">{lu}</span></p> : null}
+        {lu ? <p className="cb-lu" data-haut={luHaut || undefined}><small>{t.lu}</small><span lang="fr">{serre(lu)}</span></p> : null}
         {/* a line that is being read is not covered */}
         {lu && (marque?.etat === 'halo' || (luHaut && !debout(img))) ? null : <button type="button" className="cb-origine" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); parole.hold(); setDos(true); }}><span>{img.date} · {t.dos}</span></button>}
       </div>

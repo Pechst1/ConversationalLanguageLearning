@@ -42,7 +42,7 @@ export type Vue = [x: number, y: number, zoom: number];
 /** A place in the picture, in hundredths of it. */
 export type Endroit = { at: [x: number, y: number, w: number, h: number]; nom: Native; /** what is printed there, as it is written today */ lit?: string };
 export type AvecTableau = { vue?: Vue; /** marked */ montre?: string; /** dimmed, for what is not a game */ noir?: boolean };
-export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'hirondelles' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze' | 'jeu' | 'tour' | 'princes' | 'deficit' | 'ouverture' | 'serment' | 'gouges' | 'abriss' | 'bal' | 'gavroche' | 'colonne' | 'toile' | 'souvenirs' | 'cle' | 'medaille';
+export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'hirondelles' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze' | 'jeu' | 'tour' | 'princes' | 'deficit' | 'ouverture' | 'serment' | 'gouges' | 'abriss' | 'bal' | 'gavroche' | 'colonne' | 'toile' | 'souvenirs' | 'cle' | 'medaille' | 'assiette' | 'faiences' | 'truquage' | 'potdechambre' | 'troisordres';
 export type Tableau = {
   genre: 'tableau'; image: ImageId; depart: Vue;
   endroits: Record<string, Endroit>;
@@ -106,7 +106,7 @@ export type Tampons = {
 // ---- the label under the glass ----------------------------------------------------------------------
 
 export type Cartel = {
-  genre: 'cartel'; /** what lies under the glass, and what is on the back of it */ objet?: 'clous' | 'page' | 'bourse' | 'cloche' | 'pierre'; dos?: T; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; avant: Array<{ niveau: Niveau; cle: string }>;
+  genre: 'cartel'; /** what lies under the glass, and what is on the back of it */ objet?: 'clous' | 'page' | 'bourse' | 'cloche' | 'pierre' | 'assiette' | /** all five of them */ 'collection'; dos?: T; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; /** what hangs there when none of the learner’s sentences fitted */ repli?: T; avant: Array<{ niveau: Niveau; cle: string; /** the thing it was written for, where the level says nothing */ nom?: string; objet?: NonNullable<Cartel['objet']> }>;
   /** what Gus had written */
   vieux: T; titre: T; temps: Array<{ line: Say; /** the box is turned over by hand before it */ retourne?: Native }>;
 };

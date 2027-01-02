@@ -19,6 +19,14 @@ const compte = (src: string, w: number, h: number): Image => ({
   src, w, h, titre: 'Compte rendu au Roi', date: '1788', qui: { de: 'Der Haushalt des Königs, auf seinen Befehl gedruckt, im März 1788', en: 'The king’s budget, printed by his order in March 1788' }, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/compterenduauroi00fran_3',
 });
 
+const CHAMPFLEURY: Native = { de: 'Buch des Sammlers Champfleury', en: 'Book by the collector Champfleury' };
+const faience = (src: string, w: number, h: number): Image => ({
+  src, w, h, titre: 'Histoire des faïences patriotiques sous la Révolution', date: '1867', qui: CHAMPFLEURY, chez: 'Getty Research Institute, Los Angeles', droit: 'Public Domain', url: 'https://archive.org/details/histoiredesfaenc00cham',
+});
+const eudel = (src: string, w: number, h: number): Image => ({
+  src, w, h, titre: 'Le truquage. Les contrefaçons dévoilées', date: '1884', qui: { de: 'Buch von Paul Eudel über Fälscher', en: 'Book by Paul Eudel about forgers' }, chez: 'Robarts Library, Toronto', droit: 'Public Domain', url: 'https://archive.org/details/letruquagelescon00eude',
+});
+
 export const IMAGES: Record<ImageId, Image> = {
   vue: { src: 'vue.webp', w: 2300, h: 1045, titre: 'A View of the Bastile at Paris, St. Anthony’s Gate and part of the Suburbs', date: '1749', qui: { de: 'Kolorierter Stich, vierzig Jahre vor dem Sturm', en: 'Coloured print, forty years before the storming' }, chez: 'Rijksmuseum, Amsterdam', droit: CC0, url: 'https://id.rijksmuseum.nl/200464850' },
   place: { src: 'place.webp', w: 980, h: 1027, titre: 'Place de la Bastille, à Paris. Vue instantanée', date: 'ca. 1850–1875', qui: { de: 'Foto von einer Stereokarte', en: 'Photograph from a stereo card' }, chez: 'Rijksmuseum, Amsterdam', droit: CC0, url: 'https://id.rijksmuseum.nl/200327471' },
@@ -57,6 +65,11 @@ export const IMAGES: Record<ImageId, Image> = {
   souvenirs: { src: 'souvenirs.webp', w: 1300, h: 1066, titre: 'Antiquités nationales', date: '1790', qui: { de: 'Buch von Aubin-Louis Millin, Seite 15', en: 'Book by Aubin-Louis Millin, page 15' }, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/antiquitsnationa00unse' },
   gouges: { src: 'gouges.webp', w: 1000, h: 1663, titre: 'Les droits de la femme', date: '1791', qui: { de: 'Heft von Olympe de Gouges, Seite 9', en: 'Booklet by Olympe de Gouges, page 9' }, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/lesdroitsdelafem00goug' },
   serment: { src: 'serment.webp', w: 1800, h: 1163, titre: 'Le Serment du Jeu de paume', date: 'XIXe siècle', qui: { de: 'Radierung von Couché dem Jüngeren nach der Zeichnung von Jacques-Louis David aus dem Jahr 1791', en: 'Etching by Couché the younger after the drawing Jacques-Louis David showed in 1791' }, chez: 'Wellcome Collection, London', droit: 'Public Domain', url: 'https://wellcomecollection.org/works/frgmbrc4' },
+  assiette: faience('assiette.webp', 1300, 2339),
+  faiences: faience('faiences.webp', 1300, 2223),
+  truquage: eudel('truquage.webp', 1200, 2139),
+  potdechambre: eudel('potdechambre.webp', 1100, 1803),
+  troisordres: { src: 'trois-ordres.webp', w: 400, h: 379, titre: 'Teller mit Revolutionsmotiven, « tres in uno »', date: '1790', qui: { de: 'Fayence aus Nevers', en: 'Earthenware from Nevers' }, chez: 'Badisches Landesmuseum, Karlsruhe', droit: CC0, url: 'https://katalog.landesmuseum.de/object/8F24A853402414DC8342538D83F9E19A' },
 };
 
 /** Where the pictures lie: in the app, or beside a page of its own (`page-cabinet.tsx`). */
