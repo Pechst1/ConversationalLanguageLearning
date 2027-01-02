@@ -405,15 +405,17 @@ export class Lumiere {
   /** The fine map follows the figure: painted anew when it has gone a good way, never oftener than a few times a second. */
   private approcher() {
     const d = this.procheDe;
-    const R = this.rayonProche && PROCHES.find((q) => q >= this.rayonProche);
+    const w = this.rayonProche;
+    // a zoom that wavers around a step keeps the map it has
+    const R = w && (w <= d.r && w > d.r * 0.6 ? d.r : PROCHES.find((q) => q >= w));
     const m = this.u.uMatN.value as THREE.Matrix4;
     if (!R) {
-      if (d.r) m.copy(HORS);
+      m.copy(HORS);
       d.r = 0;
       return;
     }
     const t = performance.now();
-    if (d.r && ((R === d.r && this.foyer.distanceTo(d.c) < R * 0.2) || t - d.t < 220)) return;
+    if (d.r && ((R === d.r && this.foyer.distanceTo(d.c) < R * 0.35) || t - d.t < 220)) return;
     this.cadre(this.foyer, R, R, 60, this.vueP);
     surPoints(this.vueP, this.proche.width);
     const vu = new THREE.Sphere();

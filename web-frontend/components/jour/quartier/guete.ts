@@ -12,17 +12,23 @@ const VERSUCH = 2;
 /** So much of the time must be left at most, or the points were not what it waited for. */
 const HILFT = 0.85;
 
+/** What one phone has shown, for as long as the app is open: an episode later it is not tried out once more. */
+export type Erfahrung = { /** never more points than this */ hoechstens: number; grenze: number };
+export const ERFAHRUNG: Erfahrung = { hoechstens: 3, grenze: ZU_LANG };
+
 export class Guete {
   private zeiten: number[] = [];
   private letzte = 0;
-  private grenze = ZU_LANG;
   private zuLang = 0;
   /** how finely, and how slowly, before fewer points were tried */ private vorher: { dichte: number; mitte: number } | null = null;
   constructor(
     public dichte: number,
     private setzen: (dichte: number) => void,
     private uhr: () => number = () => performance.now(),
-  ) {}
+    private weiss: Erfahrung = ERFAHRUNG,
+  ) {
+    this.dichte = Math.min(dichte, weiss.hoechstens);
+  }
   /** After every picture; `eilt`: only then is every picture wanted, so only then does a gap say anything. */
   bild(eilt: boolean) {
     const t = this.uhr();
@@ -37,15 +43,17 @@ export class Guete {
     const mitte = this.zeiten.sort((a, b) => a - b)[Math.floor(PROBE / 2)];
     this.zeiten = [];
     if (this.vorher && mitte <= this.vorher.mitte * HILFT) this.vorher = null;
-    if (mitte <= this.grenze) { this.zuLang = 0; this.vorher = null; return; }
+    // it can do better again: no longer saving its battery
+    if (mitte < ZU_LANG * 0.75) this.weiss.grenze = ZU_LANG;
+    if (mitte <= this.weiss.grenze) { this.zuLang = 0; this.vorher = null; return; }
     this.zuLang += 1;
     if (this.zuLang < 2) return;
     this.zuLang = 0;
     const { vorher } = this;
     if (vorher && this.dichte <= VERSUCH) {
-      // it was not the points: sharp again, and this pace is this phone's pace from now on
+      // it was not the points: sharp again, and this pace is this phone's pace for now
       this.vorher = null;
-      this.grenze = Math.max(ZU_LANG, mitte * 1.35);
+      this.weiss.grenze = Math.max(ZU_LANG, mitte * 1.35);
       this.auf(vorher.dichte);
       return;
     }

@@ -46,7 +46,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | The place of the story | `web-frontend/components/jour/Accueil.tsx` with the house in `Maison.tsx`; all episodes and the notebook in `Heft.tsx` |
 | The place of the themes | `Themes.tsx` with the cabinet in `Armoire.tsx`, the sheet of a compartment in `Voyage.tsx`; compartments and journeys in `portes.ts` (a journey is called `porte` in the code) |
 | The two entries at the foot | `Lieux.tsx` |
-| The quarter as start page, off in a build | `web-frontend/components/jour/quartier/`, chosen in `JourApp.tsx`; see «The quarter» |
+| The quarter as start page | `web-frontend/components/jour/quartier/`, chosen in `JourApp.tsx`; see «The quarter» |
 | The chapters of the journeys | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
 | Their games | `Jeux.tsx`: `vrai` (true or Gus), `recette` (listen and cook) |
 | Gold: what pays, what a journey costs, which are unwrapped | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |

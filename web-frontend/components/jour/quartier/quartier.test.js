@@ -486,10 +486,23 @@ test('a phone that shows thirty pictures a second whatever it is given keeps its
   assert.ok(12 * got.at(-1) ** 2 <= 46, `stays at ${got.at(-1)}`);
 });
 
+test('what one phone has shown is known after the next episode, and forgotten when it gets faster', () => {
+  const weiss = { hoechstens: 3, grenze: 27 };
+  guete(3, weiss).lauf(() => 33.4, 1500);
+  const nach = guete(3, weiss);
+  nach.lauf(() => 33.4, 1500);
+  assert.deepEqual(nach.got, [], 'not tried out once more');
+  nach.lauf(() => 16.7, 100);
+  assert.equal(weiss.grenze, 27);
+  // the graphics card gave up once: from then on it is asked for less
+  weiss.hoechstens = 2;
+  assert.equal(guete(3, weiss).g.dichte, 2);
+});
+
 /** `lauf(ms, n)`: so many pictures, each as slow as `ms` says for the points it has now. */
-function guete(dichte) {
+function guete(dichte, weiss = { hoechstens: 3, grenze: 27 }) {
   let now = 0;
   const got = [];
-  const g = new Guete(dichte, (d) => got.push(d), () => now);
-  return { got, lauf: (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms(g.dichte); g.bild(eilt); } } };
+  const g = new Guete(dichte, (d) => got.push(d), () => now, weiss);
+  return { g, got, lauf: (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms(g.dichte); g.bild(eilt); } } };
 }

@@ -11,7 +11,7 @@ import { calme } from '../salle/Cadre';
 import { TITRES } from '../salle/textes';
 import type { Lang } from '../types';
 import { FERN } from './fern';
-import { Guete } from './guete';
+import { ERFAHRUNG, Guete } from './guete';
 import type { Ankunft } from './ort';
 import type { Moment, Qui } from './socle/monde';
 import type { Stade } from './socle/ville';
@@ -85,7 +85,7 @@ export const Promenade = forwardRef<PromenadeHand, PromenadeProps>(function Prom
     w.vite = calme();
     w.toile.className = 'qt-toile';
     buehne.current?.appendChild(w.toile);
-    const verloren = (e: Event) => { e.preventDefault(); w.ruhen(); panne('contextlost'); };
+    const verloren = (e: Event) => { e.preventDefault(); w.ruhen(); /* it was too much for the phone: built anew, it asks for less */ ERFAHRUNG.hoechstens = 2; panne('contextlost'); };
     w.toile.addEventListener('webglcontextlost', verloren);
     const guete = new Guete(Math.min(DICHTE, window.devicePixelRatio || 1), (d) => { w.dichte = d; });
     const messen = () => {
