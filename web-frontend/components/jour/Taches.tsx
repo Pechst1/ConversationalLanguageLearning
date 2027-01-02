@@ -35,7 +35,7 @@ export type TacheProps = {
   view: View;
   lang: Lang;
   avatar: AvatarConfig | null;
-  answer: (value: string, aloud?: boolean) => void;
+  answer: (value: string, aloud?: boolean, /** laid from words that were there */ posee?: boolean) => void;
   /** the microphone, where there is one and it may be used */
   oral?: Oral;
   /** the stage belongs to the task for a while (a rule acted out); `null` gives it back */
@@ -286,7 +286,7 @@ export function Libre({ step, view, lang, answer, oral }: { step: StepOf<'free'>
     if (sent) return;
     if (!said.trim()) { setEmpty(true); return; }
     setSent(true);
-    answer(said.trim(), heard && how === 'ecrit');
+    answer(said.trim(), heard && how === 'ecrit', help);
   };
   const link = (to: typeof how, words: string) => <button type="button" className="jr-link" onClick={() => setHow(to)}>{words}</button>;
   const words = step.help.fr && !step.marks ? link('mots', t.words) : null;

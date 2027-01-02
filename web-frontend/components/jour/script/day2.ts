@@ -177,9 +177,15 @@ export const day2: Day = {
       do: 'free', talk: ['marchand-2', 1],
       lines: [M('Donnez-moi une raison. Une seule.', 'Nennen Sie mir einen Grund. Nur einen.', 'Give me a reason. Just one.', 'neutre')],
       goal: n('Nenn ihm einen Grund, nicht zu verkaufen.', 'Give him a reason not to sell.'),
+      // who has given him one already is not asked for «a reason»
+      deja: {
+        kw: /\bparce qu|\bparcequ|\bpar ce qu|\bcar (on|il|elle|je|j'|les|la|le|odile|vous)|puisqu|\ba cause d|\bsinon\b|regrett|\b(odile|elle)\b.*(revien|revenir|reviendr|rentr|va venir|viendra)|retour d'odile|carnet|la page|la verite|lettre|\b(j'|on |nous |gens |amis |lila |gus |marin |margaux |monde |odile |elle )(vous |l'|la |les )?aim(e|ent|ons)\b|\b(gens|gus|lila|marin|margaux|voisins?|amis?|famille|nous|monde|on|je|j')\b.*(habit|\bviv|\bvit\b)|\b(gens|gus|lila|marin|margaux|voisins?|amis?|famille|nous)\b.*(perd|travaill|besoin)|\bperd\w* (vos|des|tes) |\bc'est (chez|la maison d|leur|notre|ma |mon )|\b(maison|cafe|immeuble|mistral) est (?!a vendre|vendu)/,
+        goal: n('Er zögert noch. Nenn ihm noch einen Grund, nicht zu verkaufen.', 'He’s still hesitating. Give him one more reason not to sell.'),
+        help: t('J’aime beaucoup cette maison.', 'Ich mag dieses Haus sehr.', 'I like this house a lot.'), extra: ['aimer'],
+      },
       help: t('Odile va peut-être revenir.', 'Odile kommt vielleicht zurück.', 'Odile may come back.'), extra: ['venir'],
       hears: [
-        { id: 'odile', kw: /odile|revien|revenir|retour|elle|aim|souvenir|carnet|page|reponse/, ok: true, lines: [M('Vous parlez d’elle comme si elle était là.', 'Sie sprechen von ihr, als wäre sie hier.', 'You talk about her as if she were here.', 'emu')] },
+        { id: 'odile', kw: /odile|revien|revenir|retour|\belle|aim(?!.*(maison|cafe|immeuble|quartier))|souvenir|carnet|page|reponse/, ok: true, lines: [M('Vous parlez d’elle comme si elle était là.', 'Sie sprechen von ihr, als wäre sie hier.', 'You talk about her as if she were here.', 'emu')] },
         { id: 'gens', kw: /gens|gus|marin|lila|margaux|habit|travail|voisin|famille|ami/, ok: true, lines: [M('Les gens… Ils me disent bonjour, c’est vrai.', 'Die Leute … Sie grüßen mich, das stimmt.', 'The people… They do say hello to me, that’s true.', 'neutre')] },
         { id: 'maison', kw: /maison|immeuble|cafe|mistral|bar\b|belle?|beau|vieux|vieille|quartier/, ok: true, lines: [M('Le café est bon, en bas. Je le reconnais.', 'Der Kaffee unten ist gut. Das gebe ich zu.', 'The coffee downstairs is good. I admit it.', 'malice')] },
         { id: 'autre', kw: /\b(je|parce|pour|c'est|il|on|vous|un|une)\b|\bj'/, ok: true, lines: [M('Ce n’est pas une raison. Mais c’est gentil.', 'Das ist kein Grund. Aber es ist nett.', 'That isn’t a reason. But it’s kind.', 'emu')] },

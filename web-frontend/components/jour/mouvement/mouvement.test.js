@@ -260,7 +260,7 @@ test('the day waits for the scene, counts first tries like everywhere else, and 
     const i = kinds(made.steps).findIndex(bouge);
     const crew = { say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {} };
     const regie = new Regie({ ...made, steps: made.steps.slice(i, i + 1) }, crew);
-    const told = ['oui:Il y a un chien.', 'part:0.4', 'non:', 'oui:', 'part:1', 'fin'];
+    const told = ['oui:Il y a un chien.', 'part:0.4', 'non:', 'oui:', 'oui:e:Il y a un chat.', 'part:1', 'fin'];
     const look = () => {
       if (regie.view.over) return;
       if (bouge(regie.view.ask?.do) && regie.reply && told.length) regie.answer(told.shift());
@@ -268,7 +268,7 @@ test('the day waits for the scene, counts first tries like everywhere else, and 
     };
     setImmediate(look);
     await regie.play(0);
-    assert.deepEqual([told.length, regie.tally.asked, regie.tally.right, regie.tally.said], [0, 3, 2, 1], `episode ${n}`);
+    assert.deepEqual([told.length, regie.tally.asked, regie.tally.right, regie.tally.said, regie.tally.ecrit], [0, 4, 3, 2, 1], `episode ${n}`);
   }
 });
 

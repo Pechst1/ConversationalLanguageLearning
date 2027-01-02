@@ -220,6 +220,117 @@ def test_what_the_phone_says_about_pearls_is_read_with_care():
         assert etat.pearls(nothing) == {}
 
 
+# -- «Where you stand» reads the same until something is answered (#1320) -----------
+
+
+NOON = datetime(2026, 12, 28, 11, tzinfo=UTC)
+
+
+def _fading(db, user, name: str, *, rank: int, hours: float = 3.0):
+    """A word whose chance falls below the line of «understood» so many hours after noon."""
+
+    from app.services.vocabulary_coverage import _retrievability
+
+    row = _progress(db, user, _word(db, name, name, rank=rank), days_ago=0, stability=5.0)
+    low, high = 0.0, 60.0
+    for _ in range(60):
+        middle = (low + high) / 2
+        row.last_review_date = NOON - timedelta(days=middle)
+        low, high = (middle, high) if _retrievability(row, now=NOON + timedelta(hours=hours)) > 0.85 else (low, middle)
+    row.due_at = row.next_review_date = NOON + timedelta(days=5)
+    db.flush()
+    return row
+
+
+def test_two_looks_without_an_answer_give_the_same_numbers(catalog):  # noqa: F811
+    from app.services.jour.collection import words as collected
+
+    db, user = catalog, _learner(catalog)
+    row = _fading(db, user, "abc", rank=40)
+    db.commit()
+    assert is_word_known(row, now=NOON) and not is_word_known(row, now=NOON + timedelta(hours=6))
+    first, second = (standing(db, user=user, now=NOON + timedelta(hours=hours)) for hours in (0, 6))
+    assert first["words"]["understood"] == 1
+    assert (first["words"], first["level"]) == (second["words"], second["level"])
+    assert standing(db, user=user, now=NOON + timedelta(days=1))["words"]["shaky"] == 1, "another day counts anew"
+    assert collected(db, user=user)["counts"]["shaky"] == 1
+
+
+def test_the_words_of_the_level_are_counted_at_the_same_moment(catalog):  # noqa: F811
+    from app.services.level_coverage import band_words, lemma_states
+    from app.services.level_plan import build_level_plan
+
+    db, user = catalog, _learner(catalog)
+    name = sorted(word for word in band_words("A2.1") if word.isalpha() and len(word) > 4)[0]
+    row = _progress(db, user, _word(db, name, name, rank=40), days_ago=0, stability=5.0)
+    row.last_review_date = datetime.now(UTC) - timedelta(days=20)
+    db.commit()
+    then = datetime.now(UTC) - timedelta(days=19)
+    assert name in lemma_states(db, user, now=then).known
+    assert build_level_plan(db, user)["words"]["known"] == 0
+    assert build_level_plan(db, user, words_at=then)["words"]["known"] == 1
+
+
+def test_an_answer_moves_the_moment_the_page_counts_at(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    row = _progress(db, user, _word(db, "abc", "abc", rank=40), days_ago=0, stability=5.0)
+    begun = datetime(2026, 12, 27, 23, tzinfo=UTC) if str(preuve.zone_of(user)) != "UTC" else datetime(2026, 12, 28, tzinfo=UTC)
+    for last, counted in ((NOON - timedelta(days=3), begun), (NOON - timedelta(hours=1), NOON - timedelta(hours=1))):
+        row.last_review_date = last
+        db.commit()
+        assert abs(preuve.seen_at(db, user=user, now=NOON) - counted) < timedelta(seconds=1)
+
+
+def test_what_was_missed_today_stands_first_among_the_shaky_ones(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    _progress(db, user, _word(db, "vieux", "alt", rank=50), days_ago=40, stability=3, due_in=9)
+    missed = _progress(db, user, _word(db, "minuterie", "Zeitschalter", rank=40), days_ago=3, stability=60, due_in=9)
+    db.commit()
+    review_card(db, user=user, word=missed.word, rating=0, review_format="typed", answer_text="non", earned=True, pays=False)
+    review_card(db, user=user, word=missed.word, rating=2, review_format="typed", answer_text="minuterie", earned=True, pays=False)
+    db.commit()
+    db.expire_all()
+    words = standing(db, user=user)["words"]
+    assert [word["fr"] for word in words["shaky_list"]] == ["minuterie", "vieux"]
+    assert words["understood"] == words["nailed"] == 0
+
+
+def test_the_page_says_what_today_was(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    for index, word in enumerate(("clé", "porte")):
+        _word(db, word, word, rank=10 + index)
+    opened, session = _open(db, user)
+    assert standing(db, user=user)["today"] is None
+    cards = [card for card in opened["words"] if card["is_new"] and card["word_id"]]
+    rule = opened["rules"][0]["items"]
+    practice.record_answers(db, user=user, session=session, answers=[
+        *({"id": card["id"], "format": practice.CARD, "answer": practice.FORGOT} for card in cards),
+        {"id": rule[0]["id"], "format": "choose", "answer": rule[0]["w"]},
+        {"id": rule[1]["id"], "format": "type", "answer": "xxx"},
+        {"id": rule[1]["id"], "format": "type", "answer": rule[1]["w"]},
+    ])
+    db.commit()
+    today = standing(db, user=user)["today"]
+    assert (today["cards"], today["right"], today["asked"], today["met"]) == (len(cards), 1, 2, len(cards))
+
+
+def test_an_exam_that_is_said_to_be_open_opens(catalog, monkeypatch):  # noqa: F811
+    """The words are counted at the last answer; the exam's own door counts them now."""
+
+    from app.services import level_plan
+
+    db, user = catalog, _learner(catalog)
+    real = level_plan.build_level_plan
+
+    def plan(db, user, *, now=None, words_at=None):  # noqa: ANN001, ANN202 - ready as of the last answer, not any more now
+        found = real(db, user, now=now, words_at=words_at)
+        return {**found, "words": {**found["words"], "known": 9 if words_at else 8}, "epreuve": {**found["epreuve"], "state": "ready" if words_at else "locked"}}
+
+    monkeypatch.setattr(level_plan, "build_level_plan", plan)
+    level = standing(db, user=user, now=NOON)["level"]
+    assert (level["exam"]["state"], level["words"]["known"]) == ("locked", 8), "shut, and the numbers say why"
+
+
 def _reads_of_the_answers(db, work) -> int:
     """How often ``work`` reads what the answers were (not how many), with nothing in the session, as in a request."""
 
@@ -287,3 +398,40 @@ def test_looking_at_a_card_does_not_bring_its_answers_along(catalog):  # noqa: F
     db, user = catalog, _learner(catalog)
     _recalled(db, _progress(db, user, _word(db, "seul", "allein", rank=200), days_ago=4, stability=60), 9, 4)
     assert _reads_of_the_answers(db, lambda: db.query(UserVocabularyProgress).filter_by(user_id=user.id).all()) == 0
+
+
+def test_a_word_known_first_and_missed_later_that_day_was_not_missed(catalog):  # noqa: F811
+    """The first answer counts, and a card that was turned and known is not among the proofs."""
+
+    db, user = catalog, _learner(catalog)
+    begun = preuve.day_end(datetime(2026, 12, 27).date(), preuve.zone_of(user)) + timedelta(microseconds=1)
+    cards = {}
+    for i, (name, answers) in enumerate({
+        "su": [(1, "flashcard", 2), (3, "typed", 0)], "rate": [(1, "flashcard", 0), (3, "typed", 2)],
+        "hier": [(-1, "typed", 0), (2, "flashcard", 2)], "minuit": [(0, "typed", 0)], "demain": [(24, "typed", 0)],
+    }.items()):
+        cards[name] = _progress(db, user, _word(db, name, name, rank=200 + i), days_ago=0, stability=60)
+        for hours, fmt, rating in reversed(answers):
+            db.add(ReviewLog(progress_id=cards[name].id, review_date=begun + timedelta(hours=hours), rating=rating, format=fmt))
+    db.commit()
+    assert preuve.missed_on(db, user=user, day=NOON.date()) == {cards["rate"].id, cards["minuit"].id}
+
+
+def test_standing_asks_no_more_of_the_database_for_more_words(catalog):  # noqa: F811
+    db, user = catalog, _learner(catalog)
+    asked = []
+    for i in range(24):
+        row = _progress(db, user, _word(db, f"nombre{i}", f"Zahl {i}", rank=100 + i), days_ago=0, stability=60 if i % 2 else 4)
+        db.add(ReviewLog(progress_id=row.id, review_date=datetime.now(UTC), rating=i % 3, format="flashcard"))
+        if i in (11, 23):
+            db.commit()
+            db.expire_all()
+            seen: list[str] = []
+            note = lambda _c, _u, statement, *_rest: seen.append(statement)  # noqa: E731, B023
+            event.listen(db.get_bind(), "before_cursor_execute", note)
+            try:
+                standing(db, user=user)
+            finally:
+                event.remove(db.get_bind(), "before_cursor_execute", note)
+            asked.append(len(seen))
+    assert asked[0] == asked[1]

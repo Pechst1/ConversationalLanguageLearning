@@ -119,6 +119,7 @@ export function Stand({ bilan, attend, lang, onLeave, onExam, onTempo, sammlung 
             )}
             {level ? <Chemin level={level} allures={bilan.speeds} onTempo={onTempo} lang={lang} onExam={onExam} needs={sammlung ? r.steps : undefined} /> : null}
             <section className="jr-stand__demain">
+              {bilan.today && (bilan.today.cards || bilan.today.asked || bilan.today.met) ? <p>{t.ceJour(bilan.today.cards ?? 0, bilan.today.right ?? 0, bilan.today.asked ?? 0, bilan.today.met)}</p> : null}
               {bilan.streak.days ? <p><strong>{bilan.streak.days}</strong> {t.days(bilan.streak.days)}</p> : null}
               {w.due_tomorrow ? <p><strong>{w.due_tomorrow}</strong> {t.back(w.due_tomorrow)}</p> : null}
               {w.due_now ? <p><strong>{w.due_now}</strong> {t.backNow(w.due_now)}</p> : null}
