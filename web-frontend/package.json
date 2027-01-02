@@ -59,6 +59,7 @@
     "walk:day": "node e2e/day-session.mjs",
     "walk:miss": "node e2e/miss-layout.mjs",
     "walk:jour": "node e2e/jour-days.mjs",
+    "walk:cabinet": "node e2e/cabinet.mjs",
     "walk:lexique": "node e2e/lexique-reopen.mjs",
     "types:generate": "node scripts/generate-api-types.mjs",
     "types:check": "node scripts/generate-api-types.mjs --check",

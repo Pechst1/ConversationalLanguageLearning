@@ -10,5 +10,6 @@
   "jourFilm": false,
   "jourMouvement": true,
   "jourDebut": false,
-  "jourQuartier": true
+  "jourQuartier": true,
+  "jourCabinet": false
 }

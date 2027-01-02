@@ -88,6 +88,9 @@ const bouger = () => import('./mouvement/Mouvement');
 /** The same for a scene that moves (mouvement/). */
 const Mouvement = lazy(() => bouger().then((m) => ({ default: m.Mouvement })).catch(() => ({ default: ({ answer }: { answer: (v: string) => void }) => <SansFilm onFin={() => answer('fin')} /> })));
 const bouge = (what?: string): boolean => what === 'trajet' || what === 'chemin' || what === 'marche';
+const theme = () => import('./cabinet/Piece');
+/** The big scenes of a journey of the themes (cabinet/). */
+const Theme = lazy(() => theme().catch(() => ({ default: ({ answer }: { answer: (v: string) => void }) => <SansFilm onFin={() => answer('fin')} /> })));
 const SANS: Piece[] = [];
 /** So many episodes long everybody of the house has their name beside the first thing they say. The others are introduced by the story. */
 const PRESENTES = 5;
@@ -137,6 +140,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
     if (day.steps.some((s) => s.do === 'nouvelle')) warm(0);
     if (day.steps.some((s) => s.do === 'film')) void filmer().catch(() => undefined);
     if (day.steps.some((s) => bouge(s.do))) void bouger().catch(() => undefined);
+    if (day.steps.some((s) => s.do === 'theme')) void theme().catch(() => undefined);
     void regie.play(from, (n, fait) => crew.current.onAt(n, fait));
     return undefined;
     // starts once: `from` is where the day was left, not where it is now
@@ -186,7 +190,8 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const searching = ask?.do === 'find' && !view.obj && !view.over;
   const film = ask?.do === 'film' && !view.over ? ask : null;
   const scene = (ask?.do === 'trajet' || ask?.do === 'chemin' || ask?.do === 'marche') && !view.over ? ask : null;
-  const panel = view.over || (ask !== null && !film && !scene && !(line?.who === 'toi' && view.live));
+  const piece = ask?.do === 'theme' && !view.over ? ask.piece : null;
+  const panel = view.over || (ask !== null && !film && !scene && !piece && !(line?.who === 'toi' && view.live));
   // a small phone with its keyboard open: the sentence matters more than the stage
   const tight = tall < 460;
   // as high as the question needs, within limits: the rest of the screen is the stage
@@ -205,7 +210,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const objects = useMemo(() => clueObject(day.steps), [day]);
 
   return (
-    <div className="jr-jour" ref={area} data-panel={panel || undefined} data-film={film || scene ? '' : undefined}>
+    <div className="jr-jour" ref={area} data-panel={panel || undefined} data-film={film || scene || piece ? '' : undefined}>
       <Scene shot={mise?.shot ?? view.shot} playing={mise ? RIEN : view.playing} devant={mise ? <Accessoires mise={mise} /> : null} court={mise?.court} vise={mise ? mise.vise ?? (mise.shot.cast.length ? 232 : null) : undefined} speaker={mise ? null : view.thinking && !ask ? view.shot.cast.find((p) => view.playing[p.who]?.act === 'reflechit')?.who ?? null : speaker === 'toi' ? null : speaker} frame={mise ? 'wide' : searching ? 'room' : ask?.do === 'prep' || (ask && view.ex) ? 'coach' : panel ? 'talk' : 'wide'} covered={covered}
         avatar={avatar} onHead={onHead} onSpot={searching ? regie.answer : null} spotName={(id) => spotName(id, lang)} found={view.found} missed={view.missed} hint={searching && view.helped ? ask.ok : null} sought={searching ? ask.ok : null} />
       {ask === null && !view.over ? <button type="button" className="jr-tap" aria-label={t.next} onClick={tap} /> : null}
@@ -221,6 +226,11 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
       {scene ? (
         <div className="jr-film mv-dans" key={`mv${view.turn}`}>
           <Suspense fallback={null}><Mouvement step={scene} lang={lang} avatar={avatar} oral={oral} answer={regie.answer} /></Suspense>
+        </div>
+      ) : null}
+      {piece ? (
+        <div className="jr-film mv-dans" key={`th${view.turn}`}>
+          <Suspense fallback={null}><Theme piece={piece} lang={lang} avatar={avatar} oral={oral} said={said} answer={regie.answer} /></Suspense>
         </div>
       ) : null}
 

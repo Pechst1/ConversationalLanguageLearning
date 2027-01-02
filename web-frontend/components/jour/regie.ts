@@ -134,7 +134,7 @@ const REPETE = { scene: 3, prep: 2 };
 const CONNU = 1;
 
 /** How much of the day a step is, for the bar at the top. */
-const weight = (step: Step): number => (step.do === 'prep' ? (step.part ? 4 : 8) : step.do === 'nouvelle' ? 12 : step.do === 'film' ? 4 : step.do === 'trajet' || step.do === 'chemin' || step.do === 'marche' ? 3 : 1);
+const weight = (step: Step): number => (step.do === 'prep' ? (step.part ? 4 : 8) : step.do === 'nouvelle' ? 12 : step.do === 'film' ? 4 : step.do === 'trajet' || step.do === 'chemin' || step.do === 'marche' || step.do === 'theme' ? 3 : 1);
 
 export class Regie {
   view: View;
@@ -486,7 +486,7 @@ export class Regie {
   private async ask(step: Ask, asked = false): Promise<boolean> {
     if (step.do === 'nouvelle') return this.nouvelle();
     if (step.do === 'film') return this.film(step);
-    if (step.do === 'trajet' || step.do === 'chemin' || step.do === 'marche') return this.mouvement(step);
+    if (step.do === 'trajet' || step.do === 'chemin' || step.do === 'marche' || step.do === 'theme') return this.mouvement(step);
     this.set({
       ask: step, ex: null, cran: this.niveau, turn: this.view.turn + 1, verdict: null, tried: [], found: null, missed: null, tour: 0, dedans: [], helped: step.do === 'free' && this.view.doux, incompris: null, veiled: step.do === 'hear' || step.do === 'write',
       ...(step.do === 'hear' || step.do === 'write' ? { line: step.line, speaker: step.line.who, traduit: this.view.doux } : {}),
@@ -578,7 +578,7 @@ export class Regie {
    * A scene that moves (mouvement/): it tells and asks by itself. `oui:` and `non:` are first tries, which count like
    * everywhere else, with the sentence if it was one (`oui:e:` typed; `non:muet`: it counts, and nobody makes a sound); `part:` is how far it is; anything else, and it is over.
    */
-  private mouvement(step: StepOf<'trajet'> | StepOf<'chemin'> | StepOf<'marche'>): Promise<boolean> {
+  private mouvement(step: StepOf<'trajet'> | StepOf<'chemin'> | StepOf<'marche'> | StepOf<'theme'>): Promise<boolean> {
     this.crew.hush();
     this.set({ ask: step, ex: null, turn: this.view.turn + 1, verdict: null, line: null, speaker: null, incompris: null });
     return new Promise((done) => {

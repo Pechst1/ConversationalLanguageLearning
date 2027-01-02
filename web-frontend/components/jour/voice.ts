@@ -195,7 +195,17 @@ export async function say(line: Pick<Say, 'who' | 'fr' | 'live'>, { quiet = fals
   const clip = clipOf(await clips(), line.who, line.fr);
   const data = clip ? await pack(clip[0]) : null;
   if (me !== turn) return false;
-  if (!clip || !data) return silent();
+  if (!clip || !data) {
+    const voice = provisoire ? deviceVoice() : null;
+    if (!voice) return silent();
+    let beat = 0;
+    const bouche = setInterval(() => { if (me === turn) { beat += 1; tell(line.who, mouthFor(beat % 7 === 6 ? 0 : 1 + (beat % 3), beat)); } }, 110);
+    const heard = await parle(line.fr, voice, pace(rate), HAUTEUR[line.who]);
+    clearInterval(bouche);
+    if (me !== turn) return heard;
+    tell(null, null);
+    return heard || silent();
+  }
   const heard = await sound(el, data.slice(clip[1], clip[1] + clip[2]), pace(rate), me, () => {
     const beat = Math.floor(el.currentTime * MOUTHS_PER_SECOND);
     tell(line.who, mouthFor(Number(clip[3][beat] ?? 0), beat));
@@ -242,7 +252,8 @@ export function setStudio(fn: Studio | null): void {
 }
 
 const taken = (fr: string) => {
-  if (!studio) return Promise.resolve(null);
+  // a text on trial costs nothing: the phone reads its words as well
+  if (!studio || provisoire) return Promise.resolve(null);
   if (!made.has(fr)) {
     made.set(fr, studio(fr).catch(() => {
       made.delete(fr);
@@ -271,6 +282,20 @@ export const fetched = (ref: string): Promise<ArrayBuffer | null> => {
 
 const deviceVoice = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? pickFrenchVoice(window.speechSynthesis.getVoices()) : null);
 
+/** A text on trial has no recordings yet: the phone reads its lines, so that they can be listened to all the same
+ * (cabinet/). Never for the story itself: a line that is not recorded there is shown and stays silent. */
+let provisoire = false;
+export function setProvisoire(value: boolean): void {
+  provisoire = value;
+}
+const HAUTEUR: Partial<Record<Who, number>> = { gus: 0.72, marchand: 0.8, romy: 1.12, margaux: 1.2 };
+/** Whether a line is going to be heard when it is said: one that is to be understood by ear is only then hidden. */
+export async function entendue(line: Pick<Say, 'who' | 'fr'>): Promise<boolean> {
+  if (muted || !audio()) return false;
+  const clip = clipOf(await clips(), line.who, line.fr);
+  return Boolean(clip && (await pack(clip[0]))) || (provisoire && Boolean(deviceVoice()));
+}
+
 /** The learner's own voice if there is one, else whoever says it in the story. */
 const VOICES: Who[] = ['toi', 'lila', 'marchand', 'margaux', 'gus', 'marin', 'camille', 'odile', 'lucien', 'romy', 'roux'];
 const recorded = (all: Clips, fr: string) => VOICES.map((who) => clipOf(all, who, fr)).find(Boolean);
@@ -297,13 +322,18 @@ export async function dire(fr: string, { good = false, rate = 1, who }: { good?:
   if (me !== turn) return false;
   if (data) return sound(el, data, pace(rate), me, bouche()).then(fini);
   const voice = deviceVoice();
-  if (!voice) return false;
+  return voice ? parle(fr, voice, pace(rate)) : false;
+}
+
+/** The phone reads it. */
+function parle(fr: string, voice: SpeechSynthesisVoice, rate: number, pitch = 1): Promise<boolean> {
   const release = tenir();
   return new Promise<boolean>((done) => {
     const u = new SpeechSynthesisUtterance(fr);
     u.voice = voice;
     u.lang = voice.lang;
-    u.rate = 0.95 * pace(rate);
+    u.rate = 0.95 * rate;
+    u.pitch = pitch;
     const end = (ok: boolean) => () => { release(); done(ok); };
     u.onend = end(true);
     u.onerror = end(false);

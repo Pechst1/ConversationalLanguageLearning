@@ -54,10 +54,12 @@ export type ThemesProps = {
   onLieu: (l: Lieu) => void;
   onStand?: () => void;
   onReglages?: () => void;
+  /** the sample of the new themes (cabinet/), while it is being judged */
+  onProbe?: () => void;
   extra?: React.ReactNode;
 };
 
-export function Themes({ porte, today: day, waiting, started, open, soirs, hauts, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onReglages, extra }: ThemesProps) {
+export function Themes({ porte, today: day, waiting, started, open, soirs, hauts, price, or, neuve, joues, affiche, journal, onJournal, bilan, lang, avatar, onPlay, onOpen, onSuit, onAgain, onLieu, onStand, onReglages, onProbe, extra }: ThemesProps) {
   const t = mots(lang);
   const [book, setBook] = useState(false);
   const [rayon, setRayon] = useState<Rayon | null>(null);
@@ -133,6 +135,7 @@ export function Themes({ porte, today: day, waiting, started, open, soirs, hauts
             <p className="jr-accueil__sous">{t.allToldHint}</p>
           </>
         )}
+        {onProbe ? <button type="button" className="jr-link" onClick={onProbe}>{t.probe}</button> : null}
       </div>
       <Lieux lieu="themes" lang={lang} onLieu={onLieu} />
       {rayon ? (

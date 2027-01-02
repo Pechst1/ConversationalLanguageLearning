@@ -4,6 +4,7 @@
  */
 import type { ExpressionId, GestureId } from '@/components/cast/vivant/kit';
 
+import type { Piece } from './cabinet/types';
 import type { Jeu } from './debut';
 import type { Chemin, Marche, Trajet } from './mouvement/types';
 import type { Heard } from './regie';
@@ -145,6 +146,8 @@ export type Step = Base & (
   | { do: 'trajet'; trajet: Trajet }
   | { do: 'chemin'; chemin: Chemin }
   | { do: 'marche'; marche: Marche }
+  /** a big scene of a journey of the themes (cabinet/): a real picture, the town from above, a shop, evidence, a glass case */
+  | { do: 'theme'; piece: Piece }
   | { do: 'bet'; key: string; ask: Native; options: Array<T & { id: string; who?: Who }> }
   | { do: 'choice'; key: string; ask: Native; options: Array<T & { id: string; who?: Who; /** what the others say to it */ re?: Say[] }>; /** picked, not said */ muet?: boolean }
   /** one of the endings, and how many there are */
@@ -190,6 +193,8 @@ export type FormatRegle = 'judge' | 'choose' | 'tiles' | 'type' | 'fix' | 'write
 export type Lecon = {
   /** the rule's name in the grammar plan; the first of `learn.rules` */
   unit: string;
+  /** what the rule is called, where the sentences everybody has do not know it (a chapter at B2): it is then practised here and nowhere else */
+  title?: Native;
   /** the rule in a line, with an example from the story; without it, the one everybody has */
   card?: Record<'de' | 'en', { fr: string; tr: string; rule: string; wrong: string; right: string }>;
   items: Exo[];

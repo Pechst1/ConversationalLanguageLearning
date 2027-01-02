@@ -117,7 +117,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
   const rule = (b: Livre, unit: string, role: keyof typeof PHRASES, lang: Lang, lecon: Lecon | null = null): Regle => {
     const mine = b.rules[unit];
     const concept = RULES.indexOf(unit) + 1;
-    const plain = { concept_id: concept, unit, role: role === 'today' ? 'today' as const : 'due' as const, is_new: !mine, rung: mine?.rung ?? 0, title: DRILLS[unit].title[lang], ...(role === 'opens' ? { opens: true } : {}) };
+    const plain = { concept_id: concept, unit, role: role === 'today' ? 'today' as const : 'due' as const, is_new: !mine, rung: mine?.rung ?? 0, title: (lecon?.title ?? DRILLS[unit].title)[lang], ...(role === 'opens' ? { opens: true } : {}) };
     if (lecon) return { ...plain, card: lecon.card?.[lang] ?? DRILLS[unit].card[lang], items: lecon.items.map(({ de, en, ...i }) => ({ ...i, concept_id: concept, tr: lang === 'de' ? de : en })) };
     const all = DRILLS[unit].items;
     // sentences not seen yet first
@@ -172,7 +172,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       const asked = old.filter((w) => { const m = b.words[w.fr]; return m.box >= COMPRIS && preuves(m) < PREUVES && (m.due <= date || m.last <= inDays(-2)); })
         .sort((x, y) => preuves(b.words[y.fr]) - preuves(b.words[x.fr]) || b.words[x.fr].due.localeCompare(b.words[y.fr].due)).slice(0, DEMANDES);
       const due = old.filter((w) => !asked.includes(w) && b.words[w.fr].due <= date).sort((x, y) => b.words[x.fr].box - b.words[y.fr].box);
-      const lecon = day.learn.lecon && DRILLS[day.learn.lecon.unit] ? day.learn.lecon : null;
+      const lecon = day.learn.lecon && (DRILLS[day.learn.lecon.unit] || (day.learn.lecon.title && day.learn.lecon.card)) ? day.learn.lecon : null;
       // the first rule of an episode is the one its scene turns on; a journey's come from different places on the way
       const today = revue ? undefined : lecon?.unit ?? (day.porte ? day.learn.rules.find((u) => DRILLS[u] && !b.rules[u]) : undefined) ?? day.learn.rules.find((u) => DRILLS[u])
         // after the story: the next one not met yet, then whichever is weakest
@@ -204,7 +204,7 @@ export function cahier({ memory = phone, now = () => new Date() }: { memory?: Me
       }
       const regle = ronde.rules.find((r) => r.items.some((i) => i.id === reponse.id));
       if (regle && !verite.open) {
-        const unit = RULES[regle.concept_id - 1];
+        const unit = regle.unit ?? RULES[regle.concept_id - 1];
         const was = b.rules[unit] ?? { rung: 0, right: 0, due: date, used: [] };
         const proves = { card: 0, line: 0, judge: 1, choose: 1, tiles: 2, type: 3, fix: 4, write: 4 }[reponse.format];
         if (verite.ok && proves) pay(b, unit, proves > 2 ? 2 : 1);
