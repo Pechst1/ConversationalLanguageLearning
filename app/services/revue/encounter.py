@@ -490,16 +490,43 @@ def _french_long_day(day: date) -> str:
     return f"{'1er' if day.day == 1 else day.day} {_MONTHS_LONG[day.month - 1]}"
 
 
+#: «Lieu non précisé», «un endroit inconnu»: a note of the desk, nothing a newspaper prints.
+_PLACE_NOUN = (r"(?:(?:une?|les?|la|l['’])\s*)?(?:lieu|endroit|ville|pays|localisation|région|commune|quartier|site|adresse)[sx]?"
+               r"(?:\s+(?:exacte?|précise?)s?)?")
+_NOT_TOLD = (r"(?:(?:non|pas)[\s-]+(?:précis|spécifi|indiqu|mentionn|communiqu|détermin|divulgu|renseign|identifi|localis|confirm)é"
+             r"|(?:non|pas)[\s-]+(?:connu|défini|fourni|disponible)|inconnu|indéterminé|indéfini|à\s+préciser)e?s?\b")
+_PLACE_NOTE = re.compile(
+    rf"\b{_PLACE_NOUN}\s*:?\s*(?:n['’]est\s+)?{_NOT_TOLD}|\b(?:sans|aucune?)\s+{_PLACE_NOUN}\b|^\W*{_NOT_TOLD}\W*$",
+    re.IGNORECASE,
+)
+_BARE_NOUN = re.compile(rf"\W*{_PLACE_NOUN}\W*", re.IGNORECASE)
+
+
+def _place_printed(name: str) -> str:
+    """The place as a newspaper prints it. Where the desk noted that it is not known, every part with the
+    note goes: «Londres (lieu non précisé)» is «Londres», «Lieu non précisé dans l'article» is nothing."""
+
+    parts = [part for part in re.split(r"\s*[,()–—]\s*|\s+-\s+", name) if part.strip(" .")]
+    kept = [part for part in parts if not _PLACE_NOTE.search(part)]
+    if len(kept) < len(parts):
+        name = ", ".join(part for part in kept if not (_BARE_NOUN.fullmatch(part) or part[:1].islower()))
+    return name.rstrip(". ")
+
+
 def dateline(dossier: EditorialDossier, place: Any) -> str:
     """The opening narration, as a newspaper prints it: «Montréal, le 14 octobre.» — the day
-    of the latest source; the place alone for an evergreen or a story that runs for months."""
+    of the latest source; the place alone for an evergreen or a story that runs for months; the day alone
+    when nobody knows the place (#1388), and then nothing for an evergreen."""
 
-    name = place.name_fr.rstrip(". ")
+    name = _place_printed(place.name_fr)
+    if not name and (dossier.evergreen or not dossier.sources):
+        return ""
     scope = dossier.time_scope
-    if dossier.evergreen or not dossier.sources or (scope.end - scope.start).days > 60:
+    if name and (dossier.evergreen or not dossier.sources or (scope.end - scope.start).days > 60):
         return f"{name}."
     latest = max(source.published_at for source in dossier.sources)
-    return f"{name}, le {_french_long_day(latest)}."
+    day = _french_long_day(latest)
+    return f"{name}, le {day}." if name else f"Le {day}."
 
 
 # ---------------------------------------------------------------------------
@@ -2770,7 +2797,7 @@ class RevueEncounter:
         stage = stage_for(dossier, plan, db=self.db)
         # One line: where and when. The lead says what happened, right under it (a second line
         # pushed Romy's question under the fold on a phone).
-        narration = [dateline(dossier, place)]
+        narration = [line for line in [dateline(dossier, place)] if line]
         place_note = None if stage.place_is_real else f"Ce n'est pas vraiment {_lower_first(place.name_fr)}, hein… mais on fait comme si."
         angle = dossier.angle_by_id(plan.angle_id) or dossier.angles[0]
         purpose = angle.purpose if angle.purpose in PURPOSE_LINES else "understand_change"
