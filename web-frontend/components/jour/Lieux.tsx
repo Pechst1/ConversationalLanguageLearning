@@ -2,9 +2,12 @@
  * Le jour · the places at the foot of the screen: the story, the themes (docs/story/themen.md) and the games
  * (docs/story/spiele.md). Each has its own way on; this only says where one is.
  */
-import React from 'react';
+import React, { useContext } from 'react';
 
 import { mots } from './mots';
+import { RetourContext } from './quartier/retour';
+import { motsQuartier } from './quartier/textes';
+import { Viertel } from './quartier/zeichen';
 import type { Lang, Lieu } from './types';
 
 /** The house by the canal, the cabinet, and the duck on his water. */
@@ -29,6 +32,8 @@ const Signe = ({ lieu, on }: { lieu: Lieu; on: boolean }) => (
 
 export function Lieux({ lieu, lang, onLieu }: { lieu: Lieu; lang: Lang; onLieu: (l: Lieu) => void }) {
   const t = mots(lang);
+  const retour = useContext(RetourContext);
+  if (retour) return <nav className="jr-lieux qt-retour" aria-label={t.lieux}><button type="button" onClick={retour}><Viertel />{motsQuartier(lang).retour}</button></nav>;
   return (
     <nav className="jr-lieux" aria-label={t.lieux}>
       {(['histoire', 'themes', 'jeux'] as const).map((l) => (

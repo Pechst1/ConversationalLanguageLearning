@@ -28,6 +28,15 @@ const NAMES = { marchand: 'M. Marchand', margaux: 'Margaux', marin: 'Marin', gus
 export const EARS = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 
 /**
+ * Nothing is read aloud by the computer itself: lines without a recording go to the system's voice, which no mute flag
+ * of the browser reaches. Without it the page goes on as in a browser that has no French voice.
+ */
+export const silence = (ctx) => ctx.addInitScript(() => {
+  try { SpeechSynthesis.prototype.speak = () => {}; } catch { /* there is none */ }
+  try { delete window.speechSynthesis; } catch { /* it stays, and says nothing */ }
+});
+
+/**
  * The learner's voice: the recording really is made and sent, only the sound in it is swapped for the
  * words the server's fake reads out of it (`FakeTranscriber`). Resolves with what says one line.
  */

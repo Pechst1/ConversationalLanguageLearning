@@ -46,6 +46,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | The place of the story | `web-frontend/components/jour/Accueil.tsx` with the house in `Maison.tsx`; all episodes and the notebook in `Heft.tsx` |
 | The place of the themes | `Themes.tsx` with the cabinet in `Armoire.tsx`, the sheet of a compartment in `Voyage.tsx`; compartments and journeys in `portes.ts` (a journey is called `porte` in the code) |
 | The two entries at the foot | `Lieux.tsx` |
+| The quarter as start page, off in a build | `web-frontend/components/jour/quartier/`, chosen in `JourApp.tsx`; see «The quarter» |
 | The chapters of the journeys | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
 | Their games | `Jeux.tsx`: `vrai` (true or Gus), `recette` (listen and cook) |
 | Gold: what pays, what a journey costs, which are unwrapped | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |
@@ -348,6 +349,41 @@ is **off** in a build (`jourFilm` in `web-frontend/launch-flags.json`) until the
 
 `node web-frontend/scripts/film-page.mjs <folder> folge` builds episode 7 with the film as a page of its own, without a login;
 without `folge` only the film.
+
+## The quarter
+
+A second start page: one's own figure lives in the house by the canal and walks through the quarter (owner, 1 January 2027). It
+is **on** in every build since 2 January 2027 (owner; `jourQuartier` in `web-frontend/launch-flags.json`). One device switches with
+`/jour?quartier=on` or `off`, or in `/settings`, where only an admin sees the row; both write `localStorage['atelier.jourQuartier']`.
+To try it on a server of its own with made-up learners, in every state of the day: `node scripts/quartier-preview.mjs` in
+`web-frontend/` (with `--wlan` also for a phone in the same Wi-Fi).
+
+- **It is a place, not another path.** What is next, how far one is, how long it takes: everything comes from the same props as
+  `Accueil` has them (`etat.ts` only puts them into words). Nothing is stored but, on the device, the switch, a mark against crashes and whether the hint about leading was seen; nothing here moves plan, level or gold.
+- **The lesson never waits for the town.** The bar at the foot (Quarter, today, More) is there at once and needs no WebGL. The
+  town is loaded behind it (`Promenade.tsx`, the only file that reaches `three`), over a painted picture of the same view.
+- **When something fails, `Accueil` stands there**: no WebGL 2, a file that does not load, the graphics lost twice. An app that
+  died twice within a day while the town was on the screen leaves it out by itself (`garde.ts`); switched off and on again by hand it starts afresh.
+- **An episode, a game and every other full page take the town down completely.** One comes back to where one left: in front of the
+  house, at the place of the game, at the station, in the flat. In the background and under a sheet nothing is drawn.
+- **Everything is reached without walking**: by the signs in «Quarter», and under «More» the six games, the journeys, the flat, one's
+  figure, the notebook, the progress and all that the foot of the old page has.
+- **Who is out in the streets** (`gensDe`): only people the learner has met, in places of their own for morning, noon and evening.
+  Odile never, nor anybody who could be taken for her. What they say gives nothing away and asks for nothing.
+- **When the day is done** the red button goes: a note says so, and withdraws. The windows that are lit are the episodes played.
+- The shops, the furniture and the cat are there to look at. Nothing can be bought and nothing is owned yet.
+
+| What | File |
+| --- | --- |
+| The bar, the sheets, what comes back where | `Quartier.tsx`, `etat.ts`, `textes.ts`, `ort.ts` |
+| Finger, keys, wheel: tap to walk, hold to steer, swipe to look | `steuer.ts` |
+| How fine it is drawn, by what the phone can do | `guete.ts` |
+| Walking, camera, people, flat | `vie/` (`welt.ts` holds it together; places in `orte.ts`) |
+| The houses, the ground, one's own figure from the wardrobe | `ville/` |
+| Drawing, light, and the building blocks | `socle/` |
+| The painted pictures while it loads, the residents, the posters | `web-frontend/public/quartier-jour/`; residents and posters are made from the drawings of the app by `web-frontend/scripts/quartier-gens.mjs`, to be run again when one of them changes |
+
+The older 3D quarter (`/quartier`) has nothing to do with it and stays as it is.
 
 ## The way in
 

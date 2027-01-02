@@ -8,6 +8,7 @@ import type { AvatarConfig } from '@/lib/avatar';
 
 import { Acteur } from '../Acteur';
 import { serre } from '../Bulle';
+import { motsQuartier } from '../quartier/textes';
 import type { Lang } from '../types';
 import { VoisinsContext, motsVoisins } from '../voisinage';
 import { bruit } from './bruits';
@@ -63,7 +64,7 @@ export function Ardoise({ jeu, avant, points, lang, avatar, tout }: { jeu: JeuId
   );
 }
 
-export function Bilan({ jeu, fin, avant, news, gagne, lang, avatar, onEncore, onSalle }: { jeu: JeuId; fin: Fin; avant: number; news: Nouvelles & { avance: number }; gagne: Rival[]; lang: Lang; avatar: AvatarConfig | null; onEncore: () => void; onSalle: () => void }) {
+export function Bilan({ jeu, fin, avant, news, gagne, lang, avatar, onEncore, onSalle, dehors }: { jeu: JeuId; fin: Fin; avant: number; news: Nouvelles & { avance: number }; gagne: Rival[]; lang: Lang; avatar: AvatarConfig | null; onEncore: () => void; onSalle: () => void; /** it was begun in the quarter, and leads back there */ dehors?: boolean }) {
   const t = textes(lang);
   const best = Math.max(avant, fin.points);
   const [shown, setShown] = useState(calme() ? fin.points : 0);
@@ -130,7 +131,7 @@ export function Bilan({ jeu, fin, avant, news, gagne, lang, avatar, onEncore, on
       </div>
       <footer>
         <button type="button" className="jr-go" disabled={!pret} onClick={onEncore}>{t.encore}<small>{but}</small></button>
-        <button type="button" className="jr-link" onClick={onSalle}>{t.retour}</button>
+        <button type="button" className="jr-link" onClick={onSalle}>{dehors ? motsQuartier(lang).retour : t.retour}</button>
       </footer>
     </div>
   );

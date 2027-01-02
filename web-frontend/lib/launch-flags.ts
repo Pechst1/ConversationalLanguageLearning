@@ -153,3 +153,32 @@ export const homeHref = (): '/jour' | '/atelier' => (leJourOn() ? '/jour' : '/at
 
 /** A way that only says «home» (`/atelier`, the old one) leads to the home there is; any other stays. */
 export const homeFor = (path: string): string => (/^\/atelier\/?$/.test(path) ? homeHref() : path);
+
+export const JOUR_QUARTIER_STORAGE_KEY = 'atelier.jourQuartier';
+
+/**
+ * The quarter as the start page of «Le jour» (`components/jour/quartier`): one walks through it with one's own figure,
+ * and the day, the games and the journeys begin there. On in every build (owner, 2 January 2027): `jourQuartier` in
+ * `launch-flags.json`; `atelier.jourQuartier` = `off` (or `on`) decides for one device. Off, nothing of it is loaded.
+ */
+export function jourQuartierOn(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem(JOUR_QUARTIER_STORAGE_KEY);
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      /* storage refused: the build default stays */
+    }
+  }
+  return Boolean((launchFlags as Record<string, unknown>).jourQuartier);
+}
+
+/** Says it for this one device, until it is said again. */
+export function setJourQuartier(on: boolean): void {
+  try {
+    window.localStorage.setItem(JOUR_QUARTIER_STORAGE_KEY, on ? 'on' : 'off');
+  } catch {
+    /* storage refused: the build default stays */
+  }
+}
