@@ -60,7 +60,7 @@ from app.schemas.revue import (
     RvKept,
 )
 from app.services import sentence_line
-from app.services.revue import comptoir, pourquoi, regle, voice
+from app.services.revue import comptoir, comptoir_told, pourquoi, regle, voice
 from app.services.revue.dossier import (
     COMPTOIR_STANCES,
     ComptoirIntox,
@@ -228,11 +228,17 @@ class Acts:
         return proof is not None and proof["proof"] != "marked"
 
 
-def takes_of(loaded: Loaded) -> ComptoirTakes:
+def told_of(loaded: Loaded) -> comptoir_told.Told:
+    """What this learner reads: the lead, the takes and the quotes, so that the intox can be told from them."""
+
     takes = loaded.dossier.comptoir
     if takes is None:  # a comptoir session always snapshots its takes; keep the wire total anyway
         raise RevueError(409, "revue_not_comptoir")
-    return takes
+    return comptoir_told.told(loaded.dossier, takes, band_of(loaded))
+
+
+def takes_of(loaded: Loaded) -> ComptoirTakes:
+    return told_of(loaded).takes
 
 
 def band_of(loaded: Loaded) -> str:
@@ -323,28 +329,6 @@ def _without_frame(text: str, frame: str) -> str:
     return " ".join(words[frame_words:])
 
 
-def compact_quote(take: str, planted: str | None, details: list[str] | None = None) -> str:
-    """What the intox step shows of a take: the sentence with the false detail for the liar,
-    the sentence with a checkable detail for the others (2026-10-23: every quote holds
-    something to check), else the first sentence of four words or more (else the whole take);
-    a sentence under six words takes the next one along («Sept jours sur sept ? Mon cher,
-    c'est trop de bruit.»)."""
-
-    rows = comptoir.sentences(take)
-    if not rows:
-        return take
-    index = next((i for i, s in enumerate(rows) if planted and comptoir.contains(s, planted)), None)
-    if index is None and details:
-        index = next((i for i, s in enumerate(rows)
-                      if set(details) & (set(re.findall(r"[a-z0-9]+", comptoir.ci(s))) | comptoir.numbers(s))), None)
-    if index is None:
-        index = next((i for i, s in enumerate(rows) if comptoir.word_count(s) >= 4), 0)
-    quote = rows[index]
-    if comptoir.word_count(quote) < 6 and index + 1 < len(rows):
-        quote = f"{quote} {rows[index + 1]}"
-    return quote
-
-
 def fix_line(name: str, intox: ComptoirIntox) -> str:
     return voice.french_typography(f"C'est faux, {name} ! C'est {intox.right_fr}, pas {intox.wrong_fr}.")
 
@@ -422,14 +406,15 @@ def comptoir_view(loaded: Loaded) -> RvComptoirView:
     """What the player shows: the current step and only what that step may know (spec §4)."""
 
     dossier, plan, state, row = loaded.dossier, loaded.plan, loaded.state, loaded.row
-    takes = takes_of(loaded)
+    told = told_of(loaded)
+    takes = told.takes
     band = band_of(loaded)
     language = _gloss_language_of(plan)
     acts = Acts(state)
     step = step_of(takes, band, acts, closed=state.closed)
     order = STEPS.index(step)
     intox = intox_of(takes, band)
-    lead = dossier.lead_for(band)
+    lead = told.lead
 
     cast = [
         RvComptoirCast(
@@ -450,7 +435,6 @@ def comptoir_view(loaded: Loaded) -> RvComptoirView:
 
     intox_view = None
     if intox is not None and order >= STEPS.index("intox") and len(acts.reactions) >= len(takes.guests):
-        story = comptoir._Checker(dossier).story  # noqa: SLF001 - the facts the details are checked against
         liar = comptoir.name_fr(intox.by)
         resolved = acts.who_resolved
         wrong_tries = [guest for guest in acts.tries if guest != intox.by]
@@ -470,10 +454,7 @@ def comptoir_view(loaded: Loaded) -> RvComptoirView:
             quotes=[
                 RvComptoirQuote(cast_id=guest.id, name_fr=comptoir.name_fr(guest.id),
                                 role_fr=comptoir.role_fr(guest.id), stance=guest.stance,
-                                quote_fr=compact_quote(guest.take.for_band(band).fr,
-                                                       intox.wrong_fr if guest.id == intox.by else None,
-                                                       comptoir.details(guest.take.for_band(band).fr, story,
-                                                                        takes.question.fr)))
+                                quote_fr=told.quotes[guest.id])
                 for guest in takes.guests
             ],
             tries=acts.tries,
@@ -1069,7 +1050,8 @@ def close_comptoir(encounter: RevueEncounter, loaded: Loaded) -> tuple[Any, RvCl
     existing = _closing_of(state)
     if existing is not None:
         return session_view(loaded), existing
-    takes = takes_of(loaded)
+    told = told_of(loaded)
+    takes = told.takes
     band = band_of(loaded)
     acts = Acts(state)
     proof = acts.proof
@@ -1083,7 +1065,7 @@ def close_comptoir(encounter: RevueEncounter, loaded: Loaded) -> tuple[Any, RvCl
     # Only what the learner typed or said earns the credit (2026-10-23): never a tile, never the frame.
     own = acts.own_words(_frame_of(takes, stance) if band == "A2" else None)
 
-    lead = dossier.lead_for(band).fr
+    lead = told.lead.fr
     standfirst = (comptoir.sentences(lead) or [lead])[0]
     votes = dict.fromkeys(COMPTOIR_STANCES, 0)
     for guest in takes.guests:
@@ -1131,7 +1113,7 @@ def close_comptoir(encounter: RevueEncounter, loaded: Loaded) -> tuple[Any, RvCl
     typed = [own]
     if band not in {"A1", "A2"}:
         typed += [str((acts.fix or {}).get("answer_fr") or ""), str((acts.comeback or {}).get("text_fr") or "")]
-    met = [dossier.lead_for(band).fr, *(guest.take.for_band(band).fr for guest in takes.guests),
+    met = [told.lead.fr, *(guest.take.for_band(band).fr for guest in takes.guests),
            *(c.fr for c in shown), takes.question.fr]
     bank = [(text.fr, text.translation(language) or "") for text in takes.bank] if band == "A2" else []
     kept = RvKept(

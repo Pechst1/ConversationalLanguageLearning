@@ -172,6 +172,9 @@ class CEFRProgressService:
         #: The level plan spells them out without reading them a second time.
         self.coverage: Any = None
         self.lemmas: Any = None
+        #: The moment a page counts the known words at, when that is not now
+        #: (``jour.preuve.seen_at``). Only read without writing: what is stored is measured now.
+        self.words_at: datetime | None = None
 
     def recompute(
         self,
@@ -551,7 +554,7 @@ class CEFRProgressService:
         try:
             row = rows.get(band)
             closed = row is not None and row.status in checkpoints.CLOSED_STATES
-            lemmas = lemma_states(self.db, user, now=now)
+            lemmas = lemma_states(self.db, user, now=now if persist or self.words_at is None else self.words_at)
             # «Held» is WP-L4's Tenue (``held_at``, never cleared): a lapse makes
             # a unit fragile and it comes back, it does not uncover the band.
             coverage = band_coverage(

@@ -741,6 +741,40 @@ test('Margaux comes back to the learner’s own sentence, or says nothing about 
   assert.equal(await lineOf({}), JOURS[4].steps[0].lines[0].fr, 'not said at all');
 });
 
+test('whoever has given a reason is not asked for «a reason»: the line stays away, and one more is asked for', async () => {
+  for (const [day, key, line] of [[LIVRE.A2[1], 'marchand-2', /^Donnez-moi une raison/], [LIVRE.B1[1], 'marchand-2b', /^Attendre quoi/]]) {
+    const two = { ...day, steps: day.steps.filter((s) => s.do === 'free' && s.talk[1] < 2) };
+    const played = async (text) => {
+      const { log, done } = player(two, { own: { [`${key}:0`]: text, [`${key}:1`]: 'Odile va peut-être revenir un jour.' } });
+      await inTime(done);
+      assert.equal(log.steps.length, 2, 'both sentences are still the learner’s to say');
+      return { asked: log.said.some((l) => line.test(l.fr)), goal: log.steps[1].goal.de, help: log.steps[1].help.fr };
+    };
+    const given = await played('Attendez un peu, s’il vous plaît : mon poisson aussi veut savoir si Odile va revenir.');
+    assert.equal(given.asked, false, key);
+    assert.match(given.goal, /Er zögert noch\. Nenn ihm noch einen Grund/);
+    assert.equal(given.help, 'J’aime beaucoup cette maison.', 'what is offered is not the reason just given');
+    const others = await played('Ne vendez pas, parce que les gens habitent ici.');
+    assert.match(others.help, /Odile/);
+    for (const text of [
+      'Ne vendez pas, parce que les gens sont bien ici.', 'Attendez, Odile revient !', 'Ne vendez pas, parceque les gens habitent ici.', 'Ne vendez pas à cause des voisins.',
+      'Attendez, les gens habitent ici.', 'Ne vendez pas, c’est la maison de mes amis.', 'Ne vendez pas, Gus et Lila vont perdre leur maison.', 'Attendez, elle va peut-être rentrer.',
+      'Attendez, les gens vous aiment.', 'Ne vendez pas, mes amis vivent ici.', 'Attendez Odile, elle va venir.', 'Attendez, j’ai trouvé une lettre d’Odile.', 'Ne vendez pas, c’est chez nous.',
+      'Ne vendez pas, c’est la maison de Lila.', 'Ne vendez pas, vous allez le regretter.', 'Ne vendez pas, la maison est trop belle.', 'Attendez, j’aime cette maison.',
+    ]) assert.equal((await played(text)).asked, false, text);
+    for (const text of [
+      'Attendez, je reviens mercredi !', 'Vous aimez attendre, non ?', 'Attendez ma réponse, s’il vous plaît.', 'Ne vendez pas la maison d’Odile !', 'Je suis triste.', 'C’est dommage.',
+      'J’aimerais que vous attendiez.', 'On aimerait que vous attendiez encore un peu.', 'Vous avez besoin de réfléchir encore un peu.', 'Vous n’avez pas besoin de vendre maintenant.',
+      'Attendez que je revienne avec Odile.', 'Attendez, on perd du temps.', 'Attendez, je travaille pour vous.', 'En vérité, vous pouvez attendre.', 'Attendez le car de dix heures.',
+      'Attendez encore un peu, s’il vous plaît.', 'Ne vendez pas la maison mercredi !', 'Attendez à la gare, s’il vous plaît.',
+    ]) assert.equal((await played(text)).asked, true, text);
+    assert.equal((await played(two.steps[0].help.fr)).asked, true, 'the offered sentence has none');
+  }
+  const { deja } = LIVRE.A2[1].steps.find((s) => s.talk?.join() === 'marchand-2,1');
+  assert.match(deja.goal.en, /one more reason/);
+  assert.ok(require('../../public/jour/audio/voices.json')[clipId('toi', deja.help.fr)], 'the other help has a voice in the app itself');
+});
+
 test('every turn of every conversation has its scene, and the written line that follows is the one the scene names', () => {
   const free = BOTH.flatMap((d) => all(d.steps).map((s) => ({ s, d }))).filter(({ s }) => s.do === 'free');
   // the talks of the days after the story, too
@@ -971,4 +1005,63 @@ test('the minutes on the button follow the speed the learner chose', () => {
   const [none, quiet, normal, fast] = [undefined, 218, 400, 606].map((s) => engine.minutesDe(day, false, s));
   assert.ok(Math.abs(none - quiet) <= 1, 'until the server has said it, about the quiet round');
   assert.ok(quiet < normal && normal < fast && fast - quiet <= 8, `${quiet}, ${normal}, ${fast}`);
+});
+
+test('«written» at the end of a day is what was typed: nothing laid from tiles, nothing said aloud (#1323)', async () => {
+  const { Fin } = require('./Jour.tsx');
+  const { mots } = require('./mots.ts');
+  const free = { do: 'free', talk: ['margaux-3', 0], goal: { de: '', en: '' }, help: { fr: 'J’ai lu.', de: '', en: '' }, hears: [{ id: 'x', kw: /lu/, ok: true, lines: [] }], other: [] };
+  const build = { do: 'build', goal: { de: '', en: '' }, fr: 'Je lis un livre.', de: '', en: '' };
+  const play = async (level, how) => {
+    const regie = new Regie({ ...JOURS[1], steps: [build, free, free] }, {
+      say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {}, cran: new Cran(level),
+    });
+    const look = () => {
+      const { ask, over, verdict, live, thinking } = regie.view;
+      if (over) return;
+      if (ask && !verdict && !live && !thinking && regie.reply) regie.answer(ask.do === 'build' ? ask.fr : 'J’ai lu.', ...(ask.do === 'free' ? how : []));
+      setImmediate(look);
+    };
+    setImmediate(look);
+    await inTime(regie.play(0));
+    return regie.tally;
+  };
+  const end = (tally, lang) => renderToStaticMarkup(React.createElement(Fin, { tally, objects: [], leaves: 0, cadeaux: [], lang, doux: false, more: false, onDone() {} }));
+  const laid = await play(1, [false, true]);
+  assert.deepEqual([laid.said, laid.ecrit, laid.oral], [3, 0, 0]);
+  const typedToo = await play(3, []);
+  assert.deepEqual([typedToo.said, typedToo.ecrit], [3, 3]);
+  const spoken = await play(1, [true]);
+  assert.deepEqual([spoken.oral, spoken.ecrit], [2, 0]);
+  for (const lang of ['de', 'en']) {
+    assert.doesNotMatch(end(laid, lang), /jr-fin__n/, 'a day of tiles says nothing of writing');
+    assert.ok(end(typedToo, lang).includes(mots(lang).sentences(3)));
+    const both = end({ ...spoken, ecrit: 1 }, lang);
+    assert.ok(both.includes(mots(lang).spoken(2)) && both.includes(mots(lang).sentences(1)), 'said and written, each by itself');
+    const first = renderToStaticMarkup(React.createElement(Fin, { tally: { ...laid, said: 4, ecrit: 1 }, objects: [], leaves: 0, cadeaux: [], lang, doux: true, more: false, onDone() {} }));
+    assert.ok(first.includes(mots(lang).sentences(1)) && first.includes(mots(lang).built(3)) && /jr-fin__n[^]*jr-fin__n/.test(first), 'at A1 no sentence counts twice');
+  }
+});
+
+test('Romy’s story: what was laid from tiles and mended, or shown by her, is not «written»', async () => {
+  const told = async (tries) => {
+    let n = 0;
+    const lire = async () => { n += 1; return n < tries.length ? { live: null, draft: 'J’ai lu.', marks: [], lache: true } : { live: { on: true, say: null } }; };
+    const step = { do: 'free', lire, goal: { de: '', en: '' }, help: { fr: 'J’ai lu.', de: '', en: '' }, hears: [], other: [] };
+    const regie = new Regie({ ...JOURS[1], steps: [step] }, {
+      say: async () => {}, hush() {}, wait: async () => {}, sound: { right() {}, wrong() {}, found() {}, end() {} }, chosen: {}, choose() {}, cran: new Cran(1),
+    });
+    const look = () => {
+      if (regie.view.over) return;
+      if (regie.view.ask && !regie.view.thinking && regie.reply) regie.answer(...tries[n]);
+      setImmediate(look);
+    };
+    setImmediate(look);
+    await inTime(regie.play(0));
+    return regie.tally.ecrit;
+  };
+  assert.equal(await told([['J’ai lu.']]), 1);
+  assert.equal(await told([['J’ai lui.'], ['J’ai lu.']]), 1, 'mended by hand');
+  assert.equal(await told([['J’ai lu.', false, true], ['J’ai lu un livre.']]), 0);
+  assert.equal(await told([['J’ai lui.'], ['']]), 0, 'she wrote it');
 });

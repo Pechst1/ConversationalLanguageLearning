@@ -87,6 +87,8 @@ export function Avance({ bilan, first, lang, onLeave, onExam, onStand }: { bilan
   }, [further, reached]);
   const exam = level?.exam?.state === 'ready' && Boolean(onExam);
   const today = bilan?.today;
+  // the same count as on «Where you stand», where the server gives one
+  const essais = today?.asked !== undefined && today.right !== undefined ? { right: today.right, asked: today.asked } : first;
   const noms = today?.nailed ?? [];
   const regle = today?.rule;
   const back = bilan?.words.due_tomorrow ?? 0;
@@ -94,7 +96,7 @@ export function Avance({ bilan, first, lang, onLeave, onExam, onStand }: { bilan
     ...(noms.length ? [{ key: 'sitzt', done: true, text: <><span lang="fr">{noms.slice(0, NOMMES).map((w) => w.fr).join(', ')}</span> {t.nowNailed(noms.length, Math.max(0, noms.length - NOMMES))}</> }] : []),
     ...(regle ? [{ key: 'regle', done: regle.done >= regle.steps, text: regle.done >= regle.steps ? t.ruleNailed(curly(regle.title)) : <>{curly(regle.title)} <span className="jr-points" role="img" aria-label={t.ruleSteps(regle.done, regle.steps)}>{Array.from({ length: regle.steps }, (_, i) => <b key={i} data-f={i < regle.done || undefined} />)}</span></> }] : []),
     ...(today?.met ? [{ key: 'neu', done: false, text: t.newWords(today.met) }] : []),
-    ...(first?.asked ? [{ key: 'premier', done: false, text: t.firstTry(first.right, first.asked) }] : []),
+    ...(essais?.asked ? [{ key: 'premier', done: false, text: t.firstTry(essais.right, essais.asked) }] : []),
     ...(!line && back ? [{ key: 'demain', done: false, text: `${back} ${t.back(back)}` }] : []),
   ].slice(0, LIGNES);
   return (

@@ -36,6 +36,7 @@ from app.services import cast_voices, sentence_line
 from app.services.line_audio import StepLine
 from app.services.revue import comptoir_loop, radio
 from app.services.revue.comptoir import ROMY_ID
+from app.services.revue.dossier import ComptoirTakes
 from app.services.revue.encounter import Loaded
 
 #: The newsroom's reading voice: the narrator's (``sage``), which no character speaks with.
@@ -92,14 +93,22 @@ def dictee_sentence(lead_fr: str, band: str) -> str | None:
     return min(fits, key=_words) if fits else None
 
 
+def read_by(loaded: Loaded) -> tuple[str, ComptoirTakes | None]:
+    """The lead and the takes as this learner reads them: what is spoken, and what the dictée is graded on."""
+
+    if loaded.dossier.comptoir is None or comptoir_loop.session_mode(loaded.state) != "comptoir":
+        return loaded.dossier.lead_for(band_of(loaded)).fr, None
+    told = comptoir_loop.told_of(loaded)
+    return told.lead.fr, told.takes
+
+
 def session_lines(loaded: Loaded) -> list[VoixLine]:
     """Every line of the session the paper may speak, as the learner sees it now."""
 
     band = band_of(loaded)
-    lead = loaded.dossier.lead_for(band).fr
+    lead, takes = read_by(loaded)
     lines = [VoixLine("lead", NEWSREADER_ID, lead)]
-    takes = loaded.dossier.comptoir
-    if takes is not None and comptoir_loop.session_mode(loaded.state) == "comptoir":
+    if takes is not None:
         lines += [VoixLine("take", guest.id, guest.take.for_band(band).fr) for guest in takes.guests]
         acts = comptoir_loop.Acts(loaded.state)
         reply = (acts.opinion or {}).get("reply") or {}
@@ -120,10 +129,11 @@ def stage_lines(loaded: Loaded) -> list[VoixLine]:
     intox and what its author says to it."""
 
     lines = session_lines(loaded)
-    takes = loaded.dossier.comptoir
-    if takes is None or comptoir_loop.session_mode(loaded.state) != "comptoir":
+    if loaded.dossier.comptoir is None or comptoir_loop.session_mode(loaded.state) != "comptoir":
         return lines
-    lines += [VoixLine("lead", ROMY_ID, loaded.dossier.lead_for(band_of(loaded)).fr), VoixLine("question", ROMY_ID, takes.question.fr)]
+    told = comptoir_loop.told_of(loaded)
+    takes = told.takes
+    lines += [VoixLine("lead", ROMY_ID, told.lead.fr), VoixLine("question", ROMY_ID, takes.question.fr)]
     if takes.intox is not None:
         lines += [VoixLine("ask", ROMY_ID, takes.intox.ask.fr), VoixLine("caught", takes.intox.by, takes.intox.caught.fr)]
         lines += [VoixLine("claim", ROMY_ID, claim.fr) for claim in loaded.dossier.claims if claim.id == takes.intox.claim_id]
@@ -163,7 +173,7 @@ def _marks(answer: str, expected: str) -> list[dict[str, Any]]:
 def grade(loaded: Loaded, answer: str, attempt: int, language: str) -> dict[str, Any] | None:
     """One try at the dictée: the verdict, the marks, and the line only once it may be shown."""
 
-    sentence = dictee_sentence(loaded.dossier.lead_for(band_of(loaded)).fr, band_of(loaded))
+    sentence = dictee_sentence(read_by(loaded)[0], band_of(loaded))
     if sentence is None:
         return None
     attempt = max(1, min(int(attempt or 1), DICTEE_TRIES))

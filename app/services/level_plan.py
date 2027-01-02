@@ -609,8 +609,8 @@ def _time(
 # ---------------------------------------------------------------------------
 
 
-def build_level_plan(db: Session, user: User, *, now: datetime | None = None) -> dict[str, Any]:
-    """The learner's level plan (module docstring). Read-only."""
+def build_level_plan(db: Session, user: User, *, now: datetime | None = None, words_at: datetime | None = None) -> dict[str, Any]:
+    """The learner's level plan (module docstring). Read-only. ``words_at``: the moment the known words are counted at."""
 
     from app.services import level_checkpoint as checkpoints
     from app.services.cefr_progress import (
@@ -626,12 +626,13 @@ def build_level_plan(db: Session, user: User, *, now: datetime | None = None) ->
 
     now = _aware(now) or datetime.now(UTC)
     service = CEFRProgressService(db)
+    service.words_at = words_at
     payload = with_can_do_line(db, user, live_level(db, user, write_first=False, service=service))
     band = str(payload.get("estimate") or "A1.1")
     coverage = payload.get("coverage") if isinstance(payload.get("coverage"), dict) else {}
     lemmas = service.lemmas
     if lemmas is None:
-        lemmas = lemma_states(db, user, now=now)
+        lemmas = lemma_states(db, user, now=words_at or now)
     unit_ids = (
         [int(unit) for unit in service.coverage.unit_ids]
         if service.coverage is not None and service.coverage.band == band

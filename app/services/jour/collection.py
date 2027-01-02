@@ -7,6 +7,7 @@ level is reached. Words are the learner's own, in the three groups of «Where yo
 from __future__ import annotations
 
 import unicodedata
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -60,9 +61,12 @@ def words(db: Session, *, user: User, group: str = "understood", q: str = "", of
     """A page of the learner's words: one group, or, searched for, whatever matches in French or in their language."""
 
     from app.services.jour.practice import native_of
+    from app.services.jour.preuve import seen_at
     from app.services.jour.standing import grouped_words, word_line
+    from app.services.streak import local_today
 
-    groups = grouped_words(db, user=user)
+    now = datetime.now(UTC)
+    groups = grouped_words(db, user=user, now=seen_at(db, user=user, now=now), today=local_today(user, now))
     native = native_of(user)
     asked = _folded(q)
     if asked:

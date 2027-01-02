@@ -35,7 +35,7 @@ from app.schemas.revue import RvComptoirRequest
 from app.services.revue import comptoir, comptoir_loop
 from app.services.revue import encounter as enc
 from app.services.revue.encounter import FakeRevueProvider, RevueEncounter, RevueError
-from app.services.revue.evergreen import evergreens_for_week
+from app.services.revue.evergreen import evergreen_takes, evergreens_for_week, load_evergreens
 from app.services.revue.pictogram import FakePictogramProvider
 from app.services.revue.state import ConversationState
 from tests.test_revue_comptoir import _Desk, celine, gold
@@ -674,3 +674,22 @@ def test_a2_close_keeps_a_word_bank_word_without_a_claim(db: Session) -> None:
     assert row.status == "closed"
     bank = [w for w in closing.kept.words if "chariot" in w.fr]
     assert bank and bank[0].used and bank[0].claim_id is None
+
+
+@pytest.mark.parametrize(("story", "level"), [("evergreen-beaujolais-nouveau", "A2.1"), ("evergreen-tour-de-france", "B1.1"), (MARCHE, "A2.1")])
+def test_every_number_in_the_quotes_was_on_the_screen(db: Session, monkeypatch, story: str, level: str) -> None:
+    """#1372: «En 1965…», «En 1966…» against a text that had neither year could only be guessed."""
+
+    dossier = next(d for d in load_evergreens() if d.id == story)
+    takes = evergreen_takes(story)
+    monkeypatch.setattr(enc, "available_dossiers", lambda week: [dossier])
+    revue = Revue(db, FakeRevueProvider())
+    row = revue.start(make_user(db, level=level, native="de"), week=WEEK)
+    act(revue, row, act="vote", value="pour")
+    for guest in takes.guests:
+        view = act(revue, row, act="react", guest_id=guest.id, value="agree").session.comptoir
+    screen = f"{dossier.title_fr} {view.read.lead.fr} {view.question.fr}"
+    assert comptoir.in_story(screen, takes.intox.right_fr), "what the false detail is checked against"
+    for quote in view.intox.quotes:
+        allowed = comptoir.numbers(takes.intox.wrong_fr) if quote.cast_id == takes.intox.by else set()
+        assert comptoir.numbers(quote.quote_fr) - allowed <= comptoir.numbers(screen), quote.quote_fr

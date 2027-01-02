@@ -163,6 +163,7 @@ export const day2b: Day = {
       goal: n('Nenn ihm deinen besten Grund.', 'Give him your best reason.'),
       help: t('Si Odile revenait, elle ne trouverait plus personne.', 'Wenn Odile zurückkäme, würde sie niemanden mehr finden.', 'If Odile came back, she wouldn’t find anyone any more.'), extra: ['reviendrait'],
       ...entend(day2, 'marchand-2', 1),
+      deja: pareil(day2, 'free', (s) => s.talk?.[0] === 'marchand-2' && s.talk[1] === 1).deja,
     },
     {
       do: 'free', talk: ['marchand-2b', 2],
