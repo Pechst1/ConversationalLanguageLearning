@@ -1,15 +1,15 @@
 # Der Weg am Anfang: A1, die ersten drei Wochen
 
-Der Eigentümer fand die Probe «Folge 1 für echte Anfänger» (`script/day1debut.ts`) und diesen Weg am 31. Dezember 2026 gut.
+Der Eigentümer fand die Probe «Folge 1 für echte Anfänger» (`script/day1debut.ts`) und diesen Weg am 31. Dezember 2026 gut
+und wollte gleich weiterschreiben: Die Folgen 2 bis 5 stehen in `script/day2debut.ts` bis `day5debut.ts`.
 **Stand:** Der Schalter `jourDebut` ist aus; wer heute auf A1 lernt, merkt nichts davon. Aufgenommen ist nichts Neues.
 
 **Was als Nächstes kommt, in dieser Reihenfolge:**
 
-1. Die Folgen 2 bis 5 werden nach diesem Muster geschrieben, stumm und hinter demselben Schalter (eigener Pull Request).
-2. Zwei oder drei echte Anfänger spielen die Probe (ganz unten steht, worauf wir achten). Was sie zeigen, ändern wir.
-3. Erst danach wird aufgenommen, und erst danach entscheidet der Eigentümer über den Schalter.
+1. Zwei oder drei echte Anfänger spielen die Probe (ganz unten steht, worauf wir achten). Was sie zeigen, ändern wir.
+2. Erst danach wird aufgenommen, und erst danach entscheidet der Eigentümer über den Schalter.
 
-Der Tagesplan unten ist ein Vorschlag, bis die Folgen geschrieben sind.
+Die Tage 1 bis 10 unten sind geschrieben, die Tage 11 bis 15 ein Vorschlag.
 
 ## Die Methode
 
@@ -31,15 +31,15 @@ Bilder und die eigene Sprache tragen die Handlung. Französisch sind wenige Sät
 | --- | --- | --- | --- | --- | --- |
 | 1 | 1 V | Bonjour ! · Moi, c’est … · J’arrive ! · Où est la page ? · Un café, s’il vous plaît. | la maison, le carnet, la page | stumme Enden | |
 | 2 | 1 S | Bonsoir ! · La page est chez vous ! · Pourquoi ? · **n’… pas** | le ticket | u / ou | Moi, c’est …; Où est … ?; Un café … gelegt; «page» geschrieben |
-| 3 | 2 V | C’est pour qui ? · Au revoir ! · Merci ! | le bus, le croissant, le canard | on / an (croissant) | Bonjour, Moi, c’est …; Où est le canard ? |
-| 4 | 2 S | C’est pour Odile. · Attendez, s’il vous plaît. · **où, qui, pourquoi** | la clé | r mitsprechen (merci) | n’est pas là; «maison» geschrieben |
-| 5 | 3 V | Bonne nuit ! · Avec du lait, s’il vous plaît. | la nuit, le lait, le sucre | é / è (café, lait) | Un café …; C’est pour qui ? |
+| 3 | 2 V | C’est pour qui ? · Pardon ! · Merci ! | toujours, la clé, le canard, la porte | on / an (maison, vendre) | J’arrive !; Moi, c’est …; La page est chez … |
+| 4 | 2 S | C’est pour Odile. · Attendez, s’il vous plaît ! · Au revoir ! · **où, qui, pourquoi** | | un / une | C’est pour qui ? gelegt; Marchands Satz an das Croissant wird verstanden; «maison» geschrieben |
+| 5 | 3 V | Avec du lait, s’il vous plaît. · Non, merci ! | la nuit, la boîte, le lait, le sucre | é / è (clé, lait) | C’est qui ?; Un café … |
 | | | *zwei freie Tage* | | | |
-| 6 | 3 S | Encore, s’il vous plaît. · **du lait, pas de lait** | la boîte | in (Marin, rien) | La page est chez …; «nuit» geschrieben |
-| 7 | 4 V | Ça va ? · Ça va, merci. · Elle a peur. | la porte, la peur, le feu | eu (feu, deux) | Pourquoi ?; Où est la page ? |
-| 8 | 4 S | Parce que c’est non. · Cinq minutes ! · **parce que** | la rue | j / ch (je, chez) | Attendez, s’il vous plaît; «porte» geschrieben |
-| 9 | 5 V | Il est dix heures. · C’est pour vous. | le stylo, la lettre | Bindung (dix‿heures) | Pourquoi ? – Parce que …; C’est pour … |
-| 10 | 5 S | La réponse, c’est oui. · *keine neue Regel:* n’… pas kommt zurück (Il ne signe pas) | la question | oi (moi, trois) | alles aus 1 bis 4 in einer Szene; «lettre» geschrieben |
+| 6 | 3 S | Encore un café … · On cherche la page. · **du lait, pas de lait** | | in / an (Marin, vendre) | Attendez !; Un café …; C’est pour qui ?; «nuit» geschrieben |
+| 7 | 4 V | Ça va, merci ! · Elle a peur. · C’est oui ! | le feu, la rue, la peur, la tasse | eu / u (peur, du) | Où est la page ?; Venez vivre chez moi. |
+| 8 | 4 S | Cinq minutes ! · Parce que c’est oui ! · **pourquoi, parce que** | | j / ch (page, tache) | J’arrive !; Attendez …; Pourquoi ?; «porte» geschrieben |
+| 9 | 5 V | J’ai un peu peur. · Tenez, c’est pour vous. · Elle n’a pas dit non. | le stylo, attendre, la question, la lettre | Bindung (dix‿heures) | C’est pour Odile.; n’… pas; Attendez … |
+| 10 | 5 S | La réponse, c’est oui. · Ce n’est pas trop tard. · Il n’a pas signé ! · *keine neue Regel* | | *keiner* | Elle a peur; C’est oui !; Un café … Avec du lait !; pas de sucre; C’est pour qui ?; «lettre» geschrieben |
 | | | *zwei freie Tage* | | | |
 | 11 | 6 V | C’est ouvert ? · Asseyez-vous. · C’est qui ? | la femme, l’étage, le tableau | wieder: stumme Enden | Bonjour, Moi, c’est …; Où est … ? |
 | 12 | 6 S | C’est au troisième étage. · **au, à la, chez** | le pont | wieder: u / ou (rue, tout) | Attendez; C’est pour Odile; «pont» geschrieben |
@@ -47,23 +47,28 @@ Bilder und die eigene Sprache tragen die Handlung. Französisch sind wenige Sät
 | 14 | 7 S | Je suis là. · **vert / verte** | la main | wieder: é / è | Elle a peur; «visage» geschrieben |
 | 15 | 8 V | Après vous ! · C’est à moi. | l’ami, le monsieur | wieder: on / an | Un café, un croissant, s’il vous plaît; C’est pour qui ? |
 
-Weiter reicht der Plan mit Absicht nicht: Ob es ab Folge 6 bei zwei Tagen je Folge bleibt, entscheidet die Probe.
+Weiter reicht der Plan mit Absicht nicht: Ob es ab Folge 6 bei zwei Tagen je Folge bleibt, entscheiden die echten Anfänger.
 
-## Was das für die Folgen 2 bis 5 heißt
+## Wie die Folgen 2 bis 5 geworden sind
 
-Sie sind gute kurze Fassungen von A2, aber kein Anfang: rund 90 bis 125 Zeilen an einem Tag, je drei Regeln, ein freies Gespräch.
-Handlung, Orte, Spuren und Entscheidungen bleiben, Aufbau und Übungen werden neu. Zum Vergleich: Von den 85 Zeilen der jetzigen
-Folge 1 sind in der Probe 64 geblieben, 44 kamen dazu.
+Handlung, Orte, Spuren und Entscheidungen sind die der anderen Fassungen (`day2a.ts` bis `day5a.ts`, unverändert). Aufbau und
+Übungen sind neu. Ein Tag dauert nach der Schätzung der App 5 bis 7 Minuten, ohne die Wiederholungen.
 
-| Folge | Schnitt zwischen den Tagen | Bleibt | Ändert sich |
+| Folge | Tag eins, verstehen | Hier ist Schluss | Tag zwei, selbst sprechen |
 | --- | --- | --- | --- |
-| 2 | nach «J’achète toujours deux croissants.» Morgen fragt man: für wen? | Bus, Croissants, Schlüssel, Ente, Foto | «toujours» wird ein Wort statt einer Regel; Gespräch erst an Tag zwei, mit drei festen Sätzen |
-| 3 | nach dem Plan («Toi, tu parles à Margaux.»); die Nacht ist Tag zwei | Kasse, «Miaou», Umschlag | Mengen und Verneinung als Regel fallen weg; keine Wette |
-| 4 | nach dem Lesen der Seite; Camille ist Tag zwei | Seite mit Lücken, «Sa réponse : oui», Sofa | Die Seite trägt mehr Bilder, weniger Text; keine Wette |
-| 5 | vor der Unterschrift, bei «Elle n’a pas dit non.» | Stift, Brief, Rue de Lancry | am meisten: 126 Zeilen auf zwei Tage, Vergangenheit nur als fertiger Satz |
+| 2 | im Bus: zwei Croissants, für wen ist das zweite? | Er sagt etwas zum Croissant. Zwei Wörter davon kennt man. | am See: Man versteht den Satz, fragt «Pourquoi ?» und bittet ihn zu warten |
+| 3 | die Probe: Gus spielt Margaux, und der Zucker steht genau dort, wo er hocken wird | Die echte Margaux fragt nach Gus | die Nacht: Kaffee, Milch und bloß keinen Zucker; das Schild; der Umschlag |
+| 4 | Odiles Seite mit drei Lücken, das durchgestrichene «oui» | Er verkauft, weil er glaubt, es ist ein Nein | Camilles Tür: «Attendez», «Cinq minutes», «Parce que c’est oui !» |
+| 5 | beim Notar: «Elle n’a pas dit non.» | Es ist zehn Uhr, der Stift liegt da | «La réponse, c’est oui.», der Rat, die drei Enden, Odiles Brief |
 
-Die Wetten in 1 und 2 bleiben, spätere Folgen greifen sie auf. Geschätzt bleibt gut die Hälfte des Textes. Nicht aufgenommen
-sind in den Folgen 2 bis 5 heute 319 Zeilen mit 7.743 Zeichen, in der Probe 38 Zeilen mit 782 Zeichen. **Die Aufnahme sollte warten,** sonst zahlen wir für Sätze, die gestrichen werden.
+- **Wetten** gibt es in 1, 2 und 5. Die in 3 und 4 sind weg, nichts Späteres fragt danach.
+- **Aus dem Kopf** kommt jeder feste Satz, wenn jemand im Haus ihn braucht: «J’arrive !» in 2 und 4, «Attendez !» in 3, 4 und 5,
+  der Kaffee in 3 und am Ende von 5, diesmal mit Milch.
+- **Stumm** sind in allen fünf Folgen zusammen 329 Zeilen mit rund 8.000 Zeichen. Jede Datei zählt ihre (`NEUVES`), der Test
+  prüft es. Alles, was man bei einer Klangübung hört, ist schon aufgenommen. **Die Aufnahme wartet auf die echten Anfänger,** sonst
+  zahlen wir für Sätze, die sich noch ändern.
+- **Noch ohne Bewegung:** Seit dem 31. Dezember soll jede Folge einen Moment haben, der sich bewegt. Die Teile dafür (Platz im Bus, Gus hinter
+  der Theke, Zeiger der Uhr) liegen in einem eigenen Pull Request und kommen danach in die Folgen 2, 3 und 5.
 
 ## Was das für die Tage heißt
 

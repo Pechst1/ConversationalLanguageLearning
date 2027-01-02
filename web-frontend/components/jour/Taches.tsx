@@ -180,7 +180,7 @@ function Paires({ step, lang, answer, speak }: { step: StepOf<'pairs'>; lang: La
   );
 }
 
-function Page({ step, lang, answer }: { step: StepOf<'page'>; lang: Lang; answer: (v: string) => void }) {
+function Page({ step, lang, doux, answer }: { step: StepOf<'page'>; lang: Lang; /** first words: what it says stands under it */ doux: boolean; answer: (v: string) => void }) {
   const t = mots(lang);
   const parts = useMemo(() => step.text.split(/(\[[^\]]+\])/), [step.text]);
   const gaps = useMemo(() => parts.filter((p) => p.startsWith('[')).map((p) => p.slice(1, -1)), [parts]);
@@ -205,6 +205,7 @@ function Page({ step, lang, answer }: { step: StepOf<'page'>; lang: Lang; answer
           return <span key={i} className="jr-trou" data-now={g === n || undefined} data-full={g < n || undefined}>{g < n ? p.slice(1, -1) : ''}</span>;
         })}
       </div>
+      {doux ? <p className="jr-tr">{step.tr[lang]}</p> : null}
       <div className="jr-table jr-table--foot" lang="fr">
         {tray.map((w) => (
           <button
@@ -426,7 +427,7 @@ export function Tache({ step, view, lang, avatar, answer, oral, speak, onMise, o
     case 'pairs':
       return <Paires step={step} lang={lang} answer={answer} speak={speak} />;
     case 'page':
-      return <Page step={step} lang={lang} answer={answer} />;
+      return <Page step={step} lang={lang} doux={view.doux} answer={answer} />;
     case 'hold':
       return <Tenir step={step} lang={lang} answer={answer} />;
     case 'who':
