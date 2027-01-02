@@ -5,7 +5,7 @@ import { NIVEAUX } from './types';
 /** The numbers its days are known by: five for every chapter, one for every level, none of them a day of the story (carnet.ts).
  * A chapter keeps its number for good, wherever it stands in the journey: new ones are added at the end. */
 export const BASE = 960;
-const SERIES = ['clous', 'rien'] as const;
+const SERIES = ['clous', 'rien', 'paie', 'voix', 'pierres'] as const;
 export type ChapitreId = (typeof SERIES)[number];
 export const jourDe = (niveau: Niveau, chapitre: ChapitreId = 'clous'): number => BASE + SERIES.indexOf(chapitre) * NIVEAUX.length + NIVEAUX.indexOf(niveau);
 

@@ -177,7 +177,9 @@ test('nobody is told whether Camille or the learner is a man or a woman', () => 
 test('what is not certain is not said as a fact', () => {
   // docs/story/kabinett.md: what the sources do not carry
   const JAMAIS = [/(n’avai(t|ent)|sans) (pas de |plus de |aucune )?poudre du tout/i, /qu’ils mangent de la brioche/i, /\b(tonnes?|kilos?) de poudre/i, /\bpièges? de Launay/i, /\b(a|ont) tiré (avec )?(ses|les|des) clous/i,
-    /roi ne savait (absolument )?rien/i, /pas de pères/i, /\b(est venu|est allé|va|entre) à pied/i, /(Lafayette|Ormesson)/];
+    /roi ne savait (absolument )?rien/i, /pas de pères/i,
+    // who paid, who was asked, what was sold
+    /Marie-Antoinette (a dit|aurait dit)/i, /tous les (députés|villages) (sont|ont|veulent)/i, /\b(pierre|encrier) authentique de la Bastille/i, /\b(est venu|est allé|va|entre) à pied/i, /(Lafayette|Ormesson)/];
   for (const { f, nom } of FASSUNGEN) for (const x of textes(f)) for (const re of JAMAIS) assert.doesNotMatch(x.fr ?? '', re, nom);
 });
 
@@ -187,11 +189,12 @@ test('a theme neither needs the main story nor gives it away', () => {
 });
 
 test('every word has a meaning', () => {
-  const noms = new Set(['f', 'gus', 'gustave', 'langres', 'n°', 'paris', 'romy', 'x', 'rait', 'bailly', 'besenval', 'châtillon', 'duquesnoy', 'franklin', 'liancourt', 'm', 'meudon', 'noailles', 'sainte-apolline', 'versailles', 'weber']);
+  const noms = new Set(['alphonse', 'artois', 'bella', 'calonne', 'castres', 'chamonix', 'david', 'd', 'e', 'fresnoy', 'gavroche', 'gerle', 'gouges', 'hugo', 'karr', 'louis', 'marie-antoinette', 'martin-dauch', 'millin', 'mirabeau', 'nancy', 'napoléon', 'olympe', 'palloy', 'poitou', 'pommoy', 'pyrénées-orientales', 'robespierre', 'rousseau', 'saint-domingue', 'seine', 'sieyès', 'victor', 'villy', 'xvi',
+    'f', 'gus', 'gustave', 'langres', 'n°', 'paris', 'romy', 'x', 'rait', 'bailly', 'besenval', 'châtillon', 'duquesnoy', 'franklin', 'liancourt', 'm', 'meudon', 'noailles', 'sainte-apolline', 'versailles', 'weber']);
   const manque = new Set();
   for (const { f } of FASSUNGEN) for (const x of textes(f.day)) for (const w of (x.fr ?? '').replace(/\*/g, '').replace(/ ([!?:;»])/g, '$1').split(/\s+/)) {
     const k = key(w);
-    if (!/[a-zà-ÿ]/i.test(k) || noms.has(k)) continue;
+    if (!/[a-zà-ÿ]/i.test(k) || /^[a-z]{1,2}'«?$/.test(k) || noms.has(k) || noms.has(k.replace(/^[a-z]{1,2}'/, ''))) continue;
     if (!gloss(w, 'de') || !gloss(w, 'en')) manque.add(k);
   }
   assert.deepEqual([...manque], []);
@@ -289,6 +292,67 @@ const PHRASES = {
     [/Stück weit recht/, { deux: ['C’est froid, certes, mais ça veut juste dire : pas de chasse.'], chasse: ['Il n’a pas pu chasser.'], '!': ['Je ne sais pas.'] }],
     [/zum Sieger/, { concede: ['Tu as beau être fier, tu n’as rien prouvé.', 'Bien que tu aies une balance, tu n’as pas gagné.'], preuve: ['Ça ne prouve rien.', 'Je ne suis pas d’accord.'], '!': ['Bravo, Gus.', 'Oui, tu as raison, le roi s’en moquait.', 'Bien que tu as raison, il chasse.'] }],
     [/was in deinem Kalender/, { travail: ['Il verrait seulement mes réunions.'], grave: ['Mon père est malade, et ce n’est pas écrit.'], '!': ['Je ne sais pas.', 'Je veux partir.'] }],
+  ],
+  'paie A2': [
+    [/teurer oder billiger ist als früher/, { cafe: ['Le café est plus cher qu’avant.', 'Chez nous, la bière est moins chère.'], loyer: ['Mon appartement est plus cher.', 'Les loyers sont trop hauts.'], transport: ['Le train coûte plus qu’avant.'], '!': ['Le café est plus cher comme avant.', 'Je ne sais pas.', 'bonjour'] }],
+    [/zwei der Männer/, { compare: ['Le paysan est plus vieux.', 'Il est plus fatigué que l’abbé.'], riche: ['L’homme d’Église est moins fatigué que le paysan.', 'Les deux autres sont plus riches que lui.'], '!': ['Le paysan est plus riche que le noble.', 'Le paysan est plus vieux comme les autres.', 'Il est fatigué.'] }],
+    [/fünfundzwanzig Sous/, { cher: ['C’est trop cher !', 'Je n’ai pas assez d’argent.'], famille: ['J’ai trois enfants et ils ont faim.'], moitie: ['Je voudrais la moitié.'], '!': ['Bonjour.', 'Il fait beau.'] }],
+    [/teurer oder größer als was/, { pain: ['Le pain est plus cher en 1789 qu’en 1788.', 'Un pain coûte plus de la moitié de la journée.'], dette: ['La dette du roi est plus grande que la cour.'], '!': ['Le pain est moins cher qu’en 1788.', 'Le pain n’est pas plus cher.', 'La cour est plus grande que la dette.', 'Je ne sais pas.'] }],
+  ],
+  'paie B1': [
+    [/was die Zeichnung sagen will/, { paie: ['C’est toujours le paysan qui paie.', 'Les pauvres paient pour les riches.'], travaille: ['Le vieux travaille pour les autres.'], '!': ['Le paysan ne paie rien.', 'Il est content.'] }],
+    [/als Erstes ändern würdest/, { ecole: ['Je donnerais plus d’argent aux écoles.'], riches: ['Les riches paieraient plus d’impôts.'], sante: ['Il y aurait plus de médecins.'], '!': ['Si je serais ministre, je changerais tout.', 'Je ne sais pas.'] }],
+    [/beiden Zeichnungen/, { toujours: ['Il y a toujours quelqu’un qui porte les autres.'], change: ['Avant, c’était le paysan en bas.'], '!': ['Je ne sais pas.', 'C’est joli.'] }],
+    [/Überzeuge den Grafen/, { danger: ['Si vous ne payez pas, le peuple viendra au château.'], juste: ['Ce serait plus juste.'], '!': ['Si vous paieriez, tout irait mieux.', 'Bonjour.'] }],
+    [/Warum war die Kasse leer/, { deux: ['Le roi avait beaucoup de dettes et les nobles payaient peu.'], dette: ['Parce que le roi avait emprunté pour la guerre.', 'À cause des vieilles dettes.'], '!': ['C’est la faute de la reine.', 'Il n’y avait pas de dettes.', 'Parce que personne ne payait.', 'Le roi n’avait pas de dettes, mais les nobles ne payaient pas.'] }],
+  ],
+  'paie B2': [
+    [/ein ehrlicher Satz/, { peu: ['Ils payaient, mais très peu par rapport à leurs revenus.'], trompe: ['C’est vrai, mais incomplet : ils étaient exemptés de la taille.'], '!': ['Faute de la vérité, c’est un mensonge.', 'Oui, c’est bien.'] }],
+    [/Welche Steuer findest du gerecht/, { progressif: ['Les riches devraient payer davantage.'], pareil: ['Le même pourcentage pour tous, c’est plus simple.'], somme: ['Chacun paie la même somme.'], '!': ['Je ne sais pas.', 'Faute de l’argent, les pauvres paient moins.'] }],
+    [/Was wäre das Problem dabei/, { trou: ['La caisse serait encore plus vide.', 'Le roi perdrait cinquante-huit millions.'], autre: ['Il faudrait un autre impôt pour remplacer le sel.'], '!': ['Il n’y a pas de problème.', 'Ça ne changerait rien.', 'Le trou ne serait pas plus grand.', 'Bonne idée !'] }],
+    [/Argument des Notabeln/, { caisse: ['Certes, mais vu que la caisse est vide, le roi ne peut plus payer son armée.'], merite: ['L’honneur n’a pas besoin de privilèges.'], peuple: ['Le peuple aussi peut défendre le roi.'], '!': ['Faute de l’argent, tout s’arrête.', 'Vous avez raison.'] }],
+    [/zahlten nichts» falsch/, { nuance: ['Les nobles payaient peu et échappaient à la taille.', 'La noblesse était exemptée de la taille, mais pas de tous les impôts.'], '!': ['Les nobles ne payaient rien.', 'Les nobles ne payaient jamais rien.', 'Le roi avait des dettes.', 'Les nobles payaient trop.'] }],
+  ],
+  'voix A2': [
+    [/wovon es bei dir zu viel/, { voiture: ['Il y a trop de bruit.'], vert: ['Il n’y a pas assez de parcs.'], ville: ['Il y a trop de gens.'], '!': ['Il y a trop des voitures.', 'bonjour', 'Je ne sais pas.'] }],
+    [/Beschreib den Saal/, { femmes: ['Il n’y a pas de femmes.'], voit: ['Il y a beaucoup de chapeaux.', 'Des colonnes, il y en a beaucoup.'], '!': ['Je ne sais pas.', 'Il y a beaucoup des hommes.'] }],
+    [/Satz für den König/, { lapin: ['Il y a trop de lapins.'], sel: ['Nous n’avons pas de sel.'], argent: ['Les impôts sont trop chers.'], '!': ['Il y a trop des lapins.', 'Bonjour.'] }],
+    [/Wer schreibt 1789/, { village: ['Les villages écrivent au roi, parce que le sel est trop cher.', 'Les gens parlent des lapins dans leur cahier.'], '!': ['Le roi écrit aux villages.', 'Le roi écrit au peuple.', 'Les villages n’écrivent pas au roi.', 'Je ne sais pas.'] }],
+  ],
+  'voix B1': [
+    [/von deinem Platz aus/, { loin: ['Je suis très loin du roi.', 'Je ne vois rien.'], perruque: ['Je vois beaucoup de chapeaux.'], sens: ['J’ai faim.'], '!': ['Je ne sais pas.', 'bonjour'] }],
+    [/für dein Viertel/, { calme: ['Je veux qu’il y ait plus d’arbres.'], gratuit: ['Je demande que le loyer soit moins cher.'], temps: ['Nous voulons que la pause soit plus longue.'], '!': ['Je veux que le bus est gratuit.', 'Je ne sais pas.'] }],
+    [/Nein stehen lassen/, { libre: ['Chacun a le droit de dire non.'], preuve: ['Ils veulent montrer qu’ils sont honnêtes.'], '!': ['Je ne sais pas.'] }],
+    [/Sag dem Präsidenten/, { nombre: ['Nous voulons que chaque voix compte, car nous sommes plus nombreux.'], juste: ['Je demande qu’on compte les têtes, c’est plus juste.'], gagne: ['Avec votre système, nous perdons toujours.'], '!': ['Nous voulons que chaque député a une voix.', 'Bonjour.', 'Vous avez raison.'] }],
+    [/Was verlangte der Dritte Stand/, { pourquoi: ['Le tiers voulait que chaque tête compte, parce qu’il perdait toujours.'], voix: ['Le tiers voulait voter par tête.'], '!': ['Le tiers voulait du pain.', 'Je ne sais pas.'] }],
+  ],
+  'voix B2': [
+    [/Abwesenden ins Bild/, { union: ['Il veut montrer l’union des religions.', 'David l’ajoute afin que l’Église catholique soit là.'], symbole: ['Il voulait créer un symbole plus fort.'], '!': ['Afin que tout le monde est là.', 'Je ne sais pas.'] }],
+    [/Wählen ab sechzehn/, { oui: ['Oui, car le climat les concerne.'], non: ['Non, ils sont trop jeunes.', 'Je suis contre.'], '!': ['Oui, afin qu’ils peuvent décider.', 'Je ne sais pas.'] }],
+    [/mit eigenen Worten/, { si: ['Si on peut la condamner à mort, on doit la laisser parler.', 'Puisqu’elle peut être exécutée, elle doit avoir une voix.'], egal: ['Elle demande l’égalité.'], '!': ['Je ne sais pas.', 'Elle a raison.'] }],
+    [/1789 keine Stimme hat/, { femme: ['Je suis la veuve d’un boulanger et je veux voter.'], valet: ['Je travaille comme valet et j’exige une voix.'], esclave: ['Je viens de Saint-Domingue et je demande la liberté.'], '!': ['Afin que vous m’écoutez, je crie.', 'Je ne sais pas.'] }],
+    [/Was wollte David zeigen/, { deux: ['David montre une nation unie, mais les femmes manquent.', 'Le tableau montre un serment ; les esclaves et les domestiques n’y sont pas.'], '!': ['David montre la nation unie.', 'Je ne sais pas.', 'Afin que la nation est unie, David oublie les femmes.'] }],
+  ],
+  'pierres A2': [
+    [/Was machst du damit/, { prend: ['Je la prends et je la mets sur ma table.', 'Oui, je la garde à la maison.'], donne: ['Je la donne à ma mère.'], non: ['Non, elle est trop lourde.'], '!': ['Je mets la dans mon sac.', 'bonjour'] }],
+    [/Andenken, das du hast/, { photo: ['J’ai une vieille photo de Paris.'], pierre: ['J’ai un coquillage dans ma chambre.'], cher: ['C’est une bague. Je la porte toujours.'], '!': ['J’ai une tasse. Je garde la dans ma cuisine.', 'Je ne sais pas.'] }],
+    [/frag ihn etwas/, { vraie: ['Elle vient d’où ?', 'Vous avez un certificat ?'], cher: ['C’est trop cher.'], oui: ['Je la prends !'], non: ['Non merci.', 'Je ne la veux pas.'], '!': ['Je prends la.', 'bonjour'] }],
+    [/Leute 1790 mit den Steinen/, { vendre: ['Les gens vendent des pierres de la Bastille.', 'Ils prennent les pierres et ils font des encriers.'], '!': ['Les gens ne vendent pas les pierres.', 'Ils prennent des pierres et ils vendent les.', 'Je ne sais pas.'] }],
+  ],
+  'pierres B1': [
+    [/was man behalten sollte/, { garde: ['Je garderais un mur, pour se souvenir.'], tout: ['On devrait tout effacer.'], '!': ['Je ne sais pas.'] }],
+    [/Lehne das Geschenk höflich ab/, { merci: ['Merci, c’est très gentil, mais je n’ai pas de place.'], sec: ['Non, c’est trop lourd.'], oui: ['D’accord, je la prends.'], '!': ['bonjour'] }],
+    [/Mitbringsel/, { manger: ['J’achète toujours du fromage.'], rien: ['Je ne rapporte jamais rien.'], nature: ['Je prends un coquillage sur la plage.'], '!': ['Il est été acheté à Rome.', 'bonjour'] }],
+    [/auf diesem Platz gebaut/, { elephant: ['On a construit un éléphant.'], bal: ['Une fête a été donnée sur les ruines.'], colonne: ['Une colonne a été construite.'], '!': ['L’éléphant est été démoli.', 'Je ne sais pas.'] }],
+    [/Frag Palloy aus/, { preuve: ['Vous avez une preuve ?'], qui: ['Par qui est-ce que la pierre a été taillée ?'], prix: ['Combien coûte cette maquette ?'], '!': ['Bonjour.', 'Je ne sais pas.'] }],
+    [/Was geschah mit der Bastille/, { deux: ['Elle a été démolie et les gens voulaient un souvenir.', 'Les pierres ont été vendues parce que la Bastille était un symbole.'], '!': ['La Bastille a été démolie.', 'Je ne sais pas.', 'La Bastille n’a pas été démolie, parce que les gens l’aimaient.'] }],
+  ],
+  'pierres B2': [
+    [/Ist der Stoff falsch/, { nuance: ['C’est un vrai tissu d’époque, mais la date est fausse.'], erreur: ['Il s’est trompé de date, c’est tout.'], '!': ['Je ne sais pas.', 'Oui, on le jette.'] }],
+    [/Ehrliche Kopie/, { copie: ['Une copie honnête me suffit.'], original: ['Je préfère voir un original, même douteux, pour l’émotion.'], '!': ['Je ne sais pas.'] }],
+    [/Beschreib das Tintenfass/, { participe: ['Encrier ancien, provenant peut-être de la Bastille.'], prudent: ['Encrier en pierre, origine inconnue.'], '!': ['Encrier de la Bastille.', 'Encrier en pierre provenant de la Bastille.'] }],
+    [/Du kaufst für ein Museum/, { qui: ['Qui pourrait confirmer cette histoire ?'], papier: ['Pourquoi le nom est-il en blanc ?'], chemin: ['Où cette pierre a-t-elle été trouvée ?'], '!': ['Je l’achète !', 'Bonjour.'] }],
+    [/ehrliches Schild/, { honnete: ['Pierre dont l’origine reste inconnue ; le certificat est signé par son propriétaire.', 'On ne sait pas si cette pierre vient de la Bastille.', 'Cette pierre vient peut-être de la Bastille.'], '!': ['Cette pierre vient de la Bastille.', 'C’est un faux.', 'Pierre authentique de la Bastille.', 'Sans aucun doute, une pierre de la Bastille.'] }],
   ],
 };
 test('a sentence that says the opposite is not praised, and a good one is not refused', () => {

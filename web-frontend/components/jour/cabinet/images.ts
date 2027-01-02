@@ -15,6 +15,10 @@ const journal = (src: string, w: number, h: number): Image => ({
   src, w, h, titre: 'Journal de Louis XVI', date: '1873', qui: JOURNAL, chez: 'University of Ottawa', droit: 'Public Domain', url: 'https://archive.org/details/journaldelouisxv00nico',
 });
 
+const compte = (src: string, w: number, h: number): Image => ({
+  src, w, h, titre: 'Compte rendu au Roi', date: '1788', qui: { de: 'Der Haushalt des Königs, auf seinen Befehl gedruckt, im März 1788', en: 'The king’s budget, printed by his order in March 1788' }, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/compterenduauroi00fran_3',
+});
+
 export const IMAGES: Record<ImageId, Image> = {
   vue: { src: 'vue.webp', w: 2300, h: 1045, titre: 'A View of the Bastile at Paris, St. Anthony’s Gate and part of the Suburbs', date: '1749', qui: { de: 'Kolorierter Stich, vierzig Jahre vor dem Sturm', en: 'Coloured print, forty years before the storming' }, chez: 'Rijksmuseum, Amsterdam', droit: CC0, url: 'https://id.rijksmuseum.nl/200464850' },
   place: { src: 'place.webp', w: 980, h: 1027, titre: 'Place de la Bastille, à Paris. Vue instantanée', date: 'ca. 1850–1875', qui: { de: 'Foto von einer Stereokarte', en: 'Photograph from a stereo card' }, chez: 'Rijksmuseum, Amsterdam', droit: CC0, url: 'https://id.rijksmuseum.nl/200327471' },
@@ -38,6 +42,21 @@ export const IMAGES: Record<ImageId, Image> = {
   juin: journal('journal-1789-juin.webp', 1000, 1681),
   hirondelles: journal('journal-hirondelles.webp', 1000, 489),
   octobre: journal('journal-1789-octobre.webp', 1000, 1416),
+  jeu: { src: 'jeu.webp', w: 1260, h: 1434, titre: 'A faut espérer q’eu se jeu la finira bentot', date: '1789', qui: { de: 'Kolorierte Radierung; wer sie gemacht hat, ist nicht bekannt', en: 'Coloured etching; nobody knows who made it' }, chez: 'Musée Carnavalet, Paris', droit: CC0, url: 'https://www.parismuseescollections.paris.fr/fr/musee-carnavalet/oeuvres/a-faut-esperer-q-eu-se-jeu-la-finira-bentot-sic' },
+  tour: { src: 'tour.webp', w: 1055, h: 1365, titre: 'J’savois ben qu’jaurions not tour', date: '1789', qui: { de: 'Kolorierte Radierung; wer sie gemacht hat, ist nicht bekannt', en: 'Coloured etching; nobody knows who made it' }, chez: 'Library of Congress, Washington', droit: 'No known restrictions', url: 'https://www.loc.gov/item/2009633429/' },
+  princes: compte('compte-princes.webp', 1402, 1205),
+  deficit: compte('compte-deficit.webp', 1200, 1609),
+  ouverture: { src: 'ouverture.webp', w: 1800, h: 1315, titre: 'Ouverture des États généraux', date: '1789', qui: { de: 'Gezeichnet von Charles Monnet, gestochen von Isidore Stanislas Helman', en: 'Drawn by Charles Monnet, engraved by Isidore Stanislas Helman' }, chez: 'Rijksmuseum, Amsterdam', droit: 'Public Domain', url: 'https://id.rijksmuseum.nl/200201989' },
+  abriss: { src: 'abriss.webp', w: 1600, h: 951, titre: 'Destruction of the Bastille', date: '1859', qui: { de: 'Holzstich nach der Zeichnung, die Lafayette 1790 an George Washington schickte', en: 'Wood engraving after the drawing Lafayette sent to George Washington in 1790' }, chez: 'University of California', droit: 'Public Domain', url: 'https://archive.org/details/mountvernonandit00lossiala' },
+  cle: { src: 'cle.webp', w: 592, h: 1034, titre: 'Key of the Bastille', date: '1859', qui: { de: 'Holzstich: der Schlüssel in seiner Vitrine bei George Washington', en: 'Wood engraving: the key in its glass case at George Washington’s house' }, chez: 'University of California', droit: 'Public Domain', url: 'https://archive.org/details/mountvernonandit00lossiala' },
+  bal: { src: 'bal.webp', w: 1600, h: 1189, titre: 'Vue de la fête donnée sur le plan de la Bastille', date: 'vers 1790', qui: { de: 'Aquatinta; wer sie gemacht hat, ist nicht bekannt', en: 'Aquatint; nobody knows who made it' }, chez: 'The Metropolitan Museum of Art, New York', droit: CC0, url: 'https://www.metmuseum.org/art/collection/search/341739' },
+  gavroche: { src: 'gavroche.webp', w: 1100, h: 1791, titre: 'L’éléphant de la Bastille (Les Misérables)', date: 'vers 1862', qui: { de: 'Fotografie von Gilmer nach einer Zeichnung zu Victor Hugos Roman', en: 'Photograph by Gilmer after a drawing for Victor Hugo’s novel' }, chez: 'Rijksmuseum, Amsterdam', droit: 'Public Domain', url: 'https://id.rijksmuseum.nl/200724100' },
+  colonne: { src: 'colonne.webp', w: 1600, h: 1353, titre: 'Colonne de Juillet', date: '1844', qui: { de: 'Lithografie von Philippe Benoist', en: 'Lithograph by Philippe Benoist' }, chez: 'Rijksmuseum, Amsterdam', droit: 'Public Domain', url: 'https://id.rijksmuseum.nl/200156739' },
+  medaille: { src: 'medaille.webp', w: 1600, h: 559, titre: 'Aux combattants de juillet 1789 et 1830', date: '1840', qui: { de: 'Medaille von Montagny, Vorder- und Rückseite', en: 'Medal by Montagny, front and back' }, chez: 'Rijksmuseum, Amsterdam', droit: 'Public Domain', url: 'https://id.rijksmuseum.nl/20097829' },
+  toile: { src: 'toile.webp', w: 1483, h: 1188, titre: 'Le Bastille Demolité', date: 'vers 1790', qui: { de: 'Bedruckter Baumwollstoff aus England', en: 'Printed cotton from England' }, chez: 'Art Institute of Chicago', droit: CC0, url: 'https://www.artic.edu/artworks/86607' },
+  souvenirs: { src: 'souvenirs.webp', w: 1300, h: 1066, titre: 'Antiquités nationales', date: '1790', qui: { de: 'Buch von Aubin-Louis Millin, Seite 15', en: 'Book by Aubin-Louis Millin, page 15' }, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/antiquitsnationa00unse' },
+  gouges: { src: 'gouges.webp', w: 1000, h: 1663, titre: 'Les droits de la femme', date: '1791', qui: { de: 'Heft von Olympe de Gouges, Seite 9', en: 'Booklet by Olympe de Gouges, page 9' }, chez: 'Newberry Library, Chicago', droit: NEWBERRY, url: 'https://archive.org/details/lesdroitsdelafem00goug' },
+  serment: { src: 'serment.webp', w: 1800, h: 1163, titre: 'Le Serment du Jeu de paume', date: 'XIXe siècle', qui: { de: 'Radierung von Couché dem Jüngeren nach der Zeichnung von Jacques-Louis David aus dem Jahr 1791', en: 'Etching by Couché the younger after the drawing Jacques-Louis David showed in 1791' }, chez: 'Wellcome Collection, London', droit: 'Public Domain', url: 'https://wellcomecollection.org/works/frgmbrc4' },
 };
 
 /** Where the pictures lie: in the app, or beside a page of its own (`page-cabinet.tsx`). */

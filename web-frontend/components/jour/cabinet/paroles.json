@@ -312,6 +312,540 @@
           "lead": ""
         }
       ]
+    },
+    "paie-a2": {
+      "who": "romy",
+      "day": 971,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus owns an empty purse that he calls the purse of Louis XVI. Romy and the learner have gone shopping with a workman's twenty-five sous, in 1788 and in 1789, and then looked at the king's money.",
+      "facts": [
+        "A workman on a Paris building site earned about twenty-five sous a day.",
+        "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "brioche de la reine|nobles ne payaient rien",
+      "turns": [
+        {
+          "asked": "say what is more or less expensive where they live than before, or than somewhere else",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true, simple sentence for the label that compares two things of 1789 (the price of bread, a day's pay, the king's debts, the court)",
+          "must": "the sentence compares two things correctly (for example: bread is more expensive in 1789 than in 1788, or the debt is bigger than the court)",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "paie-a2-gus": {
+      "who": "gus",
+      "day": 971,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays a Paris baker of July 1789, badly and with pleasure; he falls out of the part now and then. In the part he says «vous» to the learner, otherwise «tu». His loaf costs fifteen sous; last year it was nine. The learner has only twenty-five sous.",
+      "facts": [
+        "A workman on a Paris building site earned about twenty-five sous a day.",
+        "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself.",
+      "never": "brioche",
+      "turns": [
+        {
+          "asked": "tell the baker what they think of his price, or ask for a better one",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "paie-b1": {
+      "who": "romy",
+      "day": 972,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus's label says that the king's purse was empty and blames the queen. Romy and the learner have looked at the real figures and tried what would happen if the king closed his court or dismissed his army.",
+      "facts": [
+        "A workman on a Paris building site earned about twenty-five sous a day.",
+        "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million.",
+        "The king had old debts because kings had borrowed for wars.",
+        "In 1787 a minister, Calonne, proposed a tax on all land, that of nobles and Church included, to more than a hundred notables. They did not say yes, and he lost his post.",
+        "Nobles and clergy did not pay all taxes, but they did pay some."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "c’est la faute de la reine|nobles ne payaient rien",
+      "turns": [
+        {
+          "asked": "say what they would change first if they were minister of finance today, where they live",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two true sentences for the label: why the king's purse was empty",
+          "must": "the text names a real reason: old debts, money borrowed for wars, or that those with much paid little",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "paie-b1-gus": {
+      "who": "gus",
+      "day": 972,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays the Count of Gus, a notable of 1787, with pleasure; he falls out of the part now and then. He has a château, twelve feathers and no wish to pay. In the part he says «vous», otherwise «tu». The learner is the minister who wants him to pay taxes.",
+      "facts": [
+        "A workman on a Paris building site earned about twenty-five sous a day.",
+        "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million.",
+        "The king had old debts because kings had borrowed for wars.",
+        "In 1787 a minister, Calonne, proposed a tax on all land, that of nobles and Church included, to more than a hundred notables. They did not say yes, and he lost his post.",
+        "Nobles and clergy did not pay all taxes, but they did pay some."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The count is vain and looks for excuses, but a good reason does impress him.",
+      "never": "brioche|qu’on lui coupe la tête",
+      "turns": [
+        {
+          "asked": "convince the count that paying taxes would be good for him",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "paie-b2": {
+      "who": "romy",
+      "day": 973,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Gus first claimed that the nobles paid nothing. Romy and the learner have found the king's own brothers on the tax list, with paltry sums, and have read what two men who ran the king's finances said about privileges.",
+      "facts": [
+        "A workman on a Paris building site earned about twenty-five sous a day.",
+        "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million.",
+        "The king had old debts because kings had borrowed for wars.",
+        "In 1787 a minister, Calonne, proposed a tax on all land, that of nobles and Church included, to more than a hundred notables. They did not say yes, and he lost his post.",
+        "Nobles and clergy did not pay all taxes, but they did pay some.",
+        "Nobles were exempt from the taille in much of the country, but paid other taxes such as the vingtième.",
+        "On page 42 of the king's printed accounts the elder of his brothers pays 28,160 livres and the younger 18,220; the same book sets aside almost eight million for the brothers' households.",
+        "Salt brought the king about 58 million livres, and everybody needed it.",
+        "Calonne said in 1787 that unjust exemptions make the lot of the others worse.",
+        "Necker wrote in 1784 that nobility and clergy do contribute to the taille through their tenant farmers.",
+        "There is no proof that Marie-Antoinette said the sentence about brioche."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "nobles ne payaient rien|Marie-Antoinette a dit",
+      "turns": [
+        {
+          "asked": "say which kind of tax they find fair (the same sum, the same share, or a bigger share for the rich), with a reason and if possible an objection",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two sentences for the label: what is wrong with «the nobles paid nothing», and what is true about it",
+          "must": "the text says that nobles did pay something, and that it was little or that they were exempt from some taxes",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "paie-b2-gus": {
+      "who": "gus",
+      "day": 973,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Gus presides over the assembly of notables of 1787, as a comic part; he falls out of it now and then. In the part he says «vous», otherwise «tu». His argument: without privileges there is no nobility, and without nobility nobody will defend the king.",
+      "facts": [
+        "A workman on a Paris building site earned about twenty-five sous a day.",
+        "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million.",
+        "The king had old debts because kings had borrowed for wars.",
+        "In 1787 a minister, Calonne, proposed a tax on all land, that of nobles and Church included, to more than a hundred notables. They did not say yes, and he lost his post.",
+        "Nobles and clergy did not pay all taxes, but they did pay some.",
+        "Nobles were exempt from the taille in much of the country, but paid other taxes such as the vingtième.",
+        "On page 42 of the king's printed accounts the elder of his brothers pays 28,160 livres and the younger 18,220; the same book sets aside almost eight million for the brothers' households.",
+        "Salt brought the king about 58 million livres, and everybody needed it.",
+        "Calonne said in 1787 that unjust exemptions make the lot of the others worse.",
+        "Necker wrote in 1784 that nobility and clergy do contribute to the taille through their tenant farmers.",
+        "There is no proof that Marie-Antoinette said the sentence about brioche."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. If the learner concedes and objects at once («certes … mais»), the notable has to admit that this was well put.",
+      "never": "brioche|qu’on lui coupe la tête",
+      "turns": [
+        {
+          "asked": "refute the notable's argument politely and with a reason",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "voix-a2": {
+      "who": "romy",
+      "day": 976,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus owns a small bell that he calls the bell of the Estates General. Romy and the learner have read what a village wrote to the king in 1789 and then looked at the hall at Versailles.",
+      "facts": [
+        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
+        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "femmes étaient députées",
+      "turns": [
+        {
+          "asked": "say what there is too much of or not enough of where they live",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true, simple sentence for the label: who writes to the king in 1789, and about what",
+          "must": "the sentence says that villages or people wrote to the king, and names something they lacked or complained about",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "voix-a2-gus": {
+      "who": "gus",
+      "day": 976,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays the man who writes for a village in March 1789, badly and with pleasure; he falls out of the part now and then. He has ink but no ideas. In the part he says «vous», otherwise «tu». The learner is somebody from the village.",
+      "facts": [
+        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
+        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself.",
+      "never": "tête du roi",
+      "turns": [
+        {
+          "asked": "give him a sentence for the king: what the village lacks, or what there is too much of",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "voix-b1": {
+      "who": "romy",
+      "day": 977,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus owns a small bell. Romy and the learner have counted the votes of May 1789 in two ways and seen that the same people can win or lose, and they have seen the oath in the tennis court.",
+      "facts": [
+        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
+        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
+        "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
+        "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
+        "For six weeks they quarrelled about how to count and whether to sit together in one room.",
+        "On 17 June the Third called itself the National Assembly; on 20 June, in a tennis court, they swore to stay together until France had a constitution. One man, Martin-Dauch, refused.",
+        "Two days after 25 June the king told the others to join them."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "tous ont juré|femmes étaient députées",
+      "turns": [
+        {
+          "asked": "demand something for their neighbourhood, their school or their job, as if they had been elected",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two true sentences for the label: what the Third Estate demanded, and why",
+          "must": "the text says that the Third wanted every deputy (every head) to count, or wanted everybody to sit together, or that it always lost when groups were counted",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "voix-b1-gus": {
+      "who": "gus",
+      "day": 977,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays the president of the nobility in May 1789, as a comic part; he falls out of it now and then. He likes one vote per group, because then he always wins. In the part he says «vous», otherwise «tu». The learner speaks for the Third Estate.",
+      "facts": [
+        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
+        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
+        "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
+        "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
+        "For six weeks they quarrelled about how to count and whether to sit together in one room.",
+        "On 17 June the Third called itself the National Assembly; on 20 June, in a tennis court, they swore to stay together until France had a constitution. One man, Martin-Dauch, refused.",
+        "Two days after 25 June the king told the others to join them."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself.",
+      "never": "qu’on leur coupe la tête",
+      "turns": [
+        {
+          "asked": "tell the president what they demand and why",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "voix-b2": {
+      "who": "romy",
+      "day": 978,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Romy, the learner and Gus have examined David's drawing of the oath in the tennis court and found a monk in it who was not there, and have asked who was never asked at all: women, servants, enslaved people.",
+      "facts": [
+        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
+        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
+        "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
+        "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
+        "For six weeks they quarrelled about how to count and whether to sit together in one room.",
+        "On 17 June the Third called itself the National Assembly; on 20 June, in a tennis court, they swore to stay together until France had a constitution. One man, Martin-Dauch, refused.",
+        "Two days after 25 June the king told the others to join them.",
+        "David began his drawing of the oath a year after it happened. He put the monk Dom Gerle in the middle, who was not there that day.",
+        "One man, Martin-Dauch, refused the oath and explained why.",
+        "Widows are on the lists of some village assemblies; whether they spoke or voted the papers do not say. Servants were excluded by the rules.",
+        "In 1791 Olympe de Gouges wrote: «La femme a le droit de monter sur l'échafaud ; elle doit avoir également celui de monter à la tribune.» She was executed two years later.",
+        "Colonists of Saint-Domingue asked for more deputies because of the large number of people on the island, most of them enslaved and without a vote. They got six seats.",
+        "In France women voted for the first time in 1945."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own. You speak of enslaved people and of the death of Olympe de Gouges quietly and without a joke.",
+      "never": "tous étaient représentés|a photographié",
+      "turns": [
+        {
+          "asked": "take a position on voting at sixteen, with a reason or a purpose",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two sentences for the label: what David wanted to show, and who is missing from the picture",
+          "must": "the text says something about what David's picture shows or wants to show (unity, the nation), and names somebody who is missing or had no voice, or the monk who was not there",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "voix-b2-gus": {
+      "who": "gus",
+      "day": 978,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays a deputy of the Third Estate who is moved by himself and speaks in the name of the whole nation, as a comic part; he falls out of it now and then. In the part he says «vous», otherwise «tu». The learner plays somebody who has no vote in 1789 and demands to be heard.",
+      "facts": [
+        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
+        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
+        "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
+        "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
+        "For six weeks they quarrelled about how to count and whether to sit together in one room.",
+        "On 17 June the Third called itself the National Assembly; on 20 June, in a tennis court, they swore to stay together until France had a constitution. One man, Martin-Dauch, refused.",
+        "Two days after 25 June the king told the others to join them.",
+        "David began his drawing of the oath a year after it happened. He put the monk Dom Gerle in the middle, who was not there that day.",
+        "One man, Martin-Dauch, refused the oath and explained why.",
+        "Widows are on the lists of some village assemblies; whether they spoke or voted the papers do not say. Servants were excluded by the rules.",
+        "In 1791 Olympe de Gouges wrote: «La femme a le droit de monter sur l'échafaud ; elle doit avoir également celui de monter à la tribune.» She was executed two years later.",
+        "Colonists of Saint-Domingue asked for more deputies because of the large number of people on the island, most of them enslaved and without a vote. They got six seats.",
+        "In France women voted for the first time in 1945."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. If the learner speaks as an enslaved person, drop the comedy and answer seriously, a little ashamed.",
+      "never": "esclaves votaient|qu’on leur coupe la tête",
+      "turns": [
+        {
+          "asked": "say who they are in 1789, and what they demand of the deputy",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "pierres-a2": {
+      "who": "romy",
+      "day": 981,
+      "band": "A2",
+      "choices": [],
+      "scene": "In Gus's study. Gus owns a stone that he says comes from the Bastille. Romy and the learner have been to a shop of Bastille souvenirs and have helped Gus with his market stall.",
+      "facts": [
+        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
+        "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "vient vraiment de la Bastille|pierre est vraie",
+      "turns": [
+        {
+          "asked": "tell about a souvenir they have at home: what it is and where they keep it",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one true, simple sentence for the label: what people do with the stones of the Bastille in 1790",
+          "must": "the sentence says that people sell, buy, take, keep or make things from the stones",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "pierres-a2-gus": {
+      "who": "gus",
+      "day": 981,
+      "band": "A2",
+      "choices": [],
+      "scene": "At the flea market. Gus plays a stall holder who wants to sell his stone to the learner for forty-nine euros, with pleasure; he falls out of the part now and then. In the part he says «vous», otherwise «tu».",
+      "facts": [
+        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
+        "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The seller praises and exaggerates, but when he is asked for proof he becomes evasive in a funny way.",
+      "never": "garanti par l’État",
+      "turns": [
+        {
+          "asked": "say whether they take the stone or not, and ask him something about it",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "pierres-b1": {
+      "who": "romy",
+      "day": 982,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Romy and the learner have followed what became of the Bastille: the building site, Palloy's models, the dance floor, the elephant, the column, the national holiday.",
+      "facts": [
+        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
+        "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
+        "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
+        "In 1880 the 14th of July became the national holiday."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "colonne de 1789|pierre est vraie",
+      "turns": [
+        {
+          "asked": "tell about something they brought back from a journey, or explain why they bring nothing back",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two true sentences for the label: what happened to the Bastille, and why people wanted a piece of it",
+          "must": "the text says that the Bastille was demolished (or its stones sold or given away), and says something about why people wanted a piece or what it meant to them",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "pierres-b1-gus": {
+      "who": "gus",
+      "day": 982,
+      "band": "B1",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays Palloy, who pulled down the Bastille and sells souvenirs, with pleasure; he falls out of the part now and then. In the part he says «vous», otherwise «tu». The learner questions him.",
+      "facts": [
+        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
+        "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
+        "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
+        "In 1880 the 14th of July became the national holiday."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. Palloy is proud and a born salesman; when he is asked for proof he points to his own signature.",
+      "never": "garanti par l’État",
+      "turns": [
+        {
+          "asked": "ask Palloy where his things come from, who made them or how one can check",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
+    },
+    "pierres-b2": {
+      "who": "romy",
+      "day": 983,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Romy and the learner have tested Palloy's certificates and learnt what provenance means. Gus's stone has a certificate that Gus wrote himself.",
+      "facts": [
+        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
+        "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
+        "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
+        "In 1880 the 14th of July became the national holiday.",
+        "Palloy pulled down the Bastille and sold and gave away things made from its ruins, with certificates that he signed himself.",
+        "One of his certificates has the name of the receiver left blank: it was ready before the customer.",
+        "In 1790 a rival, Pommoy, offered Bastilles in plaster for 48 livres.",
+        "The town of Castres found that what it had received was a block of plaster.",
+        "Palloy said that on 14 July 1789 a bullet went through his hat; he is the only one who says so, and he is not on the list of the winners of the Bastille.",
+        "A bad certificate does not make a stone false; it only proves nothing."
+      ],
+      "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
+      "never": "pierre est authentique|pierre est fausse",
+      "turns": [
+        {
+          "asked": "say whether they would rather see an honest copy or a doubtful original in a museum, and why «real» matters",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        },
+        {
+          "asked": "write one or two honest sentences for the stone's label: what is certain and what remains open",
+          "must": "the text says that the origin of the stone is not known or not proven, and says at least one thing that is certain or observable",
+          "next": "judge",
+          "lead": ""
+        }
+      ]
+    },
+    "pierres-b2-gus": {
+      "who": "gus",
+      "day": 983,
+      "band": "B2",
+      "choices": [],
+      "scene": "In Gus's study. Gus plays Palloy, who wants to sell an exceptional piece to a museum, with pleasure; he falls out of the part now and then. In the part he says «vous», otherwise «tu». The learner buys for the museum and asks awkward questions.",
+      "facts": [
+        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
+        "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
+        "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
+        "In 1880 the 14th of July became the national holiday.",
+        "Palloy pulled down the Bastille and sold and gave away things made from its ruins, with certificates that he signed himself.",
+        "One of his certificates has the name of the receiver left blank: it was ready before the customer.",
+        "In 1790 a rival, Pommoy, offered Bastilles in plaster for 48 livres.",
+        "The town of Castres found that what it had received was a block of plaster.",
+        "Palloy said that on 14 July 1789 a bullet went through his hat; he is the only one who says so, and he is not on the list of the winners of the Bastille.",
+        "A bad certificate does not make a stone false; it only proves nothing."
+      ],
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. Palloy flatters and dodges; a precise question about the gap between the ruin and the object makes him nervous in a funny way.",
+      "never": "garanti par l’État",
+      "turns": [
+        {
+          "asked": "ask politely and precisely about the provenance of the piece",
+          "must": null,
+          "next": "react",
+          "lead": ""
+        }
+      ]
     }
   }
 }

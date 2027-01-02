@@ -42,7 +42,7 @@ export type Vue = [x: number, y: number, zoom: number];
 /** A place in the picture, in hundredths of it. */
 export type Endroit = { at: [x: number, y: number, w: number, h: number]; nom: Native; /** what is printed there, as it is written today */ lit?: string };
 export type AvecTableau = { vue?: Vue; /** marked */ montre?: string; /** dimmed, for what is not a game */ noir?: boolean };
-export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'hirondelles' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze';
+export type ImageId = 'vue' | 'place' | 'duo' | 'garde' | 'thevenin' | 'titre' | 'page9' | 'page13' | 'page14' | 'certificat' | 'pitra' | 'fete' | 'juillet' | 'motrien' | 'juin' | 'octobre' | 'hirondelles' | 'chasse' | 'versailles' | 'assemblee' | 'louis' | 'douze' | 'jeu' | 'tour' | 'princes' | 'deficit' | 'ouverture' | 'serment' | 'gouges' | 'abriss' | 'bal' | 'gavroche' | 'colonne' | 'toile' | 'souvenirs' | 'cle' | 'medaille';
 export type Tableau = {
   genre: 'tableau'; image: ImageId; depart: Vue;
   endroits: Record<string, Endroit>;
@@ -156,7 +156,7 @@ export type Proces = {
 
 // ---- a purse -------------------------------------------------------------------------------------------
 
-export type ObjetId = ArticleId | 'pain' | 'vin' | 'bois' | 'sel' | 'chaussures' | 'viande' | 'chambre' | 'maquette' | 'medaille' | 'encrier' | 'domino' | 'eventail' | 'cle' | 'pierre' | 'papier';
+export type ObjetId = ArticleId | 'pain' | 'lait' | 'vin' | 'bois' | 'sel' | 'chaussures' | 'viande' | 'chambre' | 'maquette' | 'medaille' | 'encrier' | 'domino' | 'eventail' | 'cle' | 'pierre' | 'papier';
 export type Denree = { objet: ObjetId; nom: T; prix: number };
 export type AvecBourse = { /** what is in the purse */ argent?: number; /** whose it is, or for how long it has to do */ titre?: T; /** a price goes up or down */ prix?: Record<string, number>; /** what is there to be had now */ etal?: string[]; /** already on the table */ pris?: string[] };
 /** Money that has to do: things with their prices, and a purse that is counted coin by coin. */
