@@ -984,10 +984,23 @@ def _kiosk_rows(db: Any, period: str) -> list[Any]:
     ))
 
 
+def refusal_recorded(checks: Any, key: str) -> bool:
+    """Whether ``checks[key]`` is a final answer (a refusal, ``"skip"``). A lone ``"<key>:desk_failed"``,
+    which older code wrote down when the call itself failed, is none: the desk is asked again."""
+
+    value = (checks or {}).get(key)
+    return bool(value) and value != f"{key}:desk_failed"
+
+
+def without_check(checks: Any, key: str) -> dict[str, Any]:
+    return {k: v for k, v in (checks or {}).items() if k != key}
+
+
 def ensure_comptoir(db: Any, period: str, *, provider: Any = None) -> list[str]:
     """Give every dossier in ``period``'s kiosk without takes a try at the takes desk, once
-    (``checks["comptoir"]`` records a refusal, or ``"skip"``, so the row is not asked again);
-    an evergreen reads the takes shipped with it. Returns the ids that got takes."""
+    (``checks["comptoir"]`` records a refusal, or ``"skip"``, so the row is not asked again;
+    a failed call is not recorded and is asked again tomorrow); an evergreen reads the takes
+    shipped with it. Returns the ids that got takes."""
 
     from app.services.revue.evergreen import evergreen_takes
     from app.services.spend_ledger import refused
@@ -995,7 +1008,7 @@ def ensure_comptoir(db: Any, period: str, *, provider: Any = None) -> list[str]:
     done: list[str] = []
     changed = False
     for row in _kiosk_rows(db, period):
-        if (row.payload or {}).get("comptoir") or (row.checks or {}).get("comptoir"):
+        if (row.payload or {}).get("comptoir") or refusal_recorded(row.checks, "comptoir"):
             continue
         try:
             dossier = EditorialDossier.model_validate(row.payload)
@@ -1008,12 +1021,15 @@ def ensure_comptoir(db: Any, period: str, *, provider: Any = None) -> list[str]:
             takes, problems = write_comptoir(dossier, provider, tries=MORNING_TRIES)
             if takes is None and refused():
                 break  # the desk was not asked: tomorrow it is
+            if problems == ["comptoir:desk_failed"]:
+                continue  # a failed call is no refusal: the next session or tomorrow asks again
         changed = True
         if takes is None:
             row.checks = {**(row.checks or {}), "comptoir": "skip" if problems == ["skip"] else ",".join(problems) or "refused"}
             logger.bind(dossier=dossier.id, problems=problems).info("revue comptoir: no takes; the story stays a chat")
             continue
         row.payload = {**row.payload, "comptoir": takes.model_dump(mode="json")}
+        row.checks = without_check(row.checks, "comptoir")
         done.append(dossier.id)
     if changed:
         db.commit()
@@ -1049,7 +1065,7 @@ def takes_at_start(db: Any, dossier: EditorialDossier, period: str, *, provider:
         logger.debug("revue comptoir: kiosk rows unreadable ({})", exc)
         rows = []
     for row in rows:
-        if (row.checks or {}).get("comptoir"):
+        if refusal_recorded(row.checks, "comptoir"):
             return None, 0.0
         if (row.payload or {}).get("comptoir"):
             try:
@@ -1073,6 +1089,7 @@ def takes_at_start(db: Any, dossier: EditorialDossier, period: str, *, provider:
             row.checks = {**(row.checks or {}), "comptoir": "skip" if problems == ["skip"] else ",".join(problems) or "refused"}
         else:
             row.payload = {**row.payload, "comptoir": takes.model_dump(mode="json")}
+            row.checks = without_check(row.checks, "comptoir")
     db.commit()
     return takes, cost
 
@@ -1095,8 +1112,10 @@ __all__ = [
     "comptoir_guests",
     "desk_payload",
     "ensure_comptoir",
+    "refusal_recorded",
     "repair_comptoir",
     "reply_for",
     "takes_at_start",
+    "without_check",
     "write_comptoir",
 ]
