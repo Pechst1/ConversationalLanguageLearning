@@ -3237,10 +3237,10 @@ class ApiService {
     return response.data.text;
   }
 
-  async synthesizeSpeech(text: string, provider?: string): Promise<ArrayBuffer> {
+  async synthesizeSpeech(text: string, provider?: string, quiet = false): Promise<ArrayBuffer> {
     const response = await this.api.post('/audio/speak',
       { text, voice: 'nova', provider },
-      { responseType: 'arraybuffer' }
+      { responseType: 'arraybuffer', suppressGlobalError: quiet } as SilentRequestConfig,
     );
     return response.data;
   }

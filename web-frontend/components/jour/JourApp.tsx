@@ -42,7 +42,7 @@ import { VestiaireContext } from './vestiaire';
 import type { Piece } from './vestiaire';
 import { INVITE_APRES } from './voisinage';
 import type { Ragot, Voisins } from './voisinage';
-import { prepare, setMuted, unlock, warm } from './voice';
+import { setMuted, unlock, warm } from './voice';
 
 export type JourAppProps = { lang: Lang; avatar: AvatarConfig | null; /** who answers the learner's own sentences, if not the server */ judge?: (step: StepOf<'free'>, text: string, how: How) => Promise<Heard | null>; store?: Store; /** the learner's words and rules */ source?: Source; /** Romy's true stories */ presse?: Kiosque; /** may somebody from the house write in the morning? */ reveil?: Reveil; /** the episodes that do not come with the app */ saison?: Saison; /** the way to the settings */ onReglages?: () => void; now?: () => Date; /** straight into a day, at a step */ play?: number; from?: number; version?: Version; /** one more thing for the way in */ extra?: React.ReactNode; /** open where the learner stands first */ standing?: boolean; /** open Romy's compartment, for today's paper */ journal?: boolean };
 
@@ -402,7 +402,6 @@ export function JourApp({ lang, avatar, judge, store = local, source: given, pre
   const practice = async () => {
     const ronde = await round.current?.ronde;
     if (!ronde || ronde.done) return null;
-    [...ronde.words, ...ronde.check].forEach((w) => prepare(w.fr));
     return new Pratique(ronde, {
       cran,
       file: (reponse, verite) => { source.file(ronde, reponse, verite); keep((e) => ({ ...(playing?.revoir || !playing?.n ? e : compter(e, playing.n, chrono.current.lire())), cran: cran.value })); },

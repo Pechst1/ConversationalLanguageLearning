@@ -33,7 +33,7 @@ import { enSerie, sound, wakeSounds } from './sounds';
 import { Tache, clueObject } from './Taches';
 import type { Day, Lang, Say, Who } from './types';
 import type { Piece } from './vestiaire';
-import { dire, hush, onMouth, say, unlock, warm } from './voice';
+import { MOT, dire, hush, onMouth, prepare, say, unlock, warm } from './voice';
 
 export type JourProps = {
   day: Day;
@@ -118,7 +118,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
       mended: (step, text, alone) => crew.current.mended?.(step, text, alone),
       practice: () => crew.current.practice?.() ?? Promise.resolve(null),
       nouvelle: () => crew.current.nouvelle?.() ?? Promise.resolve(null),
-      utter: (fr) => dire(fr), cran, oral: () => Boolean(crew.current.oral),
+      utter: (fr, mot) => dire(fr, mot ? MOT : undefined), prepare: (mots) => mots.forEach(prepare), cran, oral: () => Boolean(crew.current.oral),
       get chosen() { return crew.current.chosen; },
       get said() { return crew.current.said; },
       keep: (key, text) => crew.current.keep?.(key, text),
@@ -201,7 +201,7 @@ export function Jour({ day, lang, avatar, from = 0, chosen, choose, judge, mende
   const nom = presente && premiers.current.get(line.who) === line.fr ? nameOf(line.who) : null;
 
   const tap = () => { unlock(); wakeSounds(); regie.next(); };
-  const speak = useCallback((l: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => { void (l.who === 'toi' ? dire(l.fr, how) : say(l)); }, []);
+  const speak = useCallback((l: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number; patience?: number }) => { void (l.who === 'toi' ? dire(l.fr, how) : say(l)); }, []);
   const objects = useMemo(() => clueObject(day.steps), [day]);
 
   return (

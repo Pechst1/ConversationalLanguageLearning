@@ -40,7 +40,7 @@ export type TacheProps = {
   oral?: Oral;
   /** the stage belongs to the task for a while (a rule acted out); `null` gives it back */
   onMise?: (m: Mise | null) => void;
-  speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number }) => void;
+  speak: (line: Pick<Say, 'who' | 'fr' | 'live'>, how?: { good?: boolean; rate?: number; patience?: number }) => void;
   /** the words on the table, instead of the keyboard */
   onHelp: () => void;
   /** out of the day, from a place where it may rest till tomorrow (Premiers.tsx) */
