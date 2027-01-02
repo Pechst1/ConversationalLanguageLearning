@@ -674,3 +674,33 @@ def test_a2_close_keeps_a_word_bank_word_without_a_claim(db: Session) -> None:
     assert row.status == "closed"
     bank = [w for w in closing.kept.words if "chariot" in w.fr]
     assert bank and bank[0].used and bank[0].claim_id is None
+
+
+class _HalfGlossed(FakeRevueProvider):
+    """A desk that explains its first two words only; the plan is topped up with others from the story."""
+
+    def vocabulary(self, **kwargs):
+        rows = super().vocabulary(**kwargs)
+        return [row if i < 2 else {**row, "gloss": " "} for i, row in enumerate(rows)]
+
+
+def test_a_word_without_a_meaning_does_not_join_the_exercises(db: Session) -> None:
+    """#1390: «These words join your exercises» named «le monde» with nothing beside it."""
+
+    revue = Revue(db, _HalfGlossed())
+    user = make_user(db, level="A1.1", native="en")
+    row = revue.start(user, week=WEEK)
+    plan = revue.view(row).plan
+    assert [bool(word.gloss) for word in plan.vocabulary].count(False) >= 2, "the plan has words without a meaning"
+    act(revue, row, act="vote", value="pour")
+    for guest in (ROMY, MARGAUX, GUS):
+        act(revue, row, act="react", guest_id=guest, value="agree")
+    act(revue, row, act="intox_who", guest_id=GUS)
+    act(revue, row, act="intox_fix", value="six jours sur sept")
+    act(revue, row, act="opinion", value="pour", reason_index=0)
+    act(revue, row, act="comeback", index=2)
+    _, closing = revue.close(row)
+    explained = {word.fr for word in plan.vocabulary if word.gloss}
+    assert closing.kept.words and {word.fr for word in closing.kept.words} <= explained
+    assert all(word.gloss for word in closing.kept.words)
+    assert closing.comptoir_page.words == [word.fr for word in closing.kept.words]

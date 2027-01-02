@@ -1666,17 +1666,22 @@ def kept_words(plan: SessionPlan, state: ConversationState, *, met: list[str], u
     """The Relevé (2026-10-23): the plan's words the learner met in this session (``met``: what
     was said and shown to them), the ones they used (``used``: only what they typed or said)
     first. When they used none of those, the first ``extra`` candidate (``(fr, gloss)``, such
-    as the takes' word bank) they used is kept too, so at least one word is their own."""
+    as the takes' word bank) they used is kept too, so at least one word is their own. A word
+    nobody explained (the plan is topped up with such) is left out: there is nothing to learn
+    from it, and the dictionary's first meaning may be another one (#1390, #1358)."""
 
     language = _gloss_language_of(plan)
     outcomes = word_outcomes(state)
     met_text, used_text = " ".join(met), " ".join(t for t in used if t)
     words: list[RvClosedWord] = []
     for item in plan.vocabulary:
+        gloss = (item.gloss.get(language) or "").strip()
+        if not gloss:
+            continue
         used_here = bool(used_text) and _contains_word(used_text, item.fr)
         if not used_here and not _contains_word(met_text, item.fr):
             continue
-        words.append(RvClosedWord(fr=item.fr, gloss=item.gloss.get(language, ""), claim_id=item.claim_id,
+        words.append(RvClosedWord(fr=item.fr, gloss=gloss, claim_id=item.claim_id,
                                   used=used_here, outcome=outcomes.get(item.fr.strip().casefold())))
     if used_text and not any(word.used for word in words):
         seen = {_stem_key(word.fr) for word in words}
