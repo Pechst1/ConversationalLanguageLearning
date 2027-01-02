@@ -24,10 +24,13 @@ const TAG = 24 * 3600 * 1000;
 const gespielt = (n, vor = 1, mehr = {}) => {
   const done = {};
   for (let i = 1; i <= n; i += 1) done[i] = new Date(Date.now() - vor * TAG - (n - i) * TAG - Math.floor((n - i) / 5) * 2 * TAG).toISOString();
-  return { v: 1, compte: 2, done, at: null, chosen: {}, said: n * 6, version: 'A2', vu: ['arrivee', 'maison', 'voisins', ...Object.keys(done).map((d) => `avis-${d}`)], ...mehr };
+  return { v: 1, compte: 2, done, at: null, chosen: {}, said: n * 6, version: 'A2', vu: ['arrivee', 'maison', 'voisins', 'visite', ...Object.keys(done).map((d) => `avis-${d}`)], ...mehr };
 };
 const TAGE = {
   neu: ['Ganz neu', 'Kennenlernen, Einstufung, dann das Viertel', null],
+  rundgang: ['Nach der allerersten Folge', 'das Viertel stellt sich vor', () => gespielt(1, 0, { vu: ['arrivee'] })],
+  visite0: ['Einführung übersprungen', 'das Viertel vor der ersten Folge', () => gespielt(0, 1, { vu: ['arrivee'] })],
+  visite8: ['Folge 8 wartet, Rundgang noch nicht gesehen', 'wer schon spielt, sieht ihn einmal', () => gespielt(7, 1, { vu: ['arrivee', 'maison', 'voisins'] })],
   heute: ['Folge 8 wartet', 'ein gewöhnlicher Tag', () => gespielt(7)],
   fertig: ['Heute schon gespielt', 'so sieht es nach der Folge aus', () => gespielt(8, 0)],
   frei: ['Freier Tag', 'nach fünf Folgen', () => gespielt(5)],

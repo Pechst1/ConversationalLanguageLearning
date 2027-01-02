@@ -46,7 +46,7 @@ fetches text and voices from the server, so a new week needs no new version of t
 | The place of the story | `web-frontend/components/jour/Accueil.tsx` with the house in `Maison.tsx`; all episodes and the notebook in `Heft.tsx` |
 | The place of the themes | `Themes.tsx` with the cabinet in `Armoire.tsx`, the sheet of a compartment in `Voyage.tsx`; compartments and journeys in `portes.ts` (a journey is called `porte` in the code) |
 | The two entries at the foot | `Lieux.tsx` |
-| The quarter as start page, off in a build | `web-frontend/components/jour/quartier/`, chosen in `JourApp.tsx`; see «The quarter» |
+| The quarter as start page | `web-frontend/components/jour/quartier/`, chosen in `JourApp.tsx`; see «The quarter» |
 | The chapters of the journeys | `web-frontend/components/jour/script/gus.ts` (days 901–905), `script/marin.ts` (911–915) |
 | Their games | `Jeux.tsx`: `vrai` (true or Gus), `recette` (listen and cook) |
 | Gold: what pays, what a journey costs, which are unwrapped | `app/services/jour/maison.py` over the app's ledger; without a server `cahier.ts` |
@@ -355,7 +355,8 @@ without `folge` only the film.
 A second start page: one's own figure lives in the house by the canal and walks through the quarter (owner, 1 January 2027). It
 is **on** in every build since 2 January 2027 (owner; `jourQuartier` in `web-frontend/launch-flags.json`). One device switches with
 `/jour?quartier=on` or `off`, or in `/settings`, where only an admin sees the row; both write `localStorage['atelier.jourQuartier']`.
-To try it on a server of its own with made-up learners, in every state of the day: `node scripts/quartier-preview.mjs` in
+The first time it is shown, usually after episode 1, it shows one around in five short steps (`quartier/Rundgang.tsx`, kept as `visite` in `vu`); it can be skipped,
+and taken again under «So funktioniert’s». To try it on a server of its own with made-up learners, in every state of the day: `node scripts/quartier-preview.mjs` in
 `web-frontend/` (with `--wlan` also for a phone in the same Wi-Fi).
 
 - **It is a place, not another path.** What is next, how far one is, how long it takes: everything comes from the same props as

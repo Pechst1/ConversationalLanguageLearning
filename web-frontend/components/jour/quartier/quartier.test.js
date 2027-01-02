@@ -449,14 +449,97 @@ test('a key that comes up with Shift held has come up', () => {
   } finally { h.ende(); }
 });
 
+test('the iPhone does not take a finger on the town for one that chooses text, and the signs can still be pressed', () => {
+  const h = handVon();
+  try {
+    const beruehrt = (target) => {
+      const e = new Event('touchstart', { cancelable: true });
+      Object.defineProperty(e, 'target', { value: target });
+      h.wurzel.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const in_ = (nom) => ({ closest: (q) => (q.split(',').includes(`.${nom}`) ? {} : null) });
+    assert.equal(beruehrt(in_('qt-buehne')), true);
+    assert.equal(beruehrt(in_('qt-schilder')), false);
+    assert.equal(beruehrt(in_('qt-ueber')), false);
+  } finally { h.ende(); }
+});
+
 test('a phone that cannot keep up gets fewer points, step by step, and never back and forth', () => {
+  const { got, lauf } = guete(3);
+  lauf(() => 16, 300); assert.deepEqual(got, []);
+  lauf(() => 40, 300, false); assert.deepEqual(got, [], 'pictures nobody hurried for say nothing');
+  lauf(() => 40, 60); assert.deepEqual(got, [], 'one slow moment is none');
+  lauf(() => 16, 90);
+  // the points are what it waits for
+  lauf((d) => 9 * d * d, 600); assert.deepEqual(got, [2.5, 2, 1.6]);
+  lauf(() => 10, 400); assert.deepEqual(got, [2.5, 2, 1.6]);
+});
+
+test('a phone that shows thirty pictures a second whatever it is given keeps its sharp town', () => {
+  const { got, lauf } = guete(3);
+  lauf(() => 33.4, 1500);
+  assert.deepEqual(got, [2.5, 2, 3], 'tried once, and given back');
+  // later it really gets too much
+  lauf((d) => 12 * d * d, 1500);
+  assert.deepEqual(got.slice(0, 4), [2.5, 2, 3, 2.5]);
+  assert.ok(12 * got.at(-1) ** 2 <= 46, `stays at ${got.at(-1)}`);
+});
+
+test('what one phone has shown is known after the next episode, and forgotten when it gets faster', () => {
+  const weiss = { hoechstens: 3, grenze: 27 };
+  guete(3, weiss).lauf(() => 33.4, 1500);
+  const nach = guete(3, weiss);
+  nach.lauf(() => 33.4, 1500);
+  assert.deepEqual(nach.got, [], 'not tried out once more');
+  nach.lauf(() => 16.7, 100);
+  assert.equal(weiss.grenze, 27);
+  // the graphics card gave up once: from then on it is asked for less
+  weiss.hoechstens = 2;
+  assert.equal(guete(3, weiss).g.dichte, 2);
+});
+
+/** `lauf(ms, n)`: so many pictures, each as slow as `ms` says for the points it has now. */
+function guete(dichte, weiss = { hoechstens: 3, grenze: 27 }) {
   let now = 0;
   const got = [];
-  const g = new Guete(2.5, (d) => got.push(d), () => now);
-  const lauf = (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms; g.bild(eilt); } };
-  lauf(16, 300); assert.deepEqual(got, []);
-  lauf(40, 300, false); assert.deepEqual(got, [], 'pictures nobody hurried for say nothing');
-  lauf(40, 46); assert.deepEqual(got, [2]);
-  lauf(40, 400); assert.deepEqual(got, [2, 1.6, 1.3, 1]);
-  lauf(10, 400); assert.deepEqual(got, [2, 1.6, 1.3, 1]);
+  const g = new Guete(dichte, (d) => got.push(d), () => now, weiss);
+  return { g, got, lauf: (ms, n, eilt = true) => { for (let i = 0; i < n; i += 1) { now += ms(g.dichte); g.bild(eilt); } } };
+}
+
+/* ---- the first walk ---- */
+
+test('the first walk: a step is done by what it asks for, and by nothing else', () => {
+  const { SCHRITTE, geschafft } = require('./Rundgang.tsx');
+  assert.deepEqual(SCHRITTE, ['haus', 'gruss', 'gehen', 'weit', 'tag']);
+  const bulle = (who) => ({ who, text: { fr: '', de: '', en: '' }, n: 1 });
+  assert.equal(geschafft('gruss', { bulle: bulle('gus'), hand: 0 }, 0), true);
+  for (const who of ['chat', 'napoleon']) assert.equal(geschafft('gruss', { bulle: bulle(who), hand: 0 }, 0), false, who);
+  assert.equal(geschafft('gruss', { bulle: null, hand: 3 }, 0), false);
+  // who led the figure before they were asked is asked to do it once more
+  assert.equal(geschafft('gehen', { bulle: null, hand: 2 }, 2), false);
+  assert.equal(geschafft('gehen', { bulle: bulle('gus'), hand: 3 }, 2), true);
+  for (const s of ['haus', 'weit', 'tag']) assert.equal(geschafft(s, { bulle: bulle('gus'), hand: 9 }, 0), false, s);
+  assert.equal(geschafft('gruss', null, 0), false);
+});
+
+test('the first walk: who leaves for what it points at has been shown around', () => {
+  const { gesehen } = require('./Rundgang.tsx');
+  for (const [s, ja] of [[null, false], ['haus', false], ['gruss', false], ['gehen', false], ['weit', true], ['tag', true]]) assert.equal(gesehen(s), ja, String(s));
+  // every way out of the town ends the walk first
+  const text = fs.readFileSync(path.join(__dirname, 'Quartier.tsx'), 'utf8');
+  for (const weg of [/const spiel = useCallback\(\(j: JeuId\) => \{ fort\.current\(\)/, /const reisen = useCallback\(\(\) => \{ fort\.current\(\)/, /const los = \(\) => \{\s+fort\.current\(\)/]) assert.match(text, weg);
+});
+
+test('the first walk can be left at any step, says its French first, and is short', () => {
+  const { Rundgang } = require('./Rundgang.tsx');
+  const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'));
+  const html = renderToStaticMarkup(global.React.createElement(Rundgang, { lang: 'de', hand: { current: null }, bild: null, fertig: false, onSchritt() {}, onEnde() {} }));
+  assert.ok(html.includes('Überspringen') && html.includes('Weiter'));
+  assert.ok(html.indexOf('lang="fr"') < html.indexOf('Das ist dein Viertel'));
+  const R = textes.RUNDGANG;
+  for (const r of [R.haus, R.gruss('Gus'), R.gegruesst, R.gehen, R.gegangen, R.weit, R.tag, R.tagFertig]) {
+    for (const l of ['fr', 'de', 'en']) assert.ok(r.satz[l].length <= 150, `${l}: ${r.satz[l].length}`);
+    assert.ok(r.kopf.fr.length <= 32, r.kopf.fr);
+  }
 });
