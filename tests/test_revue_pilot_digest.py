@@ -40,9 +40,9 @@ def test_the_digest_reads_the_event_type_the_close_writes():
 def test_the_revue_line_prints_sessions_turns_guests_and_cost(db_session):
     user_id = uuid4()
     stamp = datetime.now(UTC)
-    _row(db_session, user_id, turns=6, guests=1, cost=0.012, at=stamp)
-    _row(db_session, user_id, turns=4, guests=0, cost=0.008, provider="fake", at=stamp)
-    _row(db_session, user_id, turns=9, guests=1, cost=0.5, at=stamp - timedelta(days=3))  # another day
+    _row(db_session, user_id, turns=6, guests=["margaux_barman"], cost=0.012, at=stamp)
+    _row(db_session, user_id, turns=4, guests=[], cost=0.008, provider="fake", at=stamp)
+    _row(db_session, user_id, turns=9, guests=["margaux_barman"], cost=0.5, at=stamp - timedelta(days=3))  # another day
     db_session.flush()
 
     line = format_revue_line(db_session, stamp.date(), str(user_id))

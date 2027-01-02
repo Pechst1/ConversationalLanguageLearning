@@ -338,7 +338,7 @@ def _call(prompt: str) -> Image.Image:
     fill them in where there is no ``.env`` (a deployed container).
     """
 
-    from app.services.spend_ledger import ask_before_paying, note_paid_call
+    from app.services.spend_ledger import ask_before_paying, note_paid_call, note_refusal
 
     ask_before_paying()
     art = _art()
@@ -347,7 +347,12 @@ def _call(prompt: str) -> Image.Image:
         env["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
     if not env.get("OPENAI_IMAGE_MODEL") and settings.OPENAI_IMAGE_MODEL:
         art.MODEL = settings.OPENAI_IMAGE_MODEL
-    image = art._call(prompt, size=PLATE_SIZE)  # noqa: SLF001
+    try:
+        image = art._call(prompt, size=PLATE_SIZE)  # noqa: SLF001
+    except RuntimeError as exc:  # the script says it in words: «image API 429: …»
+        if refused := re.match(r"image API (\d{3}): ", str(exc)):
+            note_refusal("openai", int(refused[1]), str(exc))
+        raise
     note_paid_call(picture_cost_usd())
     return image
 

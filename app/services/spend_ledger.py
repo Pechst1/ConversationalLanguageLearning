@@ -250,6 +250,8 @@ class PaidCalls:
     _refused_at: float | None = field(default=None, repr=False)
     _retry_after: int = field(default=0, repr=False)
     _hold: uuid.UUID | None = field(default=None, repr=False)
+    #: Who refused for lack of credit or because of the key, and which of the two: the owner hears of it.
+    _refusals: set[tuple[str, str]] = field(default_factory=set, repr=False)
     _closed: bool = field(default=False, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _asking: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -270,6 +272,13 @@ class PaidCalls:
     def booked(self, cost_usd: float) -> None:
         with self._lock:
             self._booked_usd += cost_usd
+
+    def refusal(self, provider: str, reason: str) -> None:
+        with self._lock:
+            self._refusals.add((provider, reason))
+            late = self._closed
+        if late:
+            self._write_refusals()
 
     def own_row(self, cost_usd: float, *, kept: bool) -> None:
         with self._lock:
@@ -353,7 +362,7 @@ class PaidCalls:
 
     @property
     def leaves_something(self) -> bool:
-        return self._hold is not None or self.rest_usd > _REST_FLOOR_USD
+        return self._hold is not None or bool(self._refusals) or self.rest_usd > _REST_FLOOR_USD
 
     def close(self) -> None:
         """The work is over: book what it owes, then give its hold back."""
@@ -367,6 +376,20 @@ class PaidCalls:
         if self._hold is not None and kept:  # unbooked, the hold stays and goes uncertain
             with Session(bind=self._engine()) as session:
                 release(session, self._hold)
+        self._write_refusals()
+
+    def _write_refusals(self) -> None:
+        """Here, after the work: a request has sent its answer by then."""
+
+        from app.services import owner_alert
+
+        for provider, reason in sorted(self._refusals):
+            try:
+                with Session(bind=self._engine(), autoflush=False) as session:
+                    _wait_no_longer_than(session, 500)  # a spoken answer of the old sessions does wait
+                    owner_alert.note(session, provider, reason)
+            except Exception as exc:  # noqa: BLE001 - as above
+                logger.warning("The refusal of {} could not be noted: {}", provider, type(exc).__name__)
 
     def _write(self, cost_usd: float, *, calls: int) -> bool:
         from app.db.models.user import User
@@ -446,6 +469,23 @@ def note_paid_call(cost_usd: Any = 0.0) -> None:
         work.add(float(cost_usd or 0.0), own_books=own)
     except (TypeError, ValueError):
         work.add(0.0, own_books=own)
+
+
+def note_refusal(provider: str, status_code: int, body: str) -> None:
+    """A provider said no. For lack of credit or because of the key, the owner has to hear of it
+    (``owner_alert``); any other no is none of their business. Only who and why is kept."""
+
+    from app.services.owner_alert import refusal_reason
+
+    reason = refusal_reason(status_code, body)
+    if reason is None:
+        return
+    work = _paid_calls.get()
+    if work is not None:
+        work.refusal(provider, reason)
+    elif spend_guard.service_daily_cap_usd() > 0:  # as for a paid call outside any work
+        with paying(kind="unattributed") as work:
+            work.refusal(provider, reason)
 
 
 @contextmanager
@@ -671,6 +711,7 @@ __all__ = [
     "enabled",
     "keep_uncertain",
     "note_paid_call",
+    "note_refusal",
     "on_its_own_books",
     "outstanding_usd",
     "own_books",

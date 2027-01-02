@@ -39,6 +39,7 @@ celery_app = Celery(
         "app.tasks.season_writer",
         "app.tasks.verdict_settle",
         "app.tasks.answer_memo",
+        "app.tasks.owner_alert",
     ],
 )
 
@@ -144,6 +145,11 @@ celery_app.conf.beat_schedule = {
     "advance-due-season-rollovers": {
         "task": "app.tasks.season_rollover.advance_due_rollovers",
         "schedule": crontab(minute="*/15"),
+    },
+    # A provider without credit, or a day whose money is going: one mail per cause and day.
+    "tell-the-owner": {
+        "task": "app.tasks.owner_alert.tell_the_owner",
+        "schedule": crontab(minute="*/10"),
     },
     # WP-73: liveness — a fresh Redis heartbeat proves beat, broker and a worker.
     "worker-heartbeat": {

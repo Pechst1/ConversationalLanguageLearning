@@ -547,7 +547,7 @@ def _base_url() -> str:
 def draw(job: PanelJob) -> bytes:
     """One panel image, as raw bytes. Raises on failure."""
 
-    from app.services.spend_ledger import ask_before_paying, note_paid_call
+    from app.services.spend_ledger import ask_before_paying, note_paid_call, note_refusal
 
     ask_before_paying()
     data = {
@@ -582,6 +582,8 @@ def draw(job: PanelJob) -> bytes:
     if response is None or response.status_code >= 400:
         status = response.status_code if response is not None else "none"
         body = response.text[:200] if response is not None else ""
+        if response is not None:
+            note_refusal("openai", response.status_code, response.text)
         raise RuntimeError(f"image API {status}: {body}")
     note_paid_call(panel_cost_usd())
     item = response.json()["data"][0]

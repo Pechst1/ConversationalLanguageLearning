@@ -9,6 +9,7 @@ from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from loguru import logger
 from sqlalchemy import Text, and_, cast, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
@@ -259,7 +260,12 @@ class PilotEventService:
         # every non-journey pilot report continues to read the same numbers.
         from app.services.journey_events import journey_daily_rollup
 
-        journey_section = journey_daily_rollup(self.db, day, user_id=user_id)
+        try:
+            journey_section = journey_daily_rollup(self.db, day, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - one odd row never costs the whole report
+            self.db.rollback()
+            logger.opt(exception=exc).error("The journey section of the daily report could not be computed")
+            journey_section = None
         return {
             "day": day.isoformat(),
             "currency": "USD",
@@ -292,6 +298,8 @@ def format_daily_digest(report: dict[str, Any]) -> str:
         from app.services.journey_events import format_journey_digest
 
         lines.extend(format_journey_digest(journey_section))
+    elif "journey" in report:
+        lines.append("Daily journey: could not be computed")
     return "\n".join(lines)
 
 

@@ -348,6 +348,15 @@ class Settings(BaseSettings):
             "always sign in."
         ),
     )
+    OWNER_ALERT_EMAIL: str = Field(
+        "",
+        description=(
+            "Where the worker writes to when a provider refuses for lack of credit or because of "
+            "the key, and when the service's day runs out of money (app/services/owner_alert.py). "
+            "At most one mail per cause and UTC day. Read by the worker alone. Empty = no mail. "
+            "Set it in the dashboard: the repository is public."
+        ),
+    )
     LEGAL_CONTACT_EMAIL: str = Field(
         "",
         description=(
