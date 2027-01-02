@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SessionProvider, signIn, signOut, useSession, getSession } from 'next-auth/react';
 
 import { isNativePlatform } from '@/lib/native-platform';
@@ -10,6 +10,12 @@ import {
   getNativeAccessToken,
   type NativeAuthSession,
 } from '@/lib/native-auth';
+import {
+  forgetWebAccessToken,
+  rememberWebSession,
+  watchWebSessionChanges,
+  webAccessToken,
+} from '@/lib/web-access-token';
 
 type AppAuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 type AppSession = {
@@ -118,6 +124,14 @@ function NativeAuthProvider({ children }: { children: React.ReactNode }) {
 function WebAuthBridge({ children }: { children: React.ReactNode }) {
   const nextSession = useSession();
   const sessionData = nextSession.data as AppSession;
+  // While rendering and not in an effect: the page's own effects run before this
+  // component's, and they already send the first requests.
+  const rememberedRef = useRef<AppSession | undefined>(undefined);
+  if (nextSession.status !== 'loading' && rememberedRef.current !== sessionData) {
+    rememberedRef.current = sessionData;
+    rememberWebSession(sessionData);
+  }
+  useEffect(() => watchWebSessionChanges(), []);
   const refreshFailed = hasSessionRefreshError(sessionData);
   const effectiveSession = refreshFailed ? null : sessionData;
   const effectiveStatus: AppAuthStatus = refreshFailed ? 'unauthenticated' : nextSession.status;
@@ -131,6 +145,7 @@ function WebAuthBridge({ children }: { children: React.ReactNode }) {
       return hasSessionRefreshError(next) ? null : next;
     },
     signInWithCredentials: async (email, password) => {
+      forgetWebAccessToken();
       const result = await signIn('credentials', {
         email,
         password,
@@ -138,6 +153,9 @@ function WebAuthBridge({ children }: { children: React.ReactNode }) {
       });
       if (!result?.error) {
         await nextSession.update();
+        // `signIn` tells no other tab. This read does, as the first API call did when
+        // each one read the session: a second tab leaves its sign-in page too.
+        rememberWebSession((await getSession()) as AppSession);
       }
       return {
         ok: !result?.error,
@@ -147,6 +165,7 @@ function WebAuthBridge({ children }: { children: React.ReactNode }) {
     },
     signOut: async (options) => {
       clearPilotResilience();
+      forgetWebAccessToken();
       await signOut({ callbackUrl: options?.callbackUrl });
     },
   }), [effectiveSession, effectiveStatus, nextSession]);
@@ -207,8 +226,7 @@ export async function getAppAccessToken() {
   if (isNativePlatform()) {
     return getNativeAccessToken();
   }
-  const session = await getSession();
-  return (session as AppSession)?.accessToken || null;
+  return webAccessToken(async () => (await getSession()) as AppSession);
 }
 
 export async function appSignOut(options?: { callbackUrl?: string }) {
@@ -220,5 +238,6 @@ export async function appSignOut(options?: { callbackUrl?: string }) {
     }
     return;
   }
+  forgetWebAccessToken();
   await signOut({ callbackUrl: options?.callbackUrl });
 }
