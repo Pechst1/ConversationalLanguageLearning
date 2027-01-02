@@ -350,9 +350,10 @@
       "facts": [
         "A workman on a Paris building site earned about twenty-five sous a day.",
         "A big loaf of bread cost about nine sous in August 1788 and about fifteen in July 1789; his pay stayed the same.",
-        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million."
+        "The king's printed budget of 1788: about 161 million livres were missing. Most of what went out was for old debts (291 million, almost half); the army and navy took 149 million, the court about 32 million.",
+        "In Paris the police set the price of bread, not the baker."
       ],
-      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself.",
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The baker wants to be liked and is ashamed of his own price; he would rather give a piece more than argue.",
       "never": "brioche",
       "turns": [
         {
@@ -408,7 +409,7 @@
         "In 1787 a minister, Calonne, proposed a tax on all land, that of nobles and Church included, to more than a hundred notables. They did not say yes, and he lost his post.",
         "Nobles and clergy did not pay all taxes, but they did pay some."
       ],
-      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The count is vain and looks for excuses, but a good reason does impress him.",
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The count is vain and looks for excuses, but a good reason does impress him. The joke is always on the man you play, never on the poor, on women, on servants, on enslaved people or on whoever the learner speaks for.",
       "never": "brioche|qu’on lui coupe la tête",
       "turns": [
         {
@@ -476,7 +477,7 @@
         "Necker wrote in 1784 that nobility and clergy do contribute to the taille through their tenant farmers.",
         "There is no proof that Marie-Antoinette said the sentence about brioche."
       ],
-      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. If the learner concedes and objects at once («certes … mais»), the notable has to admit that this was well put.",
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. If the learner concedes and objects at once («certes … mais»), the notable has to admit that this was well put. The joke is always on the man you play, never on the poor, on women, on servants, on enslaved people or on whoever the learner speaks for.",
       "never": "brioche|qu’on lui coupe la tête",
       "turns": [
         {
@@ -494,8 +495,8 @@
       "choices": [],
       "scene": "In Gus's study. Gus owns a small bell that he calls the bell of the Estates General. Romy and the learner have read what a village wrote to the king in 1789 and then looked at the hall at Versailles.",
       "facts": [
-        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
-        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "In spring 1789 the king asked what was wrong, and the villages of France answered in notebooks (cahiers).",
+        "In the village of the chapter salt was so dear that people went without soup, and they wore wooden shoes because leather was too dear; in another village rabbits ate the grain and people were not allowed to hunt them.",
         "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers."
       ],
       "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own.",
@@ -522,8 +523,8 @@
       "choices": [],
       "scene": "In Gus's study. Gus plays the man who writes for a village in March 1789, badly and with pleasure; he falls out of the part now and then. He has ink but no ideas. In the part he says «vous», otherwise «tu». The learner is somebody from the village.",
       "facts": [
-        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
-        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "In spring 1789 the king asked what was wrong, and the villages of France answered in notebooks (cahiers).",
+        "In the village of the chapter salt was so dear that people went without soup, and they wore wooden shoes because leather was too dear; in another village rabbits ate the grain and people were not allowed to hunt them.",
         "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers."
       ],
       "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself.",
@@ -544,8 +545,8 @@
       "choices": [],
       "scene": "In Gus's study. Gus owns a small bell. Romy and the learner have counted the votes of May 1789 in two ways and seen that the same people can win or lose, and they have seen the oath in the tennis court.",
       "facts": [
-        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
-        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "In spring 1789 the king asked what was wrong, and the villages of France answered in notebooks (cahiers).",
+        "In the village of the chapter salt was so dear that people went without soup, and they wore wooden shoes because leather was too dear; in another village rabbits ate the grain and people were not allowed to hunt them.",
         "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
         "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
         "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
@@ -577,8 +578,8 @@
       "choices": [],
       "scene": "In Gus's study. Gus plays the president of the nobility in May 1789, as a comic part; he falls out of it now and then. He likes one vote per group, because then he always wins. In the part he says «vous», otherwise «tu». The learner speaks for the Third Estate.",
       "facts": [
-        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
-        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "In spring 1789 the king asked what was wrong, and the villages of France answered in notebooks (cahiers).",
+        "In the village of the chapter salt was so dear that people went without soup, and they wore wooden shoes because leather was too dear; in another village rabbits ate the grain and people were not allowed to hunt them.",
         "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
         "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
         "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
@@ -586,7 +587,7 @@
         "On 17 June the Third called itself the National Assembly; on 20 June, in a tennis court, they swore to stay together until France had a constitution. One man, Martin-Dauch, refused.",
         "Two days after 25 June the king told the others to join them."
       ],
-      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself.",
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The joke is always on the man you play, never on the poor, on women, on servants, on enslaved people or on whoever the learner speaks for.",
       "never": "qu’on leur coupe la tête",
       "turns": [
         {
@@ -604,8 +605,8 @@
       "choices": [],
       "scene": "In Gus's study. Romy, the learner and Gus have examined David's drawing of the oath in the tennis court and found a monk in it who was not there, and have asked who was never asked at all: women, servants, enslaved people.",
       "facts": [
-        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
-        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "In spring 1789 the king asked what was wrong, and the villages of France answered in notebooks (cahiers).",
+        "In the village of the chapter salt was so dear that people went without soup, and they wore wooden shoes because leather was too dear; in another village rabbits ate the grain and people were not allowed to hunt them.",
         "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
         "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
         "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
@@ -616,7 +617,7 @@
         "One man, Martin-Dauch, refused the oath and explained why.",
         "Widows are on the lists of some village assemblies; whether they spoke or voted the papers do not say. Servants were excluded by the rules.",
         "In 1791 Olympe de Gouges wrote: «La femme a le droit de monter sur l'échafaud ; elle doit avoir également celui de monter à la tribune.» She was executed two years later.",
-        "Colonists of Saint-Domingue asked for more deputies because of the large number of people on the island, most of them enslaved and without a vote. They got six seats.",
+        "Colonists of Saint-Domingue asked for more deputies because of the large number of people in the colony, most of them enslaved and without a vote. They got six seats.",
         "In France women voted for the first time in 1945."
       ],
       "secret": "You only repeat facts that stand here. If the learner claims something about the eighteenth century that does not stand here, say that you would want to see it written first (a statement, not a question); never confirm it and never add facts of your own. You speak of enslaved people and of the death of Olympe de Gouges quietly and without a joke.",
@@ -643,8 +644,8 @@
       "choices": [],
       "scene": "In Gus's study. Gus plays a deputy of the Third Estate who is moved by himself and speaks in the name of the whole nation, as a comic part; he falls out of it now and then. In the part he says «vous», otherwise «tu». The learner plays somebody who has no vote in 1789 and demands to be heard.",
       "facts": [
-        "In spring 1789 the villages of France wrote notebooks (cahiers) to the king about what was wrong.",
-        "In the village of the chapter there was not enough salt, and wooden shoes instead of leather ones; in another village rabbits ate the grain and people were not allowed to hunt them.",
+        "In spring 1789 the king asked what was wrong, and the villages of France answered in notebooks (cahiers).",
+        "In the village of the chapter salt was so dear that people went without soup, and they wore wooden shoes because leather was too dear; in another village rabbits ate the grain and people were not allowed to hunt them.",
         "On 5 May 1789 the deputies met at Versailles; there was not one woman among them, and very few peasants in the Third Estate, mostly lawyers.",
         "There were three groups: clergy, nobility and the Third Estate, which was almost as big as the other two together (about 578 deputies).",
         "If each group has one vote, the Third always loses two to one; if each deputy has one vote, those in favour have a majority.",
@@ -655,10 +656,10 @@
         "One man, Martin-Dauch, refused the oath and explained why.",
         "Widows are on the lists of some village assemblies; whether they spoke or voted the papers do not say. Servants were excluded by the rules.",
         "In 1791 Olympe de Gouges wrote: «La femme a le droit de monter sur l'échafaud ; elle doit avoir également celui de monter à la tribune.» She was executed two years later.",
-        "Colonists of Saint-Domingue asked for more deputies because of the large number of people on the island, most of them enslaved and without a vote. They got six seats.",
+        "Colonists of Saint-Domingue asked for more deputies because of the large number of people in the colony, most of them enslaved and without a vote. They got six seats.",
         "In France women voted for the first time in 1945."
       ],
-      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. If the learner speaks as an enslaved person, drop the comedy and answer seriously, a little ashamed.",
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. If the learner speaks as an enslaved person, drop the comedy and answer seriously, a little ashamed. The joke is always on the man you play, never on the poor, on women, on servants, on enslaved people or on whoever the learner speaks for.",
       "never": "esclaves votaient|qu’on leur coupe la tête",
       "turns": [
         {
@@ -676,7 +677,7 @@
       "choices": [],
       "scene": "In Gus's study. Gus owns a stone that he says comes from the Bastille. Romy and the learner have been to a shop of Bastille souvenirs and have helped Gus with his market stall.",
       "facts": [
-        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "From July 1789 the Bastille was pulled down; people came to watch.",
         "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
         "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself."
       ],
@@ -704,11 +705,11 @@
       "choices": [],
       "scene": "At the flea market. Gus plays a stall holder who wants to sell his stone to the learner for forty-nine euros, with pleasure; he falls out of the part now and then. In the part he says «vous», otherwise «tu».",
       "facts": [
-        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "From July 1789 the Bastille was pulled down; people came to watch.",
         "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
         "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself."
       ],
-      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The seller praises and exaggerates, but when he is asked for proof he becomes evasive in a funny way.",
+      "secret": "You play the part with pleasure and are never angry with the learner. Since this is a game, the learner may make things up inside the scene; but you never invent a historical fact yourself. The seller praises and exaggerates, but when he is asked for proof he becomes evasive in a funny way. Secretly he does not want to part with the stone: if the learner refuses, he is relieved; if the learner takes it, he finds a reason to hold on to it a little longer.",
       "never": "garanti par l’État",
       "turns": [
         {
@@ -726,11 +727,11 @@
       "choices": [],
       "scene": "In Gus's study. Romy and the learner have followed what became of the Bastille: the building site, Palloy's models, the dance floor, the elephant, the column, the national holiday.",
       "facts": [
-        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "From July 1789 the Bastille was pulled down; people came to watch.",
         "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
         "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
         "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
-        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy answered very politely that it admired his talent but had no money to buy one.",
         "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
         "In 1880 the 14th of July became the national holiday."
       ],
@@ -758,11 +759,11 @@
       "choices": [],
       "scene": "In Gus's study. Gus plays Palloy, who pulled down the Bastille and sells souvenirs, with pleasure; he falls out of the part now and then. In the part he says «vous», otherwise «tu». The learner questions him.",
       "facts": [
-        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "From July 1789 the Bastille was pulled down; people came to watch.",
         "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
         "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
         "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
-        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy answered very politely that it admired his talent but had no money to buy one.",
         "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
         "In 1880 the 14th of July became the national holiday."
       ],
@@ -784,17 +785,17 @@
       "choices": [],
       "scene": "In Gus's study. Romy and the learner have tested Palloy's certificates and learnt what provenance means. Gus's stone has a certificate that Gus wrote himself.",
       "facts": [
-        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "From July 1789 the Bastille was pulled down; people came to watch.",
         "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
         "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
         "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
-        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy answered very politely that it admired his talent but had no money to buy one.",
         "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
         "In 1880 the 14th of July became the national holiday.",
-        "Palloy pulled down the Bastille and sold and gave away things made from its ruins, with certificates that he signed himself.",
+        "Palloy pulled down the Bastille and sold and gave away things made from its ruins, with papers. For where the objects came from there was only his own word.",
         "One of his certificates has the name of the receiver left blank: it was ready before the customer.",
         "In 1790 a rival, Pommoy, offered Bastilles in plaster for 48 livres.",
-        "The town of Castres found that what it had received was a block of plaster.",
+        "In September 1790 a club in Castres wanted to exhibit its department's model and called it a block of plaster.",
         "Palloy said that on 14 July 1789 a bullet went through his hat; he is the only one who says so, and he is not on the list of the winners of the Bastille.",
         "A bad certificate does not make a stone false; it only proves nothing."
       ],
@@ -822,17 +823,17 @@
       "choices": [],
       "scene": "In Gus's study. Gus plays Palloy, who wants to sell an exceptional piece to a museum, with pleasure; he falls out of the part now and then. In the part he says «vous», otherwise «tu». The learner buys for the museum and asks awkward questions.",
       "facts": [
-        "After July 1789 the Bastille was pulled down; people came to watch.",
+        "From July 1789 the Bastille was pulled down; people came to watch.",
         "In 1790 people already sold souvenirs of the Bastille: inkwells, for example, made from its stones.",
         "Nobody knows whether Gus's stone comes from the Bastille: he wrote the certificate himself.",
         "About nine hundred workers pulled the Bastille down stone by stone; it took almost two years. The business man Palloy directed the site and had begun before anybody asked him.",
-        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy thanked him very politely and did not want to keep it.",
+        "Palloy sent a model of the Bastille to every one of the eighty-three departments. The town of Nancy answered very politely that it admired his talent but had no money to buy one.",
         "In 1790 people danced on the ruins. Later a model of an elephant in wood and plaster stood on the square, then a column for the dead of the revolution of 1830.",
         "In 1880 the 14th of July became the national holiday.",
-        "Palloy pulled down the Bastille and sold and gave away things made from its ruins, with certificates that he signed himself.",
+        "Palloy pulled down the Bastille and sold and gave away things made from its ruins, with papers. For where the objects came from there was only his own word.",
         "One of his certificates has the name of the receiver left blank: it was ready before the customer.",
         "In 1790 a rival, Pommoy, offered Bastilles in plaster for 48 livres.",
-        "The town of Castres found that what it had received was a block of plaster.",
+        "In September 1790 a club in Castres wanted to exhibit its department's model and called it a block of plaster.",
         "Palloy said that on 14 July 1789 a bullet went through his hat; he is the only one who says so, and he is not on the list of the winners of the Bastille.",
         "A bad certificate does not make a stone false; it only proves nothing."
       ],

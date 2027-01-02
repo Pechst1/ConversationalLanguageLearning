@@ -1,9 +1,9 @@
 # The cabinet of questions: a theme in three levels
 
 *The owner played the sample («Des clous», at A2, B1 and B2) and accepted the model on 2 January 2027. Now the journey «La
-poudre» is completed, chapter by chapter: 1 «Rien» (written), 2 «Qui paie ?», 3 «Qui a une voix ?», 4 «Des clous»
-(written), 5 «Pierres à vendre». After it come two more pilots, Bretagne and the Louvre, before the rest of the themes. All
-of it stays switched off for everybody until the owner says so. Where a journey is played, opened and paid for stays as it
+poudre» is completed: its five chapters are written, 1 «Rien», 2 «Qui paie ?», 3 «Qui a une voix ?», 4 «Des clous»,
+5 «Pierres à vendre». The closing test, «L’étiquette», is still missing. After it come two more pilots, Bretagne and the
+Louvre, before the rest of the themes. All of it stays switched off for everybody until the owner says so. Where a journey is played, opened and paid for stays as it
 is in `themen.md`.*
 
 **In one sentence.** A chapter starts with a real question about France and answers it with real pictures and real pages,
@@ -20,6 +20,12 @@ word is taught twice or when two levels find the same thing.
 | **A2** | discover, understand, describe simple connections | «L’épicier du coin»: what is missing, what does not fit; *ne … plus / rien / jamais* | «Une page vide»: one keeps the king’s diary for an evening and finds out what his word means; *il n’a pas chassé* |
 | **B1** | explain, find the cause, speak freely about it | «Deux nuits avant»: what had happened before; *plus-que-parfait* | «Ce qu’on lui a dit»: one carries the news from Paris to Versailles; *il a dit que …* |
 | **B2** | examine the papers, weigh who says what, argue | «Qui l’a vu ?»: witness, proof, legend; *conditionnel passé* (the item bank has no sentences for B2 yet: the chapter brings its own) | «Ce que dit un silence»: the word is put on trial, and one page fits no scales; *bien que*, *avoir beau* |
+
+| | «Qui paie ?» | «Qui a une voix ?» | «Pierres à vendre» |
+| --- | --- | --- | --- |
+| **A2** | «Vingt-cinq sous»: a day’s wages in a purse, and bread that has become dearer; *plus / moins / aussi … que* | «Une soupe sans sel»: one writes a village’s notebook for it; *en* with a quantity | «Vous la prenez ?»: what would you do with the stones?; *le, la, les* |
+| **B1** | «Il manque cent soixante et un millions»: one plays the minister and looks for the money; *si* + *imparfait* | «Un contre deux»: the same votes counted in two ways; *subjonctif* after wishes | «Un éléphant à la place»: a ruin becomes a symbol and travels; *passive voice* |
+| **B2** | «Le frère du roi fait un geste»: «the nobles paid nothing» is taken apart with page 42; *étant donné que, faute de* | «L’homme qui n’était pas là»: who is in David’s picture, and who was never asked; *afin que, de peur que* | «Signé par le vendeur»: what a certificate proves, and what it does not; *participe présent* |
 
 - B1 is written first. A2 is not B1 with shorter sentences: it gets its own puzzle and its own jokes. B2 gets material the
   other levels never see and a conversation in which somebody disagrees.
@@ -38,6 +44,10 @@ word is taught twice or when two levels find the same thing.
 | `registre` | a diary is kept: somebody tells a day, and one guesses what he wrote; then one’s own day, in his manner |
 | `route` | news travels: one passes on what a messenger said, and sees what each place knows and when |
 | `proces` | a word on trial: a paper answers a claim, then a sentence grants something and objects; the scales move |
+| `bourse` | a purse and a stall: one pays coin by coin, compares, and sees what is left |
+| `caisse` | the king’s accounts as bars: one looks for an entry, or cuts one and sees that the hole stays |
+| `vote` | three groups of dots: the sentence decides how the votes are counted, and the result turns over |
+| `frise` | an object through time: each date gets its sentence |
 | `cartel` | the label under the glass: what one writes oneself at the end |
 
 Between them stand the ordinary steps of Le jour (lines, bets, cards, own sentences), so a chapter is an ordinary `Day` with
@@ -96,9 +106,49 @@ trap; that Humbert was first, or saved the Swiss soldier’s life for good; that
 arrived; that he walked to the Assembly (only the way back is on paper); the sentence about «no fathers» at the death of his
 son; what he felt; that the diary was nothing but a hunting book.
 
+**What «Qui paie ?» stands on**
+
+| Said as | What | Where |
+| --- | --- | --- |
+| proven, as an estimate | the king’s printed budget of 1788: 161 million livres are missing, debt takes 291, army and navy 149, the court about 32 | *Compte rendu au Roi*, 1788, pages 174 to 181; Braesch for the debt |
+| proven | the four-pound loaf: 9 sous in August 1788, 14½ in February 1789 | Chassin II, page 497 |
+| proven, for 1790 | a labourer on a building site earned 24 to 28 sous a day; milk and eggs are figures of 1790 too | Biollay, pages 19, 164 and 177 |
+| proven | the nobility was exempt from the *taille* in much of the country, and paid other taxes; the king’s brothers paid 28,160 and 18,220 livres of one of them | edict of 1766; *Encyclopédie méthodique*; *Compte rendu*, page 42 |
+| proven | Calonne told the notables in 1787 that unjust exemptions make the lot of the others worse | his printed speech, pages 27 and 32 |
+| no evidence | «Qu’ils mangent de la brioche»: Rousseau names nobody and tells of about 1740; the first print we found with the queen’s name is of 1841 | *Confessions*, book VI; Karr |
+
+**Never said in «Qui paie ?»:** that the court emptied the till; that the nobles paid nothing, or that only the Third Estate paid; that bread
+cost a whole day’s wages; that salt cost the same everywhere; that the famous drawing of the monkey cook is of 1787.
+
+**What «Qui a une voix ?» stands on**
+
+| Said as | What | Where |
+| --- | --- | --- |
+| proven | what two villages wrote: soup without salt, clogs, dogs and cats killed, rabbits in the grain | notebooks of Racrange and Dannes |
+| proven | on 6 May 114 of the clergy and 47 of the nobility were for checking the papers together; the Third did not vote. Counting by head is our own sum, and Romy says so | *Archives parlementaires* VIII |
+| proven | one deputy of those present, Martin-Dauch, did not swear, and said why | the same, pages 139 and 140 |
+| proven | David drew the oath afterwards, and put in a monk who had not been there | Dom Gerle himself, 17 February 1790 |
+| proven | widows are listed among those present in some villages; whether they voted is not written | Vernier II, pages 125 and 713 |
+| one witness | «il pleuvait un peu» on 20 June | Bailly |
+
+**Never said in «Qui a une voix ?»:** that women could vote, or that not one was there; that peasants held the pen themselves; that the king
+read the notebooks; that there was a storm; that a village had a deputy of its own.
+
+**What «Pierres à vendre» stands on**
+
+| Said as | What | Where |
+| --- | --- | --- |
+| proven | souvenirs of the Bastille were on sale by 1790 | Millin; *Journal de Versailles*, 12 July 1790 |
+| proven | Palloy offered a model to each of the 83 departments; Nancy answered that it admired his talent and had no money for one | Fournel, pages 52 and 53 |
+| contradicted | that every model was made of real stone: Millin says so, a club in Castres writes «un bloc de plâtre» | Millin; departmental archives of the Tarn |
+| claimed by Palloy | where the metal of his medals comes from; that he was there on 14 July with a bullet through his hat. His name is not on the official list | Hennin 1826; Fournel |
+
+**Never said in «Pierres à vendre»:** that Gus’s stone is real, or that it is a fake; that Palloy was nothing but a swindler; that this was the first
+souvenir trade; that Nancy refused a present.
+
 ## 4. Where it is
 
-- `web-frontend/components/jour/cabinet/`: `types.ts` (what a chapter can be), `clous/` and `rien/` (the texts), `poudre.ts` (the
+- `web-frontend/components/jour/cabinet/`: `types.ts` (what a chapter can be), `rien/`, `paie/`, `voix/`, `clous/` and `pierres/` (the texts), `poudre.ts` (the
   journey), `Piece.tsx` (which scene plays), `images.ts` (pictures and their origin), `mots.ts` (words the season does not
   explain), `paroles.json` (what the conversations know).
 - In the app: `jourCabinet` in `launch-flags.json`, or `atelier.jourCabinet` = `on` on one device; then a link at the foot of
@@ -106,10 +156,12 @@ son; what he felt; that the diary was nothing but a hunting book.
 - As a page of its own: `node scripts/cabinet-page.mjs <folder>`. `npm run walk:cabinet` plays every chapter at all three
   levels in a browser (`--chapitre rien --niveau B1` for one of them).
 - `cabinet.test.js` keeps the promises above for every chapter that is added.
+- `phrases.json`: about six hundred sentences as learners write them, sorted by a teacher into accepted and asked again. Whoever
+  changes a pattern runs `cabinet.test.js`; whoever adds a chapter adds its sentences.
 
 ## 5. What is missing before it is for everybody
 
-1. The missing chapters of «La poudre», and the owner’s judgement of each.
+1. The closing test of «La poudre», and the owner’s judgement of each chapter.
 2. Sentences for the rules of B2 in the item bank. Without them a B2 rule is practised in its chapter and never comes back.
 3. Recorded voices: until then the phone reads the lines.
 4. The conversations on the server (`app/data/jour/talks.json`), with the same checks as the season’s.

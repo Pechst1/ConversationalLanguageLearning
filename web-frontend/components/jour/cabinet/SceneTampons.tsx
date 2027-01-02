@@ -4,6 +4,7 @@
  */
 import React, { useCallback, useState } from 'react';
 
+import { serre } from '../Bulle';
 import { sound } from '../sounds';
 import type { Lang } from '../types';
 import { ESSAIS, useDeroule } from './deroule';
@@ -56,7 +57,7 @@ export function SceneTampons({ piece, ...props }: PieceProps & { piece: Tampons 
       <div className="cb-scene cb-bureau">
         {cas ? (
           <article className="cb-fiche" key={cas.dit.fr}>
-            <p lang="fr">{cas.dit.fr.replace(/^«\s*|\s*»$/g, '')}</p>
+            <p lang="fr">{serre(cas.dit.fr.replace(/^«\s*([^»]*?)\s*»$/, '$1'))}</p>
             {mis ? <b className="cb-cachet" data-cachet={mis.cachet} data-etat={mis.etat} lang="fr">{CACHETS[mis.cachet]}</b> : null}
           </article>
         ) : null}

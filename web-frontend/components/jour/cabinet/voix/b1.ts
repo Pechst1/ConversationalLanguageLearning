@@ -19,7 +19,7 @@ const day: Day = {
     words: [
       { fr: 'la voix', de: 'die Stimme', en: 'the voice; the vote', line: 'Une voix, c’est pour parler. Et c’est aussi pour voter.' },
       { fr: 'le député', de: 'der Abgeordnete', en: 'the deputy', line: 'Cette cloche a fait taire douze cents députés.', form: 'députés' },
-      { fr: 'compter', de: 'zählen', en: 'to count', line: 'Le roi a oublié de dire comment on compte.', form: 'compte' },
+      { fr: 'compter', de: 'zählen', en: 'to count', line: 'Le roi n’a pas dit comment on compte.', form: 'compte' },
       { fr: 'exiger', de: 'verlangen', en: 'to demand', line: 'Le tiers exige qu’on travaille tous ensemble.', form: 'exige' },
       { fr: 'jurer', de: 'schwören', en: 'to swear', line: 'Ils jurent de rester ensemble jusqu’à ce que la France ait une constitution.', form: 'jurent' },
     ],
@@ -46,8 +46,8 @@ const day: Day = {
         temps: [
           { line: G('Cette cloche a fait taire douze cents députés.', 'Diese Glocke hat zwölfhundert Abgeordnete zum Schweigen gebracht.', 'This bell silenced twelve hundred deputies.', 'fier', 'montre') },
           { line: R('Douze cents ? Avec ça ? Elle ne ferait pas taire deux canaris.', 'Zwölfhundert? Damit? Die bringt keine zwei Kanarienvögel zum Schweigen.', 'Twelve hundred? With that? It wouldn’t silence two canaries.', 'malice') },
-          { line: G('Elle a une voix de montagne.', 'Sie hat eine Stimme wie ein Berg.', 'It’s got a voice from the mountains.', 'emu') },
-          { line: R('De montagne. Intéressant. Je note le mot.', 'Wie ein Berg. Interessant. Das Wort merke ich mir.', 'From the mountains. Interesting. I’ll make a note of that.', 'neutre', 'reflechit') },
+          { line: G('Elle a une voix de montagne.', 'Sie hat eine Stimme aus den Bergen.', 'It’s got a voice from the mountains.', 'emu') },
+          { line: R('De montagne. Intéressant. Je note le mot.', 'Aus den Bergen. Interessant. Das merke ich mir.', 'From the mountains. Interesting. I’ll make a note of that.', 'neutre', 'reflechit') },
         ],
       },
     },
@@ -81,7 +81,7 @@ const day: Day = {
             },
           },
           {
-            t: 'cherche', avec: { vue: [50, 74, 1.1] }, line: R('Et le tiers état : tous les autres. Des avocats, surtout. On leur a dit : habit noir, pas de plumes.', 'Und der Dritte Stand: alle anderen. Vor allem Anwälte. Man hat ihnen gesagt: schwarzer Anzug, keine Federn.', 'And the Third Estate: everybody else. Lawyers, mostly. They were told: black suit, no feathers.'), ok: 'tiers', parmi: ['tiers', 'clerge', 'noblesse', 'public'],
+            t: 'cherche', avec: { vue: [50, 74, 1.1] }, line: R('Et le tiers état : tous les autres. Des avocats et des juges, surtout. On leur a dit : habit noir, pas de plumes.', 'Und der Dritte Stand: alle anderen. Vor allem Anwälte und Richter. Man hat ihnen gesagt: schwarzer Anzug, keine Federn.', 'And the Third Estate: everybody else. Lawyers and judges, mostly. They were told: black suit, no feathers.'), ok: 'tiers', parmi: ['tiers', 'clerge', 'noblesse', 'public'],
             re: R('Les plus nombreux, et les plus loin du roi.', 'Am zahlreichsten, und am weitesten weg vom König.', 'The most numerous, and the farthest from the king.'),
             rate: {
               clerge: R('L’Église, on l’a déjà. Cherche les rangs sombres, au premier plan.', 'Die Kirche hatten wir schon. Such die dunklen Reihen ganz vorn im Bild.', 'We’ve already had the Church. Look for the dark rows in the foreground.'),
@@ -90,7 +90,7 @@ const day: Day = {
             },
           },
           {
-            t: 'ecris', avec: { vue: [50, 62, 0.9], montre: 'tiers' }, line: R('Tu es assis là, de dos, en noir. Le roi parle, et tu n’entends presque rien.', 'Du sitzt da, von hinten zu sehen, in Schwarz. Der König redet, und du hörst fast nichts.', 'You’re sitting there, back to us, in black. The king is speaking, and you can hardly hear a thing.', 'neutre', 'reflechit'),
+            t: 'ecris', avec: { vue: [50, 62, 0.9], montre: 'tiers' }, line: R('Ta place est là. On te voit de dos, en noir. Un ministre parle, et tu n’entends presque rien.', 'Du sitzt da, von hinten zu sehen, in Schwarz. Ein Minister redet, und du hörst fast nichts.', 'You’re sitting there, back to us, in black. A minister is speaking, and you can hardly hear a thing.', 'neutre', 'reflechit'),
             goal: n('Beschreib, was du von deinem Platz aus siehst, oder wie du dich fühlst.', 'Describe what you can see from your seat, or how you feel.'), help: t('Ma place est au fond de la salle, et je vois surtout des perruques.', 'Mein Platz ist hinten im Saal, und ich sehe vor allem Perücken.', 'My seat is at the back of the hall, and I mostly see wigs.'), extra: ['loin', 'fatigué'],
             hears: [
               { id: 'loin', kw: /(loin|fond|derriere|petit|vois (rien|pas|mal)|entends)/, ok: true, re: [R('Voilà. On les a invités, mais au fond.', 'Eben. Man hat sie eingeladen, aber nach hinten.', 'Exactly. They were invited, but at the back.', 'emu')] },
@@ -107,12 +107,12 @@ const day: Day = {
     {
       do: 'theme',
       piece: {
-        genre: 'vote', sieges: SIEGES, par: 10, depart: { mode: null, question: t('On travaille tous ensemble ?', 'Arbeiten wir alle zusammen?', 'Shall we all work together?') },
+        genre: 'vote', sieges: SIEGES, par: 10, depart: { mode: null, masque: 'nombres', question: t('On vérifie les papiers ensemble ?', 'Prüfen wir die Papiere gemeinsam?', 'Shall we check the papers together?') },
         temps: [
-          { t: 'dit', line: R('Le roi a oublié de dire comment on compte.', 'Der König hat vergessen zu sagen, wie gezählt wird.', 'The king forgot to say how the votes are counted.') },
+          { t: 'dit', line: R('Le roi n’a pas dit comment on compte.', 'Der König hat nicht gesagt, wie gezählt wird.', 'The king didn’t say how the votes are counted.') },
           { t: 'dit', line: R('Douze cents personnes attendent.', 'Zwölfhundert Leute warten.', 'Twelve hundred people are waiting.', 'surprise') },
           {
-            t: 'touche', line: R('Première question : on travaille dans une seule salle, ou chacun chez soi ? Un groupe est presque aussi grand que les deux autres ensemble. Lequel ?', 'Erste Frage: Arbeiten alle in einem Saal oder jeder für sich? Eine Gruppe ist ungefähr so groß wie die beiden anderen zusammen. Welche?', 'First question: does everybody work in one hall, or each group on its own? One group is about as big as the other two put together. Which one?'),
+            t: 'touche', line: R('Première question : on vérifie les papiers des députés tous ensemble, ou chacun chez soi ? Un groupe est presque aussi grand que les deux autres ensemble. Lequel ?', 'Erste Frage: Prüft man die Papiere der Abgeordneten gemeinsam oder jeder für sich? Eine Gruppe ist ungefähr so groß wie die beiden anderen zusammen. Welche?', 'First question: are the deputies’ papers checked all together, or by each group on its own? One group is about as big as the other two put together. Which one?'),
             ask: n('Tippe auf die größte Gruppe.', 'Tap the biggest group.'), ok: 'tiers', parmi: ['tiers', 'clerge', 'noblesse'],
             re: R('Cinq cent soixante-dix-huit, à peu près : les chiffres changent selon les jours.', 'Ungefähr fünfhundertachtundsiebzig: Die Zahlen schwanken von Tag zu Tag.', 'Five hundred and seventy-eight, more or less: the figures change from day to day.'),
             rate: {
@@ -120,7 +120,7 @@ const day: Day = {
               noblesse: R('La noblesse est la plus petite, avec les plus grands chapeaux.', 'Der Adel ist die kleinste Gruppe, mit den größten Hüten.', 'The nobility is the smallest, with the biggest hats.', 'malice'),
             },
           },
-          { t: 'dit', avec: { pour: { clerge: 114, noblesse: 47, tiers: 578 } }, line: R('Le 6 mai, l’Église et la noblesse votent. Cent quatorze et quarante-sept disent oui. Le tiers est pour, tout entier.', 'Am 6. Mai stimmen Kirche und Adel ab. Hundertvierzehn und siebenundvierzig sagen ja. Der Dritte Stand ist geschlossen dafür.', 'On 6 May the Church and the nobility vote. A hundred and fourteen and forty-seven say yes. The whole of the Third Estate is in favour.') },
+          { t: 'dit', avec: { pour: { clerge: 114, noblesse: 47, tiers: 578 } }, line: R('Le 6 mai, l’Église et la noblesse votent. Cent quatorze et quarante-sept disent oui. Le tiers ne vote pas, mais il est pour.', 'Am 6. Mai stimmen Kirche und Adel ab. Hundertvierzehn und siebenundvierzig sagen ja. Der Dritte Stand stimmt nicht ab, ist aber dafür.', 'On 6 May the Church and the nobility vote. A hundred and fourteen and forty-seven say yes. The Third Estate doesn’t vote, but it’s in favour.') },
           {
             t: 'phrase', ok: null, tours: 2, line: R('Les mêmes gens, les mêmes oui. À toi de dire comment on compte.', 'Dieselben Leute, dieselben Ja-Stimmen. Sag du, wie gezählt wird.', 'The same people, the same yes votes. You say how they’re counted.', 'joie', 'montre'),
             ask: n('Probier beides aus: Wer gewinnt?', 'Try both: who wins?'), debut: 'On demande que l’on compte',
@@ -131,13 +131,13 @@ const day: Day = {
             },
             effet: { ordre: { mode: 'ordre' }, tete: { mode: 'tete' } },
           },
-          { t: 'dit', line: R('La deuxième façon, c’est notre calcul. Ce jour-là, personne n’a compté comme ça. C’est bien le problème.', 'Die zweite Art ist unsere eigene Rechnung. An dem Tag hat niemand so gezählt. Genau das ist ja das Problem.', 'The second way is our own calculation. That day nobody counted like that. Which is exactly the problem.') },
+          { t: 'dit', line: R('Compter par tête, c’est notre calcul. Ce jour-là, personne n’a compté comme ça. C’est bien le problème.', 'Nach Köpfen zu zählen ist unsere eigene Rechnung. An dem Tag hat niemand so gezählt. Genau das ist ja das Problem.', 'Counting by head is our own calculation. That day nobody counted like that. Which is exactly the problem.') },
         ],
       },
     },
     {
       do: 'prep', coach: 'romy', part: 'regle', shot: CHEZ_GUS,
-      lines: [R('Le tiers exige qu’on travaille tous ensemble.', 'Der Dritte Stand verlangt, dass alle zusammen arbeiten.', 'The Third Estate demands that everybody work together.'), R('Pour exiger, il y a une forme.', 'Zum Verlangen gibt es eine eigene Form.', 'There’s a special form for demanding.', 'neutre', 'montre')],
+      lines: [R('Le tiers exige qu’on travaille tous ensemble.', 'Der Dritte Stand verlangt, dass alle zusammen arbeiten.', 'The Third Estate demands that everybody work together.'), R('Quand on exige quelque chose, le verbe change de forme.', 'Wer etwas verlangt, braucht eine andere Verbform.', 'When you demand something, the verb changes its form.', 'neutre', 'montre')],
     },
     {
       do: 'free', shot: ROMY, talk: ['voix-b1', 0],
@@ -145,11 +145,11 @@ const day: Day = {
       goal: n('Verlang etwas für dein Viertel, deine Schule oder deine Arbeit.', 'Demand something for your neighbourhood, your school or your job.'),
       help: t('Je voudrais que les bus soient gratuits.', 'Ich möchte, dass die Busse kostenlos sind.', 'I would like buses to be free.'), extra: ['plus de', 'tout le monde'],
       hears: [
-        { id: 'indicatif', kw: /(veux|voudrais|voulons|demande|demandons|souhaite|exige|aimerais) qu(e |')(le |la |les |l'|on |il |elle |ils |elles |tu |vous |nous |tout le monde )?[a-z ]*?\b(est|sont|a(?! (ma|ta|sa|la|l'|leur|notre|votre|mon|ton|son|nous|vous|eux|elles?|tous|toutes|cote|partir|seize|[a-z]+er)\b)|ont|peut|peuvent|va|vont|fait|font|peux|faites)\b/, lines: [R('L’idée est claire. Mais quand on demande : « que ce soit », « qu’il y ait », « qu’on puisse ».', 'Die Idee ist klar. Aber wer etwas verlangt, sagt: «que ce soit», «qu’il y ait», «qu’on puisse».', 'The idea is clear. But when you’re demanding: «que ce soit», «qu’il y ait», «qu’on puisse».')] },
+        { id: 'indicatif', kw: /\b(?:veux|voudrais|voulons|voudrions|demandons|demande|souhaite|exigeons|exige|aimerais|faut|faudrait) (?:que |qu')(?:(?:(?:j'|je |tu |on |ils? |elles? |nous |vous |tous |tout le monde |chacun )|(?:(?:le|la|les|chaque|mon|ma|mes|nos|notre|leurs?|leur|des|un|une|tous les|toutes les) |l')[a-z-]+ (?:d[eu]s? (?:la |l'|mon |ma |seize )?[a-z]+ )?)(?:(?:ne|se|me|te|nous|vous|les?|la|lui|y|en) |[nmtsly]'){0,2}(?:es|est|sont|sommes|as?|ont|avons|peux|peut|peuvent|pouvons|vas?|vont|fait|font|viens|vient|dit|disent|prend|prends|sais|sait|savent|savons|dois|doit|doivent|veut|veulent|met)|vous (?:(?:ne|me|nous|les?|la|y|en) |[nmts]'){0,2}(?!ayez|soyez)(?:etes|[a-z]+[^i]ez))\b/, lines: [R('L’idée est claire. Mais quand on demande : « que ce soit », « qu’il y ait », « qu’on puisse ».', 'Die Idee ist klar. Aber wer etwas verlangt, sagt: «que ce soit», «qu’il y ait», «qu’on puisse».', 'The idea is clear. But when you’re demanding: «que ce soit», «qu’il y ait», «qu’on puisse».')] },
         { id: 'gratuit', kw: /(gratuit|moins cher|argent|salaire|prix|loyer|payer|paye)/, ok: true, lines: [R('Et tu réponds quoi à celui qui demande : « Qui paie ? » Il vient toujours, celui-là.', 'Und was sagst du dem, der fragt: «Wer zahlt?» Der kommt immer.', 'And what do you say to the one who asks «Who’s paying?» He always turns up.', 'malice')] },
-        { id: 'calme', kw: /(arbre|parc|vert|velo|voiture|bruit|calme|chien|propre|banc|jardin|bus|train|metro)/, ok: true, lines: [R('Ça, on le verrait tous les matins. Je vote pour.', 'Das würde man jeden Morgen sehen. Ich stimme dafür.', 'You’d see that every morning. I’m voting for it.', 'joie')] },
-        { id: 'temps', kw: /(pause|vacances|heure|lundi|vendredi|week-end|tard|repos|devoirs|temps)/, ok: true, lines: [G('Une minute, et déjà mon député préféré.', 'Eine Minute, und schon bist du meine Lieblingsstimme.', 'One minute, and already you’ve got my vote.', 'joie')] },
-        { id: 'demande', kw: /(veux|voudrais|voulons|demande|demandons|souhaite|exige|aimerais|il faut) (que|qu')/, ok: true, lines: [R('C’est noté au procès-verbal. Maintenant il te faut des amis : une voix, c’est peu.', 'Steht im Protokoll. Jetzt brauchst du Verbündete: Eine Stimme ist wenig.', 'It’s in the minutes. Now you need friends: one vote isn’t much.', 'neutre')] },
+        { id: 'calme', kw: /(arbre|parc\b|vert|velo|voiture|bruit|calme|chien|propre|banc|jardin|bus|train|metro)/, ok: true, lines: [R('Ça, on le verrait tous les matins. Et qui serait contre ? C’est lui qu’il faut convaincre.', 'Das würde man jeden Morgen sehen. Und wer wäre dagegen? Den musst du überzeugen.', 'You’d see that every morning. And who would be against it? That’s who you have to convince.', 'joie')] },
+        { id: 'temps', kw: /(pause|vacances|heure|lundi|vendredi|week-end|tard|repos|devoirs|temps)/, ok: true, lines: [G('Une minute, et tu as déjà ma voix.', 'Eine Minute, und schon hast du meine Stimme.', 'One minute, and already you’ve got my vote.', 'joie')] },
+        { id: 'demande', kw: /(veux|voudrais|voulons|voudrions|demandons|demande|souhaite|exigeons|exige|aimerais|faut|faudrait) (que |qu')/, ok: true, lines: [R('C’est noté au procès-verbal. Maintenant il te faut des amis : une voix, c’est peu.', 'Steht im Protokoll. Jetzt brauchst du Verbündete: Eine Stimme ist wenig.', 'It’s in the minutes. Now you need friends: one vote isn’t much.', 'neutre')] },
       ],
       other: [R('Une demande, une seule. « Je voudrais que… »', 'Eine Forderung, eine einzige. «Je voudrais que …»', 'One demand, just one. «Je voudrais que…»')],
     },
@@ -197,13 +197,13 @@ const day: Day = {
             },
             puis: {
               ask: n('Was fehlt? Bau den Satz.', 'What is missing? Build the sentence.'), debut: 'Il faudrait que le roi', rangs: [
-                [{ id: 'dise', ...t('dise', 'sagt', 'should say') }, { id: 'dit', ...t('dit', 'sagt (Indikativ)', 'says') }, { id: 'dira', ...t('dira', 'wird sagen', 'will say') }],
+                [{ id: 'dise', ...t('dise', 'sagt', 'should say') }, { id: 'dit', ...t('dit', 'sagt', 'says') }, { id: 'dira', ...t('dira', 'wird sagen', 'will say') }],
                 [{ id: 'dejeuner', ...t('quand on déjeune', 'wann es Mittagessen gibt', 'when lunch is') }, { id: 'compte', ...t('comment on compte', 'wie gezählt wird', 'how to count') }],
               ],
               ok: ['dise', 'compte'],
               re: {
                 'dise|compte': [R('Douze cents personnes attendent cette phrase. Elle ne vient pas.', 'Auf diesen Satz warten zwölfhundert Leute. Er kommt nicht.', 'Twelve hundred people are waiting for that sentence. It doesn’t come.')],
-                dit: [R('Derrière « il faudrait que », le subjonctif : « qu’il dise ».', 'Nach «il faudrait que» steht der Subjonctif: «qu’il dise».', 'After «il faudrait que», the subjunctive: «qu’il dise».')],
+                dit: [R('Après « il faudrait que », le subjonctif : « qu’il dise ».', 'Nach «il faudrait que» steht der Subjonctif: «qu’il dise».', 'After «il faudrait que», the subjunctive: «qu’il dise».')],
                 dira: [R('Pas de futur ici : « il faudrait qu’il dise ».', 'Hier kein Futur: «il faudrait qu’il dise».', 'No future here: «il faudrait qu’il dise».')],
                 dejeuner: [G('Ah, ça aussi, c’est important. Mais ce n’est pas le problème.', 'Ah, das ist auch wichtig. Aber darum geht es nicht.', 'Ah, that matters too. But that’s not the problem.', 'malice')],
               },
@@ -225,7 +225,7 @@ const day: Day = {
               ],
               ok: ['entende', 'aussi'],
               re: {
-                'entende|aussi': [R('Elles ne demandent même pas de députées. Juste qu’on les écoute.', 'Sie verlangen nicht einmal eigene Abgeordnete. Nur, dass man ihnen zuhört.', 'They’re not even asking for deputies of their own. Only to be listened to.', 'emu')],
+                'entende|aussi': [R('Elles ne demandent pas de députées. Elles veulent une instruction, un travail, et qu’on les écoute.', 'Eigene Abgeordnete verlangen sie nicht. Sie wollen Bildung, Arbeit und dass man ihnen zuhört.', 'They’re not asking for deputies of their own. They want education, work, and to be listened to.', 'emu')],
                 entend: [R('Un souhait, donc le subjonctif : « qu’il entende ».', 'Ein Wunsch, also der Subjonctif: «qu’il entende».', 'A wish, so the subjunctive: «qu’il entende».')],
                 cloche: [G('Merci d’y penser. Mais commençons par elles.', 'Danke, dass du daran denkst. Aber fangen wir mit ihnen an.', 'Thank you for thinking of it. But let’s start with them.', 'joie')],
               },
@@ -240,7 +240,7 @@ const day: Day = {
       piece: {
         genre: 'tableau', image: 'serment', depart: [50, 50, 0], endroits: SERMENT,
         temps: [
-          { t: 'dit', line: R('Le 17 juin, le tiers en a assez : il devient l’« Assemblée nationale ». Le 20, sa salle est fermée. Il pleut.', 'Am 17. Juni hat der Dritte Stand genug: Er wird zur «Nationalversammlung». Am 20. ist sein Saal zu. Es regnet.', 'On 17 June the Third Estate has had enough: it becomes the «National Assembly». On the 20th its hall is shut. It’s raining.') },
+          { t: 'dit', line: R('Le 17 juin, le tiers en a assez : il devient l’« Assemblée nationale ». Le 20, sa salle est fermée. Il pleut un peu, dit un témoin.', 'Am 17. Juni hat der Dritte Stand genug: Er wird zur «Nationalversammlung». Am 20. ist sein Saal zu. Es regnet ein wenig, sagt ein Zeuge.', 'On 17 June the Third Estate has had enough: it becomes the «National Assembly». On the 20th its hall is shut. It’s raining a little, says one witness.') },
           {
             t: 'cherche', avec: { vue: [45, 55, 1] }, line: G('Alors ils vont dans une salle de sport ! Il reste même le matériel. Trouve-le.', 'Also gehen sie in eine Sporthalle! Die Ausrüstung liegt sogar noch da. Such sie.', 'So they go to a sports hall! The equipment is still lying there. Find it.', 'joie'), ok: 'raquette', parmi: ['raquette', 'rideau', 'bailly', 'parapluie'],
             re: R('Une raquette et des balles. Le jeu de paume, c’est le grand-père du tennis.', 'Ein Schläger und Bälle. Das «jeu de paume» ist der Großvater des Tennis.', 'A racket and some balls. The «jeu de paume» is the grandfather of tennis.'),
@@ -264,7 +264,7 @@ const day: Day = {
             t: 'ecris', avec: { vue: [88, 74, 1.9] }, line: G('Un contre tous ! On aurait pu effacer son nom. Ils l’ont laissé. Pourquoi, à ton avis ?', 'Einer gegen alle! Man hätte seinen Namen streichen können. Sie haben ihn stehen lassen. Was meinst du, warum?', 'One against everybody! They could have crossed his name out. They left it. Why, do you think?', 'neutre', 'reflechit'),
             goal: n('Sag, warum sie sein Nein stehen lassen.', 'Say why they let his no stand.'), help: t('Ils veulent que chacun puisse dire son opinion.', 'Sie wollen, dass jeder seine Meinung sagen kann.', 'They want everyone to be able to say what they think.'), extra: ['libre', 'même si'],
             hears: [
-              { id: 'libre', kw: /(liber|libre|opinion|avis|droit|dire non|penser|parler|respect|vote|voix|democrat)/, ok: true, re: [R('C’est presque ce qui est écrit dans le compte rendu : « pour prouver la liberté des opinions ».', 'Fast genau so steht es im Protokoll: «um die Freiheit der Meinungen zu beweisen».', 'That’s almost what the record says: «to prove the freedom of opinions».', 'joie')] },
+              { id: 'libre', kw: /(liber|libre|opinion|avis|droit|dire (non|ce)|penser|parler|respect|vote|voix|democrat|chacun|tolera|censure|d'accord|accept|force)/, ok: true, re: [R('C’est presque ce qui est écrit dans le compte rendu : « pour prouver la liberté des opinions ».', 'Fast genau so steht es im Protokoll: «um die Freiheit der Meinungen zu beweisen».', 'That’s almost what the record says: «to prove the freedom of opinions».', 'joie')] },
               { id: 'preuve', kw: /(preuve|prouver|honnete|verite|vrai|montrer|histoire|souvenir)/, ok: true, re: [R('Une liste où tout le monde dit oui, personne n’y croit. Ils le savaient.', 'Einer Liste, auf der alle ja sagen, glaubt niemand. Das wussten sie.', 'Nobody believes a list where everybody says yes. They knew that.', 'malice')] },
               { id: 'honte', kw: /(honte|punir|traitre|montrer du doigt|peur|contre lui|colere)/, ok: true, re: [R('Possible aussi. Sur le dessin, il a l’air bien seul.', 'Auch möglich. Auf der Zeichnung wirkt er ziemlich allein.', 'That’s possible too. In the drawing he looks very much alone.', 'emu')] },
             ],
@@ -290,10 +290,9 @@ const day: Day = {
             re: {
               'ait|une': [R('Une tête, une voix. Deux jours plus tard, le roi dit aux autres d’y aller aussi.', 'Ein Kopf, eine Stimme. Zwei Tage später sagt der König den anderen, sie sollen auch hingehen.', 'One head, one vote. Two days later the king tells the others to go too.', 'joie', 'bravo')],
               a: [R('Ce n’est pas encore fait, ils le veulent : « que chaque député ait ».', 'Es ist noch nicht so, sie wollen es: «que chaque député ait».', 'It hasn’t happened yet, they want it: «que chaque député ait».')],
-              aura: [R('Derrière « nous voulons que », pas de futur : « ait ».', 'Nach «nous voulons que» steht kein Futur: «ait».', 'After «nous voulons que», no future: «ait».')],
-              aucune: [G('Moi, je voterais pour. Mais ce n’est pas leur demande.', 'Ich würde dafür stimmen. Aber das verlangen sie nicht.', 'I’d vote for that. But it’s not what they’re asking for.', 'malice')],
+              aura: [R('Après « nous voulons que », pas de futur : « ait ».', 'Nach «nous voulons que» steht kein Futur: «ait».', 'After «nous voulons que», no future: «ait».')],
+              aucune: [G('Moi, je voterais pour ! …Ah. Ce n’est pas ce qu’ils demandent ?', 'Ich würde dafür stimmen! … Ah. Das verlangen sie gar nicht?', 'I’d vote for that! …Ah. That’s not what they’re asking for?', 'malice')],
             },
-            effet: { une: { mode: 'tete' } },
           },
         ],
       },
@@ -304,13 +303,14 @@ const day: Day = {
       goal: n('Sag dem Präsidenten, was du verlangst und warum.', 'Tell the president what you demand and why.'),
       help: t('Nous demandons que chaque tête compte, parce que nous sommes les plus nombreux.', 'Wir verlangen, dass jeder Kopf zählt, denn wir sind die meisten.', 'We demand that every head should count, because there are more of us.'), extra: ['juste', 'même'],
       hears: [
-        { id: 'indicatif', kw: /(veux|voudrais|voulons|demande|demandons|souhaite|exige|exigeons) qu(e |')(c'|((?!parce|car |c'est)[a-z' ])*?)\b(est|sont|a(?! (ma|ta|sa|la|l'|leur|notre|votre|mon|ton|son|nous|vous|eux|elles?|tous|toutes|cote|partir|seize|[a-z]+er)\b)|ont|peut|peuvent|va|fait|avons|sommes)\b/, lines: [G('Un président exige de la grammaire : « que nous ayons », « que ce soit ».', 'Ein Präsident verlangt Grammatik: «que nous ayons», «que ce soit».', 'A president demands grammar: «que nous ayons», «que ce soit».', 'fier')] },
-        { id: 'nombre', kw: /(nombreux|plus grand|majorite|beaucoup|cinq cent|six cent|million|tout le monde|le peuple|pays)/, ok: true, lines: [G('Plus nombreux ! Les pigeons aussi sont plus nombreux. …Ne notez pas ça.', 'Zahlreicher! Die Tauben sind auch zahlreicher. … Schreiben Sie das nicht auf.', 'More numerous! So are the pigeons. …Don’t write that down.', 'panique')] },
+        { id: 'accord', kw: /(votre systeme est juste|vous avez raison|une voix c'est (toujours )?(bien|simple|juste))/, lines: [G('Alors nous sommes d’accord, et rien ne change. Ce n’est pas ce que vous vouliez, je crois.', 'Dann sind wir uns einig, und nichts ändert sich. Das wollten Sie doch nicht, glaube ich.', 'Then we agree, and nothing changes. That isn’t what you wanted, I think.', 'malice')] },
+        { id: 'indicatif', kw: /\b(?:veux|voudrais|voulons|voudrions|demandons|demande|souhaite|exigeons|exige|aimerais|faut|faudrait) (?:que |qu')(?:(?:(?:j'|je |tu |on |ils? |elles? |nous |vous |tous |tout le monde |chacun )|(?:(?:le|la|les|chaque|mon|ma|mes|nos|notre|leurs?|leur|des|un|une|tous les|toutes les) |l')[a-z-]+ (?:d[eu]s? (?:la |l'|mon |ma |seize )?[a-z]+ )?)(?:(?:ne|se|me|te|nous|vous|les?|la|lui|y|en) |[nmtsly]'){0,2}(?:es|est|sont|sommes|as?|ont|avons|peux|peut|peuvent|pouvons|vas?|vont|fait|font|viens|vient|dit|disent|prend|prends|sais|sait|savent|savons|dois|doit|doivent|veut|veulent|met)|vous (?:(?:ne|me|nous|les?|la|y|en) |[nmts]'){0,2}(?!ayez|soyez)(?:etes|[a-z]+[^i]ez))\b/, lines: [G('Un président exige de la grammaire : « que nous ayons », « que ce soit ».', 'Ein Präsident verlangt Grammatik: «que nous ayons», «que ce soit».', 'A president demands grammar: «que nous ayons», «que ce soit».', 'fier')] },
+        { id: 'nombre', kw: /(nombreux|plus grand|majorite|beaucoup|cinq cent|six cent|million|tout le monde|le peuple|pays|toute la france)/, ok: true, lines: [G('Plus nombreux ! Les pigeons aussi sont plus nombreux. …Ne notez pas ça.', 'Zahlreicher! Die Tauben sind auch zahlreicher. … Schreiben Sie das nicht auf.', 'More numerous! So are the pigeons. …Don’t write that down.', 'panique')] },
         { id: 'juste', kw: /(juste|injuste|egal|egalite|meme (voix|poids|droit|chose)|droit|normal)/, ok: true, lines: [G('La même voix que mon jardinier ? Il chante mieux que moi, c’est vrai.', 'Dieselbe Stimme wie mein Gärtner? Er singt besser als ich, das stimmt.', 'The same voice as my gardener? He does sing better than I do, it’s true.', 'emu')] },
         { id: 'paie', kw: /(pay|paie|impot|travail|pain)/, ok: true, lines: [G('Vous payez, donc vous voulez parler. Quelle idée moderne. J’ai chaud.', 'Sie zahlen, also wollen Sie mitreden. Was für eine moderne Idee. Mir wird warm.', 'You pay, so you want a say. What a modern idea. I’m feeling hot.', 'panique')] },
-        { id: 'gagne', kw: /(gagn|perd|deux contre|toujours|servir a rien|tete|voix|compte)/, ok: true, lines: [G('Vous avez compté ! Je n’aime pas les gens qui comptent.', 'Sie haben nachgezählt! Ich mag keine Leute, die nachzählen.', 'You’ve done the sums! I don’t like people who do sums.', 'malice')] },
+        { id: 'gagne', kw: /(gagn|perd|deux contre|toujours|servir a rien|tete|voix|vot|compt|ecout)/, ok: true, lines: [G('Vous avez compté ! Je n’aime pas les gens qui comptent.', 'Sie haben nachgezählt! Ich mag keine Leute, die nachzählen.', 'You’ve done the sums! I don’t like people who do sums.', 'malice')] },
       ],
-      other: [G('Le président n’a pas entendu. Il a des plumes dans les oreilles. « Nous demandons que… »', 'Der Präsident hat nichts gehört. Er hat Federn in den Ohren. «Nous demandons que …»', 'The president didn’t hear. He’s got feathers in his ears. «Nous demandons que…»', 'fier')],
+      other: [G('Le président n’a rien entendu. Vous êtes au fond, et c’est fait exprès. « Nous demandons que… »', 'Der Präsident hat nichts gehört. Sie sitzen ganz hinten, und das ist Absicht. «Nous demandons que …»', 'The president heard nothing. You’re at the back, and that’s on purpose. «Nous demandons que…»', 'fier')],
     },
     {
       do: 'free', shot: ROMY, talk: ['voix-b1', 1], keep: 'voix.B1',
@@ -318,15 +318,17 @@ const day: Day = {
       goal: n('Schreib das Schild: Was verlangte der Dritte Stand, und warum?', 'Write the label: what did the Third Estate demand, and why?'),
       help: t('Le tiers demandait que chaque député ait une voix, parce qu’il perdait toujours deux contre un.', 'Der Dritte Stand verlangte, dass jeder Abgeordnete eine Stimme hat, weil er immer zwei gegen einen verlor.', 'The Third Estate demanded that every deputy should have a vote, because it always lost two against one.'), extra: ['compter', 'la noblesse'],
       hears: [
+        { id: 'envers', kw: /^(?!.*(contre|refus|ne voul|pas |tete)).*(tiers[a-z' ]* (groupe|ordre)[a-z' ]* une voix|(voul|demand|exig)[a-z]* (de |un |le |que l'on |qu'on )?(vot|compt)[a-z]* (un |le )?par (ordre|groupe))|^(la noblesse|les nobles) (voul|demand|exig)[a-z' ]*(tete|depute)|tiers ne voulait pas voter$/, lines: [R('C’est l’inverse : un groupe, une voix, c’est ce que voulait la noblesse.', 'Umgekehrt: Eine Gruppe, eine Stimme, das wollte der Adel.', 'It’s the other way round: one group, one vote is what the nobility wanted.')] },
+        { id: 'indicatif', kw: /\b(?:voulait|voulaient|demandait|demandaient|exigeait|exigeaient) (?:que |qu')(?:(?:j'|je |tu |on |ils? |elles? |nous |vous |tous |tout le monde |chacun )|(?:(?:le|la|les|chaque|mon|ma|mes|nos|notre|leurs?|leur|des|un|une|tous les|toutes les) |l')[a-z-]+ (?:d[eu]s? (?:la |l'|mon |ma |seize )?[a-z]+ )?)(?:(?:ne|se|me|te|nous|vous|les?|la|lui|y|en) |[nmtsly]'){0,2}(?:es|est|sont|sommes|as?|ont|avons|peux|peut|peuvent|pouvons|vas?|vont|fait|font|viens|vient|dit|disent|prend|prends|sais|sait|savent|savons|dois|doit|doivent|veut|veulent|met)\b/, lines: [R('L’idée est juste. Après « voulait que », le subjonctif : « que chacun ait une voix ».', 'Die Idee stimmt. Nach «voulait que» steht der Subjonctif: «que chacun ait une voix».', 'The idea is right. After «voulait que» comes the subjunctive: «que chacun ait une voix».')] },
         { id: 'pain', kw: /^(?!.*(voix|vot|compt|tete))(?=.*(pain|impot|argent|roi))/, lines: [R('Ça viendra. Mais pendant six semaines, ils parlent d’autre chose : de la façon de…', 'Das kommt noch. Aber sechs Wochen lang reden sie über etwas anderes: über die Art, wie man …', 'That comes later. But for six weeks they talk about something else: about how to…')] },
         { id: 'pourquoi', kw: /(?=.*(voix|vot|compt|tete))(?=.*(parce|car\b|sinon|pour que|deux contre|perd|gagn|nombreux|toujours))/, ok: true, lines: [R('La demande et la raison. Une étiquette qui vaut la peine d’être lue.', 'Die Forderung und der Grund. Ein Schild, das sich zu lesen lohnt.', 'The demand and the reason. A label worth reading.', 'joie', 'bravo')] },
-        { id: 'voix', kw: /(voix|vot|compt|tete)/, ok: true, lines: [R('Six semaines de dispute, et tu le dis en une ligne. J’imprime.', 'Sechs Wochen Streit, und du sagst es in einer Zeile. Das drucke ich.', 'Six weeks of arguing, and you say it in one line. I’ll print it.', 'joie')] },
+        { id: 'voix', kw: /(voix|vot|compt|tete|egalite|meme salle|ensemble|separe)/, ok: true, lines: [R('Six semaines de dispute, et tu le dis en une ligne. J’imprime.', 'Sechs Wochen Streit, und du sagst es in einer Zeile. Das drucke ich.', 'Six weeks of arguing, and you say it in one line. I’ll print it.', 'joie')] },
       ],
       other: [R('Pense au vote : une voix par groupe, ou par tête ? « Le tiers demandait que… »', 'Denk an die Abstimmung: eine Stimme pro Gruppe oder pro Kopf? «Le tiers demandait que …»', 'Think of the vote: one vote per group, or per head? «Le tiers demandait que…»')],
     },
     {
       do: 'say', shot: GUS,
-      lines: [G('Votons ! Je propose une raclette. Qui est pour ?', 'Stimmen wir ab! Ich schlage Raclette vor. Wer ist dafür?', 'Let’s vote! I propose raclette. Who’s in favour?', 'joie')],
+      lines: [G('Règle numéro trente : on ne vote pas le ventre vide. Je propose une raclette. Qui est pour ?', 'Regel Nummer dreißig: Mit leerem Magen wird nicht abgestimmt. Ich schlage Raclette vor. Wer ist dafür?', 'Rule number thirty: nobody votes on an empty stomach. I propose raclette. Who’s in favour?', 'joie')],
       goal: n('Sag, dass du für Gus’ Vorschlag stimmst.', 'Say that you’re voting for Gus’s proposal.'),
       options: [
         { ...t('Je suis pour !', 'Ich bin dafür!', 'I’m in favour!'), ok: true, re: [G('Deux contre une. Par ordre, par tête, par estomac : on gagne.', 'Zwei gegen eine. Nach Ständen, nach Köpfen, nach Mägen: Wir gewinnen.', 'Two against one. By order, by head, by stomach: we win.', 'joie')] },
@@ -340,10 +342,10 @@ const day: Day = {
         genre: 'cartel', objet: 'cloche', dos: DOS, titre: VITRINE, vieux: ETIQUETTE, phrase: 'voix.B1', avant: [{ niveau: 'A2', cle: 'voix.A2' }],
         temps: [
           { line: G('Douze cents têtes, douze cents voix. Et une cloche.', 'Zwölfhundert Köpfe, zwölfhundert Stimmen. Und eine Glocke.', 'Twelve hundred heads, twelve hundred votes. And one bell.', 'joie') },
-          { line: R('Justement. Elle a une voix de montagne, tu as dit ?', 'Apropos. Eine Stimme wie ein Berg, hast du gesagt?', 'Speaking of which. It’s got a voice from the mountains, you said?', 'malice') },
+          { line: R('Justement. Elle a une voix de montagne, tu as dit ?', 'Apropos. Eine Stimme aus den Bergen, hast du gesagt?', 'Speaking of which. It’s got a voice from the mountains, you said?', 'malice') },
           { retourne: n('Dreh die Glocke um.', 'Turn the bell over.'), line: R('« Souvenir de Chamonix. » C’est une cloche de vache, Gus.', '«Andenken aus Chamonix.» Das ist eine Kuhglocke, Gus.', '«Souvenir of Chamonix.» It’s a cowbell, Gus.', 'surprise') },
           { line: G('Une vache aussi peut vouloir qu’on l’écoute.', 'Auch eine Kuh kann wollen, dass man ihr zuhört.', 'A cow can also want people to listen to her.', 'emu') },
-          { line: R('C’est la première chose juste que tu dis aujourd’hui.', 'Das ist das erste Wahre, was du heute sagst.', 'That’s the first true thing you’ve said today.', 'joie') },
+          { line: R('La cloche ment. La phrase, je l’imprime.', 'Die Glocke lügt. Den Satz drucke ich.', 'The bell is lying. The sentence, I’ll print.', 'joie') },
         ],
       },
     },

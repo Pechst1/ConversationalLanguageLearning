@@ -98,6 +98,6 @@ try {
     console.log(`${nom}: ${log.length} questions, ${log.filter((l) => l.wrong).length} wrong, played in ${Math.round((Date.now() - start) / 1000)} s; ${JSON.stringify(kept).length} signs kept`);
   }
   check(vus === NIVEAUX.length * kapitel.length, 'not every level was played');
-} catch (e) { check(false, e.message); } finally { await browser.close(); server.close(); }
+} catch (e) { check(false, process.env.WALK_STACK ? e.stack : e.message); } finally { await browser.close(); server.close(); }
 if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
 console.log('all levels played to the end');

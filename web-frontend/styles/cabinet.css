@@ -263,6 +263,13 @@
 .jr-app .cb-poste[data-etat='halo'] { background: #f3e2b0; }
 .jr-app .cb-poste[data-etat='montre'] { outline: 4px solid var(--av2-yellow); }
 
+/* while nothing is asked a tap on a thing goes on with the story, like a tap anywhere else */
+.cb-denree:disabled, .cb-poste:disabled, .cb-ordre:disabled, .cb-an:disabled, .cb-carte:disabled { pointer-events: none; }
+/* choosing what to cut: every bar stays in sight */
+.mv:has(.cb-panneau[data-tache='cases']) .cb-compte { gap: 3px; padding-bottom: 7px; }
+.mv:has(.cb-panneau[data-tache='cases']) .cb-postes { gap: 0; padding-top: 3px; }
+.jr-app .mv:has(.cb-panneau[data-tache='cases']) .cb-poste { min-height: 21px; padding-block: 0; }
+
 /* ---- a vote ---- */
 .cb-vote { gap: 6px; }
 .av2 .cb-vote p { margin: 0; text-align: center; }
@@ -296,7 +303,8 @@
 .jr-app .cb-an[data-ici] { box-shadow: 0 0 0 4px var(--av2-green); }
 .jr-app .cb-an[data-etat='montre'] { box-shadow: 0 0 0 5px var(--av2-yellow); }
 .jr-app .cb-an[data-etat='non'], .jr-app .cb-carte[data-etat='non'], .jr-app .cb-poste[data-etat='non'] { opacity: 0.4; }
-.cb-cartes { flex: 1 1 0; min-height: 0; max-height: 210px; display: flex; gap: 8px; }
+.cb-cartes { flex: 1 1 0; min-height: 0; max-height: 400px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.cb-cartes .cb-vignette { height: 100%; }
 .jr-app .cb-carte { flex: 1 1 0; min-width: 0; padding: 5px; border-radius: 12px; background: var(--av2-card); box-shadow: 0 4px 0 rgba(20, 17, 13, 0.24); }
 .cb-carte .cb-vignette { border-radius: 8px; }
 .jr-app .cb-carte[data-etat='montre'] { box-shadow: 0 0 0 5px var(--av2-yellow); }
@@ -327,6 +335,8 @@
   .jr-app .cb-poste { min-height: 24px; }
   .jr-app .cb-poste:not(:disabled) { min-height: 40px; }
   .mv:has(.cb-panneau[data-tache='cases']) .cb-postes { display: none; }
+  /* somebody is writing about one bar: the others make room */
+  .mv:has(.cb-panneau[data-tache='ecris']) .cb-poste:not([data-etat='halo']) { display: none; }
   .mv:has(.cb-panneau[data-tache='cases'], .cb-panneau[data-tache='ecris']) .cb-legende { display: none; }
   .cb-proces { gap: 6px; padding-top: calc(54px + env(safe-area-inset-top)); }
   .cb-balance { max-width: 270px; }
@@ -337,3 +347,4 @@
   .cb-livre li:last-child:not([data-sec]) span { animation: none; }
   .cb-jambes { animation: none !important; }
 }
+.mv-colle { white-space: nowrap; }

@@ -10,7 +10,7 @@ export { CHEZ_GUS, GUS, ROMY } from '../rien/commun';
 export const ETIQUETTE = t('La bourse de Louis XVI, 1789. Vide.', 'Der Geldbeutel von Ludwig XVI., 1789. Leer.', 'The purse of Louis XVI, 1789. Empty.');
 export const VITRINE = t('Collection de Gus, pièce n° 7', 'Sammlung Gus, Stück Nr. 7', 'Gus’s collection, item no. 7');
 /** What is at the bottom of it. */
-export const DOS = t('3 cafés, 7 € 50, impayé', '3 Kaffee, 7 € 50, nicht bezahlt', '3 coffees, €7.50, unpaid');
+export const DOS = t('3 cafés, 7 € 50, impayé', '3 Kaffee, 7,50 €, nicht bezahlt', '3 coffees, €7.50, unpaid');
 
 const e = (at: Endroit['at'], de: string, en: string, lit?: string): Endroit => ({ at, nom: n(de, en), ...(lit ? { lit } : {}) });
 
@@ -42,7 +42,7 @@ export const TOUR = {
 
 /** Page 42 of the king's own accounts: what his family paid, in livres. */
 export const PRINCES = {
-  titre: e([2, 9, 98, 24], 'Überschrift', 'heading', 'Vingtièmes abonnés et capitation.'),
+  titre: e([2, 9, 98, 24], 'Überschrift', 'heading', 'Vingtièmes abonnés, et capitation de l’ordre de Malte.'),
   monsieur: e([4, 43.5, 79, 5], 'erste Zeile', 'first line', 'Monsieur : 28 160.'),
   artois: e([4, 48.5, 79, 5], 'zweite Zeile', 'second line', 'Monseigneur le comte d’Artois : 18 220.'),
   orleans: e([4, 53.5, 79, 4.6], 'dritte Zeile', 'third line', 'Monsieur le duc d’Orléans : 44 000.'),

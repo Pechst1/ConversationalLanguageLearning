@@ -6,6 +6,8 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
   const until = Date.now() + budgetMs;
   const scene = page.locator('.mv');
   const panel = page.locator('.mv-panneau');
+  // another scene may follow at once: it is this one that has to end
+  const last = await scene.elementHandle({ timeout: 2000 }).catch(() => null);
   const log = [];
   const note = (text, wrong) => log.push({ kind: `theme-${piece.genre}`, text, wrong });
   const wait = (ms) => page.waitForTimeout(ms);
@@ -125,7 +127,7 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
         await tache('autre'); await shot('bourse');
         const prendre = async (ids) => { for (const id of ids) await press(page.locator(`.cb-denree[data-denree="${id}"]`)); await wait(80); await shot('bourse-pris'); await press(page.locator('.cb-payer')); await wait(300); };
         const pris = page.locator('.cb-denree[aria-pressed="true"]');
-        if (x.t === 'choisis') await prendre([Object.keys(x.avis).find((id) => id !== 'rien' && piece.denrees[id])]);
+        if (x.t === 'choisis') await prendre([Object.keys(x.avis).filter((id) => id !== 'rien' && piece.denrees[id]).sort((a, b) => piece.denrees[a].prix - piece.denrees[b].prix)[0]]);
         else {
           if (wrong) { await prendre(x.ok.slice(1)); await tache('autre'); }
           const la = await pris.evaluateAll((els) => els.map((el) => el.dataset.denree));
@@ -226,7 +228,6 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
     }
   }
   // to the end of it, and out
-  const last = await scene.elementHandle().catch(() => null);
   while (last && await last.evaluate((el) => el.isConnected).catch(() => false)) {
     if (Date.now() > until) throw new Error('the scene does not end');
     if (await panel.getAttribute('data-tache', { timeout: 200 }).catch(() => null)) throw new Error(`something is still asked at the end of a ${piece.genre}: ${(await panel.innerText()).slice(0, 120)}`);

@@ -22,10 +22,12 @@ type Camera = { x: number; y: number; k: number };
 
 /** What the buttons at the top cover. */
 const HAUT = 58;
+/** Higher than wide: what is at its top would lie under the buttons. */
+const debout = (img: { w: number; h: number }) => img.h > img.w * 1.1;
 /** The picture laid on the stage: `vue` in pixels, never past its edges. */
 export function cadre(vue: Vue, img: { w: number; h: number }, toute: { w: number; h: number }, boutons = true): Camera {
   // the first line of a page is read below the buttons, not behind them
-  const haut = boutons && img.h > img.w * 1.3 ? HAUT : 0;
+  const haut = boutons && debout(img) ? HAUT : 0;
   const stage = { w: toute.w, h: Math.max(1, toute.h - haut) };
   const couvre = Math.max(stage.w / img.w, stage.h / img.h);
   const tout = Math.min(stage.w / img.w, stage.h / img.h);
@@ -36,7 +38,7 @@ export function cadre(vue: Vue, img: { w: number; h: number }, toute: { w: numbe
 /** With the finger it goes a little past its edge, so that nothing stays under a button. */
 const MARGE = 72;
 const glisse = (c: Camera, dx: number, dy: number, img: { w: number; h: number }, stage: { w: number; h: number }): Camera => {
-  const borne = (v: number, long: number, place: number, marge = 0) => (long <= place ? (place - long) / 2 : Math.min(marge, Math.max(place - long - marge, v)));
+  const borne = (v: number, long: number, place: number, marge = 0) => Math.min(Math.max(0, (place - long) / 2) + marge, Math.max(Math.min(place - long, (place - long) / 2) - marge, v));
   return { ...c, x: borne(c.x + dx, img.w * c.k, stage.w), y: borne(c.y + dy, img.h * c.k, stage.h, MARGE) };
 };
 const css = (c: Camera) => `translate3d(${c.x}px,${c.y}px,0) scale(${c.k})`;
@@ -73,7 +75,7 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
   const propre = async (x: Exclude<Tableau['temps'][number], { t: 'dit' | 'silence' | 'choix' | 'ecris' }>, c: Conteur) => {
     setMarque(null); setLu(null); setCerne(false);
     if (x.ecrit) void c.parole.dit(x.line); else await c.ecoute(x.line);
-    const page = Object.values(piece.endroits).some((e) => e.lit);
+    const page = x.parmi.some((id) => piece.endroits[id].lit);
     c.tache({ quoi: 'titre', ask: x.ask?.[lang] ?? (page ? t.chercheTexte : t.cherche) });
     for (let n = 0; ; n += 1) {
       setCherche(x.parmi);
@@ -124,11 +126,12 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
     if (hit) donner(hit); else setVideA({ x: e.clientX - box.left, y: e.clientY - box.top, n: e.timeStamp });
   };
   // whoever has no finger on the glass goes from place to place with the keyboard
+  const luHaut = Boolean(marque && camera.y + (piece.endroits[marque.id].at[1] / 100) * img.h * camera.k > taille.h * 0.45);
   const touches = cherche ? cherche.map((id) => id) : [];
 
   return (
     <div className="mv" data-scene="tableau" data-noir={noir || undefined} onClick={() => { if (!occupe) passer(); }}>
-      <div className="cb-scene cb-tableau" ref={ref} data-actif={cherche ? '' : undefined} data-page={img.h > img.w * 1.3 || undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={() => { doigt.current = null; }} onClick={(e) => { if (e.timeStamp - touche.current < 400) e.stopPropagation(); }}>
+      <div className="cb-scene cb-tableau" ref={ref} data-actif={cherche ? '' : undefined} data-page={debout(img) || undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={() => { doigt.current = null; }} onClick={(e) => { if (e.timeStamp - touche.current < 400) e.stopPropagation(); }}>
         <Toile image={piece.image} camera={camera} vif={Boolean(libre) || still} place={`${taille.w}|${taille.h}`}>
           {touches.map((id) => {
             const e = piece.endroits[id];
@@ -138,9 +141,9 @@ export function SceneTableau({ piece, ...props }: PieceProps & { piece: Tableau 
           {marque ? <i className="cb-marque" data-etat={marque.etat} style={boite(piece.endroits[marque.id].at)} /> : null}
         </Toile>
         {videA && cherche ? <i key={videA.n} className="cb-vide-ici" style={{ left: videA.x, top: videA.y }} aria-hidden="true" /> : null}
-        {lu ? <p className="cb-lu" data-haut={marque && camera.y + (piece.endroits[marque.id].at[1] / 100) * img.h * camera.k > taille.h * 0.45 ? '' : undefined}><small>{t.lu}</small><span lang="fr">{lu}</span></p> : null}
+        {lu ? <p className="cb-lu" data-haut={luHaut || undefined}><small>{t.lu}</small><span lang="fr">{lu}</span></p> : null}
         {/* a line that is being read is not covered */}
-        {marque?.etat === 'halo' && lu ? null : <button type="button" className="cb-origine" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); parole.hold(); setDos(true); }}><span>{img.date} · {t.dos}</span></button>}
+        {lu && (marque?.etat === 'halo' || (luHaut && !debout(img))) ? null : <button type="button" className="cb-origine" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); parole.hold(); setDos(true); }}><span>{img.date} · {t.dos}</span></button>}
       </div>
       {panneau}
       {dos ? <Dos image={piece.image} lang={lang} onFermer={() => { setDos(false); parole.resume(); }} /> : null}

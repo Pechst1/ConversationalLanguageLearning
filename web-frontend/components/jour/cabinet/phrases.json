@@ -1,0 +1,235 @@
+{
+ "paie A2": [
+  {
+   "but": "Erzähl ihr, was bei dir teurer oder billiger ist als früher oder anderswo.",
+   "oui": [ "Les loyers sont plus chers qu’avant.", "L’électricité est plus chère qu’avant.", "Tout est plus cher !", "Les vêtements coûtent moins qu’avant.", "Chez moi, le cinéma coûte plus cher.", "Le prix du gaz a augmenté.", "Le chauffage coûte cher.", "Le lait est moins cher.", "En Allemagne, c’est moins cher.", "Les livres sont trop chers.", "Mon café est aussi cher que le train.", "Rien n’est moins cher." ],
+   "non": [ "Le café est plus bon qu’avant.", "Le pain est aussi cher comme avant." ]
+  },
+  {
+   "but": "Vergleich zwei der Männer.",
+   "oui": [ "Le paysan est plus pauvre que les autres.", "Le paysan a moins d’argent que le noble.", "L’homme avec les plumes est plus riche que le paysan.", "Le vieux est plus maigre.", "Le noble est plus gros que le paysan.", "Le paysan n’est pas aussi riche que les autres.", "Le paysan est le plus fatigué.", "Il est plus fatigué que les deux hommes riches.", "Le paysan travaille plus que les autres." ],
+   "non": [ "Le paysan est aussi vieux comme le noble.", "Le noble est plus vieux que le paysan.", "Le noble est moins riche que le paysan.", "Le paysan est moins fatigué que les autres.", "Le paysan est plus content que le noble.", "Les hommes riches sont plus fatigués que le paysan.", "L’homme avec les plumes est plus fatigué que le paysan.", "L’homme en rouge est plus pauvre que le paysan." ]
+  },
+  {
+   "but": "Du hast nur fünfundzwanzig Sous. Sag dem Bäcker, was du vom Preis hältst.",
+   "oui": [ "Quinze sous ? C’est plus que la moitié de mon argent !", "Je ne peux pas payer.", "C’est injuste !", "L’année dernière, c’était neuf sous.", "Un pain, s’il vous plaît.", "Non, c’est trop.", "Le pain est très cher, je n’ai que vingt-cinq sous.", "C’est du vol !", "Vous êtes un voleur !" ],
+   "non": [ "Je suis Romy.", "C’est plus cher comme l’année dernière.", "C’est aussi cher comme les chaussures." ]
+  },
+  {
+   "but": "Schreib das Schild: Was ist 1789 teurer oder größer als was?",
+   "oui": [ "En 1789, le pain coûte quinze sous.", "Le pain était plus cher que le lait.", "La dette est neuf fois plus grande que la cour.", "Le sel est plus cher que le pain.", "La bourse du roi est plus vide que la bourse de l’ouvrier.", "Les chaussures sont plus chères que le pain.", "L’armée est plus chère que la cour.", "Le lait est moins cher que le pain.", "Le pain n’est pas moins cher qu’en 1788.", "En 1788, le pain est moins cher qu’en 1789.", "La cour est moins grande que la dette.", "La dette du roi est le plus grand problème.", "Le roi est plus pauvre que Gus.", "En 1788, le pain était moins cher.", "Le pain était moins cher en 1788." ],
+   "non": [ "Le pain est aussi cher comme la moitié de la journée.", "La cour est plus chère que l’armée.", "Le pain est moins cher en 1789.", "La dette est moins grande que la cour.", "Le pain est plus bon marché.", "Le pain est moins cher qu’en 1788.", "En 1788, le pain était plus cher." ]
+  }
+ ],
+ "paie B1": [
+  {
+   "but": "Erklär Gus, was die Zeichnung sagen will.",
+   "oui": [ "Le paysan porte tout le poids.", "Le peuple paie pour les nobles et l’Église.", "Les riches profitent des pauvres.", "Le paysan fait tout le travail.", "C’est injuste : un seul travaille.", "Les nobles ne paient pas d’impôts, c’est lui qui paie.", "Le tiers état porte la noblesse et le clergé.", "Ils vivent sur le dos du peuple.", "Parce qu’il n’a pas le choix.", "Le vieux ne paie pas seulement le sel, il paie tout.", "Les pauvres paient et les riches ne paient rien." ],
+   "non": [ "Le paysan est content de porter ses amis.", "Les nobles paient pour le paysan.", "Les nobles travaillent pour le paysan.", "Parce qu’il est fort.", "Le vieux monsieur aime porter les gens." ]
+  },
+  {
+   "but": "Sag, was du als Erstes ändern würdest. Und warum, wenn du magst.",
+   "oui": [ "Je changerais les retraites.", "J’aimerais que les riches paient plus.", "Je baisserais le prix de l’essence.", "On devrait aider les jeunes.", "Il faudrait réduire les dépenses de l’armée.", "Il faudrait plus de crèches.", "Moi, je supprimerais la TVA sur les légumes.", "Nous construirions des logements.", "J’augmenterais les salaires des infirmières.", "J’investirais dans les énergies renouvelables.", "Si j’étais ministre, j’arrêterais la bureaucratie.", "Si on améliorait les écoles, tout irait mieux.", "Si on réparait les routes, ce serait bien pour les écoles.", "Si les riches considéraient les pauvres, ils paieraient plus d’impôts.", "Si on libérait de l’argent, les écoles seraient meilleures." ],
+   "non": [ "Si j’aurais le choix, je donnerais plus aux écoles.", "Si je serais ministre, j’augmenterais les salaires.", "Si le ministre serait gentil, il aiderait les écoles.", "Si les riches paieraient plus, les écoles seraient mieux.", "Si je serais ministre, je donnerais de l’argent aux écoles.", "Si les riches paieraient plus, l’école serait gratuite.", "Si on donnerait plus aux écoles, ce serait mieux.", "Si on aurait plus d’argent, on paierait les médecins.", "Si on construirait des logements, ce serait bien.", "Si nous changerions les impôts, ce serait juste." ]
+  },
+  {
+   "but": "Vergleich die beiden Zeichnungen.",
+   "oui": [ "Maintenant, c’est la paysanne qui est assise.", "Les rôles sont inversés.", "Maintenant, les nobles travaillent pour les pauvres.", "Ce sont des femmes.", "La situation s’est retournée, mais l’injustice reste.", "Les riches portent les pauvres." ],
+   "non": [ "La révolution est belle.", "Il y a un lapin.", "Rien n’a changé, c’est le même dessin." ]
+  },
+  {
+   "but": "Überzeuge den Grafen, dass es gut für ihn wäre zu zahlen.",
+   "oui": [ "Si vous payiez, le roi aurait assez d’argent.", "Vous seriez plus tranquille.", "Si tout le monde payait, le pays serait plus fort.", "Si vous payez des impôts, vous aurez la paix.", "Vous garderiez votre tête.", "Sinon, les paysans brûleront votre maison.", "Vous auriez de meilleures routes.", "Pas d’impôts, pas de soldats pour vous protéger.", "Si je rentrais dans votre château, je verrais du pain partout.", "Si vous considériez le peuple, ce serait plus juste." ],
+   "non": [ "Si vous paieriez, les gens seraient contents.", "Si le comte paierait, le peuple serait heureux.", "Si les nobles paieraient, il n’y aurait pas de révolte.", "Si vous donneriez un peu, les gens vous aimeraient.", "Gardez votre argent, c’est normal.", "Si vous seriez gentil, vous payeriez.", "Ne payez pas, le roi est bête.", "Si vous auriez payé, le peuple serait calme.", "Si vous paieriez, ce serait plus juste.", "Si le comte donnerait du pain, le peuple l’aimerait." ]
+  },
+  {
+   "but": "Schreib das Schild: Warum war die Kasse leer?",
+   "oui": [ "La caisse était vide parce que les intérêts de la dette étaient énormes.", "Parce que le roi avait trop emprunté et que les nobles ne payaient pas assez.", "Le roi avait dépensé trop d’argent pour la guerre.", "Ce n’était pas à cause de la reine, mais à cause des dettes.", "Ce n’était pas la reine : le roi devait rembourser ses dettes.", "Le roi dépensait plus qu’il ne gagnait.", "Les vieilles guerres avaient coûté trop cher.", "Parce que le roi devait beaucoup d’argent.", "Parce que l’État avait des dettes et que le clergé payait peu." ],
+   "non": [ "Parce que la reine achetait des robes.", "Parce que le roi n’avait plus de dettes.", "Le roi a remboursé ses dettes, tout va bien.", "Le roi n’avait pas besoin d’emprunter, la reine dépensait tout." ]
+  }
+ ],
+ "paie B2": [
+  {
+   "but": "Ist «Die Adligen zahlten» ein ehrlicher Satz? Sag, was fehlt.",
+   "oui": [ "Oui, c’est vrai, mais ils payaient une somme ridicule.", "Il manque le montant.", "C’est vrai, mais cela cache l’essentiel.", "Non, il faudrait préciser combien.", "La phrase est juste, mais elle ne dit pas tout.", "Puisqu’ils négociaient leur impôt, ce n’est pas honnête.", "Pas vraiment : ils payaient beaucoup moins que le peuple.", "Étant donné qu’ils échappaient à certains impôts, la phrase est trop simple.", "Vu le montant, c’est une blague.", "Vu leur fortune, c’était une goutte d’eau." ],
+   "non": [ "Oui, c’est parfait, il ne manque rien.", "Non, ils ne payaient rien du tout.", "C’est faux, ils payaient autant que les paysans.", "Ils payaient trop.", "Oui, c’est honnête.", "C’est un grand mensonge, ils ne payaient rien." ]
+  },
+  {
+   "but": "Welche Steuer findest du gerecht? Begründe es und nimm einen Einwand vorweg.",
+   "oui": [ "Chacun devrait contribuer selon ses moyens.", "L’impôt progressif, vu que les pauvres ont déjà du mal à vivre.", "Certes, les riches travaillent aussi, mais ils ont plus de moyens.", "Un taux unique, puisque c’est transparent.", "Je suis contre les impôts.", "Je suis contre la même somme pour tous, étant donné que les pauvres ont moins.", "La même part pour tous, sinon les riches partiraient.", "Ceux qui gagnent plus devraient payer plus, faute de quoi les écoles fermeraient.", "Plus on gagne, plus on paie." ],
+   "non": [ "Faute que les riches paient, le pays souffre.", "Aucune idée.", "Faute d’un bon ministre, rien ne change." ]
+  },
+  {
+   "but": "Was wäre das Problem dabei? Denk an die Kasse.",
+   "oui": [ "Il n’y aurait plus assez d’argent.", "Le roi n’aurait plus assez d’argent pour payer ses dettes.", "La caisse ne serait pas plus pleine, au contraire.", "Il n’y a pas d’autre recette pour remplacer le sel.", "Il gagnerait moins.", "Les recettes baisseraient.", "Vu que le sel rapporte beaucoup, le déficit augmenterait.", "Le roi ne pourrait plus payer ses dettes.", "Il y aurait un plus grand trou.", "Faute de recettes, le roi ne pourrait plus payer l’armée.", "L’État serait encore plus pauvre.", "On ne pourrait plus payer les soldats, il n’y aurait plus d’argent.", "La caisse n’aurait pas assez pour les dettes.", "Le trou ne serait pas comblé." ],
+   "non": [ "Ce serait très bien pour les pauvres.", "Le sel serait moins bon.", "Le trou serait plus petit.", "La caisse serait pleine.", "Il n’y aurait aucun problème.", "Le roi ne perdrait rien.", "Aucun, les autres paieraient plus.", "Le trou ne serait pas un problème." ]
+  },
+  {
+   "but": "Widerleg das Argument des Notabeln, höflich und mit einem Grund.",
+   "oui": [ "Certes, la noblesse défend le roi, mais ce sont les paysans qui meurent à la guerre.", "Puisque vous défendez le roi, défendez aussi sa caisse." ],
+   "non": [ "Certes, vous avez raison.", "Faute des soldats, le roi perd." ]
+  },
+  {
+   "but": "Schreib das Schild: Was ist an «Die Adligen zahlten nichts» falsch, und was stimmt daran?",
+   "oui": [ "La noblesse payait la capitation, mais elle était dispensée de la taille.", "Les nobles ne payaient pas rien, mais très peu.", "Les nobles ne payaient presque rien.", "« Les nobles ne payaient rien » est faux : ils payaient, mais trop peu.", "Les nobles payaient quelques impôts, mais pas tous.", "C’est faux qu’ils ne payaient rien : les nobles étaient exemptés de la taille seulement.", "Il est faux de dire que les nobles ne payaient rien ; ils payaient une somme dérisoire.", "Les frères du roi payaient des impôts, mais des sommes ridicules.", "Ils payaient certains impôts, mais pas la taille.", "Les nobles payaient, mais pas autant que les autres." ],
+   "non": [ "Les nobles étaient exemptés de tous les impôts.", "Les nobles payaient moins que rien.", "La noblesse ne payait absolument rien.", "Les nobles n’ont jamais rien payé, c’est certain.", "Les nobles ne payaient aucun impôt, ils étaient exemptés." ]
+  }
+ ],
+ "voix A2": [
+  {
+   "but": "Sag, wovon es bei dir zu viel oder zu wenig gibt.",
+   "oui": [ "Il y a trop d’ordures.", "Il n’y a pas assez de places de parking.", "Des voitures ? Il y en a trop.", "J’aime beaucoup les parcs, mais il n’y en a pas assez.", "Il n’y a pas de boulangerie dans mon village.", "Il y a trop de pigeons.", "Il manque des bancs.", "Il y a beaucoup de vent.", "Trop de touristes !", "Le bruit, il y en a trop.", "Les loyers sont trop chers.", "Il y a peu de pistes cyclables.", "Il n’y a pas du tout de bus.", "J’ai trop travaillé, il y a trop de bruit." ],
+   "non": [ "Il y a trop voitures.", "Il y a pas assez arbres.", "Il n’y a pas des arbres.", "Il y a beaucoup de les voitures.", "Il y a trop gens.", "Ma ville est belle.", "Des voitures ? Il y a trop.", "J’ai trop bruit dans ma rue." ]
+  },
+  {
+   "but": "Beschreib den Saal für Gus: Was gibt es, und wie viel davon?",
+   "oui": [ "Il y a des hommes en noir et un roi.", "Il y a beaucoup de députés.", "Je vois un roi sur un trône.", "Il y a trop de monde.", "Il y a mille personnes.", "Il y a beaucoup de lumière.", "Il y a un grand tapis.", "Il y a une table.", "Il y a trois groupes.", "Il y a des bancs et des lampes.", "Des femmes ? Il n’y en a pas.", "C’est très grand.", "Il y a des prêtres et des nobles.", "Il n’y a pas du tout de femmes." ],
+   "non": [ "Il y a beaucoup hommes.", "Il y a beaucoup femmes.", "Il y a pas des femmes.", "Je ne sais pas de quoi tu parles." ]
+  },
+  {
+   "but": "Sag ihm einen Satz für den König: Was fehlt im Dorf, oder was ist zu viel?",
+   "oui": [ "Il n’y a pas assez d’écoles.", "Il n’y a pas de viande.", "Nous avons froid.", "Des lapins, il y en a trop !", "Le seigneur est méchant.", "Nous n’avons pas de chaussures.", "Il manque du sel.", "Il y a trop de taxes.", "Le village n’a pas de bois.", "On a besoin d’un médecin.", "Nous voulons chasser.", "Nous n’avons pas du tout de sel." ],
+   "non": [ "Il y a trop lapins.", "Nous n’avons pas du sel.", "Nous n’avons pas assez sel." ]
+  },
+  {
+   "but": "Schreib das Schild: Wer schreibt 1789 an den König, und worüber?",
+   "oui": [ "En 1789, chaque village écrit au roi.", "Les paysans écrivent au roi parce qu’ils ont faim.", "Les habitants écrivent au roi à cause des impôts.", "Le village n’a pas assez de sel, alors il écrit au roi.", "Les pauvres écrivent au roi, parce que tout est trop cher.", "Tout le pays écrit au roi.", "Les villages disent au roi qu’ils n’ont pas assez de sel.", "Les villages n’ont pas de sel et ils écrivent au roi.", "On écrit au roi parce qu’il y a trop de lapins.", "Les villages racontent leurs problèmes au roi.", "Ils écrivent au roi, parce que les lapins mangent tout." ],
+   "non": [ "Le roi écrit un cahier.", "Les villages écrit au roi parce que il y a trop des lapins." ]
+  }
+ ],
+ "voix B1": [
+  {
+   "but": "Beschreib, was du von deinem Platz aus siehst, oder wie du dich fühlst.",
+   "oui": [ "Je suis assis derrière, et je ne comprends rien.", "Il fait très froid.", "Devant moi, il y a deux cents nobles.", "Je n’entends pas le roi.", "Je m’ennuie.", "Je suis à côté du roi ?" ],
+   "non": [ "Je mange une pomme." ]
+  },
+  {
+   "but": "Verlang etwas für dein Viertel, deine Schule oder deine Arbeit.",
+   "oui": [ "Je voudrais que les loyers soient moins chers.", "Je veux que les gens qui ont des enfants puissent partir plus tôt.", "Je voudrais que la cantine, qui est trop chère, soit gratuite.", "J’exige qu’on répare l’ascenseur.", "Il faut qu’on fasse une pause.", "Je voudrais que le bus passe plus souvent, parce que la gare est loin.", "Je demande plus de bancs.", "Je voudrais qu’il y ait plus de lumière dans la rue.", "Je veux plus d’argent.", "Nous demandons que les réunions finissent à midi." ],
+   "non": [ "Je veux que les enfants ont plus de place.", "Je demande que le patron est gentil.", "Je veux que tu viens.", "Je veux que nous avons plus de temps.", "Je voudrais que les profs savent utiliser les ordinateurs.", "Je veux que le chef dit merci.", "Je voudrais que tout le monde prend le bus.", "Il faut que les bus sont gratuits.", "Je veux que on a un parc.", "J’aimerais que les voitures vont moins vite.", "Je veux que les rues sont propres.", "Je voudrais que il y a plus d’arbres.", "Il faudrait que l’école a plus de professeurs." ]
+  },
+  {
+   "but": "Sag, warum sie sein Nein stehen lassen.",
+   "oui": [ "Parce que la liberté est importante pour eux.", "Ils sont contre la censure.", "Pour montrer que personne n’est forcé.", "Parce qu’ils sont tolérants.", "Chacun peut dire ce qu’il veut.", "Ils acceptent qu’il ne soit pas d’accord." ],
+   "non": [ "Parce qu’ils ont oublié.", "Parce qu’il pleut." ]
+  },
+  {
+   "but": "Sag dem Präsidenten, was du verlangst und warum.",
+   "oui": [ "Nous exigeons que chaque député ait une voix, parce que c’est plus juste.", "Nous demandons que vous comptiez les têtes.", "Nous voulons que vous nous écoutiez.", "Nous voulons voter ensemble.", "Parce que nous représentons presque toute la France.", "Je veux que les députés qui ont travaillé soient écoutés.", "Il faut que tout le monde puisse voter.", "Votre système est injuste." ],
+   "non": [ "Nous voulons que les députés ont une voix.", "Nous demandons que vous comptez les têtes.", "J’exige que nous sommes ensemble.", "Il faut que chaque député a une voix.", "Un groupe, une voix, c’est toujours bien.", "Votre système est juste.", "Nous voudrions que le vote est par tête.", "Nous voulons que le roi dit comment on compte." ]
+  },
+  {
+   "but": "Schreib das Schild: Was verlangte der Dritte Stand, und warum?",
+   "oui": [ "Le tiers demandait le vote par tête.", "Le tiers voulait qu’on compte les députés un par un.", "Il exigeait que tous les députés soient dans la même salle.", "Le tiers voulait qu’on vote ensemble, car il était plus nombreux.", "Ils voulaient l’égalité.", "Le tiers exigeait que le roi dise comment voter.", "Ils se disputaient sur la façon de voter.", "Les députés du tiers refusaient de travailler séparément.", "Le tiers voulait voter par tête parce que le vote par ordre était injuste.", "Le tiers état perdait toujours, car on votait par ordre.", "Le tiers demandait un vote par tête au lieu d’un vote par ordre." ],
+   "non": [ "Le tiers voulait que chaque groupe ait une voix.", "La noblesse voulait que chaque député ait une voix.", "Le tiers voulait que chaque député a une voix.", "Le tiers ne voulait pas voter.", "Le tiers voulait voter par ordre.", "Ils voulaient que l’on compte par groupe." ]
+  }
+ ],
+ "voix B2": [
+  {
+   "but": "Erklär Gus, wozu David einen Abwesenden ins Bild setzt.",
+   "oui": [ "Pour montrer que tous les Français étaient d’accord.", "Il l’a ajouté de peur que l’Église ne manque.", "Il voulait que les trois religions soient représentées.", "Afin qu’on voie que la nation est unie.", "Pour que le tableau soit plus beau.", "Un peintre ne ment pas, il choisit.", "Pour faire plaisir à Dom Gerle.", "C’est de la propagande : il embellit la réalité.", "Afin de réunir les Français, qui sont divisés.", "Il l’a ajouté pour que ceux qui ont une autre religion soient là." ],
+   "non": [ "Il l’a ajouté afin que l’Église est là.", "Il l’a mis afin que le moine peut être là.", "Il l’a mis afin que tous sont ensemble.", "Il a oublié la date.", "Parce que l’histoire est fausse.", "Il l’a mis afin que l’image plaît à tous." ]
+  },
+  {
+   "but": "Nimm Stellung: Wählen ab sechzehn, ja oder nein? Sag auch, mit welchem Ziel.",
+   "oui": [ "Oui, ils sont assez mûrs.", "Je ne suis pas contre, au contraire.", "Oui, pourquoi attendre dix-huit ans ?", "Oui, mais seulement aux élections locales.", "Non, de peur qu’ils ne soient influencés par leurs parents.", "Oui, afin que les partis prennent leurs problèmes au sérieux.", "Oui, pour que les jeunes qui ont seize ans puissent décider de leur avenir.", "Oui, afin que les jeunes aient une voix et que la politique change, car elle est trop vieille.", "Je ne pense pas qu’ils soient prêts.", "À seize ans, on paie déjà des impôts.", "Bien sûr que oui." ],
+   "non": [ "Oui, afin que les jeunes savent que leur voix compte.", "Oui, pour que les politiciens doivent écouter les jeunes.", "Oui, afin que les jeunes peuvent voter.", "Non, de peur qu’ils sont manipulés.", "Oui, afin que les jeunes veulent voter plus tard.", "Oui, afin que les jeunes ont un avenir.", "Oui, afin que tous les jeunes de seize ans peuvent voter." ]
+  },
+  {
+   "but": "Erklär ihr Argument mit eigenen Worten.",
+   "oui": [ "On lui impose des devoirs, donc on doit lui accorder des droits.", "Une femme qui risque sa tête doit pouvoir ouvrir la bouche.", "Elle dit que les femmes ont les mêmes devoirs, donc elles doivent avoir les mêmes droits.", "Elle retourne la logique des hommes contre eux.", "Qui peut être puni doit pouvoir s’exprimer." ],
+   "non": [ "Les femmes n’ont pas le droit de parler.", "Elle veut mourir.", "Elle dit que les hommes doivent mourir aussi." ]
+  },
+  {
+   "but": "Sprich als jemand, der 1789 keine Stimme hat. Sag, wer du bist und was du forderst.",
+   "oui": [ "Je suis comédien et on me refuse le vote.", "Je suis juif et je demande les mêmes droits que vous.", "Je suis boulangère, je nourris la ville et j’exige qu’on m’écoute.", "Je suis un libre de couleur et je demande la citoyenneté.", "Je ne paie pas assez d’impôts, donc je n’ai pas le droit de voter.", "Je suis une femme et je demande la parole afin que ceux qui n’ont rien soient entendus." ],
+   "non": [ "Je suis content de vous.", "Je demande la parole afin que vous savez la vérité.", "Je demande la parole pour que vous entendez ma voix.", "Afin que vous êtes juste, écoutez les femmes.", "Je suis jeune et je parle afin que vous comprenez." ]
+  },
+  {
+   "but": "Schreib das Schild: Was wollte David zeigen, und wer fehlt?",
+   "oui": [ "Le dessin montre l’unité de la nation, mais aucune femme n’a prêté serment.", "David voulait que la nation paraisse unie, alors qu’une grande partie du peuple était exclue.", "On y voit une nation unie ; on n’y voit ni les femmes ni les esclaves.", "Le serment réunit des hommes, mais la moitié du pays n’est pas là.", "David a tout arrangé afin que la France ait l’air unie, mais la moitié de la population manque.", "David voulait montrer l’unité, pour que tous ceux qui ont juré restent dans l’histoire ; les femmes manquent." ],
+   "non": [ "David montre les domestiques et les femmes qui votent.", "David a dessiné tout le monde, même les femmes.", "Afin que la nation paraît unie, David arrange tout.", "David a tout arrangé afin que la nation semble unie et est forte.", "David montre une belle nation." ]
+  }
+ ],
+ "pierres A2": [
+  {
+   "but": "Du stehst daneben. Nimmst du einen Stein mit? Was machst du damit?",
+   "oui": [ "Je ne prends pas de pierre.", "Je prends la pierre et je la pose sur mon bureau.", "Je prends la grande pierre.", "Je prends la pierre pour mon fils, mais elle est lourde.", "J’achète une pierre et je l’offre à ma sœur.", "Je prends une pierre, elle n’est pas lourde.", "Je regarde les hommes.", "Je prends deux pierres et je les vends.", "Je prends une pierre. Pourquoi pas ?", "Je construis une maison avec.", "Je mets les pierres dans mon sac.", "Je prends la même pierre.", "Je prends les deux pierres." ],
+   "non": [ "Je prends une pierre et je mets la dans mon sac.", "Je prends une pierre et je garde le.", "Je prends deux pierres et je vends les sur le marché.", "Je lance la pierre sur Gus." ]
+  },
+  {
+   "but": "Erzähl ihr von einem Andenken, das du hast: Was ist es, wo hast du es?",
+   "oui": [ "J’ai un vieux jouet. Je le garde dans une boîte.", "J’ai un t-shirt de Paris. Je ne le porte jamais.", "Je n’ai pas de souvenir.", "C’est un petit chien en bois.", "Une poupée de ma grand-mère. Elle est sur mon lit.", "J’ai la montre de mon père. Je la porte le dimanche.", "J’ai un nounours. Il est dans ma chambre.", "J’aime les photos, j’en ai une de ma mère.", "J’aime la mer. J’ai du sable dans une boîte.", "Je garde les tickets de cinéma." ],
+   "non": [ "J’ai une photo. Je garde la dans mon portefeuille.", "J’ai une bague. Je porte la tous les jours.", "J’ai un livre. Je garde le.", "J’ai une pierre. Je garde elle dans ma chambre.", "J’ai faim." ]
+  },
+  {
+   "but": "Nimmst du den Stein oder nicht? Sag es ihm und frag ihn etwas.",
+   "oui": [ "Elle vient de la Bastille ?", "Vous êtes sûr ?", "Qui a signé le papier ?", "Je la prends, mais pour dix euros.", "C’est une vraie pierre ?", "Elle est trop lourde pour moi.", "Je ne la prends pas. Elle pèse combien ?", "Je la prends. Elle a quel âge ?", "Je vais la prendre.", "Je n’ai pas besoin d’une pierre.", "Pourquoi est-ce qu’elle est si chère ?", "Merci, je la veux !", "Oui, mais c’est lourd.", "Je prends la pierre.", "Je prends la petite pierre.", "Je la trouve belle, je la prends.", "Je la veux, merci beaucoup !" ],
+   "non": [ "Je veux la.", "Je prends le.", "Je veux acheter la.", "Je ne prends pas la.", "Je ne veux pas la.", "Je vais prendre la." ]
+  },
+  {
+   "but": "Schreib das Schild: Was machen die Leute 1790 mit den Steinen?",
+   "oui": [ "Les gens en font des encriers.", "Ils les vendent.", "Les gens les gardent comme souvenir.", "Ils fabriquent des encriers et des bagues.", "Ils construisent un pont avec les pierres.", "Les gens emportent les pierres chez eux.", "Les gens achètent des souvenirs.", "Les gens ne les jettent pas, ils les vendent.", "Ils prennent les plus belles pierres et les vendent.", "Les gens achètent les objets en pierre de la Bastille.", "Les gens prennent les grosses pierres et les vendent.", "Les gens ne gardent pas les pierres, ils les vendent.", "On ne vend pas seulement des pierres, on vend aussi des encriers.", "Les gens ne veulent pas oublier la Bastille, alors ils gardent des pierres.", "Les gens n’achètent pas de la poussière, ils veulent un morceau de la Bastille." ],
+   "non": [ "Ils mangent les pierres.", "Les gens gardent les et vendent les.", "Les gens prennent les pierres et vendent les.", "Les gens prennent les pierres et ils gardent les à la maison.", "Ils jettent les pierres.", "Les gens ne vendent pas les pierres.", "Les gens ne veulent pas les pierres de la Bastille." ]
+  }
+ ],
+ "pierres B1": [
+  {
+   "but": "Sag, was man behalten sollte, und warum.",
+   "oui": [ "On ne garderait que l’horloge.", "Il faudrait tout garder.", "Je garderais l’horloge, parce qu’elle est belle.", "On devrait tout raser et construire des logements.", "Je ne garderais rien.", "Rien du tout, c’était un endroit horrible.", "On pourrait en faire un hôtel.", "Le clocher.", "Je laisserais une partie, pour que les enfants comprennent.", "On démolit trop : il faut garder la gare.", "Il ne faut pas tout effacer, on garde un mur.", "Il faut sauver les fenêtres.", "Je garderais une porte et un mur neuf." ],
+   "non": [ "Ma ville est grande." ]
+  },
+  {
+   "but": "Lehne das Geschenk höflich ab. Danke ihm und nenn einen Grund.",
+   "oui": [ "Merci beaucoup, mais je ne peux pas l’accepter.", "Je te remercie, mais ma femme déteste les pierres.", "C’est très gentil à toi, malheureusement je déménage demain.", "Ton cadeau est très beau, hélas mon appartement est trop petit.", "Je suis désolé, je n’ai pas la place.", "Quelle pierre magnifique ! Mais tu en as plus besoin que moi.", "Je suis touchée, mais douze kilos, c’est trop.", "Je ne mérite pas ce cadeau.", "Merci, c’est trop généreux. Je ne peux pas.", "Je préfère que tu la gardes.", "Merci pour la pierre, elle a été très bien emballée, mais je dois refuser." ],
+   "non": [ "Merci !", "Ta pierre est moche." ]
+  },
+  {
+   "but": "Erzähl ihr von einem Mitbringsel, oder erklär, warum du keine mitnimmst.",
+   "oui": [ "J’achète des cartes postales.", "Mon souvenir a été volé.", "Je prends beaucoup de photos, mais je rapporte aussi du chocolat.", "Un tapis a été acheté au Maroc.", "J’ai toujours un peu de sable dans mes chaussures.", "Je rapporte du café, il est meilleur là-bas.", "Une bouteille d’huile d’olive.", "Mes amis rapportent des aimants.", "Je déteste les souvenirs." ],
+   "non": [ "Je suis été à Rome." ]
+  },
+  {
+   "but": "Erzähl mit ein oder zwei Sätzen, was auf diesem Platz gebaut, gefeiert oder abgerissen wurde.",
+   "oui": [ "Le 14 juillet y a été fêté.", "La Bastille a été remplacée par une colonne.", "On y a dansé un an après.", "Des lampions ont été accrochés aux arbres.", "La prison a été détruite et un bal a été donné.", "Une prison a été remplacée par un souvenir.", "Un immense animal en plâtre y a été installé.", "Le 14 juillet est devenu la fête nationale.", "Le bal sur la place a été organisé pour le 14 juillet.", "La statue de l’éléphant a été détruite." ],
+   "non": [ "Un éléphant a été construite.", "Une colonne a été construit.", "L’éléphant a construit la place.", "Un éléphant a démoli la Bastille.", "La Bastille a démoli en 1789.", "La colonne a été construit en 1840.", "L’éléphant a été démolie." ]
+  },
+  {
+   "but": "Frag Palloy aus: Woher kommt das, wer hat es gemacht, wie kann man es prüfen?",
+   "oui": [ "Est-ce que ces pierres sont vraiment anciennes ?", "Où a été trouvée cette pierre ?", "Quand est-ce qu’elle a été taillée ?", "De quel mur vient-elle ?", "Pourquoi est-ce que le nom est en blanc ?", "Comment puis-je vérifier ?", "Vous avez un document ?", "Comment savoir si c’est vraiment la Bastille ?", "Cette bague a été faite par qui ?", "Est-ce que tous les ouvriers ont été payés ?", "Qui a taillé cette pierre ?", "Elle est en plâtre ?", "Est-ce que je peux la toucher ?" ],
+   "non": [ "J’aime les pierres.", "C’est joli, je la prends.", "Votre cheminée est vilaine ?" ]
+  },
+  {
+   "but": "Schreib das Schild: Was geschah mit der Bastille, und warum wollten die Leute ein Stück?",
+   "oui": [ "La Bastille a été détruite et les pierres sont devenues des souvenirs.", "Elle a été démolie, parce que les gens en avaient peur.", "Les pierres ont été transformées en encriers, car tout le monde voulait se souvenir.", "La Bastille a été rasée, et chacun en voulait un morceau.", "On a démoli la prison et les gens ont gardé les pierres comme symbole de liberté.", "La Bastille n’a pas seulement été démolie, elle a été vendue en souvenirs.", "Un morceau de la Bastille a été vendu parce que tout le monde voulait un souvenir.", "Chaque morceau de la prison a été vendu, car les gens voulaient un souvenir." ],
+   "non": [ "La Bastille a démoli, parce que les gens voulaient un souvenir.", "La Bastille a été démoli parce que les gens voulaient un souvenir.", "La Bastille a été détruit et les gens voulaient un souvenir.", "En 1789, la Bastille a été démoli, car les gens la détestaient.", "Les pierres ont été vendu parce que les gens voulaient un souvenir." ]
+  }
+ ],
+ "pierres B2": [
+  {
+   "but": "Erklär Gus den Unterschied: Ist der Stoff falsch, oder steht nur etwas Falsches darauf?",
+   "oui": [ "Le tissu est bien ancien, seule l’inscription est fausse.", "Non, il date de 1790, mais il se trompe.", "Ce n’est pas un faux, c’est une erreur du fabricant.", "Le tissu est réel, mais la date est inexacte.", "Le tissu dit une bêtise, mais il est vrai.", "L’objet est d’époque, l’information ne l’est pas.", "L’étoffe vient vraiment de 1790, l’affirmation non.", "Étant d’époque, le tissu est vrai, mais il porte une date erronée.", "On ne le jette pas : il ment, mais il est ancien." ],
+   "non": [ "C’est un faux, la date est fausse.", "Le tissu est faux.", "C’est vraiment un faux, on le jette.", "Oui, c’est un vrai faux.", "Il faut le jeter, c’est un mensonge." ]
+  },
+  {
+   "but": "Ehrliche Kopie oder zweifelhaftes Original? Entscheide dich und begründe es.",
+   "oui": [ "Je préfère l’original, parce qu’il a vécu.", "Une copie, puisqu’on peut la toucher.", "Étant curieux, je préfère l’objet douteux.", "Une copie ne me touche pas : je veux l’original.", "Un original, car un vrai objet raconte quelque chose." ],
+   "non": [ "Étante curieuse, je préfère une copie.", "Je n’aime pas les musées." ]
+  },
+  {
+   "but": "Beschreib das Tintenfass knapp, ohne mehr zu behaupten, als du weißt.",
+   "oui": [ "Encrier en pierre, acheté à l’étranger, sans papiers.", "Encrier en pierre grise, vers 1790, provenance incertaine.", "Encrier dont on ignore la provenance.", "Encrier qui viendrait de la Bastille.", "Objet ressemblant aux encriers de la Bastille.", "Encrier en pierre, dit « de la Bastille ».", "Encrier présenté comme un souvenir de la Bastille.", "Encrier, pierre, origine non vérifiée." ],
+   "non": [ "Encrier fabriqué en 1790 à Paris.", "Encrier provenant d’une tour de la prison.", "Un bel encrier.", "Encrier authentique datant de 1790, ayant appartenu au roi.", "Encrier venant de la célèbre prison parisienne, sans aucun doute.", "Encrier provenant sans doute possible de la Bastille.", "Encrier portante une date.", "C’est l’encrier de Napoléon.", "Encrier de la Bastille, acheté à l’étranger, pas cher." ]
+  },
+  {
+   "but": "Du kaufst für ein Museum ein. Stell unbequeme Fragen zur Herkunft, höflich und genau.",
+   "oui": [ "Auriez-vous un reçu ?", "Comment pouvez-vous le prouver ?", "Étant donné que vous êtes le vendeur, pourquoi devrais-je vous croire ?", "D’où tenez-vous cette pierre ?", "Combien de propriétaires a-t-elle eus ?", "De quelle carrière provient-elle ?", "Y a-t-il quelqu’un qui vous a vu la prendre ?", "Avez-vous des photos ?", "Ayant des doutes, je voudrais faire examiner la pierre.", "Qui vous l’a vendue ?" ],
+   "non": [ "Combien ça coûte ?", "Elle est magnifique, je vous crois.", "Je sens, oui.", "Je vous donne mille euros ou deux mille.", "Quel beau nom !" ]
+  },
+  {
+   "but": "Schreib ein ehrliches Schild für den Stein: Was ist sicher, was bleibt offen?",
+   "oui": [ "Pierre de provenance incertaine, achetée à un homme triste.", "Il est certain que c’est une pierre ; il n’est pas certain qu’elle vienne de la Bastille.", "Rien ne prouve que cette pierre vienne de la Bastille.", "Le certificat est de Gus : il ne prouve rien.", "Pierre qui viendrait de la Bastille, son certificat étant signé par le vendeur.", "Pierre ancienne, origine non prouvée.", "Il n’est pas sûr que cette pierre vienne de la Bastille.", "Cette pierre vient de la Bastille, d’après son propriétaire.", "On dit qu’elle vient de la Bastille, mais personne ne l’a vérifié.", "Une vraie pierre ; une origine inconnue.", "Elle ne vient pas forcément de la Bastille.", "Pierre dont la provenance n’est pas établie, le certificat ayant été signé par Gus.", "C’est sans doute une pierre parisienne, mais son origine est inconnue.", "Cette pierre vient-elle de la Bastille ? Nul ne le sait.", "Pierre prétendument issue de la Bastille, le certificat émanant du vendeur." ],
+   "non": [ "Une pierre de la Bastille, belle comme un symbole.", "Cette pierre vient de la Bastille comme le dit le certificat.", "La pierre reste à Gus.", "La Bastille est authentique.", "Cette pierre vient de la Bastille, mais elle est lourde." ]
+  }
+ ]
+}

@@ -15,6 +15,8 @@ import type { AvecBourse, Bourse } from './types';
 type X = Exclude<Bourse['temps'][number], { t: 'dit' | 'silence' | 'choix' | 'ecris' }>;
 /** More coins than this are only a number. */
 const PIECES = 40;
+/** Nothing and one are singular in French. */
+const mot = (n: number, piece: Bourse) => (Math.abs(n) < 2 ? piece.monnaie.fr.replace(/(?<=euro|livre|sou)s$/, '') : piece.monnaie.fr);
 
 export function SceneBourse({ piece, ...props }: PieceProps & { piece: Bourse }) {
   const { lang } = props;
@@ -25,7 +27,7 @@ export function SceneBourse({ piece, ...props }: PieceProps & { piece: Bourse })
   const [etal, setEtal] = useState(piece.depart.etal ?? Object.keys(piece.denrees));
   const [pris, setPris] = useState<string[]>(piece.depart.pris ?? []);
   const [bouge, setBouge] = useState<string[]>([]);
-  const [achat, setAchat] = useState<{ ask: string; montre: string[] | null } | null>(null);
+  const [achat, setAchat] = useState<{ ask: string; /** something has to be bought */ faut: boolean; montre: string[] | null } | null>(null);
   const etat = useRef({ argent, prix, pris });
   etat.current = { argent, prix, pris };
   const conteur = useRef<Conteur | null>(null);
@@ -48,7 +50,7 @@ export function SceneBourse({ piece, ...props }: PieceProps & { piece: Bourse })
     for (let n = 0; ; n += 1) {
       if (n) void dit(x.line); else await dit(x.line);
       if (!c.ici()) return;
-      setAchat({ ask, montre: x.t === 'achete' && n >= ESSAIS ? x.ok : null });
+      setAchat({ ask, faut: x.t === 'achete', montre: x.t === 'achete' && n >= ESSAIS ? x.ok : null });
       await c.attendre();
       if (!c.ici()) return;
       setAchat(null);
@@ -84,24 +86,24 @@ export function SceneBourse({ piece, ...props }: PieceProps & { piece: Bourse })
     conteur.current?.tache({ quoi: 'autre', node: (
       <div className="jr-tache">
         <div className="jr-consigne"><h2>{achat.ask}</h2></div>
-        <button type="button" className="jr-go cb-payer" onClick={() => payer.current('')}>{t.payer}{somme ? ` · ${somme} ${piece.monnaie.fr}` : ''}</button>
+        <button type="button" className="jr-go cb-payer" disabled={achat.faut && !pris.length} onClick={() => payer.current('')}>{t.payer}{somme ? ` · ${somme} ${mot(somme, piece)}` : ''}</button>
       </div>
     ) });
-  }, [achat, somme, t, piece]);
+  }, [achat, pris, somme, t, piece]);
 
   const poser = (id: string) => { sound.tap(); setBouge([]); setPris((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id])); };
   return (
     <div className="mv" data-scene="bourse" onClick={() => { if (!occupe) passer(); }}>
       <div className="cb-scene cb-bureau cb-bourse" data-lieu={piece.lieu ?? 'table'}>
         <div className="cb-monnaie" data-vide={reste < 0 || undefined}>
-          <p><span lang="fr">{titre?.fr}</span><b aria-live="polite">{reste} {piece.monnaie.fr}</b></p>
+          <p><span lang="fr">{titre?.fr}</span><b aria-live="polite">{reste} {mot(reste, piece)}</b></p>
           {argent <= PIECES ? <div aria-hidden="true">{Array.from({ length: argent }, (_, i) => <i key={i} data-parti={i >= Math.max(0, reste) || undefined} />)}</div> : null}
         </div>
         <div className="cb-etal" role="group" aria-label={t.etal} data-n={etal.length}>
           {etal.map((id) => {
             const d = piece.denrees[id];
             return (
-              <button key={id} type="button" className="cb-denree" data-denree={id} disabled={!achat} aria-pressed={pris.includes(id)} data-modele={achat?.montre?.includes(id) || undefined} aria-label={`${d.nom.fr}, ${prix[id]} ${piece.monnaie.fr}`} onClick={(e) => { e.stopPropagation(); poser(id); }}>
+              <button key={id} type="button" className="cb-denree" data-denree={id} disabled={!achat} aria-pressed={pris.includes(id)} data-modele={achat?.montre?.includes(id) || undefined} aria-label={`${d.nom.fr}, ${prix[id]} ${mot(prix[id], piece)}`} onClick={(e) => { e.stopPropagation(); poser(id); }}>
                 <Objet id={d.objet} /><span lang="fr">{d.nom.fr}</span><b key={prix[id]} data-bouge={bouge.includes(id) || undefined}>{prix[id]}</b>
               </button>
             );

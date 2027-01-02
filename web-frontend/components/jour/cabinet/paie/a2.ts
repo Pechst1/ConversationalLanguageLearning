@@ -26,8 +26,8 @@ const day: Day = {
     lecon: {
       unit: 'FR2_A21_COMPARATIVE',
       card: {
-        de: { fr: 'Le pain est *plus cher que* le lait.', tr: 'Das Brot ist teurer als die Milch.', rule: 'Vergleichen geht immer gleich: plus / moins / aussi + Adjektiv + que. Das deutsche «als» heißt dabei que. Nur bon ist eigen: nicht «plus bon», sondern meilleur.', wrong: 'Le pain est plus cher *comme* le lait.', right: 'Le pain est plus cher *que* le lait.' },
-        en: { fr: 'Le pain est *plus cher que* le lait.', tr: 'The bread is more expensive than the milk.', rule: 'Comparing always works the same way: plus / moins / aussi + adjective + que. French has no «-er» ending: always plus. Only bon is special: not «plus bon» but meilleur.', wrong: 'Le pain est plus cher *comme* le lait.', right: 'Le pain est plus cher *que* le lait.' },
+        de: { fr: 'Le pain est *plus cher que* le lait.', tr: 'Das Brot ist teurer als die Milch.', rule: 'Vergleichen geht immer gleich: plus / moins / aussi + Adjektiv + que. Que steht für «als» und für «wie»: plus cher que, aussi cher que. Bon ist eigen: nicht «plus bon», sondern meilleur.', wrong: 'Le pain est plus cher *comme* le lait.', right: 'Le pain est plus cher *que* le lait.' },
+        en: { fr: 'Le pain est *plus cher que* le lait.', tr: 'The bread is more expensive than the milk.', rule: 'Comparing always works the same way: plus / moins / aussi + adjective + que. Que is both «than» and «as»: plus cher que, aussi cher que. Bon is special: not «plus bon» but meilleur.', wrong: 'Le pain est plus cher *comme* le lait.', right: 'Le pain est plus cher *que* le lait.' },
       },
       items: [
         exo('paie-a2:1', 'judge', 'Ce sac est', 'plus lourd que', 'ma valise.', ['plus lourd comme', 'lourd plus que'], 'Diese Tasche ist schwerer als mein Koffer.', 'This bag is heavier than my suitcase.'),
@@ -59,7 +59,7 @@ const day: Day = {
         { id: 'moitie', ...t('Plus de la moitié.', 'Mehr als die Hälfte.', 'More than half.') },
         { id: 'tout', ...t('Toute la journée.', 'Den ganzen Tag.', 'The whole day.') },
       ],
-      lines: [R('À Paris, un homme travaille sur un chantier.', 'In Paris arbeitet ein Mann auf einer Baustelle.', 'In Paris a man works on a building site.'), R('Il porte des pierres toute la journée, et il gagne vingt-cinq sous.', 'Er trägt den ganzen Tag Steine und verdient fünfundzwanzig Sous.', 'In Paris a man works on a building site. He carries stones all day, and he earns twenty-five sous.')],
+      lines: [R('À Paris, un homme travaille sur un chantier.', 'In Paris arbeitet ein Mann auf einer Baustelle.', 'In Paris a man works on a building site.'), R('Il porte des pierres toute la journée, et il gagne vingt-cinq sous.', 'Er trägt den ganzen Tag Steine und verdient fünfundzwanzig Sous.', 'He carries stones all day, and he earns twenty-five sous.')],
       after: [R('On va voir. Prends sa bourse, et viens au marché.', 'Das sehen wir gleich. Nimm seinen Geldbeutel und komm mit auf den Markt.', 'We’ll see. Take his purse and come to the market.', 'joie')],
     },
     { do: 'prep', coach: 'romy', part: 'mots', shot: CHEZ_GUS },
@@ -99,7 +99,7 @@ const day: Day = {
             },
             manque: {
               pain: R('Il est cher, oui. Mais on ne peut pas faire sans.', 'Es ist teuer, ja. Aber ohne geht es nicht.', 'It’s expensive, yes. But we can’t do without it.'),
-              lait: R('Encore le lait, et on a la même chose que l’année dernière.', 'Noch die Milch, dann haben wir dasselbe wie letztes Jahr.', 'Add the milk, and we’ve got the same as last year.'),
+              lait: R('Ajoute le lait, et on a la même chose que l’année dernière.', 'Noch die Milch, dann haben wir dasselbe wie letztes Jahr.', 'Add the milk, and we’ve got the same as last year.'),
             },
             cher: R('Compte encore : il a vingt-cinq sous, pas plus.', 'Zähl noch mal: Er hat fünfundzwanzig Sous, mehr nicht.', 'Count again: he’s got twenty-five sous, no more.'),
           },
@@ -108,7 +108,7 @@ const day: Day = {
             ask: n('Was machst du mit den letzten fünf Sous? Kauf etwas, oder behalt sie.', 'What do you do with the last five sous? Buy something, or keep them.'),
             avis: {
               pain: R('Encore un pain ? Il coûte quinze sous.', 'Noch ein Brot? Das kostet fünfzehn Sous.', 'Another loaf? It costs fifteen sous.'),
-              lait: R('Plus de lait pour les petits. Et la bourse est aussi vide que celle du roi.', 'Mehr Milch für die Kleinen. Und der Geldbeutel ist so leer wie der vom König.', 'More milk for the little ones. And the purse is as empty as the king’s.', 'emu'),
+              lait: R('Les petits ont deux fois du lait. Et la bourse est aussi vide que celle du roi.', 'Die Kleinen bekommen zweimal Milch. Und der Geldbeutel ist so leer wie der vom König.', 'The little ones get milk twice. And the purse is as empty as the king’s.', 'emu'),
               oeufs: R('Trois œufs pour quatre personnes. Il faut savoir faire les parts.', 'Drei Eier für vier Leute. Da muss man gut teilen können.', 'Three eggs for four people. You need to be good at sharing things out.', 'malice'),
               chaussures: R('Quatre-vingts sous, les chaussures !', 'Achtzig Sous kosten die Schuhe!', 'Eighty sous, those shoes!'),
               rien: R('Tu gardes cinq sous. Dans seize jours, tu as des chaussures. Si personne n’est malade.', 'Du behältst fünf Sous. In sechzehn Tagen hast du Schuhe. Wenn niemand krank wird.', 'You keep five sous. In sixteen days you’ll have shoes. If nobody falls ill.', 'neutre'),
@@ -128,12 +128,13 @@ const day: Day = {
       goal: n('Erzähl ihr, was bei dir teurer oder billiger ist als früher oder anderswo.', 'Tell her what is more or less expensive where you live than before, or than somewhere else.'),
       help: t('Chez moi, le café est plus cher qu’avant.', 'Bei mir ist der Kaffee teurer als früher.', 'Where I live, coffee is more expensive than before.'), extra: ['moins', 'les fruits'],
       hears: [
-        { id: 'comme', kw: /\b(plus|moins) [a-z]+ comme\b/, lines: [R('Je comprends. Mais en français, on dit « plus cher que », pas « comme ».', 'Ich verstehe dich. Aber auf Französisch heißt es «plus cher que», nicht «comme».', 'I understand. But in French we say «plus cher que», not «comme».')] },
-        { id: 'loyer', kw: /(loyer|appartement|maison|logement|chambre)/, ok: true, lines: [R('Le loyer ! En 1789 aussi, c’est la phrase qui fait mal.', 'Die Miete! Das ist auch 1789 der Satz, der wehtut.', 'The rent! In 1789 too, that’s the sentence that hurts.', 'emu')] },
+        { id: 'bon', kw: /\bplus bon(ne)?s?\b(?! marche)/, lines: [R('On te comprend. Mais « plus bon », c’est « meilleur ».', 'Man versteht dich. Aber «plus bon» heißt «meilleur».', 'We understand you. But «plus bon» is «meilleur».')] },
+        { id: 'comme', kw: /\b(plus|moins|aussi) [a-z]+ comme\b(?! (partout|toujours|d'habitude))/, lines: [R('Je comprends. Mais en français, on dit « plus cher que », pas « comme ».', 'Ich verstehe dich. Aber auf Französisch heißt es «plus cher que», nicht «comme».', 'I understand. But in French we say «plus cher que», not «comme».')] },
+        { id: 'loyer', kw: /(loyer|appartement|maison|logement|chambre)/, ok: true, lines: [R('Le loyer ! En 1789 aussi, c’est le mot qui fait mal.', 'Die Miete! Das ist auch 1789 das Wort, das wehtut.', 'The rent! In 1789 too, that’s the word that hurts.', 'emu')] },
         { id: 'cafe', kw: /(cafe|the\b|biere|vin\b|restaurant)/, ok: true, lines: [R('Ne le dis pas à Gus. Il doit encore payer les siens.', 'Sag das nicht Gus. Er muss seine noch bezahlen.', 'Don’t tell Gus. He still has to pay for his.', 'malice')] },
         { id: 'manger', kw: /(pain|fruit|legume|viande|lait|oeuf|beurre|fromage|chocolat|manger|courses)/, ok: true, lines: [R('Alors on a la même conversation que le marché de 1789. Avec moins de cris.', 'Dann führen wir dasselbe Gespräch wie der Markt von 1789. Mit weniger Geschrei.', 'Then we’re having the same conversation as the market of 1789. With less shouting.', 'joie')] },
         { id: 'transport', kw: /(train|bus|metro|essence|voiture|avion|velo|ticket|billet)/, ok: true, lines: [R('Lui, il va au travail à pied. C’est bon pour la bourse, pas pour les chaussures.', 'Er geht zu Fuß zur Arbeit. Gut für den Geldbeutel, schlecht für die Schuhe.', 'He walks to work. Good for the purse, not for the shoes.', 'malice')] },
-        { id: 'autre', kw: /\b(plus|moins|aussi) [a-z]+/, ok: true, lines: [R('Ah oui ? Je l’écris. Mon journal aime les prix.', 'Ach ja? Das schreibe ich auf. Meine Zeitung mag Preise.', 'Really? I’ll write that down. My paper loves prices.', 'joie')] },
+        { id: 'autre', kw: /\b(plus|moins|aussi|trop) [a-z]+|\b(augment|cout)[a-z]*/, ok: true, lines: [R('Ah oui ? Je l’écris. Mon journal aime les prix.', 'Ach ja? Das schreibe ich auf. Meine Zeitung mag Preise.', 'Really? I’ll write that down. My paper loves prices.', 'joie')] },
       ],
       other: [R('Une chose, et un prix. « Chez moi, … est plus cher que… »', 'Eine Sache und ein Preis. «Chez moi, … est plus cher que …»', 'One thing, and a price. «Chez moi, … est plus cher que…»')],
     },
@@ -158,7 +159,7 @@ const day: Day = {
             rate: {
               noble: G('C’est lui, et c’est son chapeau. Il a plus de plumes qu’un oiseau.', 'Das ist er, und das ist sein Hut. Er hat mehr Federn als ein Vogel.', 'That’s him, and that’s his hat. He’s got more feathers than a bird.', 'joie'),
               abbe: G('Trop simple. Le mien a des plumes.', 'Zu schlicht. Meiner hat Federn.', 'Too plain. Mine has feathers.'),
-              paysan: G('Celui-là est moins cher que mon petit déjeuner.', 'Der ist billiger als mein Frühstück.', 'That one is less expensive than my breakfast.', 'malice'),
+              paysan: G('Trop utile. Le mien est moins pratique et plus beau.', 'Zu nützlich. Meiner ist unpraktischer und schöner.', 'Too useful. Mine is less practical and more beautiful.', 'malice'),
             },
           },
           { t: 'dit', avec: { montre: 'chaussures', vue: [52, 68, 1.4] }, line: R('Regarde les pieds. Les deux riches ne marchent pas.', 'Schau dir die Füße an. Die beiden Reichen gehen nicht selbst.', 'Look at the feet. The two rich men aren’t walking.', 'neutre', 'montre') },
@@ -166,8 +167,8 @@ const day: Day = {
             t: 'ecris', avec: { vue: [50, 45, 1] }, line: R('Compare les trois hommes : qui est plus riche, plus vieux, plus fatigué ?', 'Vergleich die drei Männer: Wer ist reicher, älter, müder?', 'Compare the three men: who is richer, older, more tired?', 'neutre', 'reflechit'),
             goal: n('Vergleich zwei der Männer.', 'Compare two of the men.'), help: t('Le paysan est plus fatigué que l’homme avec les plumes.', 'Der Bauer ist müder als der Mann mit den Federn.', 'The peasant is more tired than the man with the feathers.'), extra: ['pauvre', 'autres'],
             hears: [
-              { id: 'comme', kw: /\b(plus|moins) [a-z]+ comme\b/, re: [R('Presque. « Plus fatigué que », avec « que ».', 'Fast. «Plus fatigué que», mit «que».', 'Almost. «Plus fatigué que», with «que».')] },
-              { id: 'envers', kw: /((paysan|vieux|celui qui porte|le pauvre) (est|a l'air) (plus|aussi) (riche|jeune|elegant|content)|(noble|abbe|plumes|eglise|riches?) (est|sont|a l'air|ont l'air) (plus|aussi) (pauvre|fatigue))/, re: [R('Regarde encore : qui porte, et qui est assis ?', 'Schau noch mal: Wer trägt, und wer sitzt?', 'Look again: who is carrying, and who is sitting?')] },
+              { id: 'comme', kw: /\b(plus|moins|aussi) [a-z]+ comme\b(?! (partout|toujours|d'habitude))/, re: [R('Presque. « Plus fatigué que », avec « que ».', 'Fast. «Plus fatigué que», mit «que».', 'Almost. «Plus fatigué que», with «que».')] },
+              { id: 'envers', kw: /(paysan|vieux|celui qui porte|le pauvre) (est|a l'air) ((plus|aussi) (riche|jeune|elegant|content)|moins (pauvre|fatigue|vieux))|(noble|abbe|plumes|eglise|rouge|riches?) (est|sont|a l'air|ont l'air) ((plus|aussi) (pauvre|fatigue|vieux)|moins (riche|jeune|content))/, re: [R('Regarde encore : qui porte, et qui est assis ?', 'Schau noch mal: Wer trägt, und wer sitzt?', 'Look again: who is carrying, and who is sitting?')] },
               { id: 'riche', kw: /(plus|aussi) (riche|jeune|content|elegant|beau)|moins (pauvre|fatigue|vieux)/, ok: true, re: [G('Et il est mieux assis. C’est mon homme.', 'Und er sitzt besser. Das ist mein Mann.', 'And he’s got a better seat. He’s my man.', 'fier'), R('Ton homme est aussi lourd que sa bourse.', 'Dein Mann ist so schwer wie sein Geldbeutel.', 'Your man is as heavy as his purse.', 'malice')] },
               { id: 'compare', kw: /(plus|moins|aussi) [a-z]+/, ok: true, re: [R('Oui. Et c’est lui qui paie. Les papiers dans sa poche, ce sont les impôts.', 'Ja. Und er ist es, der zahlt. Die Zettel in seiner Tasche, das sind die Steuern.', 'Yes. And he’s the one who pays. The papers in his pocket are the taxes.')] },
             ],
@@ -204,7 +205,7 @@ const day: Day = {
           },
           { t: 'dit', avec: { nomme: ['dette', 'pensions', 'reste'], montre: 'dette' }, line: R('Et la plus grande : la dette. Le roi doit de l’argent, comme Gus. Mais plus que Gus.', 'Und der größte: die Schulden. Der König schuldet Geld, wie Gus. Aber mehr als Gus.', 'And the biggest: the debt. The king owes money, like Gus. But more than Gus.', 'malice', 'montre') },
           {
-            t: 'phrase', line: G('Alors ce n’est pas la reine ? Dis-le doucement, j’ai déjà fait l’étiquette.', 'Also war es nicht die Königin? Sag es leise, ich habe das Schild schon gemacht.', 'So it wasn’t the queen? Say it quietly, I’ve already made the label.', 'panique'),
+            t: 'phrase', line: G('Alors ce n’est pas la reine ? Dis-le doucement, je le raconte à tout le monde.', 'Also war es nicht die Königin? Sag es leise, ich erzähle das überall.', 'So it wasn’t the queen? Say it quietly, I tell everybody it was.', 'panique'),
             ask: n('Vergleich die Schulden mit dem Hof.', 'Compare the debt with the court.'), debut: 'La dette est',
             rangs: [
               [{ id: 'plus', ...t('plus grande', 'größer', 'bigger') }, { id: 'moins', ...t('moins grande', 'weniger groß', 'less big') }, { id: 'aussi', ...t('aussi grande', 'so groß', 'as big') }],
@@ -222,15 +223,15 @@ const day: Day = {
     },
     {
       do: 'free', shot: GUS, talk: ['paie-a2-gus', 0],
-      lines: [G('Bonjour ! Je suis le boulanger. Le pain coûte quinze sous.', 'Guten Tag! Ich bin der Bäcker. Das Brot kostet fünfzehn Sous.', 'Good morning! I’m the baker. The bread costs fifteen sous.', 'joie', 'salut'), G('L’année dernière ? Neuf, oui. L’année dernière, j’étais plus jeune aussi.', 'Letztes Jahr? Neun, ja. Letztes Jahr war ich auch jünger.', 'Last year? Nine, yes. Last year I was younger too.', 'malice')],
+      lines: [G('Bonjour ! Je suis le boulanger. Le pain coûte quinze sous.', 'Guten Tag! Ich bin der Bäcker. Das Brot kostet fünfzehn Sous.', 'Good morning! I’m the baker. The bread costs fifteen sous.', 'joie', 'salut'), G('Oui, l’année dernière, il coûtait neuf sous. L’année dernière, j’étais plus jeune aussi.', 'Ja, letztes Jahr hat es neun Sous gekostet. Letztes Jahr war ich auch jünger.', 'Yes, last year it was nine sous. Last year I was younger too.', 'malice')],
       goal: n('Du hast nur fünfundzwanzig Sous. Sag dem Bäcker, was du vom Preis hältst.', 'You only have twenty-five sous. Tell the baker what you think of the price.'),
       help: t('C’est trop cher ! Le pain est plus cher que l’année dernière.', 'Das ist zu teuer! Das Brot ist teurer als letztes Jahr.', 'That’s too expensive! The bread is more expensive than last year.'), extra: ['s’il vous plaît', 'ma famille'],
       hears: [
-        { id: 'comme', kw: /\b(plus|moins) [a-z]+ comme\b/, lines: [G('Le boulanger comprend tout. Mais il dit « plus cher que ».', 'Ein Bäcker versteht alles. Aber er sagt «plus cher que».', 'A baker understands everything. But he says «plus cher que».', 'malice')] },
+        { id: 'comme', kw: /\b(plus|moins|aussi) [a-z]+ comme\b(?! (partout|toujours|d'habitude))/, lines: [G('Le boulanger comprend tout. Mais il dit « plus cher que ».', 'Ein Bäcker versteht alles. Aber er sagt «plus cher que».', 'A baker understands everything. But he says «plus cher que».', 'malice')] },
         { id: 'famille', kw: /(famille|enfant|petit|faim|manger|pauvre)/, ok: true, lines: [G('Des petits ? Bon. Voilà un morceau de plus. Mais chut.', 'Kleine Kinder? Na gut. Hier, ein Stück mehr. Aber pst.', 'Little ones? All right. Here’s an extra piece. But shh.', 'emu')] },
         { id: 'moitie', kw: /(moitie|morceau|petit pain|demi|dix|neuf|moins|combien)/, ok: true, lines: [G('Moins ? Le prix, ce n’est pas moi, c’est la police. Une moitié, alors ?', 'Weniger? Den Preis mache nicht ich, den macht die Polizei. Dann ein halbes?', 'Less? I don’t set the price, the police do. Half a loaf, then?', 'malice')] },
-        { id: 'cher', kw: /(cher|prix|trop|annee derniere|argent|sous|gagne)/, ok: true, lines: [G('Tout le monde me dit ça ! Le blé aussi est plus cher.', 'Das sagen mir alle! Das Getreide ist auch teurer.', 'Everybody tells me that! Wheat is more expensive too.', 'panique')] },
-        { id: 'prend', kw: /(je (le |la |les )?(prends|veux|voudrais)|d'accord|merci|achete)/, ok: true, lines: [G('Quinze sous. Merci. Vous êtes plus poli que les autres.', 'Fünfzehn Sous. Danke. So höflich sind die anderen nicht.', 'Fifteen sous. Thank you. That’s politer than the others.', 'joie')] },
+        { id: 'cher', kw: /(cher|prix|trop|annee derniere|argent|sous|gagne|payer|injuste|voleur|vol\b)/, ok: true, lines: [G('Tout le monde me dit ça ! Le blé aussi est plus cher.', 'Das sagen mir alle! Das Getreide ist auch teurer.', 'Everybody tells me that! Wheat is more expensive too.', 'panique')] },
+        { id: 'prend', kw: /(je (le |la |les )?(prends|veux|voudrais)|d'accord|merci|achete|s'il vous plait)/, ok: true, lines: [G('Quinze sous. Merci. Quelle politesse ! Les autres crient.', 'Fünfzehn Sous. Danke. So viel Höflichkeit! Die anderen schreien.', 'Fifteen sous. Thank you. Such manners! The others shout.', 'joie')] },
       ],
       other: [G('Il y a du bruit dans ma boulangerie. C’est trop cher, ou vous le prenez ?', 'Es ist laut in meiner Bäckerei. Ist es zu teuer, oder nehmen Sie es?', 'It’s noisy in my bakery. Is it too expensive, or will you take it?')],
     },
@@ -240,10 +241,11 @@ const day: Day = {
       goal: n('Schreib das Schild: Was ist 1789 teurer oder größer als was?', 'Write the label: in 1789, what is more expensive or bigger than what?'),
       help: t('En 1789, le pain est plus cher qu’en 1788, et la bourse est vide.', '1789 ist das Brot teurer als 1788, und der Geldbeutel ist leer.', 'In 1789 bread is more expensive than in 1788, and the purse is empty.'), extra: ['la dette', 'la moitié'],
       hears: [
-        { id: 'comme', kw: /\b(plus|moins) [a-z]+ comme\b/, lines: [R('Sur une étiquette, il faut « que » : plus cher que.', 'Auf einem Schild muss «que» stehen: plus cher que.', 'On a label it has to be «que»: plus cher que.')] },
-        { id: 'inverse', kw: /(pain[a-z' ]* (est|etait) (moins cher|aussi cher)|pain[a-z' ]* (n'est|n'etait) pas (plus )?cher|dette[a-z' ]* (est|etait) (moins|plus petite)|(cour|armee)[a-z' ]* (est|etait) plus (grande?|chere?) que la dette)/, lines: [R('C’est l’inverse. Pense à tes courses de juillet.', 'Es ist umgekehrt. Denk an deinen Einkauf im Juli.', 'It’s the other way round. Think of your shopping in July.')] },
+        { id: 'comme', kw: /\b(plus|moins|aussi) [a-z]+ comme\b(?! (partout|toujours|d'habitude))/, lines: [R('Sur une étiquette, il faut « que » : plus cher que.', 'Auf einem Schild muss «que» stehen: plus cher que.', 'On a label it has to be «que»: plus cher que.')] },
+        { id: 'inverse', kw: /(?<!qu')en 1788[a-z' ,]*pain[a-z' ]*plus cher|pain[a-z' ]* plus cher en 1788|^(?!.*(?<!qu')en 1788).*(pain[a-z' ]* (est|etait) (moins|aussi) cher(?! qu'en 1789)|pain[a-z' ]* (n'est|n'etait) pas (plus )?cher|dette[a-z' ]* (est|etait) (moins|plus petite)|(cour|armee|pensions)[a-z' ]* (est|sont|etait) plus (grande?|chere?)s? que la dette|cour[a-z' ]* (est|etait) plus (grande|chere) que l'armee)/, lines: [R('C’est l’inverse. Pense à tes courses de juillet.', 'Es ist umgekehrt. Denk an deinen Einkauf im Juli.', 'It’s the other way round. Think of your shopping in July.')] },
         { id: 'pain', kw: /(?=.*pain)(?=.*(cher|moitie|prix|sous))/, ok: true, lines: [R('Le pain sur l’étiquette du roi. J’aime bien. J’imprime.', 'Das Brot auf dem Schild des Königs. Gefällt mir. Das drucke ich.', 'Bread on the king’s label. I like it. I’ll print it.', 'joie', 'bravo')] },
         { id: 'dette', kw: /(?=.*dette)(?=.*(grand|cher|plus))/, ok: true, lines: [R('Courte et vraie. Gus, prends ton clou.', 'Kurz und wahr. Gus, hol deinen Nagel.', 'Short and true. Gus, get your nail.', 'joie', 'bravo')] },
+        { id: 'compare', kw: /\b(plus|moins|aussi) [a-z]+ (que |qu')/, ok: true, lines: [R('Une comparaison, et les visiteurs comprennent. Je la mets sur l’étiquette.', 'Ein Vergleich, und alle verstehen es. Das kommt aufs Schild.', 'A comparison, and the visitors understand. It’s going on the label.', 'joie')] },
       ],
       other: [R('Il me faut deux choses à comparer. Le pain et le lait, la dette et la cour…', 'Ich brauche zwei Sachen zum Vergleichen. Brot und Milch, Schulden und Hof …', 'I need two things to compare. Bread and milk, the debt and the court…')],
     },

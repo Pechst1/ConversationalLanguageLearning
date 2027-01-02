@@ -259,6 +259,10 @@ test('what the help offers is understood, and nonsense is not', () => {
 });
 
 /** Sentences of learners, and what they have to be heard as; `null`: nobody understands it, and somebody asks again. */
+test('a choice can be got right', () => {
+  const sans = (o) => (!o || typeof o !== 'object' || o instanceof RegExp ? [] : [...(o.t === 'choix' && !o.options.some((x) => x.ok) ? [o.ask.de] : []), ...Object.values(o).flatMap(sans)]);
+  for (const { f, nom } of FASSUNGEN) assert.deepEqual(sans(f.day.steps), [], nom);
+});
 const PHRASES = {
   'clous A2': [
     [/neue Schild/, { poudre: ['Ils vont à la Bastille pour la poudre.', 'Les gens cherchent des balles.', 'Il n’y a plus de poudre à l’Arsenal, mais il y en a à la Bastille.', 'Ce n’est pas pour libérer les prisonniers, c’est pour la poudre.'], '!': ['Il n’y a pas de poudre à la Bastille.', 'Ils ne vont pas chercher la poudre.', 'Pour libérer les prisonniers.', 'Parce que c’est beau.'] }],
@@ -336,7 +340,7 @@ const PHRASES = {
   'pierres A2': [
     [/Was machst du damit/, { prend: ['Je la prends et je la mets sur ma table.', 'Oui, je la garde à la maison.'], donne: ['Je la donne à ma mère.'], non: ['Non, elle est trop lourde.'], '!': ['Je mets la dans mon sac.', 'bonjour'] }],
     [/Andenken, das du hast/, { photo: ['J’ai une vieille photo de Paris.'], pierre: ['J’ai un coquillage dans ma chambre.'], cher: ['C’est une bague. Je la porte toujours.'], '!': ['J’ai une tasse. Je garde la dans ma cuisine.', 'Je ne sais pas.'] }],
-    [/frag ihn etwas/, { vraie: ['Elle vient d’où ?', 'Vous avez un certificat ?'], cher: ['C’est trop cher.'], oui: ['Je la prends !'], non: ['Non merci.', 'Je ne la veux pas.'], '!': ['Je prends la.', 'bonjour'] }],
+    [/frag ihn etwas/, { vraie: ['Elle vient d’où ?', 'Vous avez un certificat ?'], cher: ['C’est trop cher.'], prend: ['Je la prends !'], oui: ['Oui, d’accord.'], non: ['Non merci.', 'Je ne la veux pas.'], '!': ['Je prends la.', 'bonjour'] }],
     [/Leute 1790 mit den Steinen/, { vendre: ['Les gens vendent des pierres de la Bastille.', 'Ils prennent les pierres et ils font des encriers.'], '!': ['Les gens ne vendent pas les pierres.', 'Ils prennent des pierres et ils vendent les.', 'Je ne sais pas.'] }],
   ],
   'pierres B1': [
@@ -370,6 +374,36 @@ test('a sentence that says the opposite is not praised, and a good one is not re
         if (id === '!') assert.ok(!s.hears.find((h) => h.id === got)?.ok, `${nom}: «${fr}» is not praised (${got})`);
         else assert.equal(got, id, `${nom}: «${fr}»`);
       }
+    }
+  }
+});
+
+/** Sentences as learners write them, sorted by a teacher: `oui` is answered and accepted, `non` is asked again. */
+test('a teacher’s learners are judged the way the teacher would', () => {
+  const ALLES = require('./phrases.json');
+  for (const { f, nom } of FASSUNGEN.filter((x) => ALLES[x.nom])) {
+    const fragen = [
+      ...plat(f.day.steps).filter((s) => s.do === 'free').map((s) => ({ s, was: (fr) => engine.meaning(s, fr) })),
+      ...PARLANTES.flatMap((g) => [...temps(f, g, 'ecris'), ...temps(f, g, 'mien')]).map(({ x }) => ({ s: x, was: (fr) => x.hears.find((h) => h.kw.test(nu(fr)))?.id ?? null })),
+    ];
+    for (const { but, oui, non } of ALLES[nom]) {
+      const found = fragen.filter(({ s }) => s.goal.de === but);
+      assert.equal(found.length, 1, `${nom}: ${but}`);
+      const [{ s, was }] = found;
+      const ok = (fr) => Boolean(s.hears.find((h) => h.id === was(fr))?.ok);
+      assert.deepEqual(oui.filter((fr) => !ok(fr)), [], `${nom}: ${but}: refused`);
+      assert.deepEqual(non.filter(ok), [], `${nom}: ${but}: praised`);
+    }
+  }
+});
+
+test('votes are only counted where it is known who said yes', () => {
+  for (const { f, nom } of FASSUNGEN) for (const p of pieces(f).filter((x) => x.genre === 'vote')) {
+    let pour = p.depart.pour;
+    assert.ok(!p.depart.mode || pour, nom);
+    for (const x of p.temps) {
+      pour = x.avec?.pour ?? pour;
+      for (const a of [x.avec, ...Object.values(x.effet ?? {})]) assert.ok(!a?.mode || a.pour || pour, `${nom}: «${x.line?.fr}»`);
     }
   }
 });

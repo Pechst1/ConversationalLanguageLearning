@@ -9,7 +9,7 @@ export { CHEZ_GUS, GUS, ROMY } from '../rien/commun';
 
 export const ETIQUETTE = t('Pierre de la Bastille, avec son certificat.', 'Stein der Bastille, mit Echtheitszertifikat.', 'Stone from the Bastille, with its certificate.');
 export const VITRINE = t('Collection de Gus, pièce n° 3', 'Sammlung Gus, Stück Nr. 3', 'Gus’s collection, item no. 3');
-export const DOS = t('Certifié authentique. Signé : Gus.', 'Echtheit bestätigt. Gezeichnet: Gus.', 'Certified authentic. Signed: Gus.');
+export const DOS = t('Certifié\nauthentique.\nSigné : Gus.', 'Echtheit bestätigt. Gezeichnet: Gus.', 'Certified authentic. Signed: Gus.');
 
 const e = (at: Endroit['at'], de: string, en: string, lit?: string): Endroit => ({ at, nom: n(de, en), ...(lit ? { lit } : {}) });
 

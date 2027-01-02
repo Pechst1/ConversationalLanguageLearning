@@ -9,7 +9,7 @@ export { CHEZ_GUS, GUS, ROMY } from '../rien/commun';
 
 export const ETIQUETTE = t('Cloche des États généraux, 1789.', 'Glocke der Generalstände, 1789.', 'Bell of the Estates General, 1789.');
 export const VITRINE = t('Collection de Gus, pièce n° 12', 'Sammlung Gus, Stück Nr. 12', 'Gus’s collection, item no. 12');
-export const DOS = t('Souvenir de Chamonix', 'Andenken aus Chamonix', 'Souvenir of Chamonix');
+export const DOS = t('Souvenir\nde Chamonix', 'Andenken aus Chamonix', 'Souvenir of Chamonix');
 
 const e = (at: Endroit['at'], de: string, en: string, lit?: string): Endroit => ({ at, nom: n(de, en), ...(lit ? { lit } : {}) });
 
@@ -39,7 +39,7 @@ export const SERMENT = {
 /** Page 9 of Olympe de Gouges's booklet, 1791. */
 export const DROITS = {
   sept: e([6, 17, 90, 13], 'Artikel VII', 'article VII', 'Les femmes obéissent comme les hommes à cette loi rigoureuse.'),
-  huit: e([6, 34, 90, 18], 'Artikel VIII', 'article VIII', 'Nul ne peut être puni qu’en vertu d’une loi établie.'),
+  huit: e([6, 34, 90, 18], 'Artikel VIII', 'article VIII', '[…] nul ne peut être puni qu’en vertu d’une loi établie […].'),
   neuf: e([6, 56, 90, 6.5], 'Artikel IX', 'article IX', 'Toute femme étant déclarée coupable, toute rigueur est exercée par la loi.'),
   dix: e([5, 66.5, 90, 19.5], 'Artikel X', 'article X', 'La femme a le droit de monter sur l’échafaud ; elle doit avoir également celui de monter à la tribune.'),
 };

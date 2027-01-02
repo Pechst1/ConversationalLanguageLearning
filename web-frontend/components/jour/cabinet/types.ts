@@ -187,7 +187,7 @@ export type Caisse = {
 // ---- a vote ----------------------------------------------------------------------------------------------
 
 export type Ordre = 'clerge' | 'noblesse' | 'tiers';
-export type AvecVote = { /** how it is counted; `null`: nobody counts yet */ mode?: 'ordre' | 'tete' | null; /** what it is about */ question?: T | null; /** how many say yes */ pour?: Partial<Record<Ordre, number>>; /** so many of them have gone over and sit with the Third */ passe?: Partial<Record<'clerge' | 'noblesse', number>> };
+export type AvecVote = { /** not written there until the first group has been found */ masque?: 'noms' | 'nombres' | null; /** how it is counted; `null`: nobody counts yet */ mode?: 'ordre' | 'tete' | null; /** what it is about */ question?: T | null; /** how many say yes */ pour?: Partial<Record<Ordre, number>>; /** so many of them have gone over and sit with the Third */ passe?: Partial<Record<'clerge' | 'noblesse', number>> };
 /** The same people, counted in two ways. */
 export type Vote = {
   genre: 'vote'; sieges: Record<Ordre, number>; /** one dot is so many */ par: number; depart: AvecVote;

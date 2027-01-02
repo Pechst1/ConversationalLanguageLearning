@@ -44,12 +44,12 @@ export function SceneFrise({ piece, ...props }: PieceProps & { piece: Frise }) {
           })}
         </div>
         {jeu?.quoi === 'carte' && !jeu.fait ? (
-          <div className="cb-cartes" role="group">
+          <div className="cb-cartes" role="group" aria-label={t.cartes}>
             {jeu.parmi.map((id) => (
               <button key={id} type="button" className="cb-carte" data-carte={id} disabled={!occupe || jeu.pris.includes(id)} data-etat={etat(id)} aria-label={piece.cartes[id].nom[lang]} onClick={(e) => { e.stopPropagation(); donner(id); }}><Vignette image={piece.cartes[id].image} vue={piece.cartes[id].vue} /></button>
             ))}
           </div>
-        ) : jeu?.quoi === 'an' && jeu.carte && !jeu.fait ? <figure className="cb-grande"><Vignette image={piece.cartes[jeu.carte].image} vue={piece.cartes[jeu.carte].vue} /></figure>
+        ) : jeu?.quoi === 'an' && jeu.carte && !jeu.fait ? <figure className="cb-grande"><Vignette image={piece.cartes[jeu.carte].image} vue={piece.cartes[jeu.carte].vue} /><figcaption lang="fr">{piece.cartes[jeu.carte].nom.fr}</figcaption></figure>
           : grande ? <figure className="cb-grande"><Vignette key={montre} image={grande.image} vue={grande.vue} /><figcaption lang="fr">{grande.nom.fr}</figcaption></figure> : <figure className="cb-grande" data-vide="" />}
       </div>
       {panneau}

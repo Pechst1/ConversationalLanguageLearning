@@ -19,7 +19,7 @@ const day: Day = {
     words: [
       { fr: 'l’impôt', de: 'die Steuer', en: 'the tax', line: 'Dans la poche du vieux, des papiers : le sel, le tabac, les impôts.', form: 'impôts' },
       { fr: 'la dette', de: 'die Schulden', en: 'the debt', line: 'La dette, c’est l’argent qu’on a déjà dépensé.' },
-      { fr: 'emprunter', de: 'sich leihen', en: 'to borrow', line: 'Un roi emprunte pour faire la guerre, et le suivant rembourse.', form: 'emprunte' },
+      { fr: 'emprunter', de: 'sich leihen', en: 'to borrow', line: 'Les rois empruntent pour faire la guerre. Louis XVI aussi, pour l’Amérique.', form: 'empruntent' },
       { fr: 'dépenser', de: 'ausgeben', en: 'to spend', line: 'La dette, c’est l’argent qu’on a déjà dépensé.', form: 'dépensé' },
       { fr: 'le trou', de: 'das Loch', en: 'the hole', line: 'C’est énorme, oui. Et ça n’explique pas le trou.' },
     ],
@@ -94,9 +94,10 @@ const day: Day = {
             t: 'ecris', avec: { vue: [55, 40, 1.1] }, line: G('Un jeu ? Il est fort, ce vieux. Mais pourquoi il les porte ?', 'Ein Spiel? Kräftig ist er, der Alte. Aber warum trägt er die beiden?', 'A game? He’s strong, that old man. But why is he carrying them?', 'neutre', 'reflechit'),
             goal: n('Erklär Gus, was die Zeichnung sagen will.', 'Explain to Gus what the drawing means.'), help: t('Le paysan porte les deux autres parce que c’est lui qui paie les impôts.', 'Der Bauer trägt die beiden anderen, weil er es ist, der die Steuern zahlt.', 'The peasant is carrying the other two because he is the one who pays the taxes.'), extra: ['travailler', 'riches'],
             hears: [
-              { id: 'pas', kw: /(paysan|vieux|pauvre)[a-z' ]* (ne paie|ne paye|ne payai)[a-z]* (pas|rien)/, re: [R('Mais si, il paie ! Regarde les papiers dans sa poche.', 'Doch, er zahlt! Schau dir die Zettel in seiner Tasche an.', 'Oh yes, he does pay! Look at the papers in his pocket.')] },
+              { id: 'envers', kw: /(nobles?|riches?|plumes|eglise) (paie|paient|payent|travaillent?|portent?)[a-z' ]* (paysan|vieux|pauvres?|peuple)/, re: [R('Regarde encore : qui est dessous ?', 'Schau noch mal: Wer ist unten?', 'Look again: who is underneath?')] },
+              { id: 'pas', kw: /\b(paysans?|vieux|pauvres?|peuple|tiers etat|il) ne (paie|paye|paient|payent|payait|payaient) (pas(?! seulement)|rien)/, re: [R('Mais si, il paie ! Regarde les papiers dans sa poche.', 'Doch, er zahlt! Schau dir die Zettel in seiner Tasche an.', 'Oh yes, he does pay! Look at the papers in his pocket.')] },
               { id: 'paie', kw: /(pai[ea]|paye|impot|argent|taxe)/, ok: true, re: [G('Donc les plumes, c’est lui qui les paie.', 'Die Federn zahlt also er.', 'So he’s the one paying for the feathers.', 'surprise'), R('Sur le dessin, oui. Pour la vraie caisse, on va compter.', 'Auf der Zeichnung ja. Bei der echten Kasse rechnen wir nach.', 'In the drawing, yes. For the real till, we’ll do the sums.')] },
-              { id: 'travaille', kw: /(travail|nourri|terre|champ|fait tout|pour (les autres|eux|tout le monde))/, ok: true, re: [R('Il travaille, et les deux autres vivent de son travail. C’est l’idée.', 'Er arbeitet, und die beiden anderen leben von seiner Arbeit. Darum geht es.', 'He works, and the other two live off his work. That’s the idea.')] },
+              { id: 'travaille', kw: /(travail|nourri|terre|champ|fait tout|poids|profit|sur le dos|pas le choix|tiers etat|injuste|souffr|pour (les autres|eux|tout le monde))/, ok: true, re: [R('Il travaille, et les deux autres vivent de son travail. C’est l’idée.', 'Er arbeitet, und die beiden anderen leben von seiner Arbeit. Darum geht es.', 'He works, and the other two live off his work. That’s the idea.')] },
             ],
             other: [R('Pense à l’argent. Que fait le vieux pour les deux autres ?', 'Denk an das Geld. Was tut der Alte für die beiden anderen?', 'Think of the money. What does the old man do for the other two?')],
           },
@@ -112,7 +113,7 @@ const day: Day = {
           { t: 'dit', line: R('Voilà la caisse. Le roi a fait imprimer ces chiffres en 1788 : ce qu’il pense recevoir, et ce qu’il pense dépenser.', 'Hier ist die Kasse. Der König ließ diese Zahlen 1788 drucken: was er einzunehmen und was er auszugeben glaubt.', 'Here’s the till. The king had these figures printed in 1788: what he expects to take in, and what he expects to spend.') },
           { t: 'dit', line: G('Il manque cent soixante et un millions. Il a cherché sous le lit ?', 'Es fehlen hunderteinundsechzig Millionen. Hat er unterm Bett nachgesehen?', 'A hundred and sixty-one million is missing. Did he look under the bed?', 'surprise') },
           {
-            t: 'cherche', line: R('La reine, disais-tu. Alors cherche la cour entière : le roi, la reine, leur famille, leurs maisons. Un vingtième du total.', 'Die Königin, hast du gesagt. Dann such den ganzen Hof: König, Königin, ihre Familie, ihre Häuser. Ein Zwanzigstel von allem.', 'The queen, you said. Then look for the whole court: the king, the queen, their family, their houses. One twentieth of the total.', 'malice'),
+            t: 'cherche', line: R('La reine, disait Gus. Alors cherche la cour entière : le roi, la reine, leur famille, leurs maisons. Un vingtième du total.', 'Die Königin, hat Gus gesagt. Dann such den ganzen Hof: König, Königin, ihre Familie, ihre Häuser. Ein Zwanzigstel von allem.', 'The queen, said Gus. Then look for the whole court: the king, the queen, their family, their houses. One twentieth of the total.', 'malice'),
             ask: n('Welcher Balken ist der Hof?', 'Which bar is the court?'), ok: 'cour', parmi: ['cour', 'dette', 'armee', 'pensions'],
             re: G('Trente-deux millions ! C’est énorme !', 'Zweiunddreißig Millionen! Das ist riesig!', 'Thirty-two million! That’s enormous!', 'surprise'),
             rate: {
@@ -133,13 +134,13 @@ const day: Day = {
               reste: R('Ça, c’est le reste : les routes, les bureaux, mille petites choses. Cherche la plus longue.', 'Das ist der Rest: Straßen, Büros, tausend Kleinigkeiten. Such den längsten Balken.', 'That’s the rest: roads, offices, a thousand small things. Look for the longest.'),
             },
           },
-          { t: 'dit', line: R('Un roi emprunte pour faire la guerre, et le suivant rembourse.', 'Ein König leiht sich Geld für einen Krieg, und der nächste zahlt zurück.', 'One king borrows to wage a war, and the next one pays it back.') },
+          { t: 'dit', line: R('Les rois empruntent pour faire la guerre. Louis XVI aussi, pour l’Amérique.', 'Könige leihen sich Geld für Kriege. Ludwig XVI. auch, für Amerika.', 'Kings borrow to wage war. So did Louis XVI, for America.') },
           {
             t: 'cherche', line: R('D’ailleurs, l’armée et les bateaux de cette année-là : la moitié de la dette, à peu près.', 'Apropos: die Armee und die Schiffe in diesem Jahr. Ungefähr halb so viel wie die Schulden.', 'Speaking of which, the army and the ships that year: about half as much as the debt.'),
             ask: n('Welcher Balken ist die Armee?', 'Which bar is the army?'), ok: 'armee', parmi: ['armee', 'pensions', 'reste'],
             re: G('Il paie la guerre d’avant et celle d’après. Il est très prévoyant, mon roi.', 'Er bezahlt den letzten Krieg und den nächsten. Sehr vorausschauend, mein König.', 'He’s paying for the last war and the next one. Very far-sighted, my king.', 'malice'),
             rate: {
-              pensions: R('Trop petit : la moitié de deux cent quatre-vingt-onze.', 'Zu klein: die Hälfte von zweihunderteinundneunzig.', 'Too small: half of two hundred and ninety-one.'),
+              pensions: R('Trop petit : cherche la moitié de deux cent quatre-vingt-onze.', 'Zu klein: Such die Hälfte von zweihunderteinundneunzig.', 'Too small: look for half of two hundred and ninety-one.'),
               reste: R('Tout près. Mais l’armée coûte un peu plus que ça.', 'Ganz knapp. Aber die Armee kostet etwas mehr.', 'Very close. But the army costs a little more than that.'),
             },
           },
@@ -148,7 +149,7 @@ const day: Day = {
     },
     {
       do: 'prep', coach: 'romy', part: 'regle', shot: CHEZ_GUS,
-      lines: [R('Maintenant, tu es ministre : tu peux tout essayer. Pour ça, il te faut un petit mot : « si ».', 'Jetzt bist du im Ministeramt: Du darfst alles ausprobieren. Dafür brauchst du ein kleines Wort: «si».', 'Now you’re the minister: you can try everything. For that you need one little word: «si».', 'joie', 'montre')],
+      lines: [R('Maintenant, tu es ministre : tu peux tout essayer. Pour ça, il te faut un petit mot : « si ».', 'Jetzt gehört das Ministerium dir: Du darfst alles ausprobieren. Dafür brauchst du ein kleines Wort: «si».', 'Now you’re the minister: you can try everything. For that you need one little word: «si».', 'joie', 'montre')],
     },
     {
       do: 'theme',
@@ -156,7 +157,7 @@ const day: Day = {
         genre: 'caisse', an: AN, unite: UNITE, entre: ENTRE, sort: SORT, depart: { cote: 'sort', nomme: ['armee', 'cour', 'dette', 'pensions', 'reste'] },
         temps: [
           {
-            t: 'phrase', ok: null, tours: 3, line: G('Bonjour, ministre. Il manque cent soixante et un millions. On coupe où ?', 'Guten Tag, hier spricht die Kasse. Es fehlen hunderteinundsechzig Millionen. Wo kürzen wir?', 'Good morning, minister. We’re a hundred and sixty-one million short. Where do we cut?', 'malice'),
+            t: 'phrase', ok: null, tours: 3, line: G('Bonjour, Excellence. Il manque cent soixante et un millions. On coupe où ?', 'Guten Tag, Exzellenz. Es fehlen hunderteinundsechzig Millionen. Wo kürzen wir?', 'Good morning, Your Excellency. We’re a hundred and sixty-one million short. Where do we cut?', 'malice'),
             ask: n('Probier alles aus und sieh, was mit dem Loch passiert.', 'Try everything and watch what happens to the hole.'), debut: 'Et si le roi',
             rangs: [[{ id: 'cour', ...t('fermait sa cour', 'seinen Hof schließen würde', 'closed his court') }, { id: 'armee', ...t('renvoyait ses soldats', 'seine Soldaten entlassen würde', 'dismissed his soldiers') }, { id: 'dette', ...t('ne remboursait plus rien', 'nichts mehr zurückzahlen würde', 'stopped paying back') }]], fin: ' ?',
             re: {
@@ -164,7 +165,7 @@ const day: Day = {
               armee: [R('Pas un soldat, pas un bateau. Et la caisse ne serait toujours pas pleine : il manquerait douze millions.', 'Kein Soldat, kein Schiff. Und die Kasse wäre immer noch nicht voll: Es würden zwölf Millionen fehlen.', 'Not one soldier, not one ship. And the till still wouldn’t be full: twelve million would be missing.')],
               dette: [R('Là, il resterait de l’argent ! Cent trente millions.', 'Da würde Geld übrig bleiben! Hundertdreißig Millionen.', 'Now there would be money left over! A hundred and thirty million.', 'joie'), R('Mais plus personne ne lui prêterait un sou. Et ceux qui lui ont prêté le leur, ils mangeraient quoi ?', 'Aber niemand würde ihm je wieder einen Sou leihen. Und die, die ihm ihr Geld geliehen haben: Was würden die essen?', 'But nobody would ever lend him a sou again. And the people who lent him theirs, what would they eat?', 'neutre')],
             },
-            effet: { cour: { sort: { cour: 0 }, montre: 'cour' }, armee: { sort: { armee: 0 } }, dette: { sort: { dette: 0 } } },
+            effet: { cour: { sort: { cour: 0 } }, armee: { sort: { armee: 0 } }, dette: { sort: { dette: 0 } } },
           },
           { t: 'dit', line: R('Dépenser moins ne suffirait pas. Il reste l’autre côté : faire payer ceux qui paient peu.', 'Weniger ausgeben würde nicht reichen. Bleibt die andere Seite: die zahlen lassen, die wenig zahlen.', 'Spending less wouldn’t be enough. That leaves the other side: getting those who pay little to pay.') },
           {
@@ -176,7 +177,7 @@ const day: Day = {
             ], fin: ' plus petit.', ok: ['payait', 'serait'],
             re: {
               'payait|serait': [R('Voilà son idée. Il la présente à plus de cent notables, tous très bien habillés.', 'Das ist seine Idee. Er stellt sie über hundert Notabeln vor, alle sehr gut gekleidet.', 'That’s his idea. He presents it to more than a hundred notables, all very well dressed.', 'malice')],
-              paierait: [R('Juste derrière « si », jamais « -rait » : si tout le monde « payait ».', 'Direkt hinter «si» nie «-rait»: si tout le monde «payait».', 'Right after «si», never «-rait»: si tout le monde «payait».')],
+              paierait: [R('Juste après « si », jamais « -rait » : si tout le monde « payait ».', 'Direkt nach «si» nie «-rait»: si tout le monde «payait».', 'Right after «si», never «-rait»: si tout le monde «payait».')],
               paie: [R('Ce n’est pas encore vrai, c’est un rêve de ministre : si tout le monde « payait ».', 'Das ist noch nicht so, das ist ein Ministertraum: si tout le monde «payait».', 'It isn’t so yet, it’s a minister’s dream: si tout le monde «payait».')],
               etait: [R('Le trou n’est pas encore plus petit. On imagine : il « serait » plus petit.', 'Das Loch ist noch nicht kleiner. Wir stellen es uns vor: Es «serait» kleiner.', 'The hole isn’t smaller yet. We’re imagining: it «serait» smaller.')],
             },
@@ -227,7 +228,7 @@ const day: Day = {
             rate: { lait: R('D’abord la même chose : du sel et un pain.', 'Erst dasselbe: Salz und ein Brot.', 'First the same things: salt and a loaf.') },
             manque: {
               sel: R('Prends le sel, c’est lui qui est intéressant.', 'Nimm das Salz, darum geht es ja.', 'Take the salt, that’s the interesting part.'),
-              pain: R('Encore le pain, et on peut comparer.', 'Noch das Brot, dann können wir vergleichen.', 'Add the loaf, and we can compare.'),
+              pain: R('Ajoute le pain, et on peut comparer.', 'Noch das Brot, dann können wir vergleichen.', 'Add the loaf, and we can compare.'),
             },
             cher: R('Vingt-cinq sous, comme tout à l’heure.', 'Fünfundzwanzig Sous, wie eben.', 'Twenty-five sous, as before.'),
           },
@@ -236,9 +237,9 @@ const day: Day = {
             t: 'choix', line: R('D’autres y ont pensé avant toi, Gus. Et toi, si tu habitais à la frontière, tu ferais quoi ?', 'Darauf sind andere vor dir gekommen, Gus. Und du: Wenn du an der Grenze wohnen würdest, was würdest du tun?', 'Others thought of that before you, Gus. And you, if you lived on the border, what would you do?'),
             ask: n('Entscheide dich.', 'Make up your mind.'),
             options: [
-              { ...t('Je cacherais du sel sous ma chemise.', 'Ich würde Salz unter meinem Hemd verstecken.', 'I’d hide some salt under my shirt.'), re: R('Attention : si on te trouvait avec, tu irais en prison.', 'Vorsicht: Wenn man es bei dir fände, kämst du ins Gefängnis.', 'Careful: if they found it on you, you’d go to prison.') },
-              { ...t('Je mangerais ma soupe sans sel.', 'Ich würde meine Suppe ohne Salz essen.', 'I’d eat my soup without salt.'), re: R('Même pas : près de Paris, on est obligé d’acheter sept livres de sel par an.', 'Nicht mal das: Bei Paris muss man sieben Pfund Salz im Jahr kaufen.', 'Not even that: near Paris you’re obliged to buy seven pounds of salt a year.', 'malice') },
-              { ...t('Je déménagerais en Poitou.', 'Ich würde ins Poitou umziehen.', 'I’d move to Poitou.'), re: G('Avec toute la soupe ? Je viens aussi.', 'Mit der ganzen Suppe? Ich komme mit.', 'With all the soup? I’m coming too.', 'joie') },
+              { ...t('Je cacherais du sel sous ma chemise.', 'Ich würde Salz unter meinem Hemd verstecken.', 'I’d hide some salt under my shirt.'), ok: true, re: R('Attention : si on te trouvait avec, tu irais en prison.', 'Vorsicht: Wenn man es bei dir fände, kämst du ins Gefängnis.', 'Careful: if they found it on you, you’d go to prison.') },
+              { ...t('Je mangerais ma soupe sans sel.', 'Ich würde meine Suppe ohne Salz essen.', 'I’d eat my soup without salt.'), ok: true, re: R('Même pas : près de Paris, on est obligé d’acheter sept livres de sel par an.', 'Nicht mal das: Bei Paris muss man sieben Pfund Salz im Jahr kaufen.', 'Not even that: near Paris you’re obliged to buy seven pounds of salt a year.', 'malice') },
+              { ...t('Je déménagerais en Poitou.', 'Ich würde ins Poitou umziehen.', 'I’d move to Poitou.'), ok: true, re: G('Avec toute la soupe ? Je viens aussi.', 'Mit der ganzen Suppe? Ich komme mit.', 'With all the soup? I’m coming too.', 'joie') },
             ],
           },
           { t: 'dit', line: R('En une année ordinaire, on arrêtait plus de dix mille personnes sur les routes, à cause du sel. Plus de la moitié étaient des enfants.', 'In einem gewöhnlichen Jahr wurden auf den Straßen mehr als zehntausend Menschen wegen Salz verhaftet. Mehr als die Hälfte waren Kinder.', 'In an ordinary year more than ten thousand people were arrested on the roads because of salt. More than half were children.', 'emu') },
@@ -249,14 +250,14 @@ const day: Day = {
       do: 'free', shot: ROMY, talk: ['paie-b1', 0],
       lines: [R('À toi, maintenant. Pas en 1788 : aujourd’hui, chez toi.', 'Jetzt du. Nicht 1788: heute, bei dir zu Hause.', 'Your turn now. Not in 1788: today, where you live.', 'neutre'), R('Si tu étais ministre des Finances, qu’est-ce que tu changerais en premier ?', 'Wenn du das Finanzministerium hättest, was würdest du als Erstes ändern?', 'If you ran the Ministry of Finance, what would you change first?', 'joie', 'reflechit')],
       goal: n('Sag, was du als Erstes ändern würdest. Und warum, wenn du magst.', 'Say what you would change first. And why, if you like.'),
-      help: t('Si j’étais ministre, je donnerais plus d’argent aux écoles.', 'Wenn ich im Ministeramt wäre, würde ich den Schulen mehr Geld geben.', 'If I were the minister, I would give more money to schools.'), extra: ['les impôts', 'parce que'],
+      help: t('Si j’étais ministre, je donnerais plus d’argent aux écoles.', 'Wenn ich das Finanzministerium hätte, würde ich den Schulen mehr Geld geben.', 'If I were the minister, I would give more money to schools.'), extra: ['les impôts', 'parce que'],
       hears: [
-        { id: 'sirait', kw: /\bsi (j'|je |tu |on |il |elle )[a-z]+r(ais|ait)\b/, lines: [R('On te comprend. Mais juste derrière « si », pas de « -rais » : « si j’étais… ».', 'Man versteht dich. Aber direkt hinter «si» kein «-rais»: «si j’étais …».', 'We understand you. But right after «si», no «-rais»: «si j’étais…».')] },
+        { id: 'sirait', kw: /\bsi (j'|je |tu |on |ils? |elles? |nous |vous |tout le monde |((le|la|les|un|une) |l')[a-z]+ )(ne |n'|y |en |l'|le |la |les |leur |lui |se |s'|me |m'|nous |vous )?((re)?(ser|aur|fer|ir|pourr|voudr|devr|saur|verr|enverr|courr|mourr|faudr|vaudr|pleuvr)|[a-z]*(viendr|tiendr|prendr|mettr|rendr|vendr|perdr|entendr|attendr|repondr|descendr|dir|lir|vivr|ecrir|produir|construir|detruir|reduir|suffir|finir|choisir|partir|sortir|dormir|servir|ouvrir|offrir|reussir|agir|punir|batir)|(?![a-z]*(prefer|esper|consider|liber|recuper|gener|oper|toler|acceler|moder|sugger|exager|diger|alter|transfer)(ais|ait|ions|iez|aient))(?!ger)[a-z]+er|pair|[a-z]*(emploi|essai|envoi|appui)er?)(ais|ait|ions|iez|aient)\b/, lines: [R('On te comprend. Mais juste après « si », pas de « -rais » : « si j’étais… ».', 'Man versteht dich. Aber direkt nach «si» kein «-rais»: «si j’étais …».', 'We understand you. But right after «si», no «-rais»: «si j’étais…».')] },
         { id: 'riches', kw: /(riche|milliardaire|impot|taxe|payer plus|paieraient|fortune)/, ok: true, lines: [R('Attention, ton idée a déjà été présentée à plus de cent personnes bien habillées. Essaie quand même.', 'Vorsicht, deine Idee wurde schon über hundert gut gekleideten Leuten vorgestellt. Versuch es trotzdem.', 'Careful, your idea has already been put to more than a hundred well-dressed people. Try it anyway.', 'malice')] },
-        { id: 'ecole', kw: /(ecole|education|universite|professeur|enfant|etudiant)/, ok: true, lines: [R('Les écoles. En 1788, sur ma liste, je les cherche encore.', 'Die Schulen. In der Liste von 1788 suche ich sie noch immer.', 'Schools. On the list for 1788, I’m still looking for them.', 'emu')] },
+        { id: 'ecole', kw: /(ecole|education|universite|professeur|enfant|etudiant)/, ok: true, lines: [R('Les écoles. En 1788, sur ma liste, elles sont toutes petites.', 'Die Schulen. In der Liste von 1788 sind sie winzig.', 'Schools. On the list for 1788 they’re tiny.', 'emu')] },
         { id: 'sante', kw: /(hopital|hopitaux|sante|medecin|infirmi|malade|docteur)/, ok: true, lines: [R('La santé d’abord. Personne n’a encore coupé la tête à un ministre pour ça.', 'Die Gesundheit zuerst. Dafür hat noch nie jemand einen Minister geköpft.', 'Health first. Nobody has ever beheaded a minister for that.', 'joie')] },
         { id: 'logement', kw: /(loyer|logement|maison|appartement|train|bus|transport|climat|environnement|velo)/, ok: true, lines: [R('Ça, les gens le verraient tous les jours. C’est plus malin qu’un bal.', 'Das würden die Leute jeden Tag merken. Klüger als ein Ball.', 'People would notice that every day. It’s smarter than a ball.', 'joie')] },
-        { id: 'rait', kw: /\b(je |j')[a-z ]*r(ais)\b/, ok: true, lines: [R('D’accord, ministre. Et qui est-ce que ça dérangerait ? C’est toujours ma deuxième question.', 'Einverstanden. Und wen würde das stören? Das ist immer meine zweite Frage.', 'Very well, minister. And who would that bother? That’s always my second question.', 'malice')] },
+        { id: 'rait', kw: /\b(je |j')[a-z ]*rais\b|\b(il (faudrait|y aurait)|on [a-z]+rait|nous [a-z]+rions)\b/, ok: true, lines: [R('D’accord, Excellence. Et qui est-ce que ça dérangerait ? C’est toujours ma deuxième question.', 'Einverstanden, Exzellenz. Und wen würde das stören? Das ist immer meine zweite Frage.', 'Very well, Your Excellency. And who would that bother? That’s always my second question.', 'malice')] },
       ],
       other: [R('Une seule idée suffit. « Si j’étais ministre, je… »', 'Eine einzige Idee genügt. «Si j’étais ministre, je …»', 'One idea is enough. «Si j’étais ministre, je…»')],
     },
@@ -280,8 +281,8 @@ const day: Day = {
             t: 'ecris', avec: { vue: [52, 40, 1] }, line: R('Compare avec le premier dessin. Qu’est-ce qui a changé, et qu’est-ce qui n’a pas changé ?', 'Vergleich es mit der ersten Zeichnung. Was hat sich geändert, und was nicht?', 'Compare it with the first drawing. What has changed, and what hasn’t?', 'neutre', 'reflechit'),
             goal: n('Vergleich die beiden Zeichnungen.', 'Compare the two drawings.'), help: t('Avant, le paysan portait les autres ; maintenant, on porte la paysanne.', 'Früher trug der Bauer die anderen; jetzt wird die Bäuerin getragen.', 'Before, the peasant carried the others; now the peasant woman is being carried.'), extra: ['toujours', 'quelqu’un'],
             hears: [
-              { id: 'toujours', kw: /(toujours|encore|meme (jeu|chose|probleme)|quelqu'un (porte|d'autre|paie)|ca continue|rien (n'a )?change)/, ok: true, re: [R('Voilà ce qui me gêne : il y a toujours quelqu’un dessous.', 'Genau das stört mich: Unten ist immer jemand.', 'That’s what bothers me: there’s always somebody underneath.', 'neutre'), G('Et si on marchait tous à côté ?', 'Und wenn wir alle nebeneinander gingen?', 'What if we all walked side by side?', 'neutre', 'reflechit')] },
-              { id: 'change', kw: /(avant|maintenant|port(e|ait|ent|aient)|femme|paysanne|religieuse|dessus|dessous|en haut|en bas|tour)/, ok: true, re: [R('Les places ont changé. Le jeu, lui, est le même : il y a toujours quelqu’un dessous.', 'Die Plätze sind andere. Das Spiel ist dasselbe: Unten ist immer jemand.', 'The places have changed. The game is the same: there’s always somebody underneath.'), G('Et si on marchait tous à côté ?', 'Und wenn wir alle nebeneinander gingen?', 'What if we all walked side by side?', 'neutre', 'reflechit')] },
+              { id: 'toujours', kw: /^(?!.*rien n'a change)(?=.*(toujours|encore|meme (jeu|chose|probleme)|quelqu'un (porte|d'autre|paie)|ca continue|rien (n'a )?change))/, ok: true, re: [R('Voilà ce qui me gêne : il y a toujours quelqu’un dessous.', 'Genau das stört mich: Unten ist immer jemand.', 'That’s what bothers me: there’s always somebody underneath.', 'neutre'), G('Et si on marchait tous à côté ?', 'Und wenn wir alle nebeneinander gingen?', 'What if we all walked side by side?', 'neutre', 'reflechit')] },
+              { id: 'change', kw: /(avant|maintenant|port(e|ait|ent|aient)|femme|paysanne|religieuse|dessus|dessous|en haut|en bas|tour|invers|envers|roles?\b)/, ok: true, re: [R('Les places ont changé. Le jeu, lui, est le même : il y a toujours quelqu’un dessous.', 'Die Plätze sind andere. Das Spiel ist dasselbe: Unten ist immer jemand.', 'The places have changed. The game is the same: there’s always somebody underneath.'), G('Et si on marchait tous à côté ?', 'Und wenn wir alle nebeneinander gingen?', 'What if we all walked side by side?', 'neutre', 'reflechit')] },
             ],
             other: [R('Regarde qui est assis, et qui porte. « Avant… ; maintenant… »', 'Schau, wer sitzt und wer trägt. «Avant … ; maintenant …»', 'Look at who’s sitting and who’s carrying. «Avant… ; maintenant…»')],
           },
@@ -290,15 +291,16 @@ const day: Day = {
     },
     {
       do: 'free', shot: GUS, talk: ['paie-b1-gus', 0],
-      lines: [G('Je suis le comte de Gus. J’ai un château, douze plumes et pas une seule facture.', 'Ich bin der Graf von Gus. Ich habe ein Schloss, zwölf Federn und keine einzige Rechnung.', 'I’m the Count of Gus. I have a château, twelve feathers and not a single bill.', 'fier'), G('Vous voulez mon argent, ministre ? Et si je payais, qu’est-ce que j’y gagnerais ?', 'Sie wollen mein Geld? Und wenn ich zahlen würde, was hätte ich davon?', 'You want my money, minister? And if I paid, what would I get out of it?', 'malice', 'reflechit')],
+      lines: [G('Je suis le comte de Gus. J’ai un château, douze plumes et pas une seule facture.', 'Ich bin der Graf von Gus. Ich habe ein Schloss, zwölf Federn und keine einzige Rechnung.', 'I’m the Count of Gus. I have a château, twelve feathers and not a single bill.', 'fier'), G('Vous voulez mon argent, Excellence ? Et si je payais, qu’est-ce que j’y gagnerais ?', 'Sie wollen mein Geld, Exzellenz? Und wenn ich zahlen würde, was hätte ich davon?', 'You want my money, Your Excellency? And if I paid, what would I get out of it?', 'malice', 'reflechit')],
       goal: n('Überzeuge den Grafen, dass es gut für ihn wäre zu zahlen.', 'Convince the count that paying would be good for him.'),
       help: t('Si vous payiez un peu, les gens auraient du pain, et vous dormiriez mieux.', 'Wenn Sie ein bisschen zahlen würden, hätten die Leute Brot, und Sie würden besser schlafen.', 'If you paid a little, people would have bread, and you would sleep better.'), extra: ['en colère', 'juste'],
       hears: [
-        { id: 'sirait', kw: /\bsi (vous|on|tout le monde|les [a-z]+|tu) [a-z]+r(iez|ait|aient|ais)\b/, lines: [G('Un comte a compris. Mais un ministre dit : « si vous payiez… ». Pas de « -riez » derrière « si ».', 'Ein Graf hat verstanden. Aber im Ministerium sagt man: «si vous payiez …». Kein «-riez» hinter «si».', 'A count has understood. But a minister says: «si vous payiez…». No «-riez» after «si».', 'fier')] },
+        { id: 'non', kw: /^ne payez (pas|rien)|gardez votre argent/, lines: [G('Voilà un conseil qui me plaît ! Mais vous deviez me convaincre de payer.', 'Der Rat gefällt mir! Aber Sie wollten mich überzeugen zu zahlen.', 'Now that’s advice I like! But you were meant to convince me to pay.', 'malice')] },
+        { id: 'sirait', kw: /\bsi (j'|je |tu |on |ils? |elles? |nous |vous |tout le monde |((le|la|les|un|une) |l')[a-z]+ )(ne |n'|y |en |l'|le |la |les |leur |lui |se |s'|me |m'|nous |vous )?((re)?(ser|aur|fer|ir|pourr|voudr|devr|saur|verr|enverr|courr|mourr|faudr|vaudr|pleuvr)|[a-z]*(viendr|tiendr|prendr|mettr|rendr|vendr|perdr|entendr|attendr|repondr|descendr|dir|lir|vivr|ecrir|produir|construir|detruir|reduir|suffir|finir|choisir|partir|sortir|dormir|servir|ouvrir|offrir|reussir|agir|punir|batir)|(?![a-z]*(prefer|esper|consider|liber|recuper|gener|oper|toler|acceler|moder|sugger|exager|diger|alter|transfer)(ais|ait|ions|iez|aient))(?!ger)[a-z]+er|pair|[a-z]*(emploi|essai|envoi|appui)er?)(ais|ait|ions|iez|aient)\b/, lines: [G('Un comte a compris. Mais un ministre dit : « si vous payiez… ». Pas de « -riez » après « si ».', 'Ein Graf hat verstanden. Aber im Ministerium sagt man: «si vous payiez …». Kein «-riez» nach «si».', 'A count has understood. But a minister says: «si vous payiez…». No «-riez» after «si».', 'fier')] },
         { id: 'danger', kw: /(colere|revolt|revolution|tete|attaqu|brul|guillotine|peur|danger|chateau)/, ok: true, lines: [G('Mon château ? Ils toucheraient à mon château ? …Combien, déjà ?', 'Mein Schloss? An mein Schloss würden sie gehen? … Wie viel war es gleich?', 'My château? They’d lay hands on my château? …How much was it again?', 'panique')] },
         { id: 'juste', kw: /(juste|injuste|egal|normal|droit|tout le monde|comme les autres|honnete)/, ok: true, lines: [G('Juste ? Le mot est joli. Il me gratte un peu, mais il est joli.', 'Gerecht? Ein hübsches Wort. Es kratzt ein bisschen, aber es ist hübsch.', 'Fair? It’s a pretty word. It itches a little, but it’s pretty.', 'emu')] },
         { id: 'pain', kw: /(pain|faim|mang|pauvre|peuple|gens|paysan|travaill)/, ok: true, lines: [G('S’ils mangeaient mieux, ils me porteraient mieux. Je vois l’intérêt.', 'Wenn sie besser essen würden, könnten sie mich besser tragen. Das leuchtet mir ein.', 'If they ate better, they’d carry me better. I see the point.', 'malice')] },
-        { id: 'aimer', kw: /(aim|ami|content|heureux|merci|populaire|dormi|respect|dette|roi|pays|france|plumes)/, ok: true, lines: [G('Vous savez parler aux plumes. Je donne une pièce. Petite.', 'Sie wissen, wie man mit Federn redet. Ich gebe eine Münze. Eine kleine.', 'You know how to talk to feathers. I’ll give you a coin. A small one.', 'joie')] },
+        { id: 'aimer', kw: /(aim|ami|content|heureux|merci|populaire|dormi|respect|dette|roi|pays|france|plumes|tranquille|paix|routes?|proteg|soldat)/, ok: true, lines: [G('Vous savez parler aux plumes. Je donne une pièce. Petite.', 'Sie wissen, wie man mit Federn redet. Ich gebe eine Münze. Eine kleine.', 'You know how to talk to feathers. I’ll give you a coin. A small one.', 'joie')] },
       ],
       other: [G('Le comte n’entend rien, ses plumes font du bruit. Dites-moi : « Si vous payiez… »', 'Der Graf versteht nichts, seine Federn rascheln. Sagen Sie: «Si vous payiez …»', 'The count can’t hear a thing, his feathers are rustling. Say: «Si vous payiez…»', 'fier')],
     },
@@ -309,7 +311,7 @@ const day: Day = {
       help: t('Elle était vide parce que le roi remboursait des dettes et que tout le monde ne payait pas sa part.', 'Sie war leer, weil der König Schulden zurückzahlte und nicht alle ihren Teil zahlten.', 'It was empty because the king was paying back debts and not everybody paid their share.'), extra: ['les impôts', 'la guerre'],
       hears: [
         { id: 'deux', kw: /^(?!.*(pas|aucune|plus) de dettes?)(?=.*(dett|emprunt|rembours|guerre|interet))(?=.*(pay|paie|impot|part\b|noble|riche))/, ok: true, lines: [R('Les deux côtés de la caisse en une phrase. Je l’imprime.', 'Beide Seiten der Kasse in einem Satz. Das drucke ich.', 'Both sides of the till in one sentence. I’ll print it.', 'joie', 'bravo')] },
-        { id: 'dette', kw: /^(?!.*(pas|aucune|plus) de dettes?)(?=.*(dett|emprunt|rembours|guerre|interet))/, ok: true, lines: [R('Le gros morceau est là. Gus, tu dois des excuses à la reine.', 'Der große Brocken steht drauf. Gus, du schuldest der Königin eine Entschuldigung.', 'The big chunk is there. Gus, you owe the queen an apology.', 'joie')] },
+        { id: 'dette', kw: /^(?!.*((pas|aucune|plus) de dettes?|pas besoin d'emprunt|a rembourse ses))(?=.*(dett|emprunt|rembours|guerre|interet|devait (beaucoup|trop|de l'argent)|depens[a-z]* plus qu))/, ok: true, lines: [R('Le gros morceau est là. Gus, tu dois des excuses à la reine.', 'Der große Brocken steht drauf. Gus, du schuldest der Königin eine Entschuldigung.', 'The big chunk is there. Gus, you owe the queen an apology.', 'joie')] },
         { id: 'reine', kw: /(reine|robe|fete|cour\b|bal|chateau|versailles|luxe)/, lines: [R('La cour : trente-deux millions sur six cent trente-trois. Cherche la barre la plus longue.', 'Der Hof: zweiunddreißig Millionen von sechshundertdreiunddreißig. Denk an den längsten Balken.', 'The court: thirty-two million out of six hundred and thirty-three. Think of the longest bar.')] },
         { id: 'paie', kw: /(pay|paie|impot)/, lines: [R('Ça, c’est ce qui n’entrait pas. Et ce qui sortait, c’était surtout quoi ?', 'Das ist, was nicht hereinkam. Und was ging vor allem hinaus?', 'That’s what didn’t come in. And what was going out, mostly?')] },
       ],
@@ -358,7 +360,7 @@ export const b1: Fassung = {
     { ...n('jemanden einladen', 'treat somebody'), fr: 'C’est pour moi !' },
   ],
   trouvailles: [
-    { id: 'notre-tour', titre: t('« Notre tour »', '«Jetzt wir»', '«Our turn»'), dit: n('Dasselbe Spiel, ein paar Monate später: Jetzt sitzt die Bäuerin oben.', 'The same game, a few months later: now the peasant woman is on top.'), image: 'tour', vue: [50, 42, 1.1] },
+    { id: 'notre-tour', titre: t('« Notre tour »', '«Jetzt wir»', '«Our turn»'), dit: n('Dasselbe Spiel, ebenfalls 1789: Jetzt sitzt die Bäuerin oben.', 'The same game, also in 1789: now the peasant woman is on top.'), image: 'tour', vue: [50, 42, 1.1] },
     { id: 'poches', titre: t('Ce qu’il a dans ses poches', 'Was er in den Taschen hat', 'What he has in his pockets'), dit: n('«Salz und Tabak, Steuern, Frondienst, Zehnt, Miliz»: Was er schultert, steckt noch einmal auf Zetteln in seiner Tasche.', '«Salt and tobacco, taxes, forced labour, tithes, militia»: what he is carrying is there again, on slips of paper in his pocket.'), image: 'jeu', vue: [31, 60, 3] },
   ],
 };

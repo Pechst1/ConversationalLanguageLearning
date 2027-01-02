@@ -52,16 +52,18 @@ export function SceneCaisse({ piece, ...props }: PieceProps & { piece: Caisse })
   const max = Math.max(e, s, total(nombres('entre')), total(nombres('sort')));
   const ici = cote === 'entre' ? entre : sort;
   const long = Math.max(...Object.values(entre), ...Object.values(sort));
+  /** Only where money comes in and goes out is there a hole. */
+  const deux = Object.keys(piece.entre).length > 0 && Object.keys(piece.sort).length > 0;
   const libre = Boolean(jeu) && occupe;
   return (
     <div className="mv" data-scene="caisse" onClick={() => { if (!occupe) passer(); }}>
       <div className="cb-scene cb-bureau cb-caisse">
         <div className="cb-compte">
           <p className="cb-compte__an"><span lang="fr">{piece.an.fr}</span> <small>{piece.unite[lang]}</small></p>
-          {([['entre', t.entre, e], ['sort', t.sort, s]] as const).map(([id, nom, n]) => (
+          {([['entre', t.entre, e], ['sort', t.sort, s]] as const).filter(([id]) => Object.keys(piece[id]).length).map(([id, nom, n]) => (
             <div key={id} className="cb-total" data-cote={id} data-ici={cote === id || undefined}><span lang="fr">{nom}</span><i><b style={{ width: `${(n / max) * 100}%` }} /></i><strong>{n}</strong></div>
           ))}
-          <p className="cb-trou" aria-live="polite" data-bien={e >= s || undefined}><span lang="fr">{e >= s ? t.assez : t.trou}</span> <strong>{Math.abs(s - e)}</strong></p>
+          {deux ? <p className="cb-trou" aria-live="polite" data-bien={e >= s || undefined}><span lang="fr">{e >= s ? t.assez : t.trou}</span> <strong>{Math.abs(s - e)}</strong></p> : null}
           <div className="cb-postes" role="group" aria-label={cote === 'entre' ? t.entre : t.sort}>
             {Object.entries(piece[cote]).map(([id, p]) => {
               const su = nomme.includes(id);

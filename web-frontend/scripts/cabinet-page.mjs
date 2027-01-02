@@ -35,7 +35,7 @@ writeFileSync(path.join(out, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>La poudre, spielbar</title>
-<meta name="claude:search" content="Die neue Themenwelt von L’Atelier zum Spielen: die Reise «La poudre» mit den Kapiteln «Rien» und «Des clous», jedes auf A2, B1 und B2. Was wusste der König? Warum die Bastille? Mit echten Bildern und Drucken von 1684 bis 1892, einer Karte von Paris, einem Laden und Gesprächen auf Französisch.">
+<meta name="claude:search" content="Die neue Themenwelt von L’Atelier zum Spielen: die Reise «La poudre» mit fünf Kapiteln, jedes auf A2, B1 und B2. Was wusste der König? Wer zahlt? Wer hat eine Stimme? Warum die Bastille? Ist der Stein echt? Mit echten Bildern und Drucken von 1684 bis 1892, einer Karte von Paris, einem Laden und Gesprächen auf Französisch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f1ece1">
 <link rel="stylesheet" href="app.css">
