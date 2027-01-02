@@ -28,6 +28,13 @@ export type Commun<A> = { avec?: A } & (
   | { t: 'ecris'; line?: Say; goal: Native; help: T; extra: string[]; hears: Sens[]; other: Say[] }
 );
 
+/** A sentence out of pieces. What is answered is found by the whole sentence, or by one of its pieces. */
+export type Phrase = { line?: Say; ask: Native; debut?: string; liens?: string[]; fin?: string; rangs: Mot[][]; ok: string[]; re: Record<string, Say[]> };
+/** The same, for trying out: nothing is wrong, and every last piece is said once, `tours` of them. */
+export type Essais = Omit<Phrase, 'ok'> & { ok: null; tours: number };
+/** One of several things is touched. */
+export type Touche<I extends string = string> = { line: Say; ask?: Native; ok: I; parmi: I[]; re: Say; rate: Partial<Record<I, Say>> };
+
 // ---- a real picture, or a real page ----------------------------------------------------------------
 
 /** Where the camera looks: the middle in hundredths of the picture, and how close. 1 fills the stage, 0 shows all of it. */
@@ -99,7 +106,7 @@ export type Tampons = {
 // ---- the label under the glass ----------------------------------------------------------------------
 
 export type Cartel = {
-  genre: 'cartel'; /** what lies under the glass, and what is on the back of it */ objet?: 'clous' | 'page'; dos?: T; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; avant: Array<{ niveau: Niveau; cle: string }>;
+  genre: 'cartel'; /** what lies under the glass, and what is on the back of it */ objet?: 'clous' | 'page' | 'bourse' | 'cloche' | 'pierre'; dos?: T; /** where the learner's sentence is kept (`free.keep`), and the ones from the other levels; at the beginning there is none */ phrase?: string; avant: Array<{ niveau: Niveau; cle: string }>;
   /** what Gus had written */
   vieux: T; titre: T; temps: Array<{ line: Say; /** the box is turned over by hand before it */ retourne?: Native }>;
 };
@@ -147,7 +154,64 @@ export type Proces = {
   >;
 };
 
-export type Piece = Tableau | Plan | Boutique | Tampons | Cartel | Registre | Route | Proces;
+// ---- a purse -------------------------------------------------------------------------------------------
+
+export type ObjetId = ArticleId | 'pain' | 'vin' | 'bois' | 'sel' | 'chaussures' | 'viande' | 'chambre' | 'maquette' | 'medaille' | 'encrier' | 'domino' | 'eventail' | 'cle' | 'pierre' | 'papier';
+export type Denree = { objet: ObjetId; nom: T; prix: number };
+export type AvecBourse = { /** what is in the purse */ argent?: number; /** whose it is, or for how long it has to do */ titre?: T; /** a price goes up or down */ prix?: Record<string, number>; /** what is there to be had now */ etal?: string[]; /** already on the table */ pris?: string[] };
+/** Money that has to do: things with their prices, and a purse that is counted coin by coin. */
+export type Bourse = {
+  genre: 'bourse'; /** a room with a table, or a stall in the street */ lieu?: 'table' | 'etal'; monnaie: T; denrees: Record<string, Denree>; depart: AvecBourse;
+  temps: Array<Commun<AvecBourse>
+    /** somebody says what is needed; it is laid on the table and paid. `rate`: what is there and should not be, `manque`: what is not */
+    | { t: 'achete'; avec?: AvecBourse; line: Say; ask?: Native; ok: string[]; re: Say; rate: Record<string, Say>; manque: Record<string, Say>; cher: Say; /** the money is gone afterwards, and so are the things */ paye?: boolean }
+    /** whatever one likes, as long as the money lasts: somebody has something to say to it */
+    | { t: 'choisis'; avec?: AvecBourse; line: Say; ask: Native; avis: Record<string, Say>; cher: Say }
+  >;
+};
+
+// ---- the till of the state ------------------------------------------------------------------------------
+
+export type Poste = { nom: T; n: number };
+export type AvecCaisse = { cote?: 'entre' | 'sort'; /** these have their names on, from now on */ nomme?: string[]; entre?: Record<string, number>; sort?: Record<string, number>; montre?: string | null };
+/** What comes in, what goes out, and what is missing. The bars are true to size; their names have to be found. */
+export type Caisse = {
+  genre: 'caisse'; unite: T; an: T; entre: Record<string, Poste>; sort: Record<string, Poste>; depart: AvecCaisse;
+  temps: Array<Commun<AvecCaisse>
+    | ({ t: 'cherche'; avec?: AvecCaisse } & Touche)
+    /** what would happen if …: `effet` by the last piece */
+    | ({ t: 'phrase'; avec?: AvecCaisse; effet?: Record<string, AvecCaisse> } & (Phrase | Essais))
+  >;
+};
+
+// ---- a vote ----------------------------------------------------------------------------------------------
+
+export type Ordre = 'clerge' | 'noblesse' | 'tiers';
+export type AvecVote = { /** how it is counted; `null`: nobody counts yet */ mode?: 'ordre' | 'tete' | null; /** what it is about */ question?: T | null; /** how many say yes */ pour?: Partial<Record<Ordre, number>>; /** so many of them have gone over and sit with the Third */ passe?: Partial<Record<'clerge' | 'noblesse', number>> };
+/** The same people, counted in two ways. */
+export type Vote = {
+  genre: 'vote'; sieges: Record<Ordre, number>; /** one dot is so many */ par: number; depart: AvecVote;
+  temps: Array<Commun<AvecVote>
+    | ({ t: 'touche'; avec?: AvecVote } & Touche<Ordre>)
+    | ({ t: 'phrase'; avec?: AvecVote; effet?: Record<string, AvecVote> } & (Phrase | Essais))
+  >;
+};
+
+// ---- a line of years ---------------------------------------------------------------------------------------
+
+export type AvecFrise = { pose?: Record<string, string>; montre?: string | null };
+/** What became of a place. The years hang there; the pictures have to be hung under them. */
+export type Frise = {
+  genre: 'frise'; ans: Array<{ id: string; an: string }>; cartes: Record<string, { image: ImageId; vue: Vue; nom: T }>; depart?: AvecFrise;
+  temps: Array<Commun<AvecFrise>
+    /** the picture is found that fits a sentence, and hangs itself under its year */
+    | ({ t: 'carte'; avec?: AvecFrise; an: string } & Touche)
+    /** the year is found that fits a sentence about a picture */
+    | ({ t: 'an'; avec?: AvecFrise; carte: string } & Touche)
+  >;
+};
+
+export type Piece = Bourse | Caisse | Vote | Frise | Tableau | Plan | Boutique | Tampons | Cartel | Registre | Route | Proces;
 
 // ---- a journey --------------------------------------------------------------------------------------
 

@@ -39,7 +39,7 @@ const flags = require('../../../launch-flags.json');
 const VOYAGES = [poudre];
 const CLOUS = poudre.chapitres.find((c) => c.id === 'clous');
 /** The scenes in which somebody writes a sentence of their own. */
-const PARLANTES = ['tableau', 'plan', 'boutique', 'registre', 'route', 'proces'];
+const PARLANTES = ['tableau', 'plan', 'boutique', 'registre', 'route', 'proces', 'bourse', 'caisse', 'vote', 'frise'];
 const FASSUNGEN = VOYAGES.flatMap((v) => v.chapitres.flatMap((c) => ecrits(c).map((niveau) => ({ c, niveau, f: c.niveaux[niveau], nom: `${c.id} ${niveau}` }))));
 const plat = (steps) => steps.flatMap((s) => (s.do === 'when' ? [s, ...plat(s.then), ...plat(s.else)] : [s]));
 const pieces = (f) => plat(f.day.steps).filter((s) => s.do === 'theme').map((s) => s.piece);
@@ -227,7 +227,7 @@ test('the rule of a chapter is the one that is practised in it', async () => {
 
 test('the right piece is not always the first one', () => {
   for (const { f, nom } of FASSUNGEN) {
-    const firsts = ['rapporte', 'plaide'].flatMap((was) => ['route', 'proces'].flatMap((g) => temps(f, g, was))).flatMap(({ x }) => {
+    const firsts = ['rapporte', 'plaide', 'phrase'].flatMap((was) => ['route', 'proces', 'caisse', 'vote'].flatMap((g) => temps(f, g, was))).filter(({ x }) => x.puis || x.ok).flatMap(({ x }) => {
       const q = x.puis?.rangs ? x.puis : x;
       return q.rangs.map((r, i) => engine.shuffled(r, `${q.ask.en} ${i}`)[0].id === q.ok[i]);
     });
@@ -354,12 +354,45 @@ test('every wrong line in the king’s book, every wrong message and every wrong
     assert.ok(x.re[x.ok.join('|')], `${nom}: what is right is answered`);
   };
   for (const { f, nom } of FASSUNGEN) {
+    for (const genre of ['caisse', 'vote']) for (const { x } of temps(f, genre, 'phrase')) {
+      if (x.ok) { phrase(x, nom); continue; }
+      const dernier = x.rangs.at(-1);
+      assert.ok(x.tours <= dernier.length && dernier.every((m) => x.re[m.id]), `${nom}: «${x.ask.de}»`);
+    }
     for (const { x } of temps(f, 'registre', 'note')) assert.ok(x.options.length >= 3 && x.options.filter((o) => o.ok).length === 1 && x.options.every((o) => o.re), `${nom}: ${x.date}`);
     for (const { x } of temps(f, 'route', 'rapporte')) phrase(x, nom);
     for (const { piece, x } of temps(f, 'proces', 'plaide')) {
       for (const id of x.parmi) assert.ok(piece.pieces.some((p) => p.id === id) && (id === x.ok || x.rate[id]), `${nom}: «${x.line.fr}» ${id}`);
       assert.ok(x.parmi.includes(x.ok) && x.parmi.length >= 3, `${nom}: «${x.line.fr}»`);
       phrase(x.puis, nom);
+    }
+  }
+});
+
+test('a purse that has to do really does, and every thing on the table has an answer', () => {
+  for (const { f, nom } of FASSUNGEN) for (const p of pieces(f).filter((x) => x.genre === 'bourse')) {
+    let argent = p.depart.argent ?? 0;
+    let etal = p.depart.etal ?? Object.keys(p.denrees);
+    const prix = { ...Object.fromEntries(Object.entries(p.denrees).map(([id, d]) => [id, d.prix])), ...p.depart.prix };
+    for (const x of p.temps) {
+      argent = x.avec?.argent ?? argent; etal = x.avec?.etal ?? etal; Object.assign(prix, x.avec?.prix);
+      assert.ok(etal.every((id) => p.denrees[id]), nom);
+      if (x.t === 'choisis') for (const id of [...etal, 'rien']) assert.ok(x.avis[id], `${nom}: «${x.line.fr}» ${id}`);
+      if (x.t !== 'achete') continue;
+      const somme = x.ok.reduce((s, id) => s + prix[id], 0);
+      assert.ok(somme <= argent, `${nom}: «${x.line.fr}» costs ${somme} and there is ${argent}`);
+      for (const id of etal) assert.ok(x.ok.includes(id) ? x.manque[id] : x.rate[id], `${nom}: «${x.line.fr}» ${id}`);
+      for (const id of x.ok) assert.ok(etal.includes(id), `${nom}: ${id} can be bought`);
+      if (x.paye) argent -= somme;
+    }
+  }
+});
+
+test('what is touched in the till, the hall and the line of years is there, and every wrong touch has an answer', () => {
+  for (const { f, nom } of FASSUNGEN) for (const [genre, was, la] of [['caisse', 'cherche', (p) => [...Object.keys(p.entre), ...Object.keys(p.sort)]], ['vote', 'touche', () => ['clerge', 'noblesse', 'tiers']], ['frise', 'carte', (p) => Object.keys(p.cartes)], ['frise', 'an', (p) => p.ans.map((a) => a.id)]]) {
+    for (const { piece, x } of temps(f, genre, was)) {
+      assert.ok(x.parmi.includes(x.ok) && x.parmi.length >= 3, `${nom}: «${x.line.fr}»`);
+      for (const id of x.parmi) assert.ok(la(piece).includes(id) && (id === x.ok || x.rate[id]), `${nom}: «${x.line.fr}» ${id}`);
     }
   }
 });

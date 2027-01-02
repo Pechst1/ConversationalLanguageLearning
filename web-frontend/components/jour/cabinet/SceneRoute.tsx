@@ -9,9 +9,8 @@ import { motionIsStill } from '@/lib/motion';
 
 import { C, L, R } from '../decors/kit';
 import { attends, useIso, useTaille } from '../mouvement/commun';
-import { sound } from '../sounds';
 import type { T } from '../types';
-import { ESSAIS, useDeroule } from './deroule';
+import { useDeroule } from './deroule';
 import type { Conteur, PieceProps } from './deroule';
 import { TEXTES } from './textes';
 import type { AvecRoute, Courrier, Etape, Route } from './types';
@@ -92,23 +91,7 @@ export function SceneRoute({ piece, ...props }: PieceProps & { piece: Route }) {
     if (la.current && a.versailles !== undefined) setVersailles(a.versailles);
   }, [still]);
 
-  const propre = async (x: X, c: Conteur) => {
-    if (x.line) void c.parole.dit(x.line);
-    for (let n = 0; ; n += 1) {
-      const ids = await c.cases({ ask: x.ask, debut: x.debut, liens: x.liens, fin: x.fin, rangs: x.rangs, modele: n >= ESSAIS ? x.ok : null });
-      if (!c.ici()) return;
-      const fr = [x.debut, ...x.rangs.map((r, i) => [x.liens?.[i], r.find((m) => m.id === ids[i])?.fr].filter(Boolean).join(' '))].filter(Boolean).join(' ').replace(/ ,/g, ',').replace(/’ /g, '’') + (x.fin ?? '.');
-      const ok = ids.join('|') === x.ok.join('|');
-      await c.parole.dit({ who: 'toi', fr, de: '', en: '' });
-      if (!c.ici()) return;
-      if (!n) c.essai(ok, ok ? fr : undefined); else if (ok) sound.right(0); else sound.wrong();
-      const faux = ids.find((id, i) => id !== x.ok[i] && x.re[id]);
-      for (const l of x.re[ids.join('|')] ?? (faux ? x.re[faux] : null) ?? []) await c.parole.dit(l);
-      if (!c.ici()) return;
-      if (ok) { if (x.puis) await avec(x.puis); return; }
-      if (x.line) void c.parole.dit(x.line);
-    }
-  };
+  const propre = (x: X, c: Conteur) => c.phrase(x, () => (x.puis ? avec(x.puis) : undefined));
   const { panneau, occupe, passer } = useDeroule(piece.temps, props, { avec, propre });
 
   const { w, h } = taille;

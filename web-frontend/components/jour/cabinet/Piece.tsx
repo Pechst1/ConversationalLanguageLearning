@@ -8,14 +8,18 @@ import type { Oral } from '../Parler';
 import type { Lang } from '../types';
 import type { PieceProps } from './deroule';
 import { MOTS } from './mots';
+import { SceneBourse } from './SceneBourse';
 import { SceneBoutique } from './SceneBoutique';
+import { SceneCaisse } from './SceneCaisse';
 import { SceneCartel } from './SceneCartel';
+import { SceneFrise } from './SceneFrise';
 import { ScenePlan } from './ScenePlan';
 import { SceneProces } from './SceneProces';
 import { SceneRegistre } from './SceneRegistre';
 import { SceneRoute } from './SceneRoute';
 import { SceneTableau } from './SceneTableau';
 import { SceneTampons } from './SceneTampons';
+import { SceneVote } from './SceneVote';
 import type { Piece as PieceDe } from './types';
 
 ajouterMots(MOTS);
@@ -38,5 +42,9 @@ export default function Piece({ piece, answer, ...rest }: ThemeProps) {
   if (piece.genre === 'registre') return <SceneRegistre piece={piece} {...props} />;
   if (piece.genre === 'route') return <SceneRoute piece={piece} {...props} />;
   if (piece.genre === 'proces') return <SceneProces piece={piece} {...props} />;
+  if (piece.genre === 'bourse') return <SceneBourse piece={piece} {...props} />;
+  if (piece.genre === 'caisse') return <SceneCaisse piece={piece} {...props} />;
+  if (piece.genre === 'vote') return <SceneVote piece={piece} {...props} />;
+  if (piece.genre === 'frise') return <SceneFrise piece={piece} {...props} />;
   return <SceneCartel piece={piece} {...props} />;
 }

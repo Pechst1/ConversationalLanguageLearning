@@ -20,7 +20,7 @@ import { Cases, Titre, attends, useAttente, useParole, useRecit } from '../mouve
 import type { Parole } from '../mouvement/commun';
 import type { Mot } from '../mouvement/types';
 import { TEXTES } from './textes';
-import type { Commun, Sens } from './types';
+import type { Commun, Essais, Phrase, Sens, Touche } from './types';
 
 /** The first try counts, a second one is free, then somebody shows it. */
 export const ESSAIS = 2;
@@ -57,12 +57,18 @@ export type Conteur = {
   choix: (options: Array<(T | Native) & { ok?: boolean; re?: Say }>, ask: Native) => Promise<void>;
   /** one's own sentence: what it means (`Sens.id`), or null after two that meant nothing here */
   ecris: (t: { goal: Native; help: T; extra: string[]; hears: Sens[]; other: Say[] }, compte?: boolean, /** the sentence is good, or the last one: it can be put where it belongs before anybody answers it */ pose?: (fr: string) => void) => Promise<{ id: string | null; fr: string }>;
-  /** a sentence out of pieces */
+  /** a sentence out of pieces, until it is right, or as often as there is something to try out; `fait` is what the picture does then */
+  phrase: (x: Phrase | Essais, fait?: (ids: string[]) => Promise<void> | void) => Promise<void>;
+  /** one thing among several is touched in the picture, which reports it with `donner`; `etat` shows what has been tried */
+  touche: <I extends string>(x: Touche<I>, ask: string, etat: (e: { pris: I[]; montre: I | null; fait: I | null } | null) => void) => Promise<void>;
   cases: (t: Omit<Extract<Tache, { quoi: 'cases' }>, 'quoi' | 'tour'>) => Promise<string[]>;
 };
 
 /** Small letters, no accents: what the patterns of a scene are written for. */
 export const nu = (text: string): string => text.toLowerCase().replace(/[’‘]/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe');
+
+/** The sentence that the pieces make. */
+export const composer = (x: Pick<Phrase, 'debut' | 'liens' | 'fin' | 'rangs'>, ids: string[]): string => [x.debut, ...x.rangs.map((r, i) => [x.liens?.[i], r.find((m) => m.id === ids[i])?.fr].filter(Boolean).join(' '))].filter(Boolean).join(' ').replace(/ ,/g, ',').replace(/’ /g, '’') + (x.fin ?? '.');
 
 export function useDeroule<X extends { t: string; avec?: A }, A>(
   temps: Array<Commun<A> | X>,
@@ -114,6 +120,50 @@ export function useDeroule<X extends { t: string; avec?: A }, A>(
         const ids = (await attendre()).split('|');
         setTache(null);
         return ids;
+      },
+      phrase: async (x, fait) => {
+        const dites: string[] = [];
+        if (x.line) void dit(x.line);
+        for (let n = 0; ; n += 1) {
+          const dernier = x.rangs.length - 1;
+          const rangs = x.ok ? x.rangs : x.rangs.map((r, i) => (i === dernier ? r.filter((m) => !dites.includes(m.id)) : r));
+          const ids = await c.cases({ ask: x.ask, debut: x.debut, liens: x.liens, fin: x.fin, rangs, modele: x.ok && n >= ESSAIS ? x.ok : null });
+          if (!ici()) return;
+          const fr = composer(x, ids);
+          const ok = !x.ok || ids.join('|') === x.ok.join('|');
+          await dit({ who: 'toi', fr, de: '', en: '' });
+          if (!ici()) return;
+          if (x.ok && !n) essai(ok, ok ? fr : undefined); else if (ok) sound.right(0); else sound.wrong();
+          const faux = x.ok ? ids.find((id, i) => id !== x.ok[i] && x.re[id]) : ids[dernier];
+          const bouge = ok ? Promise.resolve(fait?.(ids)) : Promise.resolve();
+          for (const l of x.re[ids.join('|')] ?? (faux ? x.re[faux] : null) ?? []) await dit(l);
+          await bouge;
+          if (!ici()) return;
+          dites.push(ids[dernier]);
+          if (x.ok ? ok : dites.length >= x.tours) return;
+          if (x.line && x.ok) void dit(x.line);
+        }
+      },
+      touche: async (x, ask, etat) => {
+        type I = (typeof x)['ok'];
+        const pris: I[] = [];
+        await dit(x.line);
+        for (let n = 0; ; n += 1) {
+          if (!ici()) return;
+          etat({ pris: [...pris], montre: n >= ESSAIS ? x.ok : null, fait: null });
+          setTache({ quoi: 'titre', ask });
+          const id = (await attendre()) as I;
+          if (!ici()) return;
+          const ok = id === x.ok;
+          setTache(null);
+          if (!n) essai(ok); else if (ok) sound.right(0); else sound.wrong();
+          if (!ok) pris.push(id);
+          etat({ pris: [...pris], montre: null, fait: ok ? id : null });
+          const re = ok ? x.re : x.rate[id];
+          if (re) await dit(re);
+          if (!ici()) return;
+          if (ok) { etat(null); return; }
+        }
       },
       ecris: async (t, compte = true, pose) => {
         const step: StepOf<'free'> = { do: 'free', goal: t.goal, help: t.help, extra: t.extra, hears: [], other: [] };

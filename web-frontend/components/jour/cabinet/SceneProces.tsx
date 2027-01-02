@@ -6,7 +6,6 @@ import React, { useCallback, useRef, useState } from 'react';
 
 import { C, L } from '../decors/kit';
 import { sound } from '../sounds';
-import type { Say } from '../types';
 import { ESSAIS, useDeroule } from './deroule';
 import type { Conteur, PieceProps } from './deroule';
 import { Papiers } from './Papiers';
@@ -41,23 +40,7 @@ export function SceneProces({ piece, ...props }: PieceProps & { piece: Proces })
       if (ok) break;
       pris.push(id);
     }
-    const p = x.puis;
-    if (p.line) void c.parole.dit(p.line);
-    for (let n = 0; ; n += 1) {
-      const ids = await c.cases({ ask: p.ask, debut: p.debut, liens: p.liens, fin: p.fin, rangs: p.rangs, modele: n >= ESSAIS ? p.ok : null });
-      if (!c.ici()) return;
-      const fr = [p.debut, ...p.rangs.map((r, i) => [p.liens?.[i], r.find((m) => m.id === ids[i])?.fr].filter(Boolean).join(' '))].filter(Boolean).join(' ').replace(/ ,/g, ',').replace(/’ /g, '’') + (p.fin ?? '.');
-      const ok = ids.join('|') === p.ok.join('|');
-      await c.parole.dit({ who: 'toi', fr, de: '', en: '' });
-      if (!c.ici()) return;
-      if (!n) c.essai(ok, ok ? fr : undefined); else if (ok) sound.right(0); else sound.wrong();
-      if (ok) setPoids(x.poids);
-      const faux = ids.find((id, i) => id !== p.ok[i] && p.re[id]);
-      const re: Say[] = p.re[ids.join('|')] ?? (faux ? p.re[faux] : null) ?? [];
-      for (const l of re) await c.parole.dit(l);
-      if (!c.ici()) return;
-      if (ok) break;
-    }
+    await c.phrase(x.puis, () => setPoids(x.poids));
   };
   const { panneau, parole, occupe, passer, donner } = useDeroule(piece.temps, props, { avec, propre });
   const faire = useRef(donner);

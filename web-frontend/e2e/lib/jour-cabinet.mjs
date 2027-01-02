@@ -121,7 +121,29 @@ export async function jouerPiece(page, piece, { lang, ecrire, miss = () => false
     for (const x of piece.temps) {
       if (await commun(x)) continue;
       const wrong = miss(x.t, from + log.length);
-      if (x.t === 'cherche') {
+      if (x.t === 'achete' || x.t === 'choisis') {
+        await tache('autre'); await shot('bourse');
+        const prendre = async (ids) => { for (const id of ids) await press(page.locator(`.cb-denree[data-denree="${id}"]`)); await wait(80); await shot('bourse-pris'); await press(page.locator('.cb-payer')); await wait(300); };
+        const pris = page.locator('.cb-denree[aria-pressed="true"]');
+        if (x.t === 'choisis') await prendre([Object.keys(x.avis).find((id) => id !== 'rien' && piece.denrees[id])]);
+        else {
+          if (wrong) { await prendre(x.ok.slice(1)); await tache('autre'); }
+          const la = await pris.evaluateAll((els) => els.map((el) => el.dataset.denree));
+          await prendre(x.ok.filter((id) => !la.includes(id)));
+        }
+        note(x.line.fr, wrong);
+      } else if (piece.genre === 'caisse' && x.t === 'cherche') {
+        await tache('titre'); await shot('caisse');
+        const poste = async (id) => { await press(page.locator(`.cb-poste[data-poste="${id}"]:not([disabled])`)); await wait(200); await shot('caisse-dit'); };
+        if (wrong) { await poste(x.parmi.find((id) => id !== x.ok)); await tache('titre'); }
+        await poste(x.ok); note(x.line.fr, wrong);
+      } else if (x.t === 'touche' || x.t === 'carte' || x.t === 'an') {
+        await tache('titre'); await shot(piece.genre);
+        const sel = (id) => (x.t === 'touche' ? `.cb-ordre[data-ordre="${id}"]` : x.t === 'an' ? `.cb-an[data-an="${id}"]` : `.cb-carte[data-carte="${id}"]`);
+        const toque = async (id) => { await press(page.locator(`${sel(id)}:not([disabled])`)); await wait(200); await shot(`${piece.genre}-dit`); };
+        if (wrong) { await toque(x.parmi.find((id) => id !== x.ok)); await tache('titre'); }
+        await toque(x.ok); note(x.line.fr, wrong);
+      } else if (x.t === 'cherche') {
         await tache('titre'); await shot('cherche');
         if (wrong) { await toucher(x.parmi.find((id) => id !== x.ok && !x.aussi?.includes(id))); await shot('cherche-non'); }
         await toucher(x.ok);

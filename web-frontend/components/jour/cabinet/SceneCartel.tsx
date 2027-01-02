@@ -38,7 +38,7 @@ export function SceneCartel({ piece, ...props }: PieceProps & { piece: Cartel })
         <button type="button" className="cb-boite" data-tourne={tourne || undefined} aria-label={t.retourne} onClick={(e) => { if (occupe) { e.stopPropagation(); tourner.current(); } }}>
           <svg viewBox="0 0 220 150" aria-hidden="true">
             <ellipse cx={110} cy={140} rx={92} ry={8} fill={C.ink} opacity={0.18} />
-            {piece.objet === 'page' ? <Page dos={tourne ? piece.dos?.fr : undefined} /> : <Clous tourne={tourne} />}
+            <Objet quoi={piece.objet ?? 'clous'} dos={tourne ? piece.dos?.fr : undefined} tourne={tourne} />
           </svg>
         </button>
         <div className="cb-cartel" data-neuf={phrase ? '' : undefined}>
@@ -52,6 +52,15 @@ export function SceneCartel({ piece, ...props }: PieceProps & { piece: Cartel })
     </div>
   );
 }
+
+const Objet = ({ quoi, dos, tourne }: { quoi: NonNullable<Cartel['objet']>; dos?: string; tourne: boolean }) => {
+  if (quoi === 'page') return <Page dos={dos} />;
+  if (quoi === 'bourse') return <Bourse dos={dos} />;
+  if (quoi === 'cloche') return <Cloche dos={dos} />;
+  if (quoi === 'pierre') return <Pierre dos={dos} />;
+  return <Clous tourne={tourne} />;
+};
+const main = (dos: string, x: number, y: number, pas = 20, taille = 18, c: string = C.blue) => dos.split(',').map((l, i) => <text key={l} x={x} y={y + i * pas} fontFamily="JourHand, AtelierSerif, serif" fontSize={taille} fill={c}>{l.trim()}</text>);
 
 /** Three nails in their box; on the back of it there is a price. */
 const Clous = ({ tourne }: { tourne: boolean }) => (tourne
@@ -68,6 +77,40 @@ const Page = ({ dos }: { dos?: string }) => (
     <g transform={dos ? 'rotate(2 110 84)' : 'rotate(-2 110 84)'}>
       <path d="M62,20 H158 V126 L150,129 L140,125 L126,129 L110,126 L94,129 L80,125 L70,129 L62,126 Z" fill={dos ? '#f3ecd9' : '#fbf5e4'} />
       {dos ? dos.split(',').map((x, i) => <text key={x} x={74} y={48 + i * 21} fontFamily="JourHand, AtelierSerif, serif" fontSize={19} fill={C.blue}>{x.trim()}</text>) : <g><L d="M72,42 H148 M72,58 H148 M72,74 H148 M72,90 H148 M72,106 H148" c="#e6dcc2" w={1.6} /><text x={72} y={34} fontFamily={SERIF} fontStyle="italic" fontSize={11} fill="#a08f6c">14 juillet 1789</text></g>}
+    </g>
+  </g>
+);
+/** An empty purse. Something was left in it all the same. */
+const Bourse = ({ dos }: { dos?: string }) => (
+  <g>
+    <path d="M26,112 H194 L200,140 H20 Z" fill={C.woodDark} /><path d="M32,108 H188 L192,130 H28 Z" fill="#8c2f24" />
+    {dos ? <g transform="translate(112 24) rotate(5)"><R x={0} y={0} w={86} h={92} r={2} f="#ffffff" /><path d="M0,92 l7,-5 7,5 7,-5 7,5 7,-5 7,5 7,-5 7,5 7,-5 7,5 8,-5 8,5 Z" fill="#ffffff" />{main(dos, 9, 26, 22, 17, C.ink)}</g> : null}
+    <g transform={dos ? 'translate(-36 8) rotate(-24 110 70)' : undefined}>
+      <path d="M82,52 Q58,84 66,112 Q110,128 154,112 Q162,84 138,52 Z" fill="#7a4a2c" /><path d="M82,52 Q76,76 84,104 Q74,108 66,112 Q58,84 82,52 Z" fill="#5d3620" />
+      <path d="M78,38 Q94,46 110,40 Q126,46 142,38 L138,54 Q110,60 82,54 Z" fill="#8f5a36" /><L d="M80,54 Q110,62 140,54" c={C.brass} w={4} /><L d="M138,55 Q152,66 148,82 M140,54 Q160,58 162,74" c={C.brass} w={3} /><circle cx={148} cy={84} r={4} fill={C.brass} /><circle cx={162} cy={76} r={4} fill={C.brass} />
+      <path d="M98,76 q12,-10 24,0 q-2,16 -12,20 q-10,-4 -12,-20 Z" fill="none" stroke="#c49a0a" strokeWidth={2.4} />
+    </g>
+  </g>
+);
+/** A bell that is said to have called a revolution to order; it has called something else. */
+const Cloche = ({ dos }: { dos?: string }) => (
+  <g>
+    <path d="M30,120 H190 L196,140 H24 Z" fill={C.woodDark} /><ellipse cx={110} cy={121} rx={58} ry={8} fill="#8c2f24" />
+    <g transform={dos ? 'rotate(-6 110 80)' : undefined}>
+      <path d="M86,22 Q110,2 134,22 L128,34 Q110,20 92,34 Z" fill="#6b4428" />
+      <path d="M78,34 H142 L160,116 Q110,128 60,116 Z" fill={C.brass} /><path d="M78,34 H94 L82,121 Q68,119 60,116 Z" fill="#a37f08" /><path d="M128,40 H138 L150,108 L140,111 Z" fill="#e2bd3c" />
+      <ellipse cx={110} cy={119} rx={10} ry={7} fill="#4a4438" />
+      {dos ? <g><path d="M78,62 H142 V98 H78 Z" fill="#f8f3e8" transform="rotate(2 110 80)" />{main(dos, 84, 77, 15, 13, C.red)}</g> : <text x={112} y={88} textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight={600} fontSize={22} fill="#5b4705">1789</text>}
+    </g>
+  </g>
+);
+/** A stone with its certificate; the certificate can be turned round. */
+const Pierre = ({ dos }: { dos?: string }) => (
+  <g>
+    <path d="M22,112 H198 L204,140 H16 Z" fill={C.woodDark} /><path d="M28,108 H192 L196,130 H24 Z" fill="#8c2f24" />
+    <path d="M36,114 L30,82 L48,56 L88,50 L108,70 L112,106 L100,116 Z" fill="#a79f8e" /><path d="M30,82 L48,56 L88,50 L78,74 L46,86 Z" fill="#c9c2b2" /><path d="M78,74 L88,50 L108,70 L112,106 L100,116 L84,116 Z" fill="#8d8677" /><L d="M52,94 L64,100 M90,90 L97,97" c="#7b7466" w={2.4} />
+    <g transform="rotate(4 156 76)"><R x={120} y={34} w={74} h={80} r={2} f={dos ? '#f3ecd9' : '#fbf5e4'} />
+      {dos ? main(dos, 126, 62, 20, 15) : <g><R x={125} y={39} w={64} h={70} f="none" /><path d="M125,39 H189 V109 H125 Z" fill="none" stroke="#c9b78a" strokeWidth={1.6} /><text x={157} y={56} textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight={600} fontSize={13} fill={C.ink}>Certificat</text><L d="M133,66 H181 M133,75 H181 M133,84 H166" c="#b9a983" w={2} /><circle cx={176} cy={96} r={8} fill={C.red} /></g>}
     </g>
   </g>
 );
