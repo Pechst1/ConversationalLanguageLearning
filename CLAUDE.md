@@ -9,7 +9,7 @@ belong to the story and to what this learner needs. It must be the most effectiv
 something people want to open every day. In time it opens to everybody.
 
 **Le jour is the app.** The older surfaces (the generated serial «Feuilleton», the daily journey, sessions, library,
-missions, radio, Carte, the 3D quarter) are kept running until they are switched off. Do not extend them, do not
+missions, radio, Carte, the older 3D quarter at `/quartier`) are kept running until they are switched off. Do not extend them, do not
 polish them, and do not copy their look or patterns. A bug there is worth fixing only when it breaks Le jour,
 loses data or costs money.
 
@@ -25,7 +25,12 @@ Change one only when the owner says so.
 - **Pace:** nothing expires, nothing counts down, nobody is hounded. Five episodes, then two free days.
 - **Two places:** the main story and the themes are kept apart. Each has its own start, order and bookmark, and neither needs or gives
   away the other. One memory, one level and one purse for both (`docs/story/themen.md`).
+- **The quarter** (owner, 1 January 2027): a second start page of Le jour, behind the switch `jourQuartier` until the owner has tried it. One's
+  own figure, a flat, shops and encounters belong to the app for good, and it may be worth a visit after the lesson. The next lesson
+  stays one tap away and never waits for it; it asks for nothing, never touches an episode and gives nothing of the story away
+  (`docs/story/le-jour.md`, «The quarter»).
 - **Gold** pays for evidence, never for activity, and is never for sale. A door costs 100 leaves. The main story is never behind gold.
+  In the long run gold buys personal things and nothing one learns from (owner, 1 January 2027); until he orders that, balances, prices and access stay.
 - **Story:** the plot is written by hand; only the answers to the learner's own sentences are live. The canon is
   `docs/story/staffel-1.md`. Never dated, no season of the year.
 - **People:** nobody is ever angry at the learner. Nothing says whether Camille or the learner is a man or a woman;

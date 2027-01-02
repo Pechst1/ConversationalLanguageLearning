@@ -20,7 +20,8 @@ what one likes; neither ever needs the other.
 | Its own | place where one stopped, «begin again», free days | place where one stopped in every journey, «once more, one level deeper» |
 
 At the foot of the screen there are two entries, «Geschichte» and «Themen». The app opens where one was last. Each place has
-one red button.
+one red button. Where the quarter is the start page (`jourQuartier`, owner, 1 January 2027) the foot is «Viertel», today's episode and «Mehr»
+instead; the journeys start at the station and under «Mehr». They stay two places all the same: nothing in this table changes.
 
 **What stays common:** one memory for words and rules, one level, one purse (gold is earned in both and spent only in the
 themes), one notebook with «Where you stand», and the same people. «Getting ready» comes once a day, with whatever is

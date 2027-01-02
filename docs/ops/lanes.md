@@ -8,7 +8,7 @@ everybody are in `CLAUDE.md`. Three lanes build, on order; three run by the cloc
 | Lane | Owns | Reads first |
 | --- | --- | --- |
 | **Geschichte** | `web-frontend/components/jour/script/`, `components/jour/decors/`, `components/cast/vivant/`, `studio.tsx`, `portrait.tsx`, `objets.tsx`, `app/data/jour/`, `web-frontend/public/jour/`, `scripts/art/jour_*`, `docs/story/` | `docs/story/staffel-1.md`, `docs/story/le-jour.md`, `docs/story/folgenwerkstatt.md` |
-| **Spiel & Lernen** | everything else in `web-frontend/components/jour/`, `styles/jour.css`, `components/atelier-v2/home/`, `app/services/jour/`, `app/api/v1/endpoints/jour.py`, `app/data/grammar_templates/`, the level (`cefr_progress`, `level_*`, `can_do`, `placement`), the review plan and gold | `docs/story/le-jour.md`, `docs/story/themen.md`, `docs/story/la-maison.md` |
+| **Spiel & Lernen** | everything else in `web-frontend/components/jour/`, `styles/jour.css`, `styles/jour-quartier.css`, `web-frontend/public/quartier-jour/`, `components/atelier-v2/home/`, `app/services/jour/`, `app/api/v1/endpoints/jour.py`, `app/data/grammar_templates/`, the level (`cefr_progress`, `level_*`, `can_do`, `placement`), the review plan and gold | `docs/story/le-jour.md`, `docs/story/themen.md`, `docs/story/la-maison.md` |
 | **Fundament** | the rest of `app/`, `alembic/`, `render.yaml`, `.github/`, `scripts/`, `tests/` of old surfaces, and the old surfaces themselves, to switch them off and remove them | `docs/ops/backend-audit-2026-12-23.md` |
 | **Prüfer** | reports, `web-frontend/e2e/`, issues. Never changes the app | `docs/ops/live-walk.md`, `docs/ops/walk-rubric.md` |
 | **Reparatur** | no files of its own: small fixes in every lane's files, for findings only | `docs/ops/reparatur.md` |

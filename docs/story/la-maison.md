@@ -2,6 +2,8 @@
 
 > Since 23 December 2026 the story and the themes are two places: `docs/story/themen.md`. The doors described here become journeys in
 > the cabinet, and the house belongs to the story alone. What is said below about gold, games and sources still holds.
+> Since 1 January 2027 a walkable quarter around the house is being tried as start page (`docs/story/le-jour.md`, «The quarter»); the
+> house described here stays the start page wherever it is off.
 
 Concept, 22 December 2026. The owner asked for one coherent, beautiful, funny app with depth, exercises that belong to a
 story or a theme (food, culture, history …), and themes that are earned and worth having.

@@ -4,7 +4,7 @@
 `app/services/jour/jeux.py`, `web-frontend/styles/salle.css`.*
 
 **In one sentence.** Six games that go on for as long as one is good at them, each for one thing French asks of people, and each
-beginning with what this learner got wrong.
+beginning with what this learner got wrong. Where the quarter is the start page, each has a place in it and all six stand under «Mehr».
 
 | Game | What it trains | The hand | Whose |
 | --- | --- | --- | --- |
